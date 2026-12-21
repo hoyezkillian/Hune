@@ -122,10 +122,31 @@ func ytdlpProgress(line string) (float64, bool) {
 
 var vodID = regexp.MustCompile(`^[0-9]{1,20}$`)
 
-// ytdlpArgs : télécharger la VOD id en .mp4 dans dir/<id>.mp4.
-func ytdlpArgs(id, dir, ffmpeg string) []string {
-	args := []string{"--newline", "--no-playlist", "--no-mtime", "--concurrent-fragments", "4",
-		"-f", "best", "--remux-video", "mp4", "-o", filepath.Join(dir, id+".%(ext)s")}
+// Qualités proposées pour « Télécharger ». Twitch fournit chaque VOD en plusieurs
+// définitions déjà prêtes : on prend la meilleure sous la hauteur choisie (pas de
+// réencodage, juste moins de données à récupérer). "" ou "source" = l'original.
+var qualityFormats = map[string]string{
+	"source": "best",
+	"1080":   "best[height<=1080]/best",
+	"720":    "best[height<=720]/best",
+	"480":    "best[height<=480]/best",
+}
+
+// ValidQuality dit si la qualité demandée fait partie de la liste.
+func ValidQuality(q string) bool {
+	_, ok := qualityFormats[q]
+	return ok || q == ""
+}
+
+// ytdlpArgs : télécharger la VOD id en .mp4 dans dir/<id>.mp4, dans la qualité choisie.
+// 8 morceaux sont récupérés en même temps (Twitch découpe la VOD en milliers de petits fichiers).
+func ytdlpArgs(id, dir, ffmpeg, quality string) []string {
+	format, ok := qualityFormats[quality]
+	if !ok {
+		format = qualityFormats["source"]
+	}
+	args := []string{"--newline", "--no-playlist", "--no-mtime", "--concurrent-fragments", "8",
+		"-f", format, "--remux-video", "mp4", "-o", filepath.Join(dir, id+".%(ext)s")}
 	if ffmpeg != "" {
 		args = append(args, "--ffmpeg-location", ffmpeg)
 	}

@@ -65,6 +65,26 @@ func TestProgress(t *testing.T) {
 	}
 }
 
+func TestDownloadQuality(t *testing.T) {
+	format := func(args []string) string {
+		for i, a := range args {
+			if a == "-f" {
+				return args[i+1]
+			}
+		}
+		return ""
+	}
+	if f := format(ytdlpArgs("1", "d", "", "720")); f != "best[height<=720]/best" {
+		t.Errorf("720p : %q", f)
+	}
+	if f := format(ytdlpArgs("1", "d", "", "")); f != "best" {
+		t.Errorf("par défaut : %q", f)
+	}
+	if ValidQuality("4k; rm") || !ValidQuality("480") || !ValidQuality("") {
+		t.Error("liste des qualités")
+	}
+}
+
 func TestFindSum(t *testing.T) {
 	sums := strings.Repeat("a", 64) + "  yt-dlp.exe\n" + strings.Repeat("b", 64) + "  yt-dlp_linux\n"
 	if s, err := findSum(strings.NewReader(sums), "yt-dlp_linux"); err != nil || s != strings.Repeat("b", 64) {

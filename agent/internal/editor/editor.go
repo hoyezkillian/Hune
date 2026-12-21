@@ -369,9 +369,12 @@ func (t *tailBuffer) last() string {
 }
 
 // download : récupère la VOD id avec yt-dlp, en .mp4.
-func (m *Module) download(id, title string) (*Job, error) {
+func (m *Module) download(id, title, quality string) (*Job, error) {
 	if !vodID.MatchString(id) {
 		return nil, errors.New("VOD inconnue")
+	}
+	if !ValidQuality(quality) {
+		return nil, errors.New("qualité inconnue")
 	}
 	if m.running("download", id) {
 		return nil, errors.New("téléchargement déjà en cours")
@@ -389,7 +392,7 @@ func (m *Module) download(id, title string) (*Job, error) {
 			return err
 		}
 		m.update(j, "téléchargement depuis Twitch…", 0)
-		return runTool(ctx, ytdlp, ytdlpArgs(id, m.vodDir, ffmpeg), func(l string) {
+		return runTool(ctx, ytdlp, ytdlpArgs(id, m.vodDir, ffmpeg, quality), func(l string) {
 			if p, ok := ytdlpProgress(l); ok {
 				m.update(j, "", p*0.98)
 			} else if strings.Contains(l, "[VideoRemuxer]") || strings.Contains(l, "[FixupM3u8]") {
@@ -570,13 +573,14 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 	})
 	add("POST /api/editor/download", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
-			ID    string `json:"id"`
-			Title string `json:"title"`
+			ID      string `json:"id"`
+			Title   string `json:"title"`
+			Quality string `json:"quality"` // "source", "1080", "720", "480"
 		}
 		if !httpx.Decode(w, r, 4096, &in) {
 			return
 		}
-		j, err := m.download(in.ID, in.Title)
+		j, err := m.download(in.ID, in.Title, in.Quality)
 		if err != nil {
 			httpx.Error(w, http.StatusBadRequest, err.Error())
 			return

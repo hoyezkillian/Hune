@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { addSegment, defaultName, fmtTime, move, sorted, total } from './segments'
+import { addSegment, defaultName, estimateSize, fmtTime, move, sorted, total } from './segments'
 
 describe('éditeur', () => {
+  it('estime la taille d’un téléchargement', () => {
+    expect(estimateSize(3600, 6)).toBe('≈ 2,6 Go')
+    expect(estimateSize(1200, 3)).toBe('≈ 450 Mo')
+  })
   it('affiche les temps', () => {
     expect(fmtTime(65)).toBe('1:05')
     expect(fmtTime(3723.9)).toBe('1:02:03')
