@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/exec"
@@ -90,6 +91,8 @@ type Overview struct {
 }
 
 type Module struct {
+	Fonts fs.FS // les polices des textes (web/dist/fonts, embarquées dans le binaire)
+
 	path     string // editor.json
 	vodDir   string // VOD téléchargées
 	toolsDir string
@@ -319,7 +322,13 @@ func (m *Module) tool(ctx context.Context, j *Job, name string) (string, error) 
 // runTool lance l'outil et passe chaque ligne de sa sortie à line.
 // Les dernières lignes d'erreur sont gardées pour expliquer un échec.
 func runTool(ctx context.Context, exe string, args []string, line func(string)) error {
+	return runToolIn(ctx, "", exe, args, line)
+}
+
+// runToolIn : pareil, lancé depuis le dossier dir.
+func runToolIn(ctx context.Context, dir, exe string, args []string, line func(string)) error {
 	cmd := exec.CommandContext(ctx, exe, args...)
+	cmd.Dir = dir
 	hideWindow(cmd)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -409,6 +418,7 @@ type ExportInput struct {
 	VideoVolume float64   `json:"videoVolume"`
 	Music       string    `json:"music"` // id "music/…", ou ""
 	MusicVolume float64   `json:"musicVolume"`
+	Texts       []Text    `json:"texts"`
 	Name        string    `json:"name"`
 }
 
@@ -451,7 +461,7 @@ func (m *Module) export(in ExportInput) (*Job, error) {
 			return nil, errors.New("vidéo introuvable")
 		}
 	}
-	plan := ExportPlan{Source: src, Segments: in.Segments, VideoVolume: in.VideoVolume}
+	plan := ExportPlan{Source: src, Segments: in.Segments, VideoVolume: in.VideoVolume, Texts: in.Texts}
 	if in.Music != "" {
 		mp, err := m.resolve(in.Music)
 		if err != nil || !strings.HasPrefix(in.Music, "music/") {
@@ -483,7 +493,12 @@ func (m *Module) export(in ExportInput) (*Job, error) {
 		} else {
 			m.update(j, "fabrication de la vidéo…", 0)
 		}
-		err = runTool(ctx, ffmpeg, plan.Args(), func(l string) {
+		work, err := m.workDir(plan)
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(work)
+		err = runToolIn(ctx, work, ffmpeg, plan.Args(), func(l string) {
 			if s, ok := ffmpegProgress(l); ok && total > 0 {
 				m.update(j, "", s/total)
 			}
@@ -493,6 +508,41 @@ func (m *Module) export(in ExportInput) (*Job, error) {
 		}
 		return err
 	}), nil
+}
+
+// workDir prépare le dossier de travail de ffmpeg : le fichier des textes et ses polices.
+func (m *Module) workDir(p ExportPlan) (string, error) {
+	dir, err := os.MkdirTemp("", "hune-export-")
+	if err != nil {
+		return "", err
+	}
+	ass := p.ASS()
+	if ass == "" {
+		return dir, nil
+	}
+	if err := os.WriteFile(filepath.Join(dir, assFile), []byte(ass), 0o600); err != nil {
+		os.RemoveAll(dir)
+		return "", err
+	}
+	if err := os.Mkdir(filepath.Join(dir, fontsDir), 0o700); err != nil {
+		os.RemoveAll(dir)
+		return "", err
+	}
+	for _, f := range p.usedFonts() {
+		var b []byte
+		if m.Fonts != nil {
+			b, err = fs.ReadFile(m.Fonts, f)
+		}
+		if m.Fonts == nil || err != nil {
+			os.RemoveAll(dir)
+			return "", errNoFonts
+		}
+		if err := os.WriteFile(filepath.Join(dir, fontsDir, f), b, 0o600); err != nil {
+			os.RemoveAll(dir)
+			return "", err
+		}
+	}
+	return dir, nil
 }
 
 // play crée un lien de lecture temporaire : la balise <video> ne sait pas envoyer le jeton,

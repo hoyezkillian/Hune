@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { exportVideo, isLive, mediaUrl } from '../../core/api'
-import type { EditorOverview, EditorSegment } from '../../core/types'
+import type { EditorOverview, EditorSegment, EditorText } from '../../core/types'
+import { loadFonts, newText } from './fonts'
+import { TextOverlay } from './TextOverlay'
+import { TextPanel } from './TextPanel'
 import { addSegment, defaultName, fmtTime, move, sorted, total } from './segments'
 
 /** La vidéo ouverte : id du fichier côté agent, titre, durée connue (VOD) */
@@ -14,6 +17,17 @@ function loadSegments(id: string): EditorSegment[] {
   try {
     const v = JSON.parse(localStorage.getItem(storeKey(id)) ?? '[]') as EditorSegment[]
     return Array.isArray(v) ? v.filter((s) => typeof s.start === 'number' && typeof s.end === 'number') : []
+  } catch {
+    return []
+  }
+}
+
+// Les textes, à part (clé hune-editor-texts-<id>).
+const textKey = (id: string) => `hune-editor-texts-${id}`
+function loadTexts(id: string): EditorText[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(textKey(id)) ?? '[]') as EditorText[]
+    return Array.isArray(v) ? v.filter((t) => t && typeof t.text === 'string' && typeof t.start === 'number') : []
   } catch {
     return []
   }
@@ -32,6 +46,11 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
   const [musicVolume, setMusicVolume] = useState(0.3)
   const [name, setName] = useState(defaultName(media.title))
   const [jobId, setJobId] = useState<string | null>(null)
+  const [texts, setTexts] = useState<EditorText[]>(() => loadTexts(media.id))
+  const [selected, setSelected] = useState<number | null>(null)
+  const [replay, setReplay] = useState(0)
+  const placeholder = useRef<HTMLDivElement>(null)
+  useEffect(loadFonts, [])
   const exp = useAction(onExported)
 
   const streaming = media.id.startsWith('twitch/')
@@ -69,6 +88,9 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
   useEffect(() => {
     try { localStorage.setItem(storeKey(media.id), JSON.stringify(segments)) } catch { /* stockage plein ou bloqué */ }
   }, [media.id, segments])
+  useEffect(() => {
+    try { localStorage.setItem(textKey(media.id), JSON.stringify(texts)) } catch { /* stockage plein ou bloqué */ }
+  }, [media.id, texts])
 
   const seek = (t: number) => {
     const x = Math.max(0, Math.min(duration || t, t))
@@ -109,7 +131,7 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
 
   function runExport() {
     exp.run(async () => {
-      const j = await exportVideo({ source: media.id, segments, videoVolume, music, musicVolume, name })
+      const j = await exportVideo({ source: media.id, segments, videoVolume, music, musicVolume, texts, name })
       setJobId(j.id)
     })
   }
@@ -130,13 +152,14 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
                 onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
                 onError={() => setLoadError('Le navigateur ne sait pas lire ce fichier. Les .mp4 marchent toujours ; pour OBS, choisis « mp4 » ou « mkv » comme format d’enregistrement.')} />
             ) : (
-              <div className="editor-placeholder">
+              <div className="editor-placeholder" ref={placeholder}>
                 <pre aria-hidden>{String.raw`   ┌──────────┐
    │  ▶  ▮▮   │
    └──────────┘`}</pre>
                 <p className="muted small">{isLive ? (loadError || (streaming ? 'Connexion à Twitch… (la première fois, Hune installe yt-dlp)' : 'Chargement de la vidéo…')) : 'Démo : la vidéo s’affiche ici dans l’application. Tu peux quand même essayer la découpe avec la barre ci-dessous.'}</p>
               </div>
             )}
+            <TextOverlay key={src || hlsUrl ? 'video' : 'placeholder'} target={src || hlsUrl ? video : placeholder} texts={texts} time={time} selected={selected} replay={replay} />
           </div>
           {loadError && (src || hlsUrl) && <p className="accent-text-warn small editor-pad">{loadError}</p>}
 
@@ -146,6 +169,9 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
               onKeyDown={(e) => { if (e.key === 'ArrowLeft') seek(now() - 5); if (e.key === 'ArrowRight') seek(now() + 5) }}>
               {segments.map((s, i) => (
                 <span key={i} className="timeline-seg" style={{ left: pct(s.start), width: pct(s.end - s.start) }} title={`Morceau ${i + 1}`}>{i + 1}</span>
+              ))}
+              {texts.map((t, i) => !t.always && (
+                <span key={`t${i}`} className={`timeline-text${i === selected ? ' is-selected' : ''}`} style={{ left: pct(t.start), width: pct(t.end - t.start) }} title={`Texte : ${t.text}`} />
               ))}
               {mark !== null && <span className="timeline-mark" style={{ left: pct(Math.min(mark, time)), width: pct(Math.abs(time - mark)) }} />}
               <span className="timeline-head" style={{ left: pct(time) }} />
@@ -183,6 +209,13 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
                 ))}
               </ol>
             )}
+          </Card>
+
+          <Card title={`Textes${texts.length ? ` · ${texts.length}` : ''}`}>
+            <TextPanel texts={texts} segments={segments} selected={selected} now={now}
+              onSelect={(i) => { setSelected(i); if (i !== null && !texts[i].always) seek(texts[i].start) }}
+              onChange={setTexts} onReplay={() => setReplay((r) => r + 1)}
+              onAdd={() => { setTexts((l) => [...l, newText(now(), duration)]); setSelected(texts.length); setReplay((r) => r + 1) }} />
           </Card>
 
           <Card title="Musique et export">

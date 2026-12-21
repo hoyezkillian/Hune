@@ -548,4 +548,17 @@ export interface EditorOverview {
   jobs: EditorJob[]
 }
 export interface EditorSegment { start: number; end: number }
-export interface EditorExport { source: string; segments: EditorSegment[]; videoVolume: number; music: string; musicVolume: number; name: string }
+/** Un texte à l'écran ; start/end en temps de la vidéo d'origine (voir agent/internal/editor/text.go) */
+export interface EditorText {
+  text: string
+  font: string
+  size: 's' | 'm' | 'l' | 'xl'
+  color: string
+  style: 'outline' | 'box' | 'shadow' | 'plain'
+  pos: number
+  anim: 'none' | 'fade' | 'pop' | 'slide'
+  start: number
+  end: number
+  always: boolean
+}
+export interface EditorExport { source: string; segments: EditorSegment[]; videoVolume: number; music: string; musicVolume: number; texts: EditorText[]; name: string }

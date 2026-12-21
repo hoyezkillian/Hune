@@ -24,6 +24,15 @@ var files embed.FS
 // Le manifeste de l'appli installable : Go ne connaît pas l'extension .webmanifest.
 func init() { _ = mime.AddExtensionType(".webmanifest", "application/manifest+json") }
 
+// Fonts : les polices de HUNE Editor (web/public/fonts, copiées dans dist/fonts au build).
+func Fonts() fs.FS {
+	sub, err := fs.Sub(files, "dist/fonts")
+	if err != nil {
+		return nil
+	}
+	return sub
+}
+
 func Handler(token string) http.Handler {
 	dist, _ := fs.Sub(files, "dist")
 	index, err := fs.ReadFile(dist, "index.html")

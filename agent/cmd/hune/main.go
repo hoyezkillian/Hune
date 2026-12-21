@@ -245,6 +245,7 @@ func main() {
 		}
 		return out
 	})
+	editorMod.Fonts = webui.Fonts()
 
 	// Mise à jour depuis l'interface : la nouvelle version reprend le port, le jeton et les droits.
 	go func() {
