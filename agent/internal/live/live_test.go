@@ -234,3 +234,25 @@ func TestLiveIsFollowedFromOBSAndReportedAtTheEnd(t *testing.T) {
 		t.Fatal("rapport non enregistré")
 	}
 }
+
+// « Enregistrer » change le titre sur Twitch sans toucher à OBS ni lancer de live.
+func TestSaveChannelWithoutGoingLive(t *testing.T) {
+	tw := &fakeTwitch{}
+	m := New(filepath.Join(t.TempDir(), "live.json"), Deps{
+		Procs:   func() []ProcInfo { return nil },
+		Metrics: func() (float64, float64) { return 0, 0 },
+		Game:    func(context.Context) *Game { return nil },
+		Risk:    func() string { return "low" },
+		Twitch:  tw,
+	})
+	mux := http.NewServeMux()
+	m.Routes(func(p string, h http.HandlerFunc) { mux.HandleFunc(p, h) })
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("POST", "/api/live/channel", strings.NewReader(`{"title":"live terraria"}`)))
+	if rec.Code != http.StatusNoContent || tw.set != "live terraria" {
+		t.Fatalf("enregistrement : %d %s (titre %q)", rec.Code, rec.Body, tw.set)
+	}
+	if m.Overview(t.Context()).Active {
+		t.Fatal("le live ne doit pas démarrer")
+	}
+}

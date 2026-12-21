@@ -453,6 +453,21 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		}
 		httpx.JSON(w, map[string]int{"closed": n})
 	})
+	// Enregistrer le titre et la catégorie sur Twitch sans lancer le live (bouton « Enregistrer »).
+	add("POST /api/live/channel", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Title  string `json:"title"`
+			GameID string `json:"gameId"`
+		}
+		if !httpx.Decode(w, r, 4096, &in) {
+			return
+		}
+		if err := m.deps.Twitch.SetChannel(r.Context(), in.Title, in.GameID); err != nil {
+			httpx.Error(w, http.StatusBadGateway, "Twitch : "+err.Error())
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	// Lancer le live : titre et catégorie Twitch, puis le stream dans OBS.
 	add("POST /api/live/start", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {

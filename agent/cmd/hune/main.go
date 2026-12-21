@@ -474,7 +474,7 @@ func startUI(url string) {
 	case mode == "app" || mode == "web":
 		err = launcher.Open(launcher.Mode(mode), url)
 	case launcher.CanOpenApp():
-		err = launcher.OpenAppWindow(url+"/launcher", 980, 640)
+		err = launcher.OpenLauncherWindow(url+"/launcher", 980, 640)
 	default:
 		err = launcher.OpenBrowser(url)
 	}

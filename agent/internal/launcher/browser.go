@@ -66,13 +66,34 @@ func chromiumPath() string {
 // CanOpenApp indique si le mode application est disponible sur ce PC.
 func CanOpenApp() bool { return chromiumPath() != "" }
 
-// OpenAppWindow ouvre url dans une fenêtre d'application de la taille demandée.
+// OpenLauncherWindow ouvre la fenêtre de choix (url), de la taille demandée, au milieu de l'écran.
+func OpenLauncherWindow(url string, width, height int) error {
+	return openApp(url, width, height, placeCenter)
+}
+
+// OpenAppWindow ouvre le dashboard dans une fenêtre d'application agrandie sur tout l'écran
+// (width×height reste la taille de la fenêtre quand on la « restaure »).
 func OpenAppWindow(url string, width, height int) error {
+	return openApp(url, width, height, placeMaximize)
+}
+
+func openApp(url string, width, height int, p placement) error {
 	exe := chromiumPath()
 	if exe == "" {
 		return fmt.Errorf("ni Edge ni Chrome trouvé")
 	}
-	return exec.Command(exe, appArgs(url, width, height, profileDir())...).Start()
+	args := appArgs(url, width, height, profileDir())
+	if p == placeMaximize {
+		args = append(args, "--start-maximized")
+	} else if x, y, ok := screenCenter(width, height); ok {
+		args = append(args, fmt.Sprintf("--window-position=%d,%d", x, y))
+	}
+	before := huneWindows()
+	if err := exec.Command(exe, args...).Start(); err != nil {
+		return err
+	}
+	go arrange(before, p)
+	return nil
 }
 
 // appArgs : la fenêtre tourne dans un profil Edge/Chrome à part (dossier hune\browser),
