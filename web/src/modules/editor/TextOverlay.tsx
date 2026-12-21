@@ -1,34 +1,11 @@
 // Aperçu des textes posé sur le lecteur : mêmes polices, tailles et positions que la vidéo
 // finale (libass, image de 1920 × 1080 mise à l'échelle de la zone de l'image).
-import { useEffect, useState, type CSSProperties, type RefObject } from 'react'
+import type { CSSProperties, RefObject } from 'react'
+import { subRect, useContentRect } from './useContentRect'
 import type { EditorCaption, EditorCaptionStyle, EditorText } from '../../core/types'
 import { captionAt } from './captions'
 import { cssFamily, fontOf, SIZES } from './fonts'
 import { textAt } from './segments'
-
-interface Rect { left: number; top: number; width: number; height: number }
-
-/** Zone où l'image est vraiment dessinée dans l'élément (la vidéo garde ses proportions). */
-function useContentRect(ref: RefObject<HTMLElement | null>) {
-  const [rect, setRect] = useState<Rect | null>(null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const measure = () => {
-      const w = el.clientWidth, h = el.clientHeight
-      const v = el as HTMLVideoElement
-      const ratio = v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : 16 / 9
-      const cw = Math.min(w, h * ratio), ch = cw / ratio
-      setRect({ left: el.offsetLeft + (w - cw) / 2, top: el.offsetTop + (h - ch) / 2, width: cw, height: ch })
-    }
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    el.addEventListener('loadedmetadata', measure)
-    return () => { ro.disconnect(); el.removeEventListener('loadedmetadata', measure) }
-  }, [ref])
-  return rect
-}
 
 /** Le style CSS qui imite le rendu de libass pour ce texte, à l'échelle k (pixels par pixel « 1080p »). */
 type Look = Pick<EditorText, 'font' | 'size' | 'color' | 'style'>
@@ -71,14 +48,14 @@ function Styled({ look, k, children }: { look: Look; k: number; children: React.
   )
 }
 
-// Position des sous-titres, comme anchor() de captions.go (image 1920 × 1080).
-const CAPTION_PLACE: Record<EditorCaptionStyle['pos'], CSSProperties> = {
-  top: { left: '50%', top: `${(120 / 1080) * 100}%`, transform: 'translate(-50%, 0)' },
-  middle: { left: '50%', top: `${(620 / 1080) * 100}%`, transform: 'translate(-50%, -50%)' },
-  bottom: { left: '50%', top: `${(940 / 1080) * 100}%`, transform: 'translate(-50%, -100%)' },
+// Position des sous-titres, comme anchor() de captions.go.
+function captionPlace(pos: EditorCaptionStyle['pos'], vertical: boolean): CSSProperties {
+  if (pos === 'top') return { left: '50%', top: '11.1%', transform: 'translate(-50%, 0)' }
+  if (pos === 'middle') return { left: '50%', top: '57.4%', transform: 'translate(-50%, -50%)' }
+  return { left: '50%', top: vertical ? '78%' : '87%', transform: 'translate(-50%, -100%)' }
 }
 
-function CaptionView({ captions, style, time, k, width }: { captions: EditorCaption[]; style: EditorCaptionStyle; time: number; k: number; width: number }) {
+function CaptionView({ captions, style, time, k, width, vertical }: { captions: EditorCaption[]; style: EditorCaptionStyle; time: number; k: number; width: number; vertical: boolean }) {
   const now = captionAt(captions, time)
   if (!now) return null
   const { cap, word } = now
@@ -86,7 +63,7 @@ function CaptionView({ captions, style, time, k, width }: { captions: EditorCapt
   if (style.mode === 'word' && cap.words.length) {
     const w = cap.words[Math.max(word, 0)]
     return (
-      <div className="text-item" style={{ ...CAPTION_PLACE[style.pos], textAlign: 'center', maxWidth: width * 0.9 }}>
+      <div className="text-item" style={{ ...captionPlace(style.pos, vertical), textAlign: 'center', maxWidth: width * 0.9 }}>
         <div key={w.start} className="text-anim anim-pop"><Styled look={style} k={k}>{w.text}</Styled></div>
       </div>
     )
@@ -97,19 +74,21 @@ function CaptionView({ captions, style, time, k, width }: { captions: EditorCapt
     ))
   }
   return (
-    <div className="text-item" style={{ ...CAPTION_PLACE[style.pos], textAlign: 'center', maxWidth: width * 0.9 }}>
+    <div className="text-item" style={{ ...captionPlace(style.pos, vertical), textAlign: 'center', maxWidth: width * 0.9 }}>
       <Styled look={style} k={k}>{body}</Styled>
     </div>
   )
 }
 
-export function TextOverlay({ target, texts, time, selected, replay, captions, captionStyle }: {
+export function TextOverlay({ target, texts, time, selected, replay, captions, captionStyle, format }: {
   target: RefObject<HTMLElement | null>; texts: EditorText[]; time: number; selected: number | null; replay: number
-  captions: EditorCaption[]; captionStyle: EditorCaptionStyle
+  captions: EditorCaption[]; captionStyle: EditorCaptionStyle; format: string
 }) {
-  const rect = useContentRect(target)
-  if (!rect) return null
-  const k = rect.height / 1080
+  const full = useContentRect(target)
+  if (!full) return null
+  // En vertical ou en carré, l'aperçu se pose dans le cadre de l'image finale (tailles rapportées à 1080 de large).
+  const rect = subRect(full, format)
+  const k = format === 'vertical' || format === 'square' ? rect.width / 1080 : rect.height / 1080
   return (
     <div className="text-overlay" style={rect} aria-hidden>
       {texts.map((t, i) => {
@@ -121,7 +100,7 @@ export function TextOverlay({ target, texts, time, selected, replay, captions, c
           </div>
         )
       })}
-      {captions.length > 0 && <CaptionView captions={captions} style={captionStyle} time={time} k={k} width={rect.width} />}
+      {captions.length > 0 && <CaptionView captions={captions} style={captionStyle} time={time} k={k} width={rect.width} vertical={format === 'vertical'} />}
     </div>
   )
 }

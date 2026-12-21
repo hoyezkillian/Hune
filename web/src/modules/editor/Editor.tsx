@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { exportVideo, isLive, mediaUrl } from '../../core/api'
-import type { EditorCaption, EditorCaptionStyle, EditorOverview, EditorSegment, EditorText } from '../../core/types'
+import type { EditorCaption, EditorCaptionStyle, EditorOverview, EditorRect, EditorSegment, EditorText } from '../../core/types'
+import { FrameGuide } from './FrameGuide'
 import { CaptionPanel } from './CaptionPanel'
 import { DEFAULT_CAPTION_STYLE } from './captions'
 import { loadFonts, newText } from './fonts'
 import { TextOverlay } from './TextOverlay'
 import { TextPanel } from './TextPanel'
-import { addSegment, defaultName, fmtTime, montageLength, move, sorted, SPEEDS, TRANSITIONS } from './segments'
+import { addSegment, defaultName, fmtTime, FORMATS, montageLength, move, REFRAMES, sorted, SPEEDS, TRANSITIONS } from './segments'
 
 /** La vidéo ouverte : id du fichier côté agent, titre, durée connue (VOD) */
 export interface Opened { id: string; title: string; duration?: number }
@@ -50,6 +51,11 @@ function save(key: string, v: unknown) {
   try { localStorage.setItem(key, JSON.stringify(v)) } catch { /* stockage plein ou bloqué */ }
 }
 
+// Format, cadrage, cadre de la caméra et voix : des préférences, gardées pour toutes les vidéos.
+const formatKey = 'hune-editor-format'
+interface FormatPref { format: string; reframe: string; cam: EditorRect; voice: boolean }
+const defaultFormat: FormatPref = { format: 'landscape', reframe: 'auto', cam: { x: 0.7, y: 0.62, w: 0.28, h: 0.34 }, voice: false }
+
 // Le choix de transition est une préférence : il sert pour toutes les vidéos.
 const transKey = 'hune-editor-transition'
 interface TransPref { kind: string; dur: number; edges: boolean }
@@ -82,6 +88,9 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
   const [capStyle, setCapStyle] = useState<EditorCaptionStyle>(() => ({ ...DEFAULT_CAPTION_STYLE, ...loadJSON(capStyleKey, {}, (v) => !!v && typeof v === 'object') }))
   useEffect(() => save(capKey(media.id), captions), [media.id, captions])
   useEffect(() => save(capStyleKey, capStyle), [capStyle])
+  const [fmt, setFmt] = useState<FormatPref>(() => ({ ...defaultFormat, ...loadJSON(formatKey, {}, (v) => !!v && typeof v === 'object') }))
+  useEffect(() => save(formatKey, fmt), [fmt])
+  const [drawing, setDrawing] = useState(false)
   useEffect(() => { try { localStorage.setItem(transKey, JSON.stringify(trans)) } catch { /* rien */ } }, [trans])
   const placeholder = useRef<HTMLDivElement>(null)
   useEffect(loadFonts, [])
@@ -165,7 +174,7 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
 
   function runExport() {
     exp.run(async () => {
-      const j = await exportVideo({ source: media.id, segments, videoVolume, music, musicVolume, texts, transition: trans.kind, transitionDur: trans.dur, fadeEdges: trans.edges, captions, captionStyle: captions.length ? capStyle : null, name })
+      const j = await exportVideo({ source: media.id, segments, videoVolume, music, musicVolume, texts, transition: trans.kind, transitionDur: trans.dur, fadeEdges: trans.edges, captions, captionStyle: captions.length ? capStyle : null, format: fmt.format, reframe: fmt.reframe, cam: fmt.reframe === 'facecam' ? fmt.cam : null, voice: fmt.voice, name })
       setJobId(j.id)
     })
   }
@@ -193,7 +202,9 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
                 <p className="muted small">{isLive ? (loadError || (streaming ? 'Connexion à Twitch… (la première fois, Hune installe yt-dlp)' : 'Chargement de la vidéo…')) : 'Démo : la vidéo s’affiche ici dans l’application. Tu peux quand même essayer la découpe avec la barre ci-dessous.'}</p>
               </div>
             )}
-            <TextOverlay key={src || hlsUrl ? 'video' : 'placeholder'} target={src || hlsUrl ? video : placeholder} texts={texts} time={time} selected={selected} replay={replay} captions={captions} captionStyle={capStyle} />
+            <TextOverlay key={src || hlsUrl ? 'video' : 'placeholder'} target={src || hlsUrl ? video : placeholder} texts={texts} time={time} selected={selected} replay={replay} captions={captions} captionStyle={capStyle} format={fmt.format} />
+            <FrameGuide key={src || hlsUrl ? 'gv' : 'gp'} target={src || hlsUrl ? video : placeholder} format={fmt.format} reframe={fmt.reframe} cam={fmt.cam} drawing={drawing}
+              onCam={(cam) => setFmt((f) => ({ ...f, cam }))} />
           </div>
           {loadError && (src || hlsUrl) && <p className="accent-text-warn small editor-pad">{loadError}</p>}
 
@@ -274,8 +285,29 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
               onCaptions={setCaptions} onStyle={setCapStyle} onSeek={seek} />
           </Card>
 
-          <Card title="Musique et export">
+          <Card title="Format, son et export">
             <form className="stack-form bordered editor-export" onSubmit={(e) => { e.preventDefault(); runExport() }}>
+              <div className="text-fieldset"><span className="text-label muted small">Format</span>
+                <div className="format-grid">
+                  {FORMATS.map((f) => (
+                    <button key={f.id} type="button" className={`format-opt${fmt.format === f.id ? ' is-on' : ''}`} aria-pressed={fmt.format === f.id} onClick={() => setFmt({ ...fmt, format: f.id })}>
+                      <span className={`format-shape shape-${f.id}`} aria-hidden />
+                      <b className="small">{f.label}</b><span className="muted small">{f.hint}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {fmt.format !== 'landscape' && (
+                <div className="text-fieldset"><span className="text-label muted small">Cadrage</span>
+                  <div className="seg">
+                    {REFRAMES.map((r) => <button key={r.id} type="button" className={fmt.reframe === r.id ? 'is-on' : ''} aria-pressed={fmt.reframe === r.id} title={r.hint} onClick={() => { setFmt({ ...fmt, reframe: r.id }); setDrawing(r.id === 'facecam') }}>{r.label}</button>)}
+                  </div>
+                  <span className="muted small">{REFRAMES.find((r) => r.id === fmt.reframe)?.hint}. L’aperçu montre le cadre sur la vidéo.</span>
+                  {fmt.reframe === 'facecam' && (
+                    <button type="button" className={`button button-sm${drawing ? ' button-primary' : ''}`} onClick={() => setDrawing((d) => !d)}>{drawing ? 'C’est bon, cadre placé' : 'Redessiner le cadre de ma caméra'}</button>
+                  )}
+                </div>
+              )}
               <label>Musique de fond
                 <select className="input" value={music} onChange={(e) => setMusic(e.target.value)}>
                   <option value="">Aucune</option>
@@ -283,6 +315,9 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
                 </select>
               </label>
               {data.music.length === 0 && <p className="muted small">Mets des .mp3 dans {data.dirs.musicDir || 'ton dossier Musique'} pour les voir ici (attention aux droits si tu publies).</p>}
+              <label className="check small" title="Un petit réseau de neurones (RNNoise) garde ta voix et enlève le bruit de fond, puis égalise le volume">
+                <input type="checkbox" checked={fmt.voice} onChange={(e) => setFmt({ ...fmt, voice: e.target.checked })} /> Isoler ma voix (IA anti-bruit : clavier, ventilo, souffle)
+              </label>
               <label>Son de la vidéo · {Math.round(videoVolume * 100)} %
                 <input type="range" min={0} max={1.5} step={0.05} value={videoVolume} onChange={(e) => setVideoVolume(Number(e.target.value))} />
               </label>

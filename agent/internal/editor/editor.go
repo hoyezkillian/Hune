@@ -427,6 +427,10 @@ type ExportInput struct {
 	Transition  string        `json:"transition"`    // "none", "fade", "black"… (transition.go)
 	TransDur    float64       `json:"transitionDur"` // en secondes
 	FadeEdges   bool          `json:"fadeEdges"`     // fondu au noir au début et à la fin
+	Format      string        `json:"format"`        // "landscape", "vertical", "square"
+	Reframe     string        `json:"reframe"`       // "center", "blur", "facecam", "auto"
+	Cam         *Rect         `json:"cam"`
+	Voice       bool          `json:"voice"`
 	Captions    []Caption     `json:"captions"`
 	CapStyle    *CaptionStyle `json:"captionStyle"`
 	Name        string        `json:"name"`
@@ -472,7 +476,8 @@ func (m *Module) export(in ExportInput) (*Job, error) {
 		}
 	}
 	plan := ExportPlan{Source: src, Segments: in.Segments, VideoVolume: in.VideoVolume, Texts: in.Texts,
-		Transition: in.Transition, TransitionDur: in.TransDur, FadeEdges: in.FadeEdges, Captions: in.Captions, CaptionStyle: in.CapStyle}
+		Transition: in.Transition, TransitionDur: in.TransDur, FadeEdges: in.FadeEdges, Captions: in.Captions, CaptionStyle: in.CapStyle,
+		Format: in.Format, Reframe: in.Reframe, Cam: in.Cam, Voice: in.Voice}
 	if len(plan.Captions) == 0 {
 		plan.CaptionStyle = nil
 	}
@@ -507,6 +512,15 @@ func (m *Module) export(in ExportInput) (*Job, error) {
 		} else {
 			m.update(j, "fabrication de la vidéo…", 0)
 		}
+		if plan.Format != "landscape" && plan.Format != "" && plan.Reframe == "auto" {
+			m.update(j, "l'IA repère l'action pour cadrer…", 0)
+			frames, starts, err := analyzeMotion(ctx, ffmpeg, plan.Source, plan.Segments)
+			if err != nil {
+				return err
+			}
+			plan.reframe = plan.reframeCmds(smoothPath(motionTargets(frames), starts))
+			m.update(j, "fabrication de la vidéo…", 0)
+		}
 		work, err := m.workDir(plan)
 		if err != nil {
 			return err
@@ -529,6 +543,15 @@ func (m *Module) workDir(p ExportPlan) (string, error) {
 	dir, err := os.MkdirTemp("", "hune-export-")
 	if err != nil {
 		return "", err
+	}
+	for name, b := range map[string][]byte{voiceFile: voiceModel, reframeFile: []byte(p.reframe)} {
+		if (name == voiceFile && !p.Voice) || (name == reframeFile && p.reframe == "") {
+			continue
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), b, 0o600); err != nil {
+			os.RemoveAll(dir)
+			return "", err
+		}
 	}
 	ass := p.ASS()
 	if ass == "" {

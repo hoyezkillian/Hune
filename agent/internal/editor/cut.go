@@ -35,7 +35,14 @@ type ExportPlan struct {
 	Transition    string
 	TransitionDur float64
 	FadeEdges     bool
-	Output        string
+	// Format de l'image et voix (voir format.go)
+	Format  string // "landscape" (par défaut), "vertical", "square"
+	Reframe string // "center", "blur", "facecam", "auto"
+	Cam     *Rect  // cadre de la caméra, pour "facecam"
+	Voice   bool   // isoler la voix
+	Output  string
+
+	reframe string // commandes du cadrage auto, calculées juste avant l'export
 }
 
 const maxSegments = 100
@@ -58,6 +65,9 @@ func (p ExportPlan) Validate() error {
 	}
 	if !ValidTransition(p.Transition) || p.TransitionDur < 0 || p.TransitionDur > 2 {
 		return errors.New("transition inconnue")
+	}
+	if err := p.validateFormat(); err != nil {
+		return err
 	}
 	if err := validateCaptions(p.Captions, p.CaptionStyle); err != nil {
 		return err
@@ -113,7 +123,9 @@ func (p ExportPlan) Args() []string {
 		fmt.Fprintf(&f, "[%d:v:0]setpts=PTS-STARTPTS,settb=AVTB[v%d];[%d:a:0]asetpts=PTS-STARTPTS[a%d];", i, i, i, i)
 	}
 	p.joinFilter(&f)
+	f.WriteString(";" + p.formatFilter("[cut]", "[framed]"))
 	var video, sound []string // filtres posés ensuite sur l'image et sur le son
+	sound = append(sound, p.voiceFilter()...)
 	if p.ASS() != "" {
 		video = append(video, fmt.Sprintf("subtitles=filename=%s:fontsdir=%s", assFile, fontsDir))
 	}
@@ -126,7 +138,7 @@ func (p ExportPlan) Args() []string {
 	if len(video) == 0 {
 		video = []string{"null"}
 	}
-	fmt.Fprintf(&f, ";[cut]%s[v];[cat]%s[voice]", strings.Join(video, ","), strings.Join(sound, ","))
+	fmt.Fprintf(&f, ";[framed]%s[v];[cat]%s[voice]", strings.Join(video, ","), strings.Join(sound, ","))
 	audio := "[voice]"
 	if p.Music != nil {
 		args = append(args, "-stream_loop", "-1", "-i", p.Music.Path)

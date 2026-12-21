@@ -33,7 +33,8 @@ var Fonts = map[string]Font{
 	"mono":       {"JetBrainsMono-ExtraBold.ttf", "JetBrains Mono ExtraBold", false},
 }
 
-// Tailles, en pixels sur une image de 1080 de haut (libass les met à l'échelle de la vidéo).
+// Tailles, en pixels sur une image de 1080 de haut, ou de 1080 de large en vertical
+// (libass les met à l'échelle de la vidéo).
 var textSizes = map[string]float64{"s": 44, "m": 64, "l": 92, "xl": 128}
 
 // Text : un texte à l'écran. Start et End sont des temps de la vidéo d'origine : le texte
@@ -103,10 +104,10 @@ func assText(s string) string {
 	return s
 }
 
-// anchor : le point où le texte est accroché sur une image de 1920 × 1080.
-func anchor(pos int) (x, y float64) {
-	x = []float64{96, 960, 1824}[(pos-1)%3]
-	y = []float64{994, 540, 86}[(pos-1)/3]
+// anchor : le point où le texte est accroché, sur une image de cw × ch (marges de 5 % et 8 %).
+func anchor(pos int, cw, ch float64) (x, y float64) {
+	x = []float64{0.05, 0.5, 0.95}[(pos-1)%3] * cw
+	y = []float64{0.9204, 0.5, 0.0796}[(pos-1)/3] * ch
 	return
 }
 
@@ -138,10 +139,11 @@ func moments(start, end float64, segs []Segment, offsets []float64) []Moment {
 // ASS fabrique le fichier de sous-titres des textes (vide s'il n'y a rien à afficher).
 func (p ExportPlan) ASS() string {
 	var ev strings.Builder
+	cw, ch := p.canvas()
 	offsets := p.offsets()
 	total := p.Duration()
 	for i, t := range p.Texts {
-		x, y := anchor(t.Pos)
+		x, y := anchor(t.Pos, cw, ch)
 		for _, m := range textMoments(t, p.Segments, offsets, total) {
 			var tags string
 			switch t.Anim {
@@ -162,7 +164,7 @@ func (p ExportPlan) ASS() string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString("[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\nScaledBorderAndShadow: yes\n\n")
+	fmt.Fprintf(&b, "[Script Info]\nScriptType: v4.00+\nPlayResX: %.0f\nPlayResY: %.0f\nWrapStyle: 0\nScaledBorderAndShadow: yes\n\n", cw, ch)
 	b.WriteString("[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n")
 	for i, t := range p.Texts {
 		b.WriteString(styleLine(fmt.Sprintf("T%d", i), t.Font, textSizes[t.Size], t.Color, t.Style, t.Pos, 86))

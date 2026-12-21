@@ -79,19 +79,22 @@ func validateCaptions(caps []Caption, st *CaptionStyle) error {
 }
 
 // Position des sous-titres : un peu plus haut que les textes en bas, pour laisser la place
-// aux boutons de YouTube et TikTok.
-func (c CaptionStyle) anchor() (align int, x, y float64) {
+// aux boutons de YouTube et TikTok (encore plus haut en vertical).
+func (c CaptionStyle) anchor(cw, ch float64) (align int, x, y float64) {
 	switch c.Pos {
 	case "top":
-		return 8, 960, 120
+		return 8, cw / 2, ch * 0.111
 	case "middle":
-		return 5, 960, 620 // juste sous le centre, là où on regarde
+		return 5, cw / 2, ch * 0.574 // juste sous le centre, là où on regarde
 	}
-	return 2, 960, 940
+	if ch > cw {
+		return 2, cw / 2, ch * 0.78
+	}
+	return 2, cw / 2, ch * 0.87
 }
 
 func (c CaptionStyle) assStyle() string {
-	align, _, _ := c.anchor()
+	align, _, _ := c.anchor(1920, 1080)
 	return styleLine("CAP", c.Font, textSizes[c.Size], c.Color, c.Style, align, 140)
 }
 
@@ -101,7 +104,7 @@ func (p ExportPlan) captionEvents(ev *strings.Builder, offsets []float64) {
 	if st == nil {
 		return
 	}
-	_, x, y := st.anchor()
+	_, x, y := st.anchor(p.canvas())
 	pos := fmt.Sprintf(`\pos(%.0f,%.0f)`, x, y)
 	hl := assColor(st.Highlight, 0)
 	emit := func(from, to float64, tags, text string) {

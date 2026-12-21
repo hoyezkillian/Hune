@@ -3,6 +3,8 @@ package editor
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -434,5 +436,83 @@ func TestTwitchStreamPreviewAndExport(t *testing.T) {
 	defer mu.Unlock()
 	if !slices.Contains(served, "/720p60/6.ts") || slices.Contains(served, "/720p60/3.ts") || slices.Contains(served, "/720p60/4.ts") {
 		t.Fatalf("morceaux demandés : %v", served)
+	}
+}
+
+// Formats verticaux et voix isolée, avec le vrai ffmpeg : taille de l'image finale.
+func TestFormatsWithFFmpeg(t *testing.T) {
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("ffmpeg absent")
+	}
+	m, dir := newTestModule(t)
+	m.Fonts = os.DirFS("../../../web/public/fonts")
+	src := filepath.Join(dir, "rec", "jeu.mp4")
+	// Une mire qui défile (pour que le cadrage auto ait du mouvement) et un son.
+	gen := exec.Command("ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=5",
+		"-f", "lavfi", "-i", "sine=frequency=300:duration=5", "-c:v", "libx264", "-c:a", "aac", "-shortest", src)
+	if out, err := gen.CombinedOutput(); err != nil {
+		t.Skipf("ffmpeg sans libx264 : %s", out)
+	}
+	cam := &Rect{X: 0.7, Y: 0.65, W: 0.28, H: 0.32}
+	texts := []Text{{Text: "Vertical", Font: "anton", Size: "l", Color: "#ffffff", Style: "outline", Pos: 8, Anim: "none", Always: true}}
+	cases := []struct {
+		format, reframe string
+		w, h            int
+	}{{"vertical", "center", 1080, 1920}, {"vertical", "blur", 1080, 1920}, {"vertical", "facecam", 1080, 1920}, {"vertical", "auto", 1080, 1920}, {"square", "blur", 1080, 1080}}
+	for _, c := range cases {
+		name := c.format + "-" + c.reframe
+		j, err := m.export(ExportInput{Source: "rec/jeu.mp4", Segments: []Segment{{0, 2}, {3, 4.5}}, VideoVolume: 1, Texts: texts,
+			Format: c.format, Reframe: c.reframe, Cam: cam, Voice: true, Name: name})
+		if err != nil {
+			t.Fatal(name, err)
+		}
+		for deadline := time.Now().Add(90 * time.Second); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
+			m.mu.Lock()
+			state, msg := j.State, j.Error
+			m.mu.Unlock()
+			if state == "error" {
+				t.Fatal(name, msg)
+			}
+			if state == "done" {
+				break
+			}
+		}
+		out, err := exec.Command("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", filepath.Join(dir, "out", name+".mp4")).Output()
+		if err != nil {
+			t.Fatal(name, err)
+		}
+		if got, want := strings.TrimSpace(string(out)), fmt.Sprintf("%d,%d", c.w, c.h); got != want {
+			t.Errorf("%s : image %s, attendu %s", name, got, want)
+		}
+	}
+}
+
+func TestReframePath(t *testing.T) {
+	// Un carré blanc qui va de gauche à droite : le cadre doit le suivre.
+	var frames [][]byte
+	for i := range 20 {
+		fr := make([]byte, rfW*rfH)
+		x0 := i * 4
+		for y := 20; y < 34; y++ {
+			for x := x0; x < x0+10 && x < rfW; x++ {
+				fr[y*rfW+x] = 255
+			}
+		}
+		frames = append(frames, fr)
+	}
+	targets := motionTargets(frames)
+	if targets[2] > 0.3 || targets[18] < 0.6 {
+		t.Fatalf("suivi : %v", targets)
+	}
+	path := smoothPath(targets, map[int]bool{0: true})
+	for i := 1; i < len(path); i++ {
+		if math.Abs(path[i]-path[i-1]) > 0.0501 {
+			t.Fatalf("à-coup entre %d et %d : %v", i-1, i, path)
+		}
+	}
+	p := ExportPlan{Segments: []Segment{{0, 5}}, Format: "vertical", Reframe: "auto"}
+	cmds := p.reframeCmds(path)
+	if !strings.HasPrefix(cmds, "0.000 crop@rf x (iw-ow)*") || strings.Count(cmds, "\n") != 20 {
+		t.Fatalf("commandes : %s", cmds)
 	}
 }

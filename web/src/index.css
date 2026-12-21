@@ -774,6 +774,7 @@ select.input { font-family: var(--sans); }
 .text-item.is-selected { outline: 1px dashed rgba(255,255,255,.6); outline-offset: 4px; }
 .text-anim { display: inline-block; }
 .text-outlined { position: relative; display: inline-block; }
+.text-outlined > span { display: block; }
 .text-fill { position: absolute; inset: 0; }
 .editor-grid > .card:first-child { position: sticky; top: 16px; align-self: start; }
 @media (max-width: 900px) { .editor-grid > .card:first-child { position: static; } }
@@ -823,6 +824,23 @@ select.input { font-family: var(--sans); }
 .pos-grid button:hover span, .pos-grid .is-on span { background: #fff; }
 .text-when { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
 .text-add { justify-self: start; }
+/* Format et cadrage */
+.format-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.editor-export .format-opt { width: 100%; }
+.editor-export .check { display: flex; align-items: center; gap: 8px; }
+.editor-export .check input { width: auto; }
+.format-opt { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--fg); cursor: pointer; }
+.format-opt:hover { border-color: var(--dim); }
+.format-opt.is-on { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.format-shape { display: block; height: 26px; margin-bottom: 4px; border: 2px solid currentColor; border-radius: 3px; }
+.shape-landscape { width: 46px; } .shape-vertical { width: 15px; } .shape-square { width: 26px; }
+.frame-guide { position: absolute; pointer-events: none; }
+.frame-guide.is-drawing { pointer-events: auto; cursor: crosshair; background: rgba(0,0,0,.25); }
+.frame-box { position: absolute; border: 2px solid rgba(255,255,255,.9); box-shadow: 0 0 0 9999px rgba(0,0,0,.45); }
+.frame-box.is-auto { border-style: dashed; }
+.frame-cam { position: absolute; border: 2px solid #ffd400; background: rgba(255,212,0,.12); }
+.frame-label { position: absolute; top: 4px; left: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(0,0,0,.6); color: #fff; font: 11px/1.5 var(--sans); }
+.frame-hint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 4px 10px; border-radius: 6px; background: rgba(0,0,0,.7); color: #fff; font-size: 13px; white-space: nowrap; }
 /* Sous-titres */
 .caption-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .caption-list { display: grid; gap: 2px; max-height: 280px; margin: 0; padding: 0; overflow: auto; list-style: none; }

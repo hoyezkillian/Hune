@@ -85,3 +85,16 @@ export function transitionLength(list: EditorSegment[], kind: string, wanted: nu
 /** Durée du montage final : chaque raccord fait chevaucher deux morceaux. */
 export const montageLength = (list: EditorSegment[], kind: string, wanted: number) =>
   total(list) - Math.max(0, list.length - 1) * transitionLength(list, kind, wanted)
+
+/** Formats de la vidéo finale et cadrages pour passer de l'horizontal au vertical (format.go). */
+export const FORMATS = [
+  { id: 'landscape', label: '16:9', hint: 'YouTube' },
+  { id: 'vertical', label: '9:16', hint: 'TikTok, Shorts, Reels' },
+  { id: 'square', label: '1:1', hint: 'Instagram' },
+] as const
+export const REFRAMES = [
+  { id: 'auto', label: 'Suivi auto', hint: 'l’IA suit l’action' },
+  { id: 'facecam', label: 'Jeu + facecam', hint: 'ta caméra en haut, le jeu en bas' },
+  { id: 'blur', label: 'Flou derrière', hint: 'toute l’image, fond flouté' },
+  { id: 'center', label: 'Centre', hint: 'on garde le milieu' },
+] as const

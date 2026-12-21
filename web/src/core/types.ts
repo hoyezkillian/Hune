@@ -574,4 +574,5 @@ export interface EditorCaptionStyle {
   mode: 'line' | 'karaoke' | 'word'
 }
 export interface EditorCaptionInput { source: string; segments: EditorSegment[]; language: string; model: 'fast' | 'precise' | 'best' }
-export interface EditorExport { source: string; segments: EditorSegment[]; videoVolume: number; music: string; musicVolume: number; texts: EditorText[]; transition: string; transitionDur: number; fadeEdges: boolean; captions: EditorCaption[]; captionStyle: EditorCaptionStyle | null; name: string }
+export interface EditorRect { x: number; y: number; w: number; h: number }
+export interface EditorExport { source: string; segments: EditorSegment[]; videoVolume: number; music: string; musicVolume: number; texts: EditorText[]; transition: string; transitionDur: number; fadeEdges: boolean; captions: EditorCaption[]; captionStyle: EditorCaptionStyle | null; format: string; reframe: string; cam: EditorRect | null; voice: boolean; name: string }
