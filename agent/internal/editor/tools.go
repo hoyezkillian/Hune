@@ -162,8 +162,10 @@ func found(dir, name string) string {
 var httpClient = &http.Client{Timeout: 15 * time.Minute}
 
 const (
-	ytdlpRelease  = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"
-	ffmpegRelease = "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest"
+	ytdlpRelease = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"
+	// Le dépôt de BtbN a déménagé dans l'organisation FFmpeg-Builds (déc. 2026) :
+	// les fichiers sont publiés sous la nouvelle adresse, on accepte encore l'ancienne.
+	ffmpegRelease = "https://api.github.com/repos/FFmpeg-Builds/FFmpeg-Builds/releases/tags/latest"
 )
 
 // installYtdlp télécharge yt-dlp (un seul fichier exécutable) pour ce système.
@@ -205,7 +207,7 @@ func installFFmpeg(ctx context.Context, dir string) (string, error) {
 		return "", err
 	}
 	a, ok := rel.pick(ffmpegAssets...)
-	if !ok || !strings.HasPrefix(a.URL, "https://github.com/BtbN/FFmpeg-Builds/releases/download/") || a.Size > 600<<20 {
+	if !ok || !ffmpegURL(a.URL) || a.Size > 600<<20 {
 		return "", errors.New("ffmpeg introuvable dans la dernière version")
 	}
 	sha, err := rel.checksum(ctx, httpClient, a)
@@ -219,6 +221,16 @@ func installFFmpeg(ctx context.Context, dir string) (string, error) {
 	defer os.Remove(archive)
 	dest := filepath.Join(dir, "ffmpeg.exe")
 	return dest, unzipOne(archive, "/bin/ffmpeg.exe", dest)
+}
+
+// ffmpegURL : le fichier vient bien de la page Releases officielle des builds de ffmpeg.
+func ffmpegURL(u string) bool {
+	for _, p := range []string{"https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/", "https://github.com/BtbN/FFmpeg-Builds/releases/download/"} {
+		if strings.HasPrefix(u, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // unzipOne sort de l'archive le fichier dont le chemin se termine par suffix.
