@@ -6,7 +6,7 @@ import type { EditorOverview, EditorSegment, EditorText } from '../../core/types
 import { loadFonts, newText } from './fonts'
 import { TextOverlay } from './TextOverlay'
 import { TextPanel } from './TextPanel'
-import { addSegment, defaultName, fmtTime, move, sorted, total } from './segments'
+import { addSegment, defaultName, fmtTime, montageLength, move, sorted, SPEEDS, TRANSITIONS } from './segments'
 
 /** La vidéo ouverte : id du fichier côté agent, titre, durée connue (VOD) */
 export interface Opened { id: string; title: string; duration?: number }
@@ -33,6 +33,17 @@ function loadTexts(id: string): EditorText[] {
   }
 }
 
+// Le choix de transition est une préférence : il sert pour toutes les vidéos.
+const transKey = 'hune-editor-transition'
+interface TransPref { kind: string; dur: number; edges: boolean }
+function loadTrans(): TransPref {
+  try {
+    const v = JSON.parse(localStorage.getItem(transKey) ?? 'null') as TransPref | null
+    if (v && TRANSITIONS.some((t) => t.id === v.kind) && typeof v.dur === 'number') return { kind: v.kind, dur: v.dur, edges: !!v.edges }
+  } catch { /* rien */ }
+  return { kind: 'none', dur: 0.6, edges: false }
+}
+
 export function Editor({ media, data, onClose, onExported }: { media: Opened; data: EditorOverview; onClose: () => void; onExported: () => void }) {
   const video = useRef<HTMLVideoElement>(null)
   const [src, setSrc] = useState<string | null>(null)
@@ -49,6 +60,8 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
   const [texts, setTexts] = useState<EditorText[]>(() => loadTexts(media.id))
   const [selected, setSelected] = useState<number | null>(null)
   const [replay, setReplay] = useState(0)
+  const [trans, setTrans] = useState<TransPref>(loadTrans)
+  useEffect(() => { try { localStorage.setItem(transKey, JSON.stringify(trans)) } catch { /* rien */ } }, [trans])
   const placeholder = useRef<HTMLDivElement>(null)
   useEffect(loadFonts, [])
   const exp = useAction(onExported)
@@ -126,12 +139,12 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
     video.current?.play().catch(() => {})
   }
   const job = jobId ? data.jobs.find((j) => j.id === jobId) : undefined
-  const sum = total(segments)
+  const sum = montageLength(segments, trans.kind, trans.dur)
   const pct = (t: number) => `${duration ? (t / duration) * 100 : 0}%`
 
   function runExport() {
     exp.run(async () => {
-      const j = await exportVideo({ source: media.id, segments, videoVolume, music, musicVolume, texts, name })
+      const j = await exportVideo({ source: media.id, segments, videoVolume, music, musicVolume, texts, transition: trans.kind, transitionDur: trans.dur, fadeEdges: trans.edges, name })
       setJobId(j.id)
     })
   }
@@ -209,6 +222,23 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
                 ))}
               </ol>
             )}
+            {segments.length > 0 && <div className="trans">
+              <span className="text-label muted small">Entre les morceaux</span>
+              {segments.length < 2 ? <p className="muted small">Ajoute un deuxième morceau pour choisir une transition.</p> : <div className="trans-grid">
+                {TRANSITIONS.map((t) => (
+                  <button key={t.id} type="button" className={`trans-opt${trans.kind === t.id ? ' is-on' : ''}`} aria-pressed={trans.kind === t.id} onClick={() => setTrans({ ...trans, kind: t.id })}>
+                    <span className={`trans-demo tr-${t.id}`} aria-hidden><i /><b /></span>
+                    <span className="small">{t.label}</span>
+                  </button>
+                ))}
+              </div>}
+              {trans.kind !== 'none' && segments.length > 1 && (
+                <div className="seg" role="group" aria-label="Durée de la transition">
+                  {SPEEDS.map((v) => <button key={v.label} type="button" className={trans.dur === v.s ? 'is-on' : ''} aria-pressed={trans.dur === v.s} onClick={() => setTrans({ ...trans, dur: v.s })}>{v.label}</button>)}
+                </div>
+              )}
+              <label className="check small"><input type="checkbox" checked={trans.edges} onChange={(e) => setTrans({ ...trans, edges: e.target.checked })} /> Fondu au noir au début et à la fin</label>
+            </div>}
           </Card>
 
           <Card title={`Textes${texts.length ? ` · ${texts.length}` : ''}`}>
