@@ -14,7 +14,8 @@ import { demoSearch, demoTutorial, gamingOverview } from './mockGaming'
 import { briefOverview } from './mockBrief'
 import { liveOverview } from './mockLive'
 import { twitchOverview } from './mockTwitch'
-import type { Achievement, AiKind, AlertSettings, BriefOverview, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
+import { editorOverview } from './mockEditor'
+import type { EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
   interface Window {
@@ -415,3 +416,18 @@ export const addGoal = (g: { appId: number; title: string; targetHours: number }
 export const setGoalDone = (id: string, done: boolean) => send('PUT', `/api/gaming/goals/${encodeURIComponent(id)}`, { done })
 export const saveNote = (n: { id?: string; appId: number; kind: 'build' | 'note'; title: string; content: string }) => send<GameNote>('POST', '/api/gaming/notes', n)
 export const deleteGamingItem = (kind: 'goals' | 'notes' | 'tutorials', id: string) => send('DELETE', `/api/gaming/${kind}/${encodeURIComponent(id)}`)
+
+// ── HUNE Editor ───────────────────────────────────────────
+
+export const useEditor = () => usePolled<EditorOverview>('/api/editor', editorOverview, 2_000)
+export const saveEditorSettings = (s: EditorSettings) => send('PUT', '/api/editor/settings', s)
+export const downloadVod = (id: string, title: string) => send<EditorJob>('POST', '/api/editor/download', { id, title })
+export const exportVideo = (e: EditorExport) => send<EditorJob>('POST', '/api/editor/export', e)
+export const cancelEditorJob = (id: string) => send('POST', `/api/editor/jobs/${encodeURIComponent(id)}/cancel`)
+export const deleteEditorMedia = (id: string) => send('DELETE', `/api/editor/media?id=${encodeURIComponent(id)}`)
+/** Adresse de lecture d'un fichier pour la balise <video> (lien temporaire donné par l'agent). */
+export async function mediaUrl(id: string): Promise<string | null> {
+  if (!isLive) return null
+  const r = await send<{ url: string }>('POST', '/api/editor/play', { id })
+  return `${API_URL}${r.url}`
+}

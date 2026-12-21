@@ -1,0 +1,133 @@
+package editor
+
+import (
+	"errors"
+	"fmt"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+// Segment : un morceau de la vidéo à garder, en secondes depuis le début.
+type Segment struct {
+	Start float64 `json:"start"`
+	End   float64 `json:"end"`
+}
+
+// Music : une musique de fond posée sous tout le montage (rejouée en boucle si trop courte).
+type Music struct {
+	Path   string
+	Volume float64 // 0 à 1
+}
+
+// ExportPlan : tout ce qu'il faut pour fabriquer la vidéo finale.
+type ExportPlan struct {
+	Source      string
+	Segments    []Segment
+	VideoVolume float64 // volume du son de la vidéo, 0 à 1
+	Music       *Music
+	Output      string
+}
+
+const maxSegments = 100
+
+// Validate vérifie les morceaux : dans l'ordre où on les a posés, chacun d'au moins 0,2 s.
+func (p ExportPlan) Validate() error {
+	if len(p.Segments) == 0 {
+		return errors.New("ajoute au moins un morceau à garder")
+	}
+	if len(p.Segments) > maxSegments {
+		return fmt.Errorf("%d morceaux au plus", maxSegments)
+	}
+	for i, s := range p.Segments {
+		if s.Start < 0 || s.End-s.Start < 0.2 {
+			return fmt.Errorf("morceau %d : la fin doit venir après le début", i+1)
+		}
+	}
+	if p.VideoVolume < 0 || p.VideoVolume > 2 || (p.Music != nil && (p.Music.Volume < 0 || p.Music.Volume > 2)) {
+		return errors.New("volume hors limites")
+	}
+	return nil
+}
+
+// Duration : durée totale du montage, en secondes.
+func (p ExportPlan) Duration() float64 {
+	d := 0.0
+	for _, s := range p.Segments {
+		d += s.End - s.Start
+	}
+	return d
+}
+
+func num(f float64) string { return strconv.FormatFloat(f, 'f', 3, 64) }
+
+// Args construit la commande ffmpeg. Chaque morceau est ouvert comme une entrée à part
+// avec -ss (saut direct au bon endroit, sans décoder le début d'une VOD de 4 h), puis
+// les morceaux sont mis bout à bout (filtre concat). La vidéo est réencodée en H.264
+// pour couper à l'image près, et le .mp4 démarre vite en ligne (+faststart).
+func (p ExportPlan) Args() []string {
+	args := []string{"-hide_banner", "-nostats", "-y", "-progress", "pipe:1"}
+	for _, s := range p.Segments {
+		args = append(args, "-ss", num(s.Start), "-t", num(s.End-s.Start), "-i", p.Source)
+	}
+	n := len(p.Segments)
+	var f strings.Builder
+	for i := range n {
+		fmt.Fprintf(&f, "[%d:v:0]setpts=PTS-STARTPTS[v%d];[%d:a:0]asetpts=PTS-STARTPTS[a%d];", i, i, i, i)
+	}
+	for i := range n {
+		fmt.Fprintf(&f, "[v%d][a%d]", i, i)
+	}
+	fmt.Fprintf(&f, "concat=n=%d:v=1:a=1[v][cat];[cat]volume=%s[voice]", n, num(p.VideoVolume))
+	audio := "[voice]"
+	if p.Music != nil {
+		args = append(args, "-stream_loop", "-1", "-i", p.Music.Path)
+		fmt.Fprintf(&f, ";[%d:a:0]volume=%s[music];[voice][music]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[mix]", n, num(p.Music.Volume))
+		audio = "[mix]"
+	}
+	args = append(args, "-filter_complex", f.String(), "-map", "[v]", "-map", audio,
+		"-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+		"-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", p.Output)
+	return args
+}
+
+// ffmpegProgress lit une ligne de -progress (out_time_us=…) et renvoie les secondes écrites.
+func ffmpegProgress(line string) (float64, bool) {
+	v, ok := strings.CutPrefix(line, "out_time_us=")
+	if !ok {
+		v, ok = strings.CutPrefix(line, "out_time_ms=") // en microsecondes aussi, malgré son nom
+	}
+	if !ok {
+		return 0, false
+	}
+	us, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
+	if err != nil || us < 0 {
+		return 0, false
+	}
+	return float64(us) / 1e6, true
+}
+
+var ytdlpPercent = regexp.MustCompile(`^\[download\]\s+([0-9.]+)%`)
+
+// ytdlpProgress lit une ligne de yt-dlp (« [download]  42.0% of ~ 3.10GiB… »).
+func ytdlpProgress(line string) (float64, bool) {
+	m := ytdlpPercent.FindStringSubmatch(strings.TrimSpace(line))
+	if m == nil {
+		return 0, false
+	}
+	v, err := strconv.ParseFloat(m[1], 64)
+	return v / 100, err == nil
+}
+
+var vodID = regexp.MustCompile(`^[0-9]{1,20}$`)
+
+// ytdlpArgs : télécharger la VOD id en .mp4 dans dir/<id>.mp4.
+func ytdlpArgs(id, dir, ffmpeg string) []string {
+	args := []string{"--newline", "--no-playlist", "--no-mtime", "--concurrent-fragments", "4",
+		"-f", "best", "--remux-video", "mp4", "-o", filepath.Join(dir, id+".%(ext)s")}
+	if ffmpeg != "" {
+		args = append(args, "--ffmpeg-location", ffmpeg)
+	}
+	return append(args, "https://www.twitch.tv/videos/"+id)
+}

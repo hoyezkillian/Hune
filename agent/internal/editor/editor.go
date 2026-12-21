@@ -1,0 +1,623 @@
+// Package editor : HUNE Editor, l'éditeur des VOD Twitch et des enregistrements OBS.
+//
+// On choisit une vidéo (une VOD de sa chaîne, téléchargée par yt-dlp, ou un fichier du
+// dossier d'enregistrements d'OBS), on pose les morceaux à garder, on ajoute une musique
+// si on veut, et ffmpeg fabrique un .mp4 dans le dossier d'export.
+package editor
+
+import (
+	"bufio"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/hoyezkillian/hune/agent/internal/httpx"
+)
+
+// Vod : une rediffusion de la chaîne, fournie par HUNE Studio (branchement dans cmd/hune).
+type Vod struct {
+	ID              string    `json:"id"`
+	Title           string    `json:"title"`
+	URL             string    `json:"url"`
+	ThumbnailURL    string    `json:"thumbnailUrl"`
+	DurationSeconds int       `json:"durationSeconds"`
+	CreatedAt       time.Time `json:"createdAt"`
+}
+
+// Settings : rangé dans editor.json. Dossiers vides = dossiers par défaut.
+type Settings struct {
+	RecordingsDir string `json:"recordingsDir"` // enregistrements d'OBS
+	MusicDir      string `json:"musicDir"`
+	OutputDir     string `json:"outputDir"` // vidéos fabriquées
+}
+
+// Media : un fichier vidéo ou audio que l'éditeur peut ouvrir.
+// L'id dit où il est rangé : "vod/123.mp4", "rec/partie.mkv", "music/x.mp3", "out/montage.mp4".
+type Media struct {
+	ID      string    `json:"id"`
+	Name    string    `json:"name"`
+	SizeMB  float64   `json:"sizeMb"`
+	ModTime time.Time `json:"modTime"`
+}
+
+// VodItem : une VOD de la chaîne et son état sur le PC.
+type VodItem struct {
+	Vod
+	Media *Media `json:"media"` // déjà téléchargée, sinon null
+}
+
+// Job : un téléchargement ou un export en cours (ou fini).
+type Job struct {
+	ID       string    `json:"id"`
+	Kind     string    `json:"kind"` // "download", "export"
+	Title    string    `json:"title"`
+	Target   string    `json:"target"` // id de la VOD ou du fichier produit
+	State    string    `json:"state"`  // "running", "done", "error"
+	Step     string    `json:"step"`   // ce qui se passe, en clair
+	Progress float64   `json:"progress"`
+	Error    string    `json:"error"`
+	Started  time.Time `json:"started"`
+	cancel   context.CancelFunc
+}
+
+type Tools struct {
+	Ytdlp  bool `json:"ytdlp"`
+	FFmpeg bool `json:"ffmpeg"`
+}
+
+// Overview : ce que renvoie GET /api/editor.
+type Overview struct {
+	Settings   Settings  `json:"settings"`
+	Dirs       Settings  `json:"dirs"` // dossiers réellement utilisés
+	Tools      Tools     `json:"tools"`
+	Vods       []VodItem `json:"vods"`
+	Recordings []Media   `json:"recordings"`
+	Music      []Media   `json:"music"`
+	Exports    []Media   `json:"exports"`
+	Jobs       []Job     `json:"jobs"`
+}
+
+type Module struct {
+	path     string // editor.json
+	vodDir   string // VOD téléchargées
+	toolsDir string
+	vods     func(context.Context) []Vod
+
+	mu      sync.Mutex
+	s       Settings
+	jobs    []*Job
+	tickets map[string]ticket
+	install sync.Mutex // une seule installation d'outil à la fois
+}
+
+type ticket struct {
+	path    string
+	expires time.Time
+}
+
+// New : settingsPath = editor.json ; les VOD vont dans editor/vods et les outils dans tools/.
+func New(settingsPath string, vods func(context.Context) []Vod) *Module {
+	dir := filepath.Dir(settingsPath)
+	m := &Module{path: settingsPath, vodDir: filepath.Join(dir, "editor", "vods"), toolsDir: filepath.Join(dir, "tools"),
+		vods: vods, tickets: map[string]ticket{}}
+	if b, err := os.ReadFile(settingsPath); err == nil {
+		_ = json.Unmarshal(b, &m.s)
+	}
+	return m
+}
+
+func home(sub ...string) string {
+	h, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(append([]string{h}, sub...)...)
+}
+
+// dirs : dossiers choisis, ou par défaut Vidéos, Musique et Vidéos\Hune.
+func (m *Module) dirs() Settings {
+	m.mu.Lock()
+	s := m.s
+	m.mu.Unlock()
+	if s.RecordingsDir == "" {
+		s.RecordingsDir = home("Videos")
+	}
+	if s.MusicDir == "" {
+		s.MusicDir = home("Music")
+	}
+	if s.OutputDir == "" {
+		s.OutputDir = home("Videos", "Hune")
+	}
+	return s
+}
+
+var (
+	videoExt = []string{".mp4", ".mkv", ".mov", ".webm"}
+	audioExt = []string{".mp3", ".wav", ".m4a", ".ogg", ".flac", ".aac"}
+)
+
+// list renvoie les fichiers du dossier (sans les sous-dossiers), les plus récents d'abord.
+func list(dir, prefix string, exts []string) []Media {
+	out := []Media{}
+	entries, err := os.ReadDir(dir)
+	if err != nil || dir == "" {
+		return out
+	}
+	for _, e := range entries {
+		if e.IsDir() || !slices.Contains(exts, strings.ToLower(filepath.Ext(e.Name()))) {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		out = append(out, Media{ID: prefix + "/" + e.Name(), Name: e.Name(), SizeMB: float64(info.Size()) / (1 << 20), ModTime: info.ModTime()})
+	}
+	slices.SortFunc(out, func(a, b Media) int { return b.ModTime.Compare(a.ModTime) })
+	if len(out) > 200 {
+		out = out[:200]
+	}
+	return out
+}
+
+// resolve transforme un id de fichier en chemin, en refusant tout ce qui sortirait du dossier.
+func (m *Module) resolve(id string) (string, error) {
+	kind, name, ok := strings.Cut(id, "/")
+	if !ok || name == "" || name != filepath.Base(name) || strings.ContainsAny(name, `/\:`) || name == "." || name == ".." {
+		return "", errors.New("fichier inconnu")
+	}
+	d := m.dirs()
+	var dir string
+	var exts []string
+	switch kind {
+	case "vod":
+		dir, exts = m.vodDir, videoExt
+	case "rec":
+		dir, exts = d.RecordingsDir, videoExt
+	case "out":
+		dir, exts = d.OutputDir, videoExt
+	case "music":
+		dir, exts = d.MusicDir, audioExt
+	default:
+		return "", errors.New("fichier inconnu")
+	}
+	if dir == "" || !slices.Contains(exts, strings.ToLower(filepath.Ext(name))) {
+		return "", errors.New("fichier inconnu")
+	}
+	p := filepath.Join(dir, name)
+	if _, err := os.Stat(p); err != nil {
+		return "", errors.New("fichier introuvable")
+	}
+	return p, nil
+}
+
+func (m *Module) Overview(ctx context.Context) Overview {
+	d := m.dirs()
+	m.mu.Lock()
+	ov := Overview{Settings: m.s, Dirs: d, Jobs: []Job{}}
+	for _, j := range m.jobs {
+		ov.Jobs = append(ov.Jobs, *j)
+	}
+	m.mu.Unlock()
+	ov.Tools = Tools{Ytdlp: found(m.toolsDir, "yt-dlp") != "", FFmpeg: found(m.toolsDir, "ffmpeg") != ""}
+	local := map[string]Media{}
+	for _, f := range list(m.vodDir, "vod", videoExt) {
+		local[strings.TrimSuffix(f.Name, filepath.Ext(f.Name))] = f
+	}
+	ov.Vods = []VodItem{}
+	if m.vods != nil {
+		for _, v := range m.vods(ctx) {
+			it := VodItem{Vod: v}
+			if f, ok := local[v.ID]; ok {
+				it.Media = &f
+			}
+			ov.Vods = append(ov.Vods, it)
+		}
+	}
+	ov.Recordings = list(d.RecordingsDir, "rec", videoExt)
+	ov.Music = list(d.MusicDir, "music", audioExt)
+	ov.Exports = list(d.OutputDir, "out", videoExt)
+	return ov
+}
+
+func newID() string {
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// startJob ajoute une tâche et la lance en arrière-plan (on garde les 20 dernières).
+func (m *Module) startJob(kind, title, target string, run func(ctx context.Context, j *Job) error) *Job {
+	ctx, cancel := context.WithCancel(context.Background())
+	j := &Job{ID: newID()[:12], Kind: kind, Title: title, Target: target, State: "running", Started: time.Now(), cancel: cancel}
+	m.mu.Lock()
+	m.jobs = append([]*Job{j}, m.jobs...)
+	if len(m.jobs) > 20 {
+		m.jobs = m.jobs[:20]
+	}
+	m.mu.Unlock()
+	go func() {
+		defer cancel()
+		err := run(ctx, j)
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		switch {
+		case errors.Is(ctx.Err(), context.Canceled):
+			j.State, j.Error = "error", "annulé"
+		case err != nil:
+			j.State, j.Error = "error", err.Error()
+		default:
+			j.State, j.Progress, j.Step = "done", 1, "terminé"
+		}
+	}()
+	return j
+}
+
+func (m *Module) update(j *Job, step string, progress float64) {
+	m.mu.Lock()
+	if step != "" {
+		j.Step = step
+	}
+	if progress >= 0 {
+		j.Progress = min(progress, 1)
+	}
+	m.mu.Unlock()
+}
+
+func (m *Module) running(kind, target string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, j := range m.jobs {
+		if j.State == "running" && j.Kind == kind && j.Target == target {
+			return true
+		}
+	}
+	return false
+}
+
+// tool renvoie le chemin de yt-dlp ou de ffmpeg, et l'installe s'il manque.
+func (m *Module) tool(ctx context.Context, j *Job, name string) (string, error) {
+	if p := found(m.toolsDir, name); p != "" {
+		return p, nil
+	}
+	m.install.Lock()
+	defer m.install.Unlock()
+	if p := found(m.toolsDir, name); p != "" {
+		return p, nil
+	}
+	m.update(j, "installation de "+name+" (une seule fois)…", -1)
+	var p string
+	var err error
+	if name == "yt-dlp" {
+		p, err = installYtdlp(ctx, m.toolsDir)
+	} else {
+		p, err = installFFmpeg(ctx, m.toolsDir)
+	}
+	if err != nil {
+		return "", fmt.Errorf("%s : %w", name, err)
+	}
+	return p, nil
+}
+
+// runTool lance l'outil et passe chaque ligne de sa sortie à line.
+// Les dernières lignes d'erreur sont gardées pour expliquer un échec.
+func runTool(ctx context.Context, exe string, args []string, line func(string)) error {
+	cmd := exec.CommandContext(ctx, exe, args...)
+	hideWindow(cmd)
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	var tail tailBuffer
+	cmd.Stderr = &tail
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	sc := bufio.NewScanner(stdout)
+	sc.Buffer(make([]byte, 64<<10), 1<<20)
+	for sc.Scan() {
+		line(sc.Text())
+	}
+	_, _ = io.Copy(io.Discard, stdout)
+	if err := cmd.Wait(); err != nil {
+		if msg := tail.last(); msg != "" {
+			return errors.New(msg)
+		}
+		return err
+	}
+	return nil
+}
+
+// tailBuffer garde la fin de la sortie d'erreur (2 Ko).
+type tailBuffer struct {
+	mu  sync.Mutex
+	buf []byte
+}
+
+func (t *tailBuffer) Write(p []byte) (int, error) {
+	t.mu.Lock()
+	t.buf = append(t.buf, p...)
+	if len(t.buf) > 2048 {
+		t.buf = t.buf[len(t.buf)-2048:]
+	}
+	t.mu.Unlock()
+	return len(p), nil
+}
+
+func (t *tailBuffer) last() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	lines := strings.Split(strings.TrimSpace(string(t.buf)), "\n")
+	return strings.TrimSpace(lines[len(lines)-1])
+}
+
+// download : récupère la VOD id avec yt-dlp, en .mp4.
+func (m *Module) download(id, title string) (*Job, error) {
+	if !vodID.MatchString(id) {
+		return nil, errors.New("VOD inconnue")
+	}
+	if m.running("download", id) {
+		return nil, errors.New("téléchargement déjà en cours")
+	}
+	return m.startJob("download", title, id, func(ctx context.Context, j *Job) error {
+		ytdlp, err := m.tool(ctx, j, "yt-dlp")
+		if err != nil {
+			return err
+		}
+		ffmpeg, err := m.tool(ctx, j, "ffmpeg")
+		if err != nil {
+			return err
+		}
+		if err := os.MkdirAll(m.vodDir, 0o700); err != nil {
+			return err
+		}
+		m.update(j, "téléchargement depuis Twitch…", 0)
+		return runTool(ctx, ytdlp, ytdlpArgs(id, m.vodDir, ffmpeg), func(l string) {
+			if p, ok := ytdlpProgress(l); ok {
+				m.update(j, "", p*0.98)
+			} else if strings.Contains(l, "[VideoRemuxer]") || strings.Contains(l, "[FixupM3u8]") {
+				m.update(j, "conversion en .mp4…", 0.98)
+			}
+		})
+	}), nil
+}
+
+// ExportInput : ce que la page envoie pour fabriquer la vidéo.
+type ExportInput struct {
+	Source      string    `json:"source"` // id du fichier ("vod/…", "rec/…")
+	Segments    []Segment `json:"segments"`
+	VideoVolume float64   `json:"videoVolume"`
+	Music       string    `json:"music"` // id "music/…", ou ""
+	MusicVolume float64   `json:"musicVolume"`
+	Name        string    `json:"name"`
+}
+
+// outputName : un nom de fichier sûr, sans écraser un export existant.
+func outputName(dir, name string) string {
+	clean := strings.Map(func(r rune) rune {
+		if strings.ContainsRune(`<>:"/\|?*`, r) || r < 32 {
+			return '-'
+		}
+		return r
+	}, strings.TrimSpace(name))
+	clean = strings.Trim(clean, ". ")
+	if clean == "" {
+		clean = "montage-" + time.Now().Format("2006-01-02-1504")
+	}
+	if len([]rune(clean)) > 80 {
+		clean = string([]rune(clean)[:80])
+	}
+	out := clean + ".mp4"
+	for i := 2; ; i++ {
+		if _, err := os.Stat(filepath.Join(dir, out)); errors.Is(err, os.ErrNotExist) {
+			return out
+		}
+		out = fmt.Sprintf("%s (%d).mp4", clean, i)
+	}
+}
+
+func (m *Module) export(in ExportInput) (*Job, error) {
+	src, err := m.resolve(in.Source)
+	if err != nil || strings.HasPrefix(in.Source, "music/") {
+		return nil, errors.New("vidéo introuvable")
+	}
+	plan := ExportPlan{Source: src, Segments: in.Segments, VideoVolume: in.VideoVolume}
+	if in.Music != "" {
+		mp, err := m.resolve(in.Music)
+		if err != nil || !strings.HasPrefix(in.Music, "music/") {
+			return nil, errors.New("musique introuvable")
+		}
+		plan.Music = &Music{Path: mp, Volume: in.MusicVolume}
+	}
+	if err := plan.Validate(); err != nil {
+		return nil, err
+	}
+	out := m.dirs().OutputDir
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		return nil, err
+	}
+	name := outputName(out, in.Name)
+	plan.Output = filepath.Join(out, name)
+	total := plan.Duration()
+	return m.startJob("export", strings.TrimSuffix(name, ".mp4"), "out/"+name, func(ctx context.Context, j *Job) error {
+		ffmpeg, err := m.tool(ctx, j, "ffmpeg")
+		if err != nil {
+			return err
+		}
+		m.update(j, "fabrication de la vidéo…", 0)
+		err = runTool(ctx, ffmpeg, plan.Args(), func(l string) {
+			if s, ok := ffmpegProgress(l); ok && total > 0 {
+				m.update(j, "", s/total)
+			}
+		})
+		if err != nil {
+			os.Remove(plan.Output)
+		}
+		return err
+	}), nil
+}
+
+// play crée un lien de lecture temporaire : la balise <video> ne sait pas envoyer le jeton,
+// alors la page demande d'abord (avec le jeton) un ticket aléatoire valable 12 h pour ce fichier.
+func (m *Module) play(id string) (string, error) {
+	p, err := m.resolve(id)
+	if err != nil {
+		return "", err
+	}
+	t := newID() + newID()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	now := time.Now()
+	for k, v := range m.tickets {
+		if now.After(v.expires) {
+			delete(m.tickets, k)
+		}
+	}
+	m.tickets[t] = ticket{path: p, expires: now.Add(12 * time.Hour)}
+	return t, nil
+}
+
+func (m *Module) save(s Settings) error {
+	for _, d := range []string{s.RecordingsDir, s.MusicDir, s.OutputDir} {
+		if d != "" && !filepath.IsAbs(d) {
+			return fmt.Errorf("%s : indique un chemin complet (ex. C:\\Users\\toi\\Videos)", d)
+		}
+	}
+	b, _ := json.MarshalIndent(s, "", "  ")
+	if err := os.MkdirAll(filepath.Dir(m.path), 0o700); err != nil {
+		return err
+	}
+	if err := os.WriteFile(m.path, b, 0o600); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	m.s = s
+	m.mu.Unlock()
+	return nil
+}
+
+func (m *Module) Routes(add func(string, http.HandlerFunc)) {
+	add("GET /api/editor", func(w http.ResponseWriter, r *http.Request) {
+		httpx.JSON(w, m.Overview(r.Context()))
+	})
+	add("PUT /api/editor/settings", func(w http.ResponseWriter, r *http.Request) {
+		var s Settings
+		if !httpx.Decode(w, r, 4096, &s) {
+			return
+		}
+		if err := m.save(Settings{RecordingsDir: strings.TrimSpace(s.RecordingsDir), MusicDir: strings.TrimSpace(s.MusicDir), OutputDir: strings.TrimSpace(s.OutputDir)}); err != nil {
+			httpx.Error(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	add("POST /api/editor/download", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			ID    string `json:"id"`
+			Title string `json:"title"`
+		}
+		if !httpx.Decode(w, r, 4096, &in) {
+			return
+		}
+		j, err := m.download(in.ID, in.Title)
+		if err != nil {
+			httpx.Error(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		httpx.JSON(w, j)
+	})
+	add("POST /api/editor/export", func(w http.ResponseWriter, r *http.Request) {
+		var in ExportInput
+		if !httpx.Decode(w, r, 64<<10, &in) {
+			return
+		}
+		j, err := m.export(in)
+		if err != nil {
+			httpx.Error(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		httpx.JSON(w, j)
+	})
+	add("POST /api/editor/jobs/{id}/cancel", func(w http.ResponseWriter, r *http.Request) {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		for _, j := range m.jobs {
+			if j.ID == r.PathValue("id") && j.State == "running" {
+				j.cancel()
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+		}
+		httpx.Error(w, http.StatusNotFound, "tâche introuvable")
+	})
+	// Supprimer une VOD téléchargée ou un export (pas les enregistrements d'OBS ni la musique).
+	add("DELETE /api/editor/media", func(w http.ResponseWriter, r *http.Request) {
+		id := r.URL.Query().Get("id")
+		p, err := m.resolve(id)
+		if err != nil || !(strings.HasPrefix(id, "vod/") || strings.HasPrefix(id, "out/")) {
+			httpx.Error(w, http.StatusBadRequest, "fichier introuvable")
+			return
+		}
+		if err := os.Remove(p); err != nil {
+			httpx.Error(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	add("POST /api/editor/play", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			ID string `json:"id"`
+		}
+		if !httpx.Decode(w, r, 4096, &in) {
+			return
+		}
+		t, err := m.play(in.ID)
+		if err != nil {
+			httpx.Error(w, http.StatusNotFound, err.Error())
+			return
+		}
+		httpx.JSON(w, map[string]string{"url": "/api/editor/stream/" + t})
+	})
+}
+
+// PublicRoutes : la lecture des vidéos, protégée par le ticket (voir play).
+func (m *Module) PublicRoutes(add func(string, http.HandlerFunc)) {
+	add("GET /api/editor/stream/{ticket}", func(w http.ResponseWriter, r *http.Request) {
+		m.mu.Lock()
+		t, ok := m.tickets[r.PathValue("ticket")]
+		m.mu.Unlock()
+		if !ok || time.Now().After(t.expires) {
+			http.NotFound(w, r)
+			return
+		}
+		f, err := os.Open(t.path)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		defer f.Close()
+		info, err := f.Stat()
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		ext := strings.ToLower(filepath.Ext(t.path))
+		ctype := map[string]string{".mp4": "video/mp4", ".mov": "video/mp4", ".mkv": "video/webm", ".webm": "video/webm",
+			".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4", ".ogg": "audio/ogg", ".flac": "audio/flac", ".aac": "audio/aac"}[ext]
+		w.Header().Set("Content-Type", ctype)
+		w.Header().Set("Cache-Control", "private, no-store")
+		http.ServeContent(w, r, "", info.ModTime(), f) // gère les requêtes partielles (avancer dans la vidéo)
+	})
+}

@@ -1,0 +1,195 @@
+import { useEffect, useRef, useState } from 'react'
+import { Card } from '../../components/ui'
+import { useAction } from '../../components/useAction'
+import { exportVideo, isLive, mediaUrl } from '../../core/api'
+import type { EditorOverview, EditorSegment } from '../../core/types'
+import { addSegment, defaultName, fmtTime, move, sorted, total } from './segments'
+
+/** La vidéo ouverte : id du fichier côté agent, titre, durée connue (VOD) */
+export interface Opened { id: string; title: string; duration?: number }
+
+// Les morceaux posés sont gardés sur ce PC : on peut fermer l'éditeur et revenir plus tard.
+const storeKey = (id: string) => `hune-editor-${id}`
+function loadSegments(id: string): EditorSegment[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(storeKey(id)) ?? '[]') as EditorSegment[]
+    return Array.isArray(v) ? v.filter((s) => typeof s.start === 'number' && typeof s.end === 'number') : []
+  } catch {
+    return []
+  }
+}
+
+export function Editor({ media, data, onClose, onExported }: { media: Opened; data: EditorOverview; onClose: () => void; onExported: () => void }) {
+  const video = useRef<HTMLVideoElement>(null)
+  const [src, setSrc] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [time, setTime] = useState(0)
+  const [duration, setDuration] = useState(media.duration ?? (isLive ? 0 : 3 * 3600))
+  const [mark, setMark] = useState<number | null>(null)
+  const [segments, setSegments] = useState<EditorSegment[]>(() => loadSegments(media.id))
+  const [music, setMusic] = useState('')
+  const [videoVolume, setVideoVolume] = useState(1)
+  const [musicVolume, setMusicVolume] = useState(0.3)
+  const [name, setName] = useState(defaultName(media.title))
+  const [jobId, setJobId] = useState<string | null>(null)
+  const exp = useAction(onExported)
+
+  useEffect(() => {
+    if (!isLive) return
+    mediaUrl(media.id).then(setSrc).catch((e: Error) => setLoadError(e.message))
+  }, [media.id])
+
+  useEffect(() => {
+    try { localStorage.setItem(storeKey(media.id), JSON.stringify(segments)) } catch { /* stockage plein ou bloqué */ }
+  }, [media.id, segments])
+
+  const seek = (t: number) => {
+    const x = Math.max(0, Math.min(duration || t, t))
+    if (video.current) video.current.currentTime = x
+    setTime(x)
+  }
+  const now = () => video.current?.currentTime ?? time
+  const setEnd = () => {
+    if (mark === null) return
+    setSegments((l) => addSegment(l, mark, now()))
+    setMark(null)
+  }
+
+  // Raccourcis : I = début, O = fin, J / L = reculer / avancer de 5 s (hors champs de saisie)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      if (el.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return
+      const k = e.key.toLowerCase()
+      if (k === 'i') setMark(video.current?.currentTime ?? time)
+      else if (k === 'o') setEnd()
+      else if (k === 'j') seek(now() - 5)
+      else if (k === 'l') seek(now() + 5)
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  const play = (s: EditorSegment) => {
+    seek(s.start)
+    video.current?.play().catch(() => {})
+  }
+  const job = jobId ? data.jobs.find((j) => j.id === jobId) : undefined
+  const sum = total(segments)
+  const pct = (t: number) => `${duration ? (t / duration) * 100 : 0}%`
+
+  function runExport() {
+    exp.run(async () => {
+      const j = await exportVideo({ source: media.id, segments, videoVolume, music, musicVolume, name })
+      setJobId(j.id)
+    })
+  }
+
+  return (
+    <div className="editor">
+      <div className="editor-top">
+        <button type="button" className="button button-sm" onClick={onClose}>← Retour aux vidéos</button>
+        <h2 className="editor-title">{media.title}</h2>
+      </div>
+
+      <div className="grid-main editor-grid">
+        <Card title="Vidéo">
+          <div className="editor-player">
+            {src ? (
+              <video ref={video} src={src} controls preload="metadata"
+                onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || media.duration || 0)}
+                onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+                onError={() => setLoadError('Le navigateur ne sait pas lire ce fichier. Les .mp4 marchent toujours ; pour OBS, choisis « mp4 » ou « mkv » comme format d’enregistrement.')} />
+            ) : (
+              <div className="editor-placeholder">
+                <pre aria-hidden>{String.raw`   ┌──────────┐
+   │  ▶  ▮▮   │
+   └──────────┘`}</pre>
+                <p className="muted small">{isLive ? (loadError || 'Chargement de la vidéo…') : 'Démo : la vidéo s’affiche ici dans l’application. Tu peux quand même essayer la découpe avec la barre ci-dessous.'}</p>
+              </div>
+            )}
+          </div>
+          {loadError && src && <p className="accent-text-warn small editor-pad">{loadError}</p>}
+
+          <div className="editor-pad">
+            <div className="timeline" role="slider" tabIndex={0} aria-label="Position dans la vidéo" aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(time)} aria-valuetext={fmtTime(time)}
+              onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); seek(((e.clientX - r.left) / r.width) * duration) }}
+              onKeyDown={(e) => { if (e.key === 'ArrowLeft') seek(now() - 5); if (e.key === 'ArrowRight') seek(now() + 5) }}>
+              {segments.map((s, i) => (
+                <span key={i} className="timeline-seg" style={{ left: pct(s.start), width: pct(s.end - s.start) }} title={`Morceau ${i + 1}`}>{i + 1}</span>
+              ))}
+              {mark !== null && <span className="timeline-mark" style={{ left: pct(Math.min(mark, time)), width: pct(Math.abs(time - mark)) }} />}
+              <span className="timeline-head" style={{ left: pct(time) }} />
+            </div>
+            <div className="timeline-scale muted small mono"><span>0:00</span><span>{fmtTime(time)}</span><span>{fmtTime(duration)}</span></div>
+            {!src && <input type="range" className="editor-scrub" min={0} max={duration} step={1} value={time} onChange={(e) => seek(Number(e.target.value))} aria-label="Avancer dans la vidéo (démo)" />}
+
+            <div className="row-buttons editor-tools">
+              <button type="button" className="button button-sm" onClick={() => seek(now() - 5)} title="Raccourci : J">−5 s</button>
+              <button type="button" className="button button-sm" onClick={() => seek(now() + 5)} title="Raccourci : L">+5 s</button>
+              <button type="button" className="button button-primary button-sm" onClick={() => setMark(now())} title="Raccourci : I">Début ici</button>
+              <button type="button" className="button button-primary button-sm" disabled={mark === null} onClick={setEnd} title="Raccourci : O">Fin ici</button>
+              {mark !== null && <span className="muted small">début posé à <b className="mono">{fmtTime(mark)}</b> · <button type="button" className="linkbtn" onClick={() => setMark(null)}>annuler</button></span>}
+            </div>
+            <p className="muted small">Place-toi au début d’un passage à garder, clique « Début ici » (touche I), va à la fin, clique « Fin ici » (touche O). J et L reculent ou avancent de 5 s.</p>
+          </div>
+        </Card>
+
+        <div className="stack">
+          <Card title={`Morceaux gardés · ${fmtTime(sum)}`} action={segments.length > 1 && <button type="button" className="button button-sm" onClick={() => setSegments(sorted)}>Remettre dans l’ordre</button>}>
+            {segments.length === 0 ? (
+              <p className="empty muted">Aucun morceau pour l’instant. Ils s’enchaîneront dans l’ordre de cette liste.</p>
+            ) : (
+              <ol className="items editor-segs">
+                {segments.map((s, i) => (
+                  <li key={`${s.start}-${s.end}-${i}`}>
+                    <span><b>{i + 1}.</b> <span className="mono">{fmtTime(s.start)} → {fmtTime(s.end)}</span> <span className="muted small">({fmtTime(s.end - s.start)})</span></span>
+                    <span className="row-buttons">
+                      <button type="button" className="button button-sm" onClick={() => play(s)} aria-label={`Revoir le morceau ${i + 1}`}>▶</button>
+                      <button type="button" className="button button-sm" disabled={i === 0} onClick={() => setSegments((l) => move(l, i, -1))} aria-label="Monter">↑</button>
+                      <button type="button" className="button button-sm" disabled={i === segments.length - 1} onClick={() => setSegments((l) => move(l, i, 1))} aria-label="Descendre">↓</button>
+                      <button type="button" className="button button-sm" onClick={() => setSegments((l) => l.filter((_, k) => k !== i))} aria-label={`Retirer le morceau ${i + 1}`}>✕</button>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Card>
+
+          <Card title="Musique et export">
+            <form className="stack-form bordered editor-export" onSubmit={(e) => { e.preventDefault(); runExport() }}>
+              <label>Musique de fond
+                <select className="input" value={music} onChange={(e) => setMusic(e.target.value)}>
+                  <option value="">Aucune</option>
+                  {data.music.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                </select>
+              </label>
+              {data.music.length === 0 && <p className="muted small">Mets des .mp3 dans {data.dirs.musicDir || 'ton dossier Musique'} pour les voir ici (attention aux droits si tu publies).</p>}
+              <label>Son de la vidéo · {Math.round(videoVolume * 100)} %
+                <input type="range" min={0} max={1.5} step={0.05} value={videoVolume} onChange={(e) => setVideoVolume(Number(e.target.value))} />
+              </label>
+              {music && (
+                <label>Volume de la musique · {Math.round(musicVolume * 100)} %
+                  <input type="range" min={0} max={1.5} step={0.05} value={musicVolume} onChange={(e) => setMusicVolume(Number(e.target.value))} />
+                </label>
+              )}
+              <label>Nom du fichier
+                <input className="input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+              </label>
+              <button type="submit" className="button button-primary" disabled={exp.busy || !isLive || segments.length === 0 || job?.state === 'running'}>
+                Fabriquer la vidéo ({fmtTime(sum)})
+              </button>
+              {job?.state === 'running' && <><progress className="editor-progress" value={job.progress} max={1} aria-label="Export" /><p className="muted small">{job.step} {Math.round(job.progress * 100)} %</p></>}
+              {job?.state === 'done' && <p className="small">C’est prêt : <b>{job.title}.mp4</b> dans <code className="mono">{data.dirs.outputDir}</code>.</p>}
+              {job?.state === 'error' && <p className="accent-text-warn small">Échec : {job.error}</p>}
+              {exp.msg && !exp.msg.ok && <p className="accent-text-warn small">{exp.msg.text}</p>}
+              {!isLive && <p className="muted small">Démo : dans l’application, Hune assemble les morceaux avec ffmpeg et range le .mp4 dans ton dossier Vidéos\Hune.</p>}
+            </form>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}
