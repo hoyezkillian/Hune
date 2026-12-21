@@ -199,3 +199,20 @@ func TestExportWithFFmpeg(t *testing.T) {
 		t.Fatalf("export absent : %+v", ov.Exports)
 	}
 }
+
+// Noms et adresses réels de la page Releases des builds de ffmpeg (relevés le 21 déc. 2026).
+func TestFFmpegAssetChoice(t *testing.T) {
+	base := "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/"
+	var rel release
+	for _, n := range []string{"ffmpeg-master-latest-win64-gpl-shared.zip", "ffmpeg-master-latest-win64-gpl.zip", "ffmpeg-n8.1-latest-win64-lgpl-8.1.zip",
+		"ffmpeg-n9.1-latest-win64-gpl-shared-9.1.zip", "ffmpeg-n9.1-latest-win64-gpl-9.1.zip", "ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz"} {
+		rel.Assets = append(rel.Assets, asset{Name: n, URL: base + n})
+	}
+	a, ok := rel.pick(ffmpegAssets...)
+	if !ok || a.Name != "ffmpeg-n9.1-latest-win64-gpl-9.1.zip" || !ffmpegURL(a.URL) {
+		t.Fatalf("choisi %q (%v)", a.Name, ok)
+	}
+	if ffmpegURL("https://github.com/someone/FFmpeg-Builds/releases/download/latest/x.zip") {
+		t.Error("autre dépôt accepté")
+	}
+}
