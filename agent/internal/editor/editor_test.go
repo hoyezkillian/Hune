@@ -208,6 +208,20 @@ func TestASS(t *testing.T) {
 	if (ExportPlan{Segments: p.Segments}).ASS() != "" {
 		t.Error("sans texte, pas de fichier")
 	}
+	// Placement et taille libres : accroché par son centre (alignement 5) au point choisi.
+	free := ExportPlan{Segments: p.Segments, Format: "vertical", Reframe: "center", Texts: []Text{
+		{Text: "Ici", Font: "anton", Size: "m", Color: "#ffffff", Style: "plain", Pos: 2, Anim: "none", Always: true, At: &Point{0.25, 0.4}, Px: 150},
+	}}
+	if err := free.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if a := free.ASS(); !strings.Contains(a, "Style: T0,Anton,150,") || !strings.Contains(a, ",5,96,96,86,1") || !strings.Contains(a, `{\pos(270,768)}Ici`) {
+		t.Errorf("placement libre :\n%s", a)
+	}
+	free.Texts[0].Px = 900
+	if free.Validate() == nil {
+		t.Error("taille démesurée acceptée")
+	}
 }
 
 func TestTransitions(t *testing.T) {
@@ -458,11 +472,12 @@ func TestFormatsWithFFmpeg(t *testing.T) {
 	cases := []struct {
 		format, reframe string
 		w, h            int
-	}{{"vertical", "center", 1080, 1920}, {"vertical", "blur", 1080, 1920}, {"vertical", "facecam", 1080, 1920}, {"vertical", "auto", 1080, 1920}, {"square", "blur", 1080, 1080}}
+	}{{"vertical", "center", 1080, 1920}, {"vertical", "blur", 1080, 1920}, {"vertical", "facecam", 1080, 1920}, {"vertical", "auto", 1080, 1920}, {"square", "blur", 1080, 1080},
+		{"portrait", "manual", 1080, 1350}, {"landscape", "manual", 1920, 1080}}
 	for _, c := range cases {
 		name := c.format + "-" + c.reframe
 		j, err := m.export(ExportInput{Source: "rec/jeu.mp4", Segments: []Segment{{0, 2}, {3, 4.5}}, VideoVolume: 1, Texts: texts,
-			Format: c.format, Reframe: c.reframe, Cam: cam, Voice: true, Name: name})
+			Format: c.format, Reframe: c.reframe, Cam: cam, Crop: &Rect{X: 0.2, Y: 0.1, W: 0.5, H: 0.7}, Voice: true, Name: name})
 		if err != nil {
 			t.Fatal(name, err)
 		}

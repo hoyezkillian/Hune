@@ -3,22 +3,24 @@ import { useEffect, useState } from 'react'
 import { useAction } from '../../components/useAction'
 import { isLive, jobCaptions, startCaptions } from '../../core/api'
 import type { EditorCaption, EditorCaptionStyle, EditorJob, EditorSegment } from '../../core/types'
-import { CAPTION_POS, CAPTION_PRESETS, demoCaptions, editCaption, LANGUAGES, MODELS, MODES } from './captions'
+import { alignScript, CAPTION_POS, CAPTION_PRESETS, demoCaptions, editCaption, LANGUAGES, MODELS, MODES } from './captions'
 import { COLORS, cssFamily, FONTS, SIZES, STYLES } from './fonts'
 import { fmtTime, total } from './segments'
 
 const prefKey = 'hune-editor-whisper'
+type Pref = { language: string; model: 'fast' | 'precise' | 'best'; translate: boolean }
 
 export function CaptionPanel({ source, segments, captions, style, jobs, whisperReady, onCaptions, onStyle, onSeek }: {
   source: string; segments: EditorSegment[]; captions: EditorCaption[]; style: EditorCaptionStyle; jobs: EditorJob[]; whisperReady: boolean
   onCaptions: (c: EditorCaption[]) => void; onStyle: (s: EditorCaptionStyle) => void; onSeek: (t: number) => void
 }) {
   const [pref, setPref] = useState(() => {
-    try { return { language: 'fr', model: 'precise', ...JSON.parse(localStorage.getItem(prefKey) ?? '{}') } as { language: string; model: 'fast' | 'precise' | 'best' } } catch { return { language: 'fr', model: 'precise' as const } }
+    try { return { language: 'fr', model: 'precise', translate: false, ...JSON.parse(localStorage.getItem(prefKey) ?? '{}') } as Pref } catch { return { language: 'fr', model: 'precise', translate: false } as Pref }
   })
   useEffect(() => { try { localStorage.setItem(prefKey, JSON.stringify(pref)) } catch { /* rien */ } }, [pref])
   const [jobId, setJobId] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
+  const [script, setScript] = useState<string | null>(null)
   const [loadErr, setLoadErr] = useState('')
   const go = useAction()
   const job = jobId ? jobs.find((j) => j.id === jobId) : undefined
@@ -31,7 +33,7 @@ export function CaptionPanel({ source, segments, captions, style, jobs, whisperR
 
   const generate = () => {
     if (!isLive) { onCaptions(demoCaptions(segments)); return }
-    go.run(async () => { const j = await startCaptions({ source, segments, ...pref }); setJobId(j.id) })
+    go.run(async () => { const j = await startCaptions({ source, segments, ...pref, translate: pref.translate && pref.language !== 'en' }); setJobId(j.id) })
   }
   const running = job?.state === 'running'
 
@@ -51,6 +53,12 @@ export function CaptionPanel({ source, segments, captions, style, jobs, whisperR
             </div>
           </div>
         </div>
+        {pref.language !== 'en' && (
+          <label className="check small" title="Whisper écoute dans ta langue et écrit directement en anglais">
+            <input type="checkbox" checked={pref.translate} onChange={(e) => setPref({ ...pref, translate: e.target.checked })} /> Traduire en anglais
+          </label>
+        )}
+        <p className="muted small">Tu as écrit ce que tu dis ? Génère d’abord, puis « Coller mon texte » : Hune garde ton texte mot pour mot et le cale sur ta voix.</p>
         {!whisperReady && isLive && <p className="muted small">La première fois, Hune installe Whisper et télécharge le modèle choisi ({MODELS.find((m) => m.id === pref.model)?.hint}).</p>}
         <button type="button" className="button button-primary button-sm text-add" disabled={segments.length === 0 || go.busy || running} onClick={generate}>
           {segments.length === 0 ? 'Garde d’abord des morceaux' : `Générer les sous-titres (${fmtTime(total(segments))} à écouter)`}
@@ -98,8 +106,18 @@ export function CaptionPanel({ source, segments, captions, style, jobs, whisperR
 
       <div className="caption-head">
         <span className="text-label muted small">{captions.length} lignes · clique une ligne pour t’y rendre</span>
-        <button type="button" className="linkbtn small" onClick={() => setEditing((e) => !e)}>{editing ? 'Fini' : 'Corriger le texte'}</button>
+        <span className="row-buttons">
+          <button type="button" className="linkbtn small" onClick={() => setScript(script === null ? captions.map((c) => c.text).join('\n') : null)}>{script === null ? 'Coller mon texte' : 'Annuler'}</button>
+          <button type="button" className="linkbtn small" onClick={() => setEditing((e) => !e)}>{editing ? 'Fini' : 'Corriger le texte'}</button>
+        </span>
       </div>
+      {script !== null && (
+        <div className="text-fieldset">
+          <span className="muted small">Colle ou écris ton texte exact (ton script). Hune le cale sur ta voix : un retour à la ligne = une nouvelle ligne de sous-titres.</span>
+          <textarea className="input" rows={6} value={script} onChange={(e) => setScript(e.target.value)} />
+          <button type="button" className="button button-primary button-sm" disabled={!script.trim()} onClick={() => { onCaptions(alignScript(captions, script)); setScript(null) }}>Caler sur ma voix</button>
+        </div>
+      )}
       <ol className="caption-list">
         {captions.map((c, i) => (
           <li key={`${c.start}-${i}`}>

@@ -91,8 +91,14 @@ export const FORMATS = [
   { id: 'landscape', label: '16:9', hint: 'YouTube' },
   { id: 'vertical', label: '9:16', hint: 'TikTok, Shorts, Reels' },
   { id: 'square', label: '1:1', hint: 'Instagram' },
+  { id: 'portrait', label: '4:5', hint: 'Instagram, Facebook' },
 ] as const
+/** Largeur / hauteur de l'image finale. */
+export const formatRatio = (format: string) => ({ vertical: 9 / 16, square: 1, portrait: 4 / 5 } as Record<string, number>)[format] ?? 16 / 9
+/** La vidéo finale n'a pas la forme de la source. */
+export const isFramed = (format: string) => format === 'vertical' || format === 'square' || format === 'portrait'
 export const REFRAMES = [
+  { id: 'manual', label: 'À la main', hint: 'tu places et agrandis le cadre toi-même' },
   { id: 'auto', label: 'Suivi auto', hint: 'l’IA suit l’action' },
   { id: 'facecam', label: 'Jeu + facecam', hint: 'ta caméra en haut, le jeu en bas' },
   { id: 'blur', label: 'Flou derrière', hint: 'toute l’image, fond flouté' },

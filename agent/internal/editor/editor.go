@@ -429,9 +429,10 @@ type ExportInput struct {
 	Transition  string        `json:"transition"`    // "none", "fade", "black"… (transition.go)
 	TransDur    float64       `json:"transitionDur"` // en secondes
 	FadeEdges   bool          `json:"fadeEdges"`     // fondu au noir au début et à la fin
-	Format      string        `json:"format"`        // "landscape", "vertical", "square"
+	Format      string        `json:"format"`        // "landscape", "vertical", "square", "portrait"
 	Reframe     string        `json:"reframe"`       // "center", "blur", "facecam", "auto"
 	Cam         *Rect         `json:"cam"`
+	Crop        *Rect         `json:"crop"`
 	Voice       bool          `json:"voice"`
 	Captions    []Caption     `json:"captions"`
 	CapStyle    *CaptionStyle `json:"captionStyle"`
@@ -479,7 +480,7 @@ func (m *Module) export(in ExportInput) (*Job, error) {
 	}
 	plan := ExportPlan{Source: src, Segments: in.Segments, VideoVolume: in.VideoVolume, Texts: in.Texts,
 		Transition: in.Transition, TransitionDur: in.TransDur, FadeEdges: in.FadeEdges, Captions: in.Captions, CaptionStyle: in.CapStyle,
-		Format: in.Format, Reframe: in.Reframe, Cam: in.Cam, Voice: in.Voice}
+		Format: in.Format, Reframe: in.Reframe, Cam: in.Cam, Crop: in.Crop, Voice: in.Voice}
 	if len(plan.Captions) == 0 {
 		plan.CaptionStyle = nil
 	}
@@ -514,7 +515,7 @@ func (m *Module) export(in ExportInput) (*Job, error) {
 		} else {
 			m.update(j, "fabrication de la vidéo…", 0)
 		}
-		if plan.Format != "landscape" && plan.Format != "" && plan.Reframe == "auto" {
+		if plan.framed() && plan.Reframe == "auto" {
 			m.update(j, "l'IA repère l'action pour cadrer…", 0)
 			frames, starts, err := analyzeMotion(ctx, ffmpeg, plan.Source, plan.Segments)
 			if err != nil {

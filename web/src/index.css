@@ -837,7 +837,7 @@ select.input { font-family: var(--sans); }
 .publish-steps code + .button { margin-left: 6px; }
 .publish-steps code.copyable { display: inline; padding: 1px 4px; }
 /* Format et cadrage */
-.format-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.format-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .editor-export .format-opt { width: 100%; }
 .editor-export .check { display: flex; align-items: center; gap: 8px; }
 .editor-export .check input { width: auto; }
@@ -845,7 +845,7 @@ select.input { font-family: var(--sans); }
 .format-opt:hover { border-color: var(--dim); }
 .format-opt.is-on { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
 .format-shape { display: block; height: 26px; margin-bottom: 4px; border: 2px solid currentColor; border-radius: 3px; }
-.shape-landscape { width: 46px; } .shape-vertical { width: 15px; } .shape-square { width: 26px; }
+.shape-landscape { width: 46px; } .shape-vertical { width: 15px; } .shape-square { width: 26px; } .shape-portrait { width: 21px; }
 .frame-guide { position: absolute; pointer-events: none; }
 .frame-guide.is-drawing { pointer-events: auto; cursor: crosshair; background: rgba(0,0,0,.25); }
 .frame-box { position: absolute; border: 2px solid rgba(255,255,255,.9); box-shadow: 0 0 0 9999px rgba(0,0,0,.45); }
@@ -896,3 +896,19 @@ select.input { font-family: var(--sans); }
   .editor-media li { grid-template-columns: 96px minmax(0, 1fr); }
   .editor-media li > .row-buttons { grid-column: 1 / -1; }
 }
+/* Textes déplaçables sur l'aperçu (comme Canva) */
+.text-overlay.is-editable .text-item.is-text { pointer-events: auto; cursor: move; touch-action: none; user-select: none; }
+.text-handle { position: absolute; right: -9px; bottom: -9px; width: 14px; height: 14px; border-radius: 3px; background: #fff; border: 1px solid rgba(0,0,0,.6); cursor: nwse-resize; touch-action: none; }
+.snap-guide { position: absolute; background: #ff4dc4; pointer-events: none; }
+.snap-guide.snap-x { left: 50%; top: 0; bottom: 0; width: 1px; }
+.snap-guide.snap-y { top: 50%; left: 0; right: 0; height: 1px; }
+.text-size-row { display: flex; align-items: center; gap: 10px; }
+.text-size-row input[type=range] { flex: 1; accent-color: var(--fg); }
+/* Cadre placé à la main : on le glisse, on tire son coin */
+.frame-box.is-manual.is-editing { pointer-events: auto; cursor: move; touch-action: none; border-color: #ffd400; }
+.frame-handle { position: absolute; width: 16px; height: 16px; border-radius: 3px; background: #ffd400; border: 1px solid rgba(0,0,0,.6); touch-action: none; }
+.frame-handle.h-se { right: -9px; bottom: -9px; cursor: nwse-resize; }
+.frame-handle.h-nw { left: -9px; top: -9px; cursor: nwse-resize; }
+.frame-handle.h-ne { right: -9px; top: -9px; cursor: nesw-resize; }
+.frame-handle.h-sw { left: -9px; bottom: -9px; cursor: nesw-resize; }
+.caption-head .linkbtn { white-space: nowrap; }

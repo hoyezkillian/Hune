@@ -50,6 +50,33 @@ type Text struct {
 	Start  float64 `json:"start"`
 	End    float64 `json:"end"`
 	Always bool    `json:"always"`
+	// Placement libre (glissé sur l'aperçu) : centre du texte en fractions de l'image finale.
+	// Absent = la case Pos. Px : taille libre en pixels (même échelle que textSizes), 0 = Size.
+	At *Point  `json:"at,omitempty"`
+	Px float64 `json:"px,omitempty"`
+}
+
+// Point : une position dans l'image, en fractions (0 à 1) de sa largeur et de sa hauteur.
+type Point struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
+// fontSize : la taille du texte, libre si elle a été réglée à la main.
+func (t Text) fontSize() float64 {
+	if t.Px > 0 {
+		return t.Px
+	}
+	return textSizes[t.Size]
+}
+
+// place : le point d'accroche et l'alignement ASS (5 = accroché par son centre en placement libre).
+func (t Text) place(cw, ch float64) (align int, x, y float64) {
+	if t.At != nil {
+		return 5, t.At.X * cw, t.At.Y * ch
+	}
+	x, y = anchor(t.Pos, cw, ch)
+	return t.Pos, x, y
 }
 
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
@@ -69,8 +96,12 @@ func validateTexts(texts []Text) error {
 			return fmt.Errorf("texte %d : 300 caractères au plus", n)
 		case Fonts[t.Font].File == "":
 			return fmt.Errorf("texte %d : police inconnue", n)
-		case textSizes[t.Size] == 0:
+		case textSizes[t.Size] == 0 && t.Px == 0:
 			return fmt.Errorf("texte %d : taille inconnue", n)
+		case t.Px != 0 && (t.Px < 12 || t.Px > 400):
+			return fmt.Errorf("texte %d : taille entre 12 et 400", n)
+		case t.At != nil && (t.At.X < 0 || t.At.X > 1 || t.At.Y < 0 || t.At.Y > 1):
+			return fmt.Errorf("texte %d : position hors de l'image", n)
 		case !hexColor.MatchString(t.Color):
 			return fmt.Errorf("texte %d : couleur invalide", n)
 		case !strings.Contains("outline box shadow plain", t.Style) || t.Style == "":
@@ -143,7 +174,7 @@ func (p ExportPlan) ASS() string {
 	offsets := p.offsets()
 	total := p.Duration()
 	for i, t := range p.Texts {
-		x, y := anchor(t.Pos, cw, ch)
+		_, x, y := t.place(cw, ch)
 		for _, m := range textMoments(t, p.Segments, offsets, total) {
 			var tags string
 			switch t.Anim {
@@ -167,7 +198,8 @@ func (p ExportPlan) ASS() string {
 	fmt.Fprintf(&b, "[Script Info]\nScriptType: v4.00+\nPlayResX: %.0f\nPlayResY: %.0f\nWrapStyle: 0\nScaledBorderAndShadow: yes\n\n", cw, ch)
 	b.WriteString("[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n")
 	for i, t := range p.Texts {
-		b.WriteString(styleLine(fmt.Sprintf("T%d", i), t.Font, textSizes[t.Size], t.Color, t.Style, t.Pos, 86))
+		align, _, _ := t.place(cw, ch)
+		b.WriteString(styleLine(fmt.Sprintf("T%d", i), t.Font, t.fontSize(), t.Color, t.Style, align, 86))
 	}
 	if p.Captions != nil && p.CaptionStyle != nil {
 		b.WriteString(p.CaptionStyle.assStyle())

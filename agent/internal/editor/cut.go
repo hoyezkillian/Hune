@@ -36,9 +36,10 @@ type ExportPlan struct {
 	TransitionDur float64
 	FadeEdges     bool
 	// Format de l'image et voix (voir format.go)
-	Format  string // "landscape" (par défaut), "vertical", "square"
+	Format  string // "landscape" (par défaut), "vertical", "square", "portrait"
 	Reframe string // "center", "blur", "facecam", "auto"
 	Cam     *Rect  // cadre de la caméra, pour "facecam"
+	Crop    *Rect  // cadre placé à la main, pour "manual"
 	Voice   bool   // isoler la voix
 	Output  string
 

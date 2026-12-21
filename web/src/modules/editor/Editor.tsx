@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { exportVideo, isLive, mediaUrl } from '../../core/api'
@@ -9,7 +9,7 @@ import { DEFAULT_CAPTION_STYLE } from './captions'
 import { loadFonts, newText } from './fonts'
 import { TextOverlay } from './TextOverlay'
 import { TextPanel } from './TextPanel'
-import { addSegment, defaultName, fmtTime, FORMATS, montageLength, move, REFRAMES, sorted, SPEEDS, TRANSITIONS } from './segments'
+import { addSegment, defaultName, fmtTime, FORMATS, montageLength, isFramed, move, REFRAMES, sorted, SPEEDS, TRANSITIONS } from './segments'
 
 /** La vidéo ouverte : id du fichier côté agent, titre, durée connue (VOD) */
 export interface Opened { id: string; title: string; duration?: number }
@@ -53,8 +53,13 @@ function save(key: string, v: unknown) {
 
 // Format, cadrage, cadre de la caméra et voix : des préférences, gardées pour toutes les vidéos.
 const formatKey = 'hune-editor-format'
-interface FormatPref { format: string; reframe: string; cam: EditorRect; voice: boolean }
-const defaultFormat: FormatPref = { format: 'landscape', reframe: 'auto', cam: { x: 0.7, y: 0.62, w: 0.28, h: 0.34 }, voice: false }
+// En 16:9 : l'image entière, ou un cadre à la main (un zoom sur une partie de l'image).
+const LANDSCAPE_FRAMES = [
+  { id: 'center', label: 'Image entière', hint: 'la vidéo telle quelle' },
+  { id: 'manual', label: 'À la main', hint: 'tu places et agrandis le cadre toi-même (zoom)' },
+] as const
+interface FormatPref { format: string; reframe: string; cam: EditorRect; crop: EditorRect | null; voice: boolean }
+const defaultFormat: FormatPref = { format: 'landscape', reframe: 'auto', cam: { x: 0.7, y: 0.62, w: 0.28, h: 0.34 }, crop: null, voice: false }
 
 // Le choix de transition est une préférence : il sert pour toutes les vidéos.
 const transKey = 'hune-editor-transition'
@@ -91,6 +96,10 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
   const [fmt, setFmt] = useState<FormatPref>(() => ({ ...defaultFormat, ...loadJSON(formatKey, {}, (v) => !!v && typeof v === 'object') }))
   useEffect(() => save(formatKey, fmt), [fmt])
   const [drawing, setDrawing] = useState(false)
+  const onCrop = useCallback((crop: EditorRect) => setFmt((f) => ({ ...f, crop })), [])
+  // Cadre appliqué : à la main dans tous les formats ; les autres cadrages ne valent que hors 16:9.
+  const manual = fmt.reframe === 'manual'
+  const reframe = manual || isFramed(fmt.format) ? fmt.reframe : 'center'
   useEffect(() => { try { localStorage.setItem(transKey, JSON.stringify(trans)) } catch { /* rien */ } }, [trans])
   const placeholder = useRef<HTMLDivElement>(null)
   useEffect(loadFonts, [])
@@ -174,7 +183,7 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
 
   function runExport() {
     exp.run(async () => {
-      const j = await exportVideo({ source: media.id, segments, videoVolume, music, musicVolume, texts, transition: trans.kind, transitionDur: trans.dur, fadeEdges: trans.edges, captions, captionStyle: captions.length ? capStyle : null, format: fmt.format, reframe: fmt.reframe, cam: fmt.reframe === 'facecam' ? fmt.cam : null, voice: fmt.voice, name })
+      const j = await exportVideo({ source: media.id, segments, videoVolume, music, musicVolume, texts, transition: trans.kind, transitionDur: trans.dur, fadeEdges: trans.edges, captions, captionStyle: captions.length ? capStyle : null, format: fmt.format, reframe, cam: reframe === 'facecam' ? fmt.cam : null, crop: manual ? fmt.crop : null, voice: fmt.voice, name })
       setJobId(j.id)
     })
   }
@@ -202,9 +211,10 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
                 <p className="muted small">{isLive ? (loadError || (streaming ? 'Connexion à Twitch… (la première fois, Hune installe yt-dlp)' : 'Chargement de la vidéo…')) : 'Démo : la vidéo s’affiche ici dans l’application. Tu peux quand même essayer la découpe avec la barre ci-dessous.'}</p>
               </div>
             )}
-            <TextOverlay key={src || hlsUrl ? 'video' : 'placeholder'} target={src || hlsUrl ? video : placeholder} texts={texts} time={time} selected={selected} replay={replay} captions={captions} captionStyle={capStyle} format={fmt.format} />
-            <FrameGuide key={src || hlsUrl ? 'gv' : 'gp'} target={src || hlsUrl ? video : placeholder} format={fmt.format} reframe={fmt.reframe} cam={fmt.cam} drawing={drawing}
-              onCam={(cam) => setFmt((f) => ({ ...f, cam }))} />
+            <TextOverlay key={src || hlsUrl ? 'video' : 'placeholder'} target={src || hlsUrl ? video : placeholder} texts={texts} time={time} selected={selected} replay={replay} captions={captions} captionStyle={capStyle} format={fmt.format} crop={manual ? fmt.crop : null} editable={!drawing}
+              onSelect={setSelected} onChange={(i, patch) => setTexts((l) => l.map((x, k) => (k === i ? { ...x, ...patch } : x)))} />
+            <FrameGuide key={src || hlsUrl ? 'gv' : 'gp'} target={src || hlsUrl ? video : placeholder} format={fmt.format} reframe={reframe} cam={fmt.cam} crop={fmt.crop} drawing={drawing}
+              onCam={(cam) => setFmt((f) => ({ ...f, cam }))} onCrop={onCrop} />
           </div>
           {loadError && (src || hlsUrl) && <p className="accent-text-warn small editor-pad">{loadError}</p>}
 
@@ -297,17 +307,20 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
                   ))}
                 </div>
               </div>
-              {fmt.format !== 'landscape' && (
-                <div className="text-fieldset"><span className="text-label muted small">Cadrage</span>
-                  <div className="seg">
-                    {REFRAMES.map((r) => <button key={r.id} type="button" className={fmt.reframe === r.id ? 'is-on' : ''} aria-pressed={fmt.reframe === r.id} title={r.hint} onClick={() => { setFmt({ ...fmt, reframe: r.id }); setDrawing(r.id === 'facecam') }}>{r.label}</button>)}
-                  </div>
-                  <span className="muted small">{REFRAMES.find((r) => r.id === fmt.reframe)?.hint}. L’aperçu montre le cadre sur la vidéo.</span>
-                  {fmt.reframe === 'facecam' && (
-                    <button type="button" className={`button button-sm${drawing ? ' button-primary' : ''}`} onClick={() => setDrawing((d) => !d)}>{drawing ? 'C’est bon, cadre placé' : 'Redessiner le cadre de ma caméra'}</button>
-                  )}
+              <div className="text-fieldset"><span className="text-label muted small">Cadrage</span>
+                <div className="seg">
+                  {(isFramed(fmt.format) ? REFRAMES : LANDSCAPE_FRAMES).map((r) => {
+                    const on = reframe === r.id
+                    return <button key={r.id} type="button" className={on ? 'is-on' : ''} aria-pressed={on} title={r.hint} onClick={() => { setFmt({ ...fmt, reframe: r.id }); setDrawing(r.id === 'facecam' || r.id === 'manual') }}>{r.label}</button>
+                  })}
                 </div>
-              )}
+                <span className="muted small">{[...REFRAMES, ...LANDSCAPE_FRAMES].find((r) => r.id === reframe)?.hint}. L’aperçu montre le cadre sur la vidéo.</span>
+                {(reframe === 'facecam' || manual) && (
+                  <button type="button" className={`button button-sm${drawing ? ' button-primary' : ''}`} onClick={() => setDrawing((d) => !d)}>
+                    {drawing ? 'C’est bon, cadre placé' : manual ? 'Déplacer ou agrandir le cadre' : 'Redessiner le cadre de ma caméra'}
+                  </button>
+                )}
+              </div>
               <label>Musique de fond
                 <select className="input" value={music} onChange={(e) => setMusic(e.target.value)}>
                   <option value="">Aucune</option>

@@ -40,6 +40,9 @@ export const SIZES = [
   { id: 'xl', label: 'XL', px: 128 },
 ] as const
 
+/** Taille d'un texte en pixels « 1080 » : libre (px) ou l'une des tailles S à XL. */
+export const textPx = (t: { size: string; px?: number }) => t.px || SIZES.find((s) => s.id === t.size)?.px || 64
+
 export const COLORS = [
   { hex: '#ffffff', label: 'Blanc' },
   { hex: '#ffd400', label: 'Jaune' },

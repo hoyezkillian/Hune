@@ -1,6 +1,6 @@
 // Carte « Textes » : la liste des textes posés sur la vidéo et le réglage de celui qu'on modifie.
 import type { EditorSegment, EditorText } from '../../core/types'
-import { ANIMS, COLORS, FONTS, PRESETS, SIZES, STYLES, cssFamily } from './fonts'
+import { ANIMS, COLORS, FONTS, PRESETS, SIZES, STYLES, cssFamily, textPx } from './fonts'
 import { fmtTime, textShown } from './segments'
 
 const POSITIONS = [7, 8, 9, 4, 5, 6, 1, 2, 3] // ordre d'affichage de la grille (haut à gauche d'abord)
@@ -45,7 +45,7 @@ export function TextPanel({ texts, segments, selected, now, onSelect, onChange, 
           <Field label="Styles rapides">
             <div className="chip-row">
               {PRESETS.map((p) => (
-                <button key={p.label} type="button" className="chip" title={p.hint} onClick={() => { set(p.style); onReplay() }}>
+                <button key={p.label} type="button" className="chip" title={p.hint} onClick={() => { set({ ...p.style, px: undefined, at: undefined }); onReplay() }}>
                   <span style={{ fontFamily: cssFamily(p.style.font) }}>{p.label}</span>
                 </button>
               ))}
@@ -63,12 +63,19 @@ export function TextPanel({ texts, segments, selected, now, onSelect, onChange, 
             </div>
           </Field>
 
-          <div className="text-row">
-            <Field label="Taille">
+          <p className="muted small text-tip">Sur l’aperçu : glisse le texte où tu veux, tire le petit carré blanc pour l’agrandir.</p>
+
+          <Field label="Taille">
+            <div className="text-size-row">
               <div className="seg">
-                {SIZES.map((s) => <button key={s.id} type="button" className={t.size === s.id ? 'is-on' : ''} aria-pressed={t.size === s.id} onClick={() => set({ size: s.id })}>{s.label}</button>)}
+                {SIZES.map((s) => { const on = !t.px && t.size === s.id; return <button key={s.id} type="button" className={on ? 'is-on' : ''} aria-pressed={on} onClick={() => set({ size: s.id, px: undefined })}>{s.label}</button> })}
               </div>
-            </Field>
+              <input type="range" min={12} max={400} step={1} value={textPx(t)} aria-label="Taille libre" onChange={(e) => set({ px: Number(e.target.value) })} />
+              <span className="mono small">{textPx(t)}</span>
+            </div>
+          </Field>
+
+          <div className="text-row">
             <Field label="Style">
               <div className="seg">
                 {STYLES.map((s) => <button key={s.id} type="button" className={t.style === s.id ? 'is-on' : ''} aria-pressed={t.style === s.id} onClick={() => set({ style: s.id })}>{s.label}</button>)}
@@ -89,10 +96,10 @@ export function TextPanel({ texts, segments, selected, now, onSelect, onChange, 
           </Field>
 
           <div className="text-row">
-            <Field label="Position">
+            <Field label={t.at ? 'Position (libre)' : 'Position'}>
               <div className="pos-grid" role="group" aria-label="Position">
                 {POSITIONS.map((p) => (
-                  <button key={p} type="button" className={t.pos === p ? 'is-on' : ''} aria-pressed={t.pos === p} aria-label={POS_LABEL[p]} title={POS_LABEL[p]} onClick={() => set({ pos: p })}><span /></button>
+                  <button key={p} type="button" className={!t.at && t.pos === p ? 'is-on' : ''} aria-pressed={!t.at && t.pos === p} aria-label={POS_LABEL[p]} title={POS_LABEL[p]} onClick={() => set({ pos: p, at: undefined })}><span /></button>
                 ))}
               </div>
             </Field>

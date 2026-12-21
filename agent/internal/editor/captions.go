@@ -255,6 +255,8 @@ type CaptionInput struct {
 	Segments []Segment `json:"segments"`
 	Language string    `json:"language"` // "fr", "en", "auto"
 	Model    string    `json:"model"`    // "fast", "precise", "best"
+	// Translate : Whisper écrit directement en anglais ce qui est dit dans une autre langue.
+	Translate bool `json:"translate"`
 }
 
 var langCode = regexp.MustCompile(`^(auto|[a-z]{2})$`)
@@ -342,6 +344,9 @@ func (m *Module) captions(in CaptionInput) (*Job, error) {
 		m.update(j, "l'IA écoute ta voix…", 0.4)
 		args := []string{"-m", model, "-f", wav, "-l", in.Language, "-oj", "-of", filepath.Join(work, "words"),
 			"-ml", "1", "-sow", "-t", strconv.Itoa(max(1, runtime.NumCPU()-1))}
+		if in.Translate {
+			args = append(args, "-tr")
+		}
 		err = runTool(ctx, cli, args, func(l string) {
 			if s := whisperStamp.FindStringSubmatch(strings.TrimSpace(l)); s != nil && total > 0 {
 				h, _ := strconv.Atoi(s[1])

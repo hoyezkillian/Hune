@@ -3,11 +3,13 @@ package editor
 // Format de la vidéo finale et nettoyage de la voix.
 //
 // Formats : "landscape" (16:9, comme la source, pour YouTube), "vertical" (9:16 en
-// 1080 × 1920, pour TikTok, Shorts, Reels) ou "square" (1:1). Pour passer d'une image
+// 1080 × 1920, pour TikTok, Shorts, Reels), "square" (1:1) ou "portrait" (4:5 en
+// 1080 × 1350, pour Instagram). Pour passer d'une image
 // large à une image haute, plusieurs cadrages :
 //   - "center" : on garde le milieu ;
 //   - "blur"   : toute l'image au milieu, et la même image floutée pour remplir le haut et le bas ;
 //   - "facecam": la caméra du streamer en haut (cadre choisi dans la page), le jeu en bas ;
+//   - "manual" : le cadre placé et agrandi à la main sur l'aperçu (Crop), aussi en 16:9 pour zoomer ;
 //   - "auto"   : le cadre suit l'action. Hune regarde où l'image bouge (analyse rapide en
 //     petite taille, voir reframe.go) et déplace le cadre en douceur.
 //
@@ -47,6 +49,8 @@ func (p ExportPlan) canvas() (w, h float64) {
 		return 1080, 1920
 	case "square":
 		return 1080, 1080
+	case "portrait":
+		return 1080, 1350
 	}
 	return 1920, 1080
 }
@@ -54,13 +58,19 @@ func (p ExportPlan) canvas() (w, h float64) {
 func (p ExportPlan) validateFormat() error {
 	switch p.Format {
 	case "", "landscape":
-		return nil
-	case "vertical", "square":
+		if p.Reframe != "manual" {
+			return nil
+		}
+	case "vertical", "square", "portrait":
 	default:
 		return errors.New("format inconnu")
 	}
 	switch p.Reframe {
 	case "center", "blur", "auto":
+	case "manual":
+		if p.Crop == nil || !p.Crop.valid() {
+			return errors.New("place le cadre sur la vidéo")
+		}
 	case "facecam":
 		if p.Cam == nil || !p.Cam.valid() {
 			return errors.New("dessine le cadre de ta caméra sur la vidéo")
@@ -71,16 +81,27 @@ func (p ExportPlan) validateFormat() error {
 	return nil
 }
 
+// framed : la vidéo finale n'a pas la forme de la source (vertical, carré, 4:5).
+func (p ExportPlan) framed() bool {
+	return p.Format == "vertical" || p.Format == "square" || p.Format == "portrait"
+}
+
 func even(x float64) int { return int(math.Round(x/2)) * 2 }
 
 // formatFilter : la chaîne de filtres qui transforme [in] en [out] au bon format.
 // Elle est posée avant les textes, pour que ceux-ci soient placés dans l'image finale.
 func (p ExportPlan) formatFilter(in, out string) string {
-	if p.Format != "vertical" && p.Format != "square" {
-		return fmt.Sprintf("%snull%s", in, out)
-	}
 	cw, ch := p.canvas()
 	W, H := int(cw), int(ch)
+	if p.Reframe == "manual" && p.Crop != nil {
+		// Cadre placé à la main : on découpe ce morceau de l'image, puis on le met à la taille finale.
+		c := *p.Crop
+		return fmt.Sprintf("%scrop=iw*%s:ih*%s:iw*%s:ih*%s,scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,setsar=1%s",
+			in, num(c.W), num(c.H), num(c.X), num(c.Y), W, H, W, H, out)
+	}
+	if !p.framed() {
+		return fmt.Sprintf("%snull%s", in, out)
+	}
 	switch p.Reframe {
 	case "blur":
 		return fmt.Sprintf("%ssplit[fbg][ffg];[fbg]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,scale=%d:%d,gblur=sigma=10,scale=%d:%d,eq=brightness=-0.08[fbgb];"+

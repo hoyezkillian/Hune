@@ -560,6 +560,10 @@ export interface EditorText {
   start: number
   end: number
   always: boolean
+  /** Placement libre : centre du texte en fractions de l'image finale (sinon la case pos). */
+  at?: { x: number; y: number }
+  /** Taille libre en pixels sur une image de 1080 (sinon size). */
+  px?: number
 }
 /** Sous-titres (agent/internal/editor/captions.go), temps de la vidéo d'origine */
 export interface EditorWord { start: number; end: number; text: string }
@@ -573,10 +577,10 @@ export interface EditorCaptionStyle {
   pos: 'top' | 'middle' | 'bottom'
   mode: 'line' | 'karaoke' | 'word'
 }
-export interface EditorCaptionInput { source: string; segments: EditorSegment[]; language: string; model: 'fast' | 'precise' | 'best' }
+export interface EditorCaptionInput { source: string; segments: EditorSegment[]; language: string; model: 'fast' | 'precise' | 'best'; translate?: boolean }
 /** Comptes de publication (agent/internal/editor/publish.go) : jamais de secret ni de jeton */
 export interface PublishPlatform { clientId: string; hasSecret: boolean; connected: boolean; account: string; redirectUri: string }
 export interface PublishStatus { youtube: PublishPlatform; tiktok: PublishPlatform }
 export interface PublishInput { id: string; title: string; description: string; tags: string[]; privacy: 'private' | 'unlisted' | 'public' }
 export interface EditorRect { x: number; y: number; w: number; h: number }
-export interface EditorExport { source: string; segments: EditorSegment[]; videoVolume: number; music: string; musicVolume: number; texts: EditorText[]; transition: string; transitionDur: number; fadeEdges: boolean; captions: EditorCaption[]; captionStyle: EditorCaptionStyle | null; format: string; reframe: string; cam: EditorRect | null; voice: boolean; name: string }
+export interface EditorExport { source: string; segments: EditorSegment[]; videoVolume: number; music: string; musicVolume: number; texts: EditorText[]; transition: string; transitionDur: number; fadeEdges: boolean; captions: EditorCaption[]; captionStyle: EditorCaptionStyle | null; format: string; reframe: string; cam: EditorRect | null; crop: EditorRect | null; voice: boolean; name: string }
