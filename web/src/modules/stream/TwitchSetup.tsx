@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { saveTwitchSettings } from '../../core/api'
+import { twitchRedirect } from './twitchRedirect'
 
 /**
  * Branchement de la chaîne. Twitch exige une « application » (gratuite) pour lire
@@ -25,7 +26,7 @@ export function TwitchSetup({ channel, clientHint, onSaved, compact = false }: {
       {!compact && (
         <ol className="steps small">
           <li>Va sur <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noopener noreferrer">dev.twitch.tv/console</a> (connecte-toi avec ton compte Twitch, la double authentification doit être active).</li>
-          <li>« Register Your Application » : nom <span className="mono">Hune</span>, URL de redirection <span className="mono">http://localhost</span>, catégorie <i>Application Integration</i>, type <i>Confidential</i>.</li>
+          <li>« Register Your Application » : nom <span className="mono">Hune</span>, URL de redirection <span className="mono">{twitchRedirect()}</span> <button type="button" className="button button-sm" onClick={() => navigator.clipboard?.writeText(twitchRedirect())}>Copier</button> (l’adresse entière, port et chemin compris), catégorie <i>Application Integration</i>, type <i>Confidential</i>.</li>
           <li>Ouvre l’application créée : copie le <b>Client ID</b>, puis clique « New Secret » et copie le <b>Client Secret</b>.</li>
           <li>Colle-les ci-dessous avec le nom de ta chaîne. Le secret reste sur ta machine (fichier <span className="mono">twitch.json</span>).</li>
         </ol>

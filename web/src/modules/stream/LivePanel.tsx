@@ -4,13 +4,12 @@ import { Card, Sparkline, StatusDot } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { isLive, searchCategories, send, useLive } from '../../core/api'
 import type { LiveOverview, LiveReport, LiveSettings, TwitchCategory } from '../../core/types'
+import { twitchRedirect } from './twitchRedirect'
 
 const duration = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`)
 const since = (iso: string) => duration(Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000)))
 const pctOf = (part: number, total: number) => (total > 0 ? (part / total) * 100 : 0)
 
-/** Adresse de retour à déclarer dans l'appli Twitch (même règle que l'agent : 127.0.0.1 → localhost). */
-const twitchRedirect = () => `${location.protocol}//${location.host.replace(/^127\.0\.0\.1(?=:|$)/, 'localhost')}/api/twitch/auth/callback`
 
 /** Mode Live : préparer, lancer, suivre, puis relire le rapport. */
 export function LivePanel() {
@@ -107,7 +106,7 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
         <h3>Titre et catégorie</h3>
         {!live.twitch.connected ? (
           <div className="live-connect">
-            <p className="small">Pour changer le titre d’ici, connecte ton compte Twitch. Une seule fois : ajoute d’abord cette adresse dans ton appli sur <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener noreferrer">dev.twitch.tv</a> (Gérer › URL de redirection OAuth) :</p>
+            <p className="small">Pour changer le titre d’ici, connecte ton compte Twitch. Une seule fois : ajoute d’abord cette adresse dans ton appli sur <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener noreferrer">dev.twitch.tv</a> (Gérer › URL de redirection OAuth › Ajouter, puis Enregistrer). Si Twitch t’envoie sur une page « localhost a refusé la connexion », c’est que cette adresse exacte manque :</p>
             <div className="row-buttons">
               <code className="mono small copyable">{twitchRedirect()}</code>
               <button type="button" className="button button-sm" onClick={() => navigator.clipboard?.writeText(twitchRedirect())}>Copier</button>
