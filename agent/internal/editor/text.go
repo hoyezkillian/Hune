@@ -119,9 +119,14 @@ func textMoments(t Text, segs []Segment, offsets []float64, total float64) []Mom
 	if t.Always {
 		return []Moment{{0, total}}
 	}
+	return moments(t.Start, t.End, segs, offsets)
+}
+
+// moments : où le passage [start, end] de la vidéo d'origine se retrouve dans le montage.
+func moments(start, end float64, segs []Segment, offsets []float64) []Moment {
 	var out []Moment
 	for k, s := range segs {
-		from, to := max(t.Start, s.Start), min(t.End, s.End)
+		from, to := max(start, s.Start), min(end, s.End)
 		if to-from < 0.05 {
 			continue
 		}
@@ -152,6 +157,7 @@ func (p ExportPlan) ASS() string {
 			fmt.Fprintf(&ev, "Dialogue: 0,%s,%s,T%d,,0,0,0,,{%s}%s\n", assTime(m.From), assTime(m.To), i, tags, assText(t.Text))
 		}
 	}
+	p.captionEvents(&ev, offsets)
 	if ev.Len() == 0 {
 		return ""
 	}
@@ -159,36 +165,51 @@ func (p ExportPlan) ASS() string {
 	b.WriteString("[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\nScaledBorderAndShadow: yes\n\n")
 	b.WriteString("[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n")
 	for i, t := range p.Texts {
-		f, size := Fonts[t.Font], textSizes[t.Size]
-		bold := 0
-		if f.Bold {
-			bold = -1
-		}
-		border, outline, shadow := 1, 0.0, 0.0
-		outlineColor, backColor := "&H00000000", "&H80000000"
-		switch t.Style {
-		case "outline":
-			outline = math.Round(size * 0.07)
-		case "box":
-			border, outline = 3, math.Round(size*0.2)
-			outlineColor, backColor = "&H40000000", "&H40000000"
-		case "shadow":
-			shadow = math.Round(size * 0.06)
-		}
-		fmt.Fprintf(&b, "Style: T%d,%s,%.0f,%s,%s,%s,%s,%d,0,0,0,100,100,0,0,%d,%.0f,%.0f,%d,96,96,86,1\n",
-			i, f.Family, size, assColor(t.Color, 0), assColor(t.Color, 0), outlineColor, backColor, bold, border, outline, shadow, t.Pos)
+		b.WriteString(styleLine(fmt.Sprintf("T%d", i), t.Font, textSizes[t.Size], t.Color, t.Style, t.Pos, 86))
+	}
+	if p.Captions != nil && p.CaptionStyle != nil {
+		b.WriteString(p.CaptionStyle.assStyle())
 	}
 	b.WriteString("\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
 	b.WriteString(ev.String())
 	return b.String()
 }
 
+// styleLine : une ligne « Style: » de l'ASS (police, couleur, contour ou fond, alignement 1 à 9).
+func styleLine(name, font string, size float64, color, style string, align int, marginV int) string {
+	f := Fonts[font]
+	bold := 0
+	if f.Bold {
+		bold = -1
+	}
+	border, outline, shadow := 1, 0.0, 0.0
+	outlineColor, backColor := "&H00000000", "&H80000000"
+	switch style {
+	case "outline":
+		outline = math.Round(size * 0.07)
+	case "box":
+		border, outline = 3, math.Round(size*0.2)
+		outlineColor, backColor = "&H40000000", "&H40000000"
+	case "shadow":
+		shadow = math.Round(size * 0.06)
+	}
+	return fmt.Sprintf("Style: %s,%s,%.0f,%s,%s,%s,%s,%d,0,0,0,100,100,0,0,%d,%.0f,%.0f,%d,96,96,%d,1\n",
+		name, f.Family, size, assColor(color, 0), assColor(color, 0), outlineColor, backColor, bold, border, outline, shadow, align, marginV)
+}
+
 // usedFonts : les fichiers de police à copier à côté du .ass pour l'export.
 func (p ExportPlan) usedFonts() []string {
 	seen := map[string]bool{}
 	var out []string
+	fonts := []string{}
 	for _, t := range p.Texts {
-		if f := Fonts[t.Font].File; f != "" && !seen[f] {
+		fonts = append(fonts, t.Font)
+	}
+	if len(p.Captions) > 0 && p.CaptionStyle != nil {
+		fonts = append(fonts, p.CaptionStyle.Font)
+	}
+	for _, id := range fonts {
+		if f := Fonts[id].File; f != "" && !seen[f] {
 			seen[f] = true
 			out = append(out, f)
 		}

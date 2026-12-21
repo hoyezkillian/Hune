@@ -535,12 +535,12 @@ export interface TwitchCategory { id: string; name: string; boxArtUrl: string }
 // ── HUNE Editor ─────────────────────────────────────────────
 export interface EditorMedia { id: string; name: string; sizeMb: number; modTime: string }
 export interface EditorVod { id: string; title: string; url: string; thumbnailUrl: string; durationSeconds: number; createdAt: string; media: EditorMedia | null }
-export interface EditorJob { id: string; kind: 'download' | 'export'; title: string; target: string; state: 'running' | 'done' | 'error'; step: string; progress: number; error: string; started: string }
+export interface EditorJob { id: string; kind: 'download' | 'export' | 'captions'; title: string; target: string; state: 'running' | 'done' | 'error'; step: string; progress: number; error: string; started: string }
 export interface EditorSettings { recordingsDir: string; musicDir: string; outputDir: string }
 export interface EditorOverview {
   settings: EditorSettings
   dirs: EditorSettings
-  tools: { ytdlp: boolean; ffmpeg: boolean }
+  tools: { ytdlp: boolean; ffmpeg: boolean; whisper: boolean }
   vods: EditorVod[]
   recordings: EditorMedia[]
   music: EditorMedia[]
@@ -561,4 +561,17 @@ export interface EditorText {
   end: number
   always: boolean
 }
-export interface EditorExport { source: string; segments: EditorSegment[]; videoVolume: number; music: string; musicVolume: number; texts: EditorText[]; transition: string; transitionDur: number; fadeEdges: boolean; name: string }
+/** Sous-titres (agent/internal/editor/captions.go), temps de la vidéo d'origine */
+export interface EditorWord { start: number; end: number; text: string }
+export interface EditorCaption { start: number; end: number; text: string; words: EditorWord[] }
+export interface EditorCaptionStyle {
+  font: string
+  size: 's' | 'm' | 'l' | 'xl'
+  color: string
+  highlight: string
+  style: 'outline' | 'box' | 'shadow' | 'plain'
+  pos: 'top' | 'middle' | 'bottom'
+  mode: 'line' | 'karaoke' | 'word'
+}
+export interface EditorCaptionInput { source: string; segments: EditorSegment[]; language: string; model: 'fast' | 'precise' | 'best' }
+export interface EditorExport { source: string; segments: EditorSegment[]; videoVolume: number; music: string; musicVolume: number; texts: EditorText[]; transition: string; transitionDur: number; fadeEdges: boolean; captions: EditorCaption[]; captionStyle: EditorCaptionStyle | null; name: string }

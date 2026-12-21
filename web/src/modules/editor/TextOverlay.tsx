@@ -1,7 +1,8 @@
 // Aperçu des textes posé sur le lecteur : mêmes polices, tailles et positions que la vidéo
 // finale (libass, image de 1920 × 1080 mise à l'échelle de la zone de l'image).
 import { useEffect, useState, type CSSProperties, type RefObject } from 'react'
-import type { EditorText } from '../../core/types'
+import type { EditorCaption, EditorCaptionStyle, EditorText } from '../../core/types'
+import { captionAt } from './captions'
 import { cssFamily, fontOf, SIZES } from './fonts'
 import { textAt } from './segments'
 
@@ -30,7 +31,9 @@ function useContentRect(ref: RefObject<HTMLElement | null>) {
 }
 
 /** Le style CSS qui imite le rendu de libass pour ce texte, à l'échelle k (pixels par pixel « 1080p »). */
-function textCss(t: EditorText, k: number): CSSProperties {
+type Look = Pick<EditorText, 'font' | 'size' | 'color' | 'style'>
+
+function textCss(t: Look, k: number): CSSProperties {
   const ass = SIZES.find((s) => s.id === t.size)?.px ?? 64
   const fontSize = ass * fontOf(t.font).em * k
   const css: CSSProperties = { fontFamily: cssFamily(t.font), fontSize, color: t.color, lineHeight: 1.15 }
@@ -57,8 +60,52 @@ function place(pos: number): CSSProperties {
   }
 }
 
-export function TextOverlay({ target, texts, time, selected, replay }: {
+/** Un texte avec contour : le contour est dessiné dessous, le texte plein par-dessus. */
+function Styled({ look, k, children }: { look: Look; k: number; children: React.ReactNode }) {
+  if (look.style !== 'outline') return <span style={textCss(look, k)}>{children}</span>
+  return (
+    <span className="text-outlined">
+      <span style={textCss(look, k)}>{children}</span>
+      <span className="text-fill" style={{ ...textCss(look, k), WebkitTextStroke: 0 }}>{children}</span>
+    </span>
+  )
+}
+
+// Position des sous-titres, comme anchor() de captions.go (image 1920 × 1080).
+const CAPTION_PLACE: Record<EditorCaptionStyle['pos'], CSSProperties> = {
+  top: { left: '50%', top: `${(120 / 1080) * 100}%`, transform: 'translate(-50%, 0)' },
+  middle: { left: '50%', top: `${(620 / 1080) * 100}%`, transform: 'translate(-50%, -50%)' },
+  bottom: { left: '50%', top: `${(940 / 1080) * 100}%`, transform: 'translate(-50%, -100%)' },
+}
+
+function CaptionView({ captions, style, time, k, width }: { captions: EditorCaption[]; style: EditorCaptionStyle; time: number; k: number; width: number }) {
+  const now = captionAt(captions, time)
+  if (!now) return null
+  const { cap, word } = now
+  let body: React.ReactNode = cap.text
+  if (style.mode === 'word' && cap.words.length) {
+    const w = cap.words[Math.max(word, 0)]
+    return (
+      <div className="text-item" style={{ ...CAPTION_PLACE[style.pos], textAlign: 'center', maxWidth: width * 0.9 }}>
+        <div key={w.start} className="text-anim anim-pop"><Styled look={style} k={k}>{w.text}</Styled></div>
+      </div>
+    )
+  }
+  if (style.mode === 'karaoke' && cap.words.length) {
+    body = cap.words.map((w, i) => (
+      <span key={i} className={i === word ? 'caption-hl' : undefined} style={i === word ? { color: style.highlight } : undefined}>{i ? ' ' : ''}{w.text}</span>
+    ))
+  }
+  return (
+    <div className="text-item" style={{ ...CAPTION_PLACE[style.pos], textAlign: 'center', maxWidth: width * 0.9 }}>
+      <Styled look={style} k={k}>{body}</Styled>
+    </div>
+  )
+}
+
+export function TextOverlay({ target, texts, time, selected, replay, captions, captionStyle }: {
   target: RefObject<HTMLElement | null>; texts: EditorText[]; time: number; selected: number | null; replay: number
+  captions: EditorCaption[]; captionStyle: EditorCaptionStyle
 }) {
   const rect = useContentRect(target)
   if (!rect) return null
@@ -70,17 +117,11 @@ export function TextOverlay({ target, texts, time, selected, replay }: {
         if (!on) return null
         return (
           <div key={`${i}-${on}-${i === selected ? replay : 0}-${t.anim}`} className={`text-item${i === selected ? ' is-selected' : ''}`} style={{ ...place(t.pos), maxWidth: rect.width * 0.9 }}>
-            <div className={`text-anim anim-${t.anim}`}>
-              {t.style === 'outline' ? (
-                <span className="text-outlined">
-                  <span style={textCss(t, k)}>{t.text || ' '}</span>
-                  <span className="text-fill" style={{ ...textCss(t, k), WebkitTextStroke: 0 }}>{t.text || ' '}</span>
-                </span>
-              ) : <span style={textCss(t, k)}>{t.text || ' '}</span>}
-            </div>
+            <div className={`text-anim anim-${t.anim}`}><Styled look={t} k={k}>{t.text || ' '}</Styled></div>
           </div>
         )
       })}
+      {captions.length > 0 && <CaptionView captions={captions} style={captionStyle} time={time} k={k} width={rect.width} />}
     </div>
   )
 }

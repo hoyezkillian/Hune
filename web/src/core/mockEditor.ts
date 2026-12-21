@@ -6,7 +6,7 @@ const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
 export const editorOverview: EditorOverview = {
   settings: { recordingsDir: '', musicDir: '', outputDir: '' },
   dirs: { recordingsDir: 'C:\\Users\\keywoz\\Videos', musicDir: 'C:\\Users\\keywoz\\Music', outputDir: 'C:\\Users\\keywoz\\Videos\\Hune' },
-  tools: { ytdlp: true, ffmpeg: true },
+  tools: { ytdlp: true, ffmpeg: true, whisper: false },
   vods: [
     { id: '2301', title: 'Malenia sans invocation, ce soir on la couche', url: 'https://www.twitch.tv/videos/2301', thumbnailUrl: '', durationSeconds: 3 * 3600 + 21 * 60, createdAt: ago(26), media: { id: 'vod/2301.mp4', name: '2301.mp4', sizeMb: 5120, modTime: ago(20) } },
     { id: '2298', title: 'Terraria : on attaque le Mur de chair', url: 'https://www.twitch.tv/videos/2298', thumbnailUrl: '', durationSeconds: 2 * 3600 + 5 * 60, createdAt: ago(74), media: null },

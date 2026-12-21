@@ -80,7 +80,7 @@ function Jobs({ jobs, onChange }: { jobs: EditorJob[]; onChange: () => void }) {
         {jobs.slice(0, 5).map((j) => (
           <li key={j.id} className={j.state === 'error' ? 'accent-warning' : j.state === 'done' ? 'accent-ok' : ''}>
             <div className="editor-job-line">
-              <b>{j.kind === 'download' ? 'Téléchargement' : 'Export'} · {j.title}</b>
+              <b>{j.kind === 'download' ? 'Téléchargement' : j.kind === 'captions' ? 'Sous-titres' : 'Export'} · {j.title}</b>
               {j.state === 'running' && <button type="button" className="button button-sm" disabled={cancel.busy || !isLive} onClick={() => cancel.run(() => cancelEditorJob(j.id))}>Annuler</button>}
             </div>
             {j.state === 'running' && <progress className="editor-progress" value={j.progress} max={1} aria-label="Avancement" />}

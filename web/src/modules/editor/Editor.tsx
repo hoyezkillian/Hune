@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { exportVideo, isLive, mediaUrl } from '../../core/api'
-import type { EditorOverview, EditorSegment, EditorText } from '../../core/types'
+import type { EditorCaption, EditorCaptionStyle, EditorOverview, EditorSegment, EditorText } from '../../core/types'
+import { CaptionPanel } from './CaptionPanel'
+import { DEFAULT_CAPTION_STYLE } from './captions'
 import { loadFonts, newText } from './fonts'
 import { TextOverlay } from './TextOverlay'
 import { TextPanel } from './TextPanel'
@@ -33,6 +35,21 @@ function loadTexts(id: string): EditorText[] {
   }
 }
 
+// Sous-titres de cette vidéo (hune-editor-captions-<id>), et leur style, gardé pour toutes.
+const capKey = (id: string) => `hune-editor-captions-${id}`
+const capStyleKey = 'hune-editor-caption-style'
+function loadJSON<T>(key: string, fallback: T, ok: (v: unknown) => boolean): T {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) ?? 'null') as unknown
+    return ok(v) ? (v as T) : fallback
+  } catch {
+    return fallback
+  }
+}
+function save(key: string, v: unknown) {
+  try { localStorage.setItem(key, JSON.stringify(v)) } catch { /* stockage plein ou bloqué */ }
+}
+
 // Le choix de transition est une préférence : il sert pour toutes les vidéos.
 const transKey = 'hune-editor-transition'
 interface TransPref { kind: string; dur: number; edges: boolean }
@@ -61,6 +78,10 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
   const [selected, setSelected] = useState<number | null>(null)
   const [replay, setReplay] = useState(0)
   const [trans, setTrans] = useState<TransPref>(loadTrans)
+  const [captions, setCaptions] = useState<EditorCaption[]>(() => loadJSON(capKey(media.id), [], Array.isArray))
+  const [capStyle, setCapStyle] = useState<EditorCaptionStyle>(() => ({ ...DEFAULT_CAPTION_STYLE, ...loadJSON(capStyleKey, {}, (v) => !!v && typeof v === 'object') }))
+  useEffect(() => save(capKey(media.id), captions), [media.id, captions])
+  useEffect(() => save(capStyleKey, capStyle), [capStyle])
   useEffect(() => { try { localStorage.setItem(transKey, JSON.stringify(trans)) } catch { /* rien */ } }, [trans])
   const placeholder = useRef<HTMLDivElement>(null)
   useEffect(loadFonts, [])
@@ -144,7 +165,7 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
 
   function runExport() {
     exp.run(async () => {
-      const j = await exportVideo({ source: media.id, segments, videoVolume, music, musicVolume, texts, transition: trans.kind, transitionDur: trans.dur, fadeEdges: trans.edges, name })
+      const j = await exportVideo({ source: media.id, segments, videoVolume, music, musicVolume, texts, transition: trans.kind, transitionDur: trans.dur, fadeEdges: trans.edges, captions, captionStyle: captions.length ? capStyle : null, name })
       setJobId(j.id)
     })
   }
@@ -172,7 +193,7 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
                 <p className="muted small">{isLive ? (loadError || (streaming ? 'Connexion à Twitch… (la première fois, Hune installe yt-dlp)' : 'Chargement de la vidéo…')) : 'Démo : la vidéo s’affiche ici dans l’application. Tu peux quand même essayer la découpe avec la barre ci-dessous.'}</p>
               </div>
             )}
-            <TextOverlay key={src || hlsUrl ? 'video' : 'placeholder'} target={src || hlsUrl ? video : placeholder} texts={texts} time={time} selected={selected} replay={replay} />
+            <TextOverlay key={src || hlsUrl ? 'video' : 'placeholder'} target={src || hlsUrl ? video : placeholder} texts={texts} time={time} selected={selected} replay={replay} captions={captions} captionStyle={capStyle} />
           </div>
           {loadError && (src || hlsUrl) && <p className="accent-text-warn small editor-pad">{loadError}</p>}
 
@@ -246,6 +267,11 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
               onSelect={(i) => { setSelected(i); if (i !== null && !texts[i].always) seek(texts[i].start) }}
               onChange={setTexts} onReplay={() => setReplay((r) => r + 1)}
               onAdd={() => { setTexts((l) => [...l, newText(now(), duration)]); setSelected(texts.length); setReplay((r) => r + 1) }} />
+          </Card>
+
+          <Card title={`Sous-titres${captions.length ? ` · ${captions.length}` : ''}`}>
+            <CaptionPanel source={media.id} segments={segments} captions={captions} style={capStyle} jobs={data.jobs} whisperReady={data.tools.whisper}
+              onCaptions={setCaptions} onStyle={setCapStyle} onSeek={seek} />
           </Card>
 
           <Card title="Musique et export">

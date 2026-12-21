@@ -28,6 +28,9 @@ type ExportPlan struct {
 	VideoVolume float64 // volume du son de la vidéo, 0 à 1
 	Music       *Music
 	Texts       []Text // textes à l'écran (voir text.go)
+	// Sous-titres (voir captions.go)
+	Captions     []Caption
+	CaptionStyle *CaptionStyle
 	// Transition entre les morceaux (voir transition.go) et fondu au début et à la fin.
 	Transition    string
 	TransitionDur float64
@@ -55,6 +58,9 @@ func (p ExportPlan) Validate() error {
 	}
 	if !ValidTransition(p.Transition) || p.TransitionDur < 0 || p.TransitionDur > 2 {
 		return errors.New("transition inconnue")
+	}
+	if err := validateCaptions(p.Captions, p.CaptionStyle); err != nil {
+		return err
 	}
 	return validateTexts(p.Texts)
 }

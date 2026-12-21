@@ -823,6 +823,13 @@ select.input { font-family: var(--sans); }
 .pos-grid button:hover span, .pos-grid .is-on span { background: #fff; }
 .text-when { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
 .text-add { justify-self: start; }
+/* Sous-titres */
+.caption-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.caption-list { display: grid; gap: 2px; max-height: 280px; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.caption-list li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.caption-time, .caption-text { padding: 4px 2px; border: 0; background: none; color: var(--dim); font: inherit; text-align: left; cursor: pointer; }
+.caption-text { color: var(--fg); }
+.caption-time:hover, .caption-text:hover { text-decoration: underline; }
 /* Transitions : chaque choix montre son effet en petit, en boucle */
 .trans { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .trans-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }

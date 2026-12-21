@@ -15,7 +15,7 @@ import { briefOverview } from './mockBrief'
 import { liveOverview } from './mockLive'
 import { twitchOverview } from './mockTwitch'
 import { editorOverview } from './mockEditor'
-import type { EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
+import type { EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
   interface Window {
@@ -424,6 +424,8 @@ export const saveEditorSettings = (s: EditorSettings) => send('PUT', '/api/edito
 export const downloadVod = (id: string, title: string, quality = 'source') => send<EditorJob>('POST', '/api/editor/download', { id, title, quality })
 export const exportVideo = (e: EditorExport) => send<EditorJob>('POST', '/api/editor/export', e)
 export const cancelEditorJob = (id: string) => send('POST', `/api/editor/jobs/${encodeURIComponent(id)}/cancel`)
+export const startCaptions = (c: EditorCaptionInput) => send<EditorJob>('POST', '/api/editor/captions', c)
+export const jobCaptions = (id: string) => fetchJSON<EditorCaption[]>(`/api/editor/jobs/${encodeURIComponent(id)}/captions`)
 export const deleteEditorMedia = (id: string) => send('DELETE', `/api/editor/media?id=${encodeURIComponent(id)}`)
 /**
  * Adresse de lecture pour la balise <video> (lien temporaire donné par l'agent).

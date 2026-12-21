@@ -187,7 +187,7 @@ func TestASS(t *testing.T) {
 	a := p.ASS()
 	for _, want := range []string{
 		"Style: T0,Bebas Neue,92,&H0000D4FF,", ",1,6,0,8,", // contour, en haut au centre
-		"Style: T1,Poppins,44,&H00FFFFFF,&H00FFFFFF,&H40000000,&H40000000,-1,", // fond, gras
+		"Style: T1,Poppins,44,&H00FFFFFF,&H00FFFFFF,&H40000000,&H40000000,-1,",           // fond, gras
 		"Dialogue: 0,0:00:08.00,0:00:10.00,T0,", "Dialogue: 0,0:00:10.00,0:00:12.00,T0,", // coupé en deux par la coupe
 		`Salut (chat)\NGG`, "Dialogue: 0,0:00:00.00,0:00:20.00,T1,,0,0,0,,{\\pos(1824,994)}twitch.tv/keywoz",
 	} {
@@ -230,6 +230,50 @@ func TestTransitions(t *testing.T) {
 	p.Transition = "spin"
 	if p.Validate() == nil {
 		t.Error("transition inconnue acceptée")
+	}
+}
+
+func TestCaptions(t *testing.T) {
+	// Sortie de whisper-cli -oj -ml 1 -sow : un mot par entrée, heures en millisecondes.
+	raw := `{"transcription":[
+		{"offsets":{"from":0,"to":400},"text":" Salut"},
+		{"offsets":{"from":400,"to":500},"text":","},
+		{"offsets":{"from":500,"to":900},"text":" le"},
+		{"offsets":{"from":900,"to":1500},"text":" chat !"},
+		{"offsets":{"from":1600,"to":1900},"text":" [Musique]"},
+		{"offsets":{"from":2100,"to":2600},"text":" Malenia"},
+		{"offsets":{"from":2600,"to":3200},"text":" tombe"}]}`
+	words, err := parseWhisper([]byte(raw))
+	if err != nil || len(words) != 5 || words[0].Text != "Salut," {
+		t.Fatalf("mots : %+v %v", words, err)
+	}
+	// Deux morceaux de 2 s : 10-12 puis 50-52. « Malenia » (2,1 s du son) est dans le 2e.
+	segs := []Segment{{10, 12}, {50, 52}}
+	src, seg := toSource(words, segs)
+	if src[0].Start != 10 || seg[3] != 1 || src[3].Start != 50.1 {
+		t.Fatalf("placement : %+v %v", src, seg)
+	}
+	caps := groupLines(src, seg)
+	if len(caps) != 2 || caps[0].Text != "Salut, le chat !" || caps[1].Text != "Malenia tombe" {
+		t.Fatalf("lignes : %+v", caps)
+	}
+	st := &CaptionStyle{Font: "montserrat", Size: "l", Color: "#ffffff", Highlight: "#ffd400", Style: "outline", Pos: "bottom", Mode: "karaoke"}
+	p := ExportPlan{Segments: segs, VideoVolume: 1, Captions: caps, CaptionStyle: st}
+	if err := p.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	a := p.ASS()
+	for _, want := range []string{"Style: CAP,Montserrat ExtraBold,92,", "Dialogue: 1,0:00:02.10,0:00:02.60,CAP,", `{\1c&H0000D4FF\fscx108\fscy108}Malenia{\r} tombe`} {
+		if !strings.Contains(a, want) {
+			t.Errorf("il manque %q dans\n%s", want, a)
+		}
+	}
+	if fonts := p.usedFonts(); len(fonts) != 1 || fonts[0] != "Montserrat-ExtraBold.ttf" {
+		t.Errorf("polices : %v", fonts)
+	}
+	st.Mode = "bad"
+	if p.Validate() == nil {
+		t.Error("mode inconnu accepté")
 	}
 }
 

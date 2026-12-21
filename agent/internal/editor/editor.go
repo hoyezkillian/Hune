@@ -62,7 +62,7 @@ type VodItem struct {
 // Job : un téléchargement ou un export en cours (ou fini).
 type Job struct {
 	ID       string    `json:"id"`
-	Kind     string    `json:"kind"` // "download", "export"
+	Kind     string    `json:"kind"` // "download", "export", "captions"
 	Title    string    `json:"title"`
 	Target   string    `json:"target"` // id de la VOD ou du fichier produit
 	State    string    `json:"state"`  // "running", "done", "error"
@@ -74,8 +74,9 @@ type Job struct {
 }
 
 type Tools struct {
-	Ytdlp  bool `json:"ytdlp"`
-	FFmpeg bool `json:"ffmpeg"`
+	Ytdlp   bool `json:"ytdlp"`
+	FFmpeg  bool `json:"ffmpeg"`
+	Whisper bool `json:"whisper"`
 }
 
 // Overview : ce que renvoie GET /api/editor.
@@ -102,8 +103,9 @@ type Module struct {
 	s       Settings
 	jobs    []*Job
 	tickets map[string]ticket
-	streams map[string]stream // adresses de lecture des VOD, données par yt-dlp
-	install sync.Mutex        // une seule installation d'outil à la fois
+	results map[string][]Caption // sous-titres écrits par chaque tâche « captions »
+	streams map[string]stream    // adresses de lecture des VOD, données par yt-dlp
+	install sync.Mutex           // une seule installation d'outil à la fois
 }
 
 type ticket struct {
@@ -116,7 +118,7 @@ type ticket struct {
 func New(settingsPath string, vods func(context.Context) []Vod) *Module {
 	dir := filepath.Dir(settingsPath)
 	m := &Module{path: settingsPath, vodDir: filepath.Join(dir, "editor", "vods"), toolsDir: filepath.Join(dir, "tools"),
-		vods: vods, tickets: map[string]ticket{}, streams: map[string]stream{}}
+		vods: vods, tickets: map[string]ticket{}, streams: map[string]stream{}, results: map[string][]Caption{}}
 	if b, err := os.ReadFile(settingsPath); err == nil {
 		_ = json.Unmarshal(b, &m.s)
 	}
@@ -216,7 +218,7 @@ func (m *Module) Overview(ctx context.Context) Overview {
 		ov.Jobs = append(ov.Jobs, *j)
 	}
 	m.mu.Unlock()
-	ov.Tools = Tools{Ytdlp: found(m.toolsDir, "yt-dlp") != "", FFmpeg: found(m.toolsDir, "ffmpeg") != ""}
+	ov.Tools = Tools{Ytdlp: found(m.toolsDir, "yt-dlp") != "", FFmpeg: found(m.toolsDir, "ffmpeg") != "", Whisper: whisperCLI(m.toolsDir) != ""}
 	local := map[string]Media{}
 	for _, f := range list(m.vodDir, "vod", videoExt) {
 		local[strings.TrimSuffix(f.Name, filepath.Ext(f.Name))] = f
@@ -250,6 +252,9 @@ func (m *Module) startJob(kind, title, target string, run func(ctx context.Conte
 	m.mu.Lock()
 	m.jobs = append([]*Job{j}, m.jobs...)
 	if len(m.jobs) > 20 {
+		for _, old := range m.jobs[20:] {
+			delete(m.results, old.ID)
+		}
 		m.jobs = m.jobs[:20]
 	}
 	m.mu.Unlock()
@@ -413,16 +418,18 @@ func (m *Module) download(id, title, quality string) (*Job, error) {
 
 // ExportInput : ce que la page envoie pour fabriquer la vidéo.
 type ExportInput struct {
-	Source      string    `json:"source"` // id du fichier ("vod/…", "rec/…")
-	Segments    []Segment `json:"segments"`
-	VideoVolume float64   `json:"videoVolume"`
-	Music       string    `json:"music"` // id "music/…", ou ""
-	MusicVolume float64   `json:"musicVolume"`
-	Texts       []Text    `json:"texts"`
-	Transition  string    `json:"transition"`    // "none", "fade", "black"… (transition.go)
-	TransDur    float64   `json:"transitionDur"` // en secondes
-	FadeEdges   bool      `json:"fadeEdges"`     // fondu au noir au début et à la fin
-	Name        string    `json:"name"`
+	Source      string        `json:"source"` // id du fichier ("vod/…", "rec/…")
+	Segments    []Segment     `json:"segments"`
+	VideoVolume float64       `json:"videoVolume"`
+	Music       string        `json:"music"` // id "music/…", ou ""
+	MusicVolume float64       `json:"musicVolume"`
+	Texts       []Text        `json:"texts"`
+	Transition  string        `json:"transition"`    // "none", "fade", "black"… (transition.go)
+	TransDur    float64       `json:"transitionDur"` // en secondes
+	FadeEdges   bool          `json:"fadeEdges"`     // fondu au noir au début et à la fin
+	Captions    []Caption     `json:"captions"`
+	CapStyle    *CaptionStyle `json:"captionStyle"`
+	Name        string        `json:"name"`
 }
 
 // outputName : un nom de fichier sûr, sans écraser un export existant.
@@ -465,7 +472,10 @@ func (m *Module) export(in ExportInput) (*Job, error) {
 		}
 	}
 	plan := ExportPlan{Source: src, Segments: in.Segments, VideoVolume: in.VideoVolume, Texts: in.Texts,
-		Transition: in.Transition, TransitionDur: in.TransDur, FadeEdges: in.FadeEdges}
+		Transition: in.Transition, TransitionDur: in.TransDur, FadeEdges: in.FadeEdges, Captions: in.Captions, CaptionStyle: in.CapStyle}
+	if len(plan.Captions) == 0 {
+		plan.CaptionStyle = nil
+	}
 	if in.Music != "" {
 		mp, err := m.resolve(in.Music)
 		if err != nil || !strings.HasPrefix(in.Music, "music/") {
@@ -643,7 +653,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 	})
 	add("POST /api/editor/export", func(w http.ResponseWriter, r *http.Request) {
 		var in ExportInput
-		if !httpx.Decode(w, r, 64<<10, &in) {
+		if !httpx.Decode(w, r, 4<<20, &in) { // les sous-titres d'une longue vidéo pèsent quelques centaines de Ko
 			return
 		}
 		j, err := m.export(in)
@@ -652,6 +662,28 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		httpx.JSON(w, j)
+	})
+	add("POST /api/editor/captions", func(w http.ResponseWriter, r *http.Request) {
+		var in CaptionInput
+		if !httpx.Decode(w, r, 64<<10, &in) {
+			return
+		}
+		j, err := m.captions(in)
+		if err != nil {
+			httpx.Error(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		httpx.JSON(w, j)
+	})
+	add("GET /api/editor/jobs/{id}/captions", func(w http.ResponseWriter, r *http.Request) {
+		m.mu.Lock()
+		caps, ok := m.results[r.PathValue("id")]
+		m.mu.Unlock()
+		if !ok {
+			httpx.Error(w, http.StatusNotFound, "sous-titres introuvables")
+			return
+		}
+		httpx.JSON(w, caps)
 	})
 	add("POST /api/editor/jobs/{id}/cancel", func(w http.ResponseWriter, r *http.Request) {
 		m.mu.Lock()
