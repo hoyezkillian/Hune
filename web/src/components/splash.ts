@@ -8,7 +8,8 @@ export function shouldPlaySplash(motion: boolean, reducedMotion: boolean, seen: 
   return motion && !reducedMotion && !seen
 }
 
-/** Lit l'état du navigateur ; retourne false si sessionStorage est inaccessible (navigation privée stricte). */
+/** Lit l'état du navigateur. Si sessionStorage est inaccessible (navigation privée stricte), retourne true :
+ *  on préfère ne pas jouer l'animation plutôt que la rejouer à chaque rechargement. */
 export function splashSeen(): boolean {
   try {
     return sessionStorage.getItem(KEY) === '1'
