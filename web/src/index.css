@@ -824,6 +824,18 @@ select.input { font-family: var(--sans); }
 .pos-grid button:hover span, .pos-grid .is-on span { background: #fff; }
 .text-when { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
 .text-add { justify-self: start; }
+/* Publier */
+.editor-file > .publish-form { grid-column: 1 / -1; }
+.publish-form, .publish-setup { display: grid; gap: 10px; margin-top: 10px; padding: 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel-2); }
+.publish-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.publish-logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: var(--fg); color: var(--bg); font-size: 15px; }
+.publish-steps { display: grid; gap: 6px; margin: 0; padding-left: 18px; color: var(--dim); }
+.publish-steps b, .publish-steps i { color: var(--fg); }
+.publish-steps code { overflow-wrap: anywhere; }
+.items .publish-steps li { display: list-item; padding: 0; border: 0; border-radius: 0; margin: 0; }
+.items .publish-steps li:hover { background: none; }
+.publish-steps code + .button { margin-left: 6px; }
+.publish-steps code.copyable { display: inline; padding: 1px 4px; }
 /* Format et cadrage */
 .format-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .editor-export .format-opt { width: 100%; }

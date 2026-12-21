@@ -62,7 +62,7 @@ type VodItem struct {
 // Job : un téléchargement ou un export en cours (ou fini).
 type Job struct {
 	ID       string    `json:"id"`
-	Kind     string    `json:"kind"` // "download", "export", "captions"
+	Kind     string    `json:"kind"` // "download", "export", "captions", "upload"
 	Title    string    `json:"title"`
 	Target   string    `json:"target"` // id de la VOD ou du fichier produit
 	State    string    `json:"state"`  // "running", "done", "error"
@@ -70,6 +70,7 @@ type Job struct {
 	Progress float64   `json:"progress"`
 	Error    string    `json:"error"`
 	Started  time.Time `json:"started"`
+	Link     string    `json:"link"` // adresse de la vidéo publiée (envoi YouTube)
 	cancel   context.CancelFunc
 }
 
@@ -104,6 +105,7 @@ type Module struct {
 	jobs    []*Job
 	tickets map[string]ticket
 	results map[string][]Caption // sous-titres écrits par chaque tâche « captions »
+	pub     *Publisher           // comptes YouTube et TikTok (publish.go)
 	streams map[string]stream    // adresses de lecture des VOD, données par yt-dlp
 	install sync.Mutex           // une seule installation d'outil à la fois
 }
@@ -118,7 +120,7 @@ type ticket struct {
 func New(settingsPath string, vods func(context.Context) []Vod) *Module {
 	dir := filepath.Dir(settingsPath)
 	m := &Module{path: settingsPath, vodDir: filepath.Join(dir, "editor", "vods"), toolsDir: filepath.Join(dir, "tools"),
-		vods: vods, tickets: map[string]ticket{}, streams: map[string]stream{}, results: map[string][]Caption{}}
+		vods: vods, tickets: map[string]ticket{}, streams: map[string]stream{}, results: map[string][]Caption{}, pub: newPublisher(filepath.Join(dir, "publish.json"))}
 	if b, err := os.ReadFile(settingsPath); err == nil {
 		_ = json.Unmarshal(b, &m.s)
 	}
@@ -647,6 +649,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 	add("GET /api/editor", func(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, m.Overview(r.Context()))
 	})
+	m.publishRoutes(add)
 	add("PUT /api/editor/settings", func(w http.ResponseWriter, r *http.Request) {
 		var s Settings
 		if !httpx.Decode(w, r, 4096, &s) {
@@ -752,6 +755,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 
 // PublicRoutes : la lecture des vidéos, protégée par le ticket (voir play).
 func (m *Module) PublicRoutes(add func(string, http.HandlerFunc)) {
+	m.publishCallbacks(add) // retours de connexion YouTube et TikTok, protégés par un state à usage unique
 	add("GET /api/editor/stream/{ticket}", func(w http.ResponseWriter, r *http.Request) {
 		m.mu.Lock()
 		t, ok := m.tickets[r.PathValue("ticket")]

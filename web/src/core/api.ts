@@ -14,8 +14,8 @@ import { demoSearch, demoTutorial, gamingOverview } from './mockGaming'
 import { briefOverview } from './mockBrief'
 import { liveOverview } from './mockLive'
 import { twitchOverview } from './mockTwitch'
-import { editorOverview } from './mockEditor'
-import type { EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
+import { editorOverview, publishStatus } from './mockEditor'
+import type { PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
   interface Window {
@@ -426,6 +426,13 @@ export const exportVideo = (e: EditorExport) => send<EditorJob>('POST', '/api/ed
 export const cancelEditorJob = (id: string) => send('POST', `/api/editor/jobs/${encodeURIComponent(id)}/cancel`)
 export const startCaptions = (c: EditorCaptionInput) => send<EditorJob>('POST', '/api/editor/captions', c)
 export const jobCaptions = (id: string) => fetchJSON<EditorCaption[]>(`/api/editor/jobs/${encodeURIComponent(id)}/captions`)
+export const usePublish = () => usePolled<PublishStatus>('/api/editor/publish', publishStatus, 3_000)
+export const savePublishApp = (p: 'youtube' | 'tiktok', clientId: string, clientSecret: string) => send('PUT', `/api/editor/publish/${p}/app`, { clientId, clientSecret })
+export const connectPublish = (p: 'youtube' | 'tiktok') => send<{ url: string }>('POST', `/api/editor/publish/${p}/connect`)
+export const disconnectPublish = (p: 'youtube' | 'tiktok') => send('POST', `/api/editor/publish/${p}/disconnect`)
+export const publishVideo = (p: 'youtube' | 'tiktok', input: PublishInput) => send<EditorJob>('POST', `/api/editor/publish/${p}/upload`, input)
+/** Ouvre une adresse dans le navigateur par défaut (via l'agent), sinon dans un nouvel onglet. */
+export const openExternal = (url: string) => send('POST', '/api/open', { url }).catch(() => { window.open(url, '_blank', 'noopener') })
 export const deleteEditorMedia = (id: string) => send('DELETE', `/api/editor/media?id=${encodeURIComponent(id)}`)
 /**
  * Adresse de lecture pour la balise <video> (lien temporaire donné par l'agent).

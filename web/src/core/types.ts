@@ -535,7 +535,7 @@ export interface TwitchCategory { id: string; name: string; boxArtUrl: string }
 // ── HUNE Editor ─────────────────────────────────────────────
 export interface EditorMedia { id: string; name: string; sizeMb: number; modTime: string }
 export interface EditorVod { id: string; title: string; url: string; thumbnailUrl: string; durationSeconds: number; createdAt: string; media: EditorMedia | null }
-export interface EditorJob { id: string; kind: 'download' | 'export' | 'captions'; title: string; target: string; state: 'running' | 'done' | 'error'; step: string; progress: number; error: string; started: string }
+export interface EditorJob { id: string; kind: 'download' | 'export' | 'captions' | 'upload'; title: string; target: string; state: 'running' | 'done' | 'error'; step: string; progress: number; error: string; started: string; link?: string }
 export interface EditorSettings { recordingsDir: string; musicDir: string; outputDir: string }
 export interface EditorOverview {
   settings: EditorSettings
@@ -574,5 +574,9 @@ export interface EditorCaptionStyle {
   mode: 'line' | 'karaoke' | 'word'
 }
 export interface EditorCaptionInput { source: string; segments: EditorSegment[]; language: string; model: 'fast' | 'precise' | 'best' }
+/** Comptes de publication (agent/internal/editor/publish.go) : jamais de secret ni de jeton */
+export interface PublishPlatform { clientId: string; hasSecret: boolean; connected: boolean; account: string; redirectUri: string }
+export interface PublishStatus { youtube: PublishPlatform; tiktok: PublishPlatform }
+export interface PublishInput { id: string; title: string; description: string; tags: string[]; privacy: 'private' | 'unlisted' | 'public' }
 export interface EditorRect { x: number; y: number; w: number; h: number }
 export interface EditorExport { source: string; segments: EditorSegment[]; videoVolume: number; music: string; musicVolume: number; texts: EditorText[]; transition: string; transitionDur: number; fadeEdges: boolean; captions: EditorCaption[]; captionStyle: EditorCaptionStyle | null; format: string; reframe: string; cam: EditorRect | null; voice: boolean; name: string }

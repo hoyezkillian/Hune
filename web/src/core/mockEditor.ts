@@ -1,5 +1,5 @@
 // HUNE Editor de la démo : trois VOD (une déjà téléchargée), un enregistrement OBS et un export.
-import type { EditorOverview } from './types'
+import type { EditorOverview, PublishStatus } from './types'
 
 const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
 
@@ -16,4 +16,9 @@ export const editorOverview: EditorOverview = {
   music: [{ id: 'music/lofi-chill.mp3', name: 'lofi-chill.mp3', sizeMb: 4.2, modTime: ago(400) }, { id: 'music/epic-boss.mp3', name: 'epic-boss.mp3', sizeMb: 6.8, modTime: ago(500) }],
   exports: [{ id: 'out/Best of Malenia.mp4', name: 'Best of Malenia.mp4', sizeMb: 212, modTime: ago(19) }],
   jobs: [{ id: 'demo1', kind: 'download', title: 'Terraria : on attaque le Mur de chair', target: '2298', state: 'running', step: 'téléchargement depuis Twitch…', progress: 0.42, error: '', started: ago(0.1) }],
+}
+
+export const publishStatus: PublishStatus = {
+  youtube: { clientId: '', hasSecret: false, connected: true, account: 'Keywoz', redirectUri: 'http://127.0.0.1:8484/api/editor/youtube/callback' },
+  tiktok: { clientId: '', hasSecret: false, connected: false, account: '', redirectUri: 'http://localhost:8484/api/editor/tiktok/callback/' },
 }

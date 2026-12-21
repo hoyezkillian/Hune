@@ -3,8 +3,9 @@ import { AgentError, DemoBadge } from '../../components/AgentStatus'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { Card, PageHero } from '../../components/ui'
 import { useAction } from '../../components/useAction'
-import { cancelEditorJob, deleteEditorMedia, downloadVod, isLive, saveEditorSettings, useEditor } from '../../core/api'
-import type { EditorJob, EditorMedia, EditorOverview, EditorVod } from '../../core/types'
+import { cancelEditorJob, deleteEditorMedia, downloadVod, isLive, saveEditorSettings, useEditor, usePublish } from '../../core/api'
+import { PublishAccounts, PublishForm } from './Publish'
+import type { EditorJob, EditorMedia, EditorOverview, EditorVod, PublishStatus } from '../../core/types'
 import { EmptyArt } from '../overview/Widgets'
 import { editorArt } from './art'
 import { Editor, type Opened } from './Editor'
@@ -18,6 +19,7 @@ export function EditorPage() {
   const { data, error, reload } = useEditor()
   const [opened, setOpened] = useState<Opened | null>(null)
   const [settings, setSettings] = useState(false)
+  const publish = usePublish()
 
   const head = (
     <PageHero path="editor" title="HUNE Editor" lede="découpe et montage"
@@ -63,8 +65,11 @@ export function EditorPage() {
               onOpen={(m) => setOpened({ id: m.id, title: m.name.replace(/\.[^.]+$/, '') })} />
           </Card>
           <Card title="Vidéos fabriquées">
-            <Files items={data.exports} empty="Tes montages arriveront ici." onOpen={(m) => setOpened({ id: m.id, title: m.name.replace(/\.mp4$/i, '') })} canDelete onChange={reload} />
+            <Files items={data.exports} empty="Tes montages arriveront ici." onOpen={(m) => setOpened({ id: m.id, title: m.name.replace(/\.mp4$/i, '') })} canDelete onChange={reload} publish={publish.data} />
             <p className="muted small editor-dir">Dossier : <code className="mono">{data.dirs.outputDir}</code></p>
+          </Card>
+          <Card title="Publier sur YouTube et TikTok">
+            <PublishAccounts data={publish.data} reload={publish.reload} />
           </Card>
         </div>
       </div>
@@ -80,12 +85,13 @@ function Jobs({ jobs, onChange }: { jobs: EditorJob[]; onChange: () => void }) {
         {jobs.slice(0, 5).map((j) => (
           <li key={j.id} className={j.state === 'error' ? 'accent-warning' : j.state === 'done' ? 'accent-ok' : ''}>
             <div className="editor-job-line">
-              <b>{j.kind === 'download' ? 'Téléchargement' : j.kind === 'captions' ? 'Sous-titres' : 'Export'} · {j.title}</b>
+              <b>{({ download: 'Téléchargement', captions: 'Sous-titres', upload: 'Envoi', export: 'Export' } as const)[j.kind]} · {j.title}</b>
               {j.state === 'running' && <button type="button" className="button button-sm" disabled={cancel.busy || !isLive} onClick={() => cancel.run(() => cancelEditorJob(j.id))}>Annuler</button>}
             </div>
             {j.state === 'running' && <progress className="editor-progress" value={j.progress} max={1} aria-label="Avancement" />}
             <span className="muted small">
-              {j.state === 'running' ? `${j.step} ${Math.round(j.progress * 100)} %` : j.state === 'done' ? 'Terminé.' : `Échec : ${j.error}`}
+              {j.state === 'running' ? `${j.step} ${Math.round(j.progress * 100)} %` : j.state === 'done' ? (j.kind === 'upload' && !j.link ? 'Envoyé : ouvre l’appli TikTok pour finir la publication.' : 'Terminé.') : `Échec : ${j.error}`}
+              {j.link && <> <a href={j.link} target="_blank" rel="noreferrer">Voir la vidéo</a></>}
             </span>
           </li>
         ))}
@@ -175,8 +181,9 @@ function QualityPicker({ seconds, disabled, onPick, onCancel }: { seconds: numbe
   )
 }
 
-function Files({ items, empty, onOpen, canDelete, onChange }: { items: EditorMedia[]; empty: string; onOpen: (m: EditorMedia) => void; canDelete?: boolean; onChange?: () => void }) {
+function Files({ items, empty, onOpen, canDelete, onChange, publish }: { items: EditorMedia[]; empty: string; onOpen: (m: EditorMedia) => void; canDelete?: boolean; onChange?: () => void; publish?: PublishStatus | null }) {
   const del = useAction(onChange)
+  const [sharing, setSharing] = useState<string | null>(null)
   if (items.length === 0) return <p className="empty muted">{empty}</p>
   return (
     <ul className="items">
@@ -184,9 +191,11 @@ function Files({ items, empty, onOpen, canDelete, onChange }: { items: EditorMed
         <li key={m.id} className="editor-file">
           <span className="media-text"><b>{m.name}</b><span className="muted small">{date(m.modTime)} · {size(m.sizeMb)}</span></span>
           <span className="row-buttons">
+            {publish !== undefined && <button type="button" className={`button button-sm${sharing === m.id ? ' is-armed' : ''}`} onClick={() => setSharing(sharing === m.id ? null : m.id)}>Publier</button>}
             <button type="button" className="button button-sm" onClick={() => onOpen(m)}>Éditer</button>
             {canDelete && <ConfirmButton label="Supprimer" confirm="Sûr ?" disabled={del.busy || !isLive} onConfirm={() => del.run(() => deleteEditorMedia(m.id))} />}
           </span>
+          {sharing === m.id && <PublishForm media={m} status={publish ?? null} onClose={() => setSharing(null)} onSent={() => { setSharing(null); onChange?.() }} />}
         </li>
       ))}
     </ul>
