@@ -425,9 +425,12 @@ export const downloadVod = (id: string, title: string) => send<EditorJob>('POST'
 export const exportVideo = (e: EditorExport) => send<EditorJob>('POST', '/api/editor/export', e)
 export const cancelEditorJob = (id: string) => send('POST', `/api/editor/jobs/${encodeURIComponent(id)}/cancel`)
 export const deleteEditorMedia = (id: string) => send('DELETE', `/api/editor/media?id=${encodeURIComponent(id)}`)
-/** Adresse de lecture d'un fichier pour la balise <video> (lien temporaire donné par l'agent). */
-export async function mediaUrl(id: string): Promise<string | null> {
+/**
+ * Adresse de lecture pour la balise <video> (lien temporaire donné par l'agent).
+ * hls : VOD Twitch lue en streaming (liste de petits morceaux, à lire avec hls.js).
+ */
+export async function mediaUrl(id: string): Promise<{ url: string; hls: boolean } | null> {
   if (!isLive) return null
-  const r = await send<{ url: string }>('POST', '/api/editor/play', { id })
-  return `${API_URL}${r.url}`
+  const r = await send<{ url: string; hls: boolean }>('POST', '/api/editor/play', { id })
+  return { url: `${API_URL}${r.url}`, hls: r.hls }
 }

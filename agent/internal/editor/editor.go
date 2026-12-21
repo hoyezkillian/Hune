@@ -99,11 +99,13 @@ type Module struct {
 	s       Settings
 	jobs    []*Job
 	tickets map[string]ticket
-	install sync.Mutex // une seule installation d'outil à la fois
+	streams map[string]stream // adresses de lecture des VOD, données par yt-dlp
+	install sync.Mutex        // une seule installation d'outil à la fois
 }
 
 type ticket struct {
-	path    string
+	path    string // fichier sur le PC
+	base    string // ou adresse du dossier d'une VOD Twitch en streaming (…/720p60/)
 	expires time.Time
 }
 
@@ -111,7 +113,7 @@ type ticket struct {
 func New(settingsPath string, vods func(context.Context) []Vod) *Module {
 	dir := filepath.Dir(settingsPath)
 	m := &Module{path: settingsPath, vodDir: filepath.Join(dir, "editor", "vods"), toolsDir: filepath.Join(dir, "tools"),
-		vods: vods, tickets: map[string]ticket{}}
+		vods: vods, tickets: map[string]ticket{}, streams: map[string]stream{}}
 	if b, err := os.ReadFile(settingsPath); err == nil {
 		_ = json.Unmarshal(b, &m.s)
 	}
@@ -266,6 +268,9 @@ func (m *Module) startJob(kind, title, target string, run func(ctx context.Conte
 }
 
 func (m *Module) update(j *Job, step string, progress float64) {
+	if j == nil {
+		return
+	}
 	m.mu.Lock()
 	if step != "" {
 		j.Step = step
@@ -429,9 +434,19 @@ func outputName(dir, name string) string {
 }
 
 func (m *Module) export(in ExportInput) (*Job, error) {
-	src, err := m.resolve(in.Source)
-	if err != nil || strings.HasPrefix(in.Source, "music/") {
-		return nil, errors.New("vidéo introuvable")
+	// VOD lue en streaming : ffmpeg ira chercher sur Twitch seulement les morceaux choisis.
+	vod, remote := strings.CutPrefix(in.Source, "twitch/")
+	var src string
+	if remote {
+		if !vodID.MatchString(vod) {
+			return nil, errors.New("VOD inconnue")
+		}
+	} else {
+		var err error
+		src, err = m.resolve(in.Source)
+		if err != nil || strings.HasPrefix(in.Source, "music/") {
+			return nil, errors.New("vidéo introuvable")
+		}
 	}
 	plan := ExportPlan{Source: src, Segments: in.Segments, VideoVolume: in.VideoVolume}
 	if in.Music != "" {
@@ -456,7 +471,15 @@ func (m *Module) export(in ExportInput) (*Job, error) {
 		if err != nil {
 			return err
 		}
-		m.update(j, "fabrication de la vidéo…", 0)
+		if remote {
+			m.update(j, "adresse de la VOD sur Twitch…", 0)
+			if plan.Source, err = m.streamURL(ctx, j, vod, false); err != nil {
+				return err
+			}
+			m.update(j, "récupération des morceaux sur Twitch et fabrication…", 0)
+		} else {
+			m.update(j, "fabrication de la vidéo…", 0)
+		}
 		err = runTool(ctx, ffmpeg, plan.Args(), func(l string) {
 			if s, ok := ffmpegProgress(l); ok && total > 0 {
 				m.update(j, "", s/total)
@@ -471,10 +494,28 @@ func (m *Module) export(in ExportInput) (*Job, error) {
 
 // play crée un lien de lecture temporaire : la balise <video> ne sait pas envoyer le jeton,
 // alors la page demande d'abord (avec le jeton) un ticket aléatoire valable 12 h pour ce fichier.
-func (m *Module) play(id string) (string, error) {
-	p, err := m.resolve(id)
-	if err != nil {
-		return "", err
+func (m *Module) play(ctx context.Context, id string) (string, error) {
+	var tk ticket
+	file := ""
+	if vod, ok := strings.CutPrefix(id, "twitch/"); ok {
+		if !vodID.MatchString(vod) {
+			return "", errors.New("VOD inconnue")
+		}
+		u, err := m.streamURL(ctx, nil, vod, true)
+		if err != nil {
+			return "", err
+		}
+		i := strings.LastIndex(u, "/")
+		tk.base, file = u[:i+1], u[i+1:]
+		if !hlsFile.MatchString(file) {
+			return "", errors.New("adresse de lecture inattendue")
+		}
+	} else {
+		p, err := m.resolve(id)
+		if err != nil {
+			return "", err
+		}
+		tk.path = p
 	}
 	t := newID() + newID()
 	m.mu.Lock()
@@ -485,8 +526,12 @@ func (m *Module) play(id string) (string, error) {
 			delete(m.tickets, k)
 		}
 	}
-	m.tickets[t] = ticket{path: p, expires: now.Add(12 * time.Hour)}
-	return t, nil
+	tk.expires = now.Add(12 * time.Hour)
+	m.tickets[t] = tk
+	if tk.base != "" {
+		return "/api/editor/hls/" + t + "/" + file, nil
+	}
+	return "/api/editor/stream/" + t, nil
 }
 
 func (m *Module) save(s Settings) error {
@@ -583,12 +628,12 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		if !httpx.Decode(w, r, 4096, &in) {
 			return
 		}
-		t, err := m.play(in.ID)
+		u, err := m.play(r.Context(), in.ID)
 		if err != nil {
 			httpx.Error(w, http.StatusNotFound, err.Error())
 			return
 		}
-		httpx.JSON(w, map[string]string{"url": "/api/editor/stream/" + t})
+		httpx.JSON(w, map[string]any{"url": u, "hls": strings.HasPrefix(u, "/api/editor/hls/")})
 	})
 }
 
@@ -598,7 +643,7 @@ func (m *Module) PublicRoutes(add func(string, http.HandlerFunc)) {
 		m.mu.Lock()
 		t, ok := m.tickets[r.PathValue("ticket")]
 		m.mu.Unlock()
-		if !ok || time.Now().After(t.expires) {
+		if !ok || time.Now().After(t.expires) || t.path == "" {
 			http.NotFound(w, r)
 			return
 		}
@@ -619,5 +664,18 @@ func (m *Module) PublicRoutes(add func(string, http.HandlerFunc)) {
 		w.Header().Set("Content-Type", ctype)
 		w.Header().Set("Cache-Control", "private, no-store")
 		http.ServeContent(w, r, "", info.ModTime(), f) // gère les requêtes partielles (avancer dans la vidéo)
+	})
+	// VOD en streaming : l'agent relaie la liste de lecture et les petits morceaux de Twitch
+	// (la page ne peut pas les lire directement : Twitch n'autorise que son propre site).
+	add("GET /api/editor/hls/{ticket}/{file}", func(w http.ResponseWriter, r *http.Request) {
+		m.mu.Lock()
+		t, ok := m.tickets[r.PathValue("ticket")]
+		m.mu.Unlock()
+		file := r.PathValue("file")
+		if !ok || time.Now().After(t.expires) || t.base == "" || !hlsFile.MatchString(file) {
+			http.NotFound(w, r)
+			return
+		}
+		relay(w, r, t.base+file)
 	})
 }

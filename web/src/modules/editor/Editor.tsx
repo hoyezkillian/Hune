@@ -34,10 +34,37 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
   const [jobId, setJobId] = useState<string | null>(null)
   const exp = useAction(onExported)
 
+  const streaming = media.id.startsWith('twitch/')
+  const [hlsUrl, setHlsUrl] = useState<string | null>(null)
   useEffect(() => {
     if (!isLive) return
-    mediaUrl(media.id).then(setSrc).catch((e: Error) => setLoadError(e.message))
+    mediaUrl(media.id).then((r) => {
+      if (!r) return
+      if (r.hls) setHlsUrl(r.url)
+      else setSrc(r.url)
+    }).catch((e: Error) => setLoadError(e.message))
   }, [media.id])
+
+  // VOD en streaming : hls.js (chargé seulement ici) lit la liste de morceaux relayée par l'agent.
+  useEffect(() => {
+    const v = video.current
+    if (!hlsUrl || !v) return
+    if (!window.MediaSource && v.canPlayType('application/vnd.apple.mpegurl')) {
+      v.src = hlsUrl
+      return
+    }
+    let hls: import('hls.js').default | null = null
+    let cancelled = false
+    import('hls.js').then(({ default: Hls }) => {
+      if (cancelled) return
+      if (!Hls.isSupported()) { setLoadError('Ce navigateur ne sait pas lire les VOD en streaming : télécharge-la d’abord.'); return }
+      hls = new Hls({ maxBufferLength: 20 })
+      hls.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) setLoadError('Lecture interrompue depuis Twitch. Réessaie, ou télécharge la VOD.') })
+      hls.loadSource(hlsUrl)
+      hls.attachMedia(v)
+    }).catch(() => setLoadError('Lecteur introuvable.'))
+    return () => { cancelled = true; hls?.destroy() }
+  }, [hlsUrl])
 
   useEffect(() => {
     try { localStorage.setItem(storeKey(media.id), JSON.stringify(segments)) } catch { /* stockage plein ou bloqué */ }
@@ -97,8 +124,8 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
       <div className="grid-main editor-grid">
         <Card title="Vidéo">
           <div className="editor-player">
-            {src ? (
-              <video ref={video} src={src} controls preload="metadata"
+            {src || hlsUrl ? (
+              <video ref={video} src={src ?? undefined} controls preload="metadata"
                 onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || media.duration || 0)}
                 onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
                 onError={() => setLoadError('Le navigateur ne sait pas lire ce fichier. Les .mp4 marchent toujours ; pour OBS, choisis « mp4 » ou « mkv » comme format d’enregistrement.')} />
@@ -107,11 +134,11 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
                 <pre aria-hidden>{String.raw`   ┌──────────┐
    │  ▶  ▮▮   │
    └──────────┘`}</pre>
-                <p className="muted small">{isLive ? (loadError || 'Chargement de la vidéo…') : 'Démo : la vidéo s’affiche ici dans l’application. Tu peux quand même essayer la découpe avec la barre ci-dessous.'}</p>
+                <p className="muted small">{isLive ? (loadError || (streaming ? 'Connexion à Twitch… (la première fois, Hune installe yt-dlp)' : 'Chargement de la vidéo…')) : 'Démo : la vidéo s’affiche ici dans l’application. Tu peux quand même essayer la découpe avec la barre ci-dessous.'}</p>
               </div>
             )}
           </div>
-          {loadError && src && <p className="accent-text-warn small editor-pad">{loadError}</p>}
+          {loadError && (src || hlsUrl) && <p className="accent-text-warn small editor-pad">{loadError}</p>}
 
           <div className="editor-pad">
             <div className="timeline" role="slider" tabIndex={0} aria-label="Position dans la vidéo" aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(time)} aria-valuetext={fmtTime(time)}
@@ -124,7 +151,7 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
               <span className="timeline-head" style={{ left: pct(time) }} />
             </div>
             <div className="timeline-scale muted small mono"><span>0:00</span><span>{fmtTime(time)}</span><span>{fmtTime(duration)}</span></div>
-            {!src && <input type="range" className="editor-scrub" min={0} max={duration} step={1} value={time} onChange={(e) => seek(Number(e.target.value))} aria-label="Avancer dans la vidéo (démo)" />}
+            {!src && !hlsUrl && <input type="range" className="editor-scrub" min={0} max={duration} step={1} value={time} onChange={(e) => seek(Number(e.target.value))} aria-label="Avancer dans la vidéo (démo)" />}
 
             <div className="row-buttons editor-tools">
               <button type="button" className="button button-sm" onClick={() => seek(now() - 5)} title="Raccourci : J">−5 s</button>
@@ -185,6 +212,7 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
               {job?.state === 'done' && <p className="small">C’est prêt : <b>{job.title}.mp4</b> dans <code className="mono">{data.dirs.outputDir}</code>.</p>}
               {job?.state === 'error' && <p className="accent-text-warn small">Échec : {job.error}</p>}
               {exp.msg && !exp.msg.ok && <p className="accent-text-warn small">{exp.msg.text}</p>}
+              {streaming && <p className="muted small">La VOD n’est pas téléchargée : Hune récupère sur Twitch seulement les passages choisis, en qualité d’origine.</p>}
               {!isLive && <p className="muted small">Démo : dans l’application, Hune assemble les morceaux avec ffmpeg et range le .mp4 dans ton dossier Vidéos\Hune.</p>}
             </form>
           </Card>
