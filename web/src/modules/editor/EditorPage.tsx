@@ -8,7 +8,7 @@ import type { EditorJob, EditorMedia, EditorOverview, EditorVod } from '../../co
 import { EmptyArt } from '../overview/Widgets'
 import { editorArt } from './art'
 import { Editor, type Opened } from './Editor'
-import { fmtTime } from './segments'
+import { estimateSize, fmtTime, QUALITIES, type Quality } from './segments'
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 const size = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} Go` : `${Math.round(mb)} Mo`)
@@ -97,6 +97,7 @@ function Jobs({ jobs, onChange }: { jobs: EditorJob[]; onChange: () => void }) {
 function Vods({ data, onOpen, onChange }: { data: EditorOverview; onOpen: (o: Opened) => void; onChange: () => void }) {
   const dl = useAction(onChange)
   const del = useAction(onChange)
+  const [picking, setPicking] = useState<string | null>(null) // VOD dont on choisit la qualité
   if (data.vods.length === 0) {
     return <EmptyArt art={String.raw` [ ▶ ]  ...`} text="Aucune VOD trouvée. Règle ta chaîne dans HUNE Studio, et active « Enregistrer les anciennes diffusions » sur Twitch." action={<a className="button button-sm" href="#/stream">Ouvrir HUNE Studio</a>} />
   }
@@ -132,17 +133,45 @@ function Vods({ data, onOpen, onChange }: { data: EditorOverview; onOpen: (o: Op
                     <>
                       <button type="button" className="button button-primary button-sm" title="Lire la VOD depuis Twitch et poser tes morceaux tout de suite, sans la télécharger"
                         onClick={() => onOpen({ id: `twitch/${v.id}`, title: v.title, duration: v.durationSeconds })}>Éditer</button>
-                      <button type="button" className="button button-sm" title="Garder une copie complète sur le PC" disabled={dl.busy || !isLive} onClick={() => dl.run(() => downloadVod(v.id, v.title))}>Télécharger</button>
+                      <button type="button" className={`button button-sm${picking === v.id ? ' is-armed' : ''}`} title="Garder une copie complète sur le PC" aria-expanded={picking === v.id}
+                        onClick={() => setPicking((p) => (p === v.id ? null : v.id))}>Télécharger</button>
                     </>
                   )}
               </span>
+              {picking === v.id && !j && !v.media && (
+                <QualityPicker seconds={v.durationSeconds} disabled={dl.busy || !isLive} onCancel={() => setPicking(null)}
+                  onPick={(q) => { setPicking(null); dl.run(() => downloadVod(v.id, v.title, q)) }} />
+              )}
             </li>
           )
         })}
       </ul>
       {dl.msg && !dl.msg.ok && <p className="accent-text-warn small editor-dir">{dl.msg.text}</p>}
-      <p className="muted small editor-dir">« Éditer » lit la VOD depuis Twitch tout de suite, sans la télécharger : à l’export, Hune ne récupère que les passages gardés. « Télécharger » garde une copie complète sur le PC.</p>
+      <p className="muted small editor-dir">« Éditer » lit la VOD depuis Twitch tout de suite, sans la télécharger : à l’export, Hune ne récupère que les passages gardés. « Télécharger » garde une copie complète sur le PC, dans la qualité de ton choix (la dernière choisie est entourée).</p>
     </>
+  )
+}
+
+const qualityKey = 'hune-editor-quality'
+
+/** Choix de la qualité avant de télécharger : un clic sur une carte lance le téléchargement. */
+function QualityPicker({ seconds, disabled, onPick, onCancel }: { seconds: number; disabled: boolean; onPick: (q: Quality) => void; onCancel: () => void }) {
+  const last = (localStorage.getItem(qualityKey) ?? 'source') as Quality
+  return (
+    <div className="editor-quality" role="group" aria-label="Qualité du téléchargement">
+      <span className="small"><b>Quelle qualité ?</b> <span className="muted">Clique pour lancer le téléchargement.</span></span>
+      <button type="button" className="button button-sm" onClick={onCancel}>Annuler</button>
+      <span className="editor-quality-list">
+        {QUALITIES.map((q) => (
+          <button key={q.id} type="button" className={`editor-quality-opt${q.id === last ? ' is-last' : ''}`} disabled={disabled}
+            onClick={() => { try { localStorage.setItem(qualityKey, q.id) } catch { /* rien */ } onPick(q.id) }}>
+            <b>{q.label}</b>
+            <span className="muted small">{q.hint}</span>
+            <span className="mono small">{seconds ? estimateSize(seconds, q.mbps) : ''}</span>
+          </button>
+        ))}
+      </span>
+    </div>
   )
 }
 

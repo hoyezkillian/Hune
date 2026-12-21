@@ -421,7 +421,7 @@ export const deleteGamingItem = (kind: 'goals' | 'notes' | 'tutorials', id: stri
 
 export const useEditor = () => usePolled<EditorOverview>('/api/editor', editorOverview, 2_000)
 export const saveEditorSettings = (s: EditorSettings) => send('PUT', '/api/editor/settings', s)
-export const downloadVod = (id: string, title: string) => send<EditorJob>('POST', '/api/editor/download', { id, title })
+export const downloadVod = (id: string, title: string, quality = 'source') => send<EditorJob>('POST', '/api/editor/download', { id, title, quality })
 export const exportVideo = (e: EditorExport) => send<EditorJob>('POST', '/api/editor/export', e)
 export const cancelEditorJob = (id: string) => send('POST', `/api/editor/jobs/${encodeURIComponent(id)}/cancel`)
 export const deleteEditorMedia = (id: string) => send('DELETE', `/api/editor/media?id=${encodeURIComponent(id)}`)

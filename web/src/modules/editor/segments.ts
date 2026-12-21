@@ -35,3 +35,18 @@ export const sorted = (list: EditorSegment[]) => [...list].sort((a, b) => a.star
 
 /** Nom de fichier proposé à partir du titre de la VOD */
 export const defaultName = (title: string) => `${title.trim().slice(0, 60) || 'Montage'} (montage)`
+
+/** Qualités proposées pour « Télécharger », avec un débit moyen de Twitch (Mbit/s) pour estimer la taille. */
+export const QUALITIES = [
+  { id: 'source', label: 'Originale', hint: 'comme en live', mbps: 6.5 },
+  { id: '1080', label: '1080p', hint: 'Full HD', mbps: 6 },
+  { id: '720', label: '720p', hint: 'compromis', mbps: 3 },
+  { id: '480', label: '480p', hint: 'léger', mbps: 1.3 },
+] as const
+export type Quality = (typeof QUALITIES)[number]['id']
+
+/** Taille approximative d'une VOD de `seconds` secondes : « ≈ 2,6 Go », « ≈ 540 Mo » */
+export function estimateSize(seconds: number, mbps: number): string {
+  const mb = (seconds * mbps) / 8
+  return mb >= 1000 ? `≈ ${(mb / 1024).toFixed(1).replace('.', ',')} Go` : `≈ ${Math.max(1, Math.round(mb / 10) * 10)} Mo`
+}
