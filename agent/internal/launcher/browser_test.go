@@ -30,3 +30,35 @@ func TestCommandExe(t *testing.T) {
 		}
 	}
 }
+
+func TestIsHuneWindow(t *testing.T) {
+	for _, c := range []struct {
+		class, title string
+		want         bool
+	}{
+		{"Chrome_WidgetWin_1", "Lancement · Hune", true},
+		{"Chrome_WidgetWin_1", "Vue d'ensemble · Hune", true},
+		{"Chrome_WidgetWin_1", "Hune", true},
+		{"Chrome_WidgetWin_1", "127.0.0.1:8484/launcher", false},
+		{"Chrome_WidgetWin_1", "Hune - Google Chrome", false},
+		{"Notepad", "Hune", false},
+	} {
+		if got := isHuneWindow(c.class, c.title); got != c.want {
+			t.Errorf("isHuneWindow(%q, %q) = %v", c.class, c.title, got)
+		}
+	}
+}
+
+func TestCenterIn(t *testing.T) {
+	if x, y := centerIn(0, 0, 1920, 1040, 980, 640); x != 470 || y != 200 {
+		t.Errorf("centerIn = %d,%d, attendu 470,200", x, y)
+	}
+	// second écran à gauche du principal
+	if x, y := centerIn(-1280, 0, 0, 1024, 980, 640); x != -1130 || y != 192 {
+		t.Errorf("centerIn = %d,%d, attendu -1130,192", x, y)
+	}
+	// fenêtre plus grande que l'écran : collée en haut à gauche
+	if x, y := centerIn(0, 0, 800, 600, 980, 640); x != 0 || y != 0 {
+		t.Errorf("centerIn = %d,%d, attendu 0,0", x, y)
+	}
+}

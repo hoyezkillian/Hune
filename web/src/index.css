@@ -551,7 +551,9 @@ select.input { font-family: var(--sans); }
 .cat-list button { display: flex; align-items: center; gap: 10px; border-radius: 6px; }
 .cat-list button:hover { background: var(--panel-2); }
 .cat-list img { width: 26px; height: 36px; border-radius: 3px; object-fit: cover; }
+.live-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .live-go { justify-self: start; min-height: 42px; padding: 0 22px; font-size: 15px; }
+.live-save { min-height: 42px; padding: 0 18px; }
 .live-go .status-dot { margin-right: 10px; }
 .live-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
 .live-tiles > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel-2); }

@@ -41,6 +41,8 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
   const [startObs, setStartObs] = useState(live.obs.connected)
   const close = useAction(onChange)
   const go = useAction(onChange)
+  const save = useAction()
+  const [savedTitle, setSavedTitle] = useState(live.twitch.title)
   const login = useAction()
 
   useEffect(() => {
@@ -62,6 +64,17 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
       })
       if (r.warnings.length) throw new Error(r.warnings.join(' · '))
     }, startObs && live.obs.connected ? 'C’est parti : le stream démarre dans OBS.' : 'Titre et catégorie envoyés à Twitch.')
+  }
+
+  // Enregistrer : titre et catégorie envoyés à Twitch tout de suite, sans lancer le live.
+  const changed = live.twitch.connected && title.trim() !== '' && (title.trim() !== savedTitle.trim() || category !== null)
+  function saveChannel() {
+    save.run(async () => {
+      await send('POST', '/api/live/channel', { title: title.trim() !== savedTitle.trim() ? title : '', gameId: category?.id ?? '' })
+      setSavedTitle(title)
+      if (category) { setCategory(null); setQuery('') }
+      setTimeout(onChange, 1500) // le temps que Hune relise la chaîne sur Twitch
+    }, category ? `Enregistré sur Twitch : ${title.trim()} · ${category.name}.` : 'Titre enregistré sur Twitch.')
   }
 
   async function connectTwitch() {
@@ -130,9 +143,18 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
           </>
         )}
         {live.obs.connected && <label className="check"><input type="checkbox" checked={startObs} onChange={(e) => setStartObs(e.target.checked)} /> Lancer le stream dans OBS</label>}
-        <button type="submit" className="button button-primary live-go" disabled={go.busy || !isLive || (!startObs && !live.twitch.connected)}>
-          <span className="status-dot" aria-hidden />Lancer le live
-        </button>
+        <div className="live-actions">
+          <button type="submit" className="button button-primary live-go" disabled={go.busy || !isLive || (!startObs && !live.twitch.connected)}>
+            <span className="status-dot" aria-hidden />Lancer le live
+          </button>
+          {live.twitch.connected && (
+            <button type="button" className="button live-save" disabled={save.busy || !isLive || !changed} onClick={saveChannel}
+              title="Envoie le titre et la catégorie à Twitch sans lancer le live">
+              {save.busy ? 'Enregistrement…' : 'Enregistrer'}
+            </button>
+          )}
+        </div>
+        {save.msg && <p className={`small ${save.msg.ok ? 'muted' : 'accent-text-warn'}`}>{save.msg.text}</p>}
         {!isLive && <p className="muted small">Démo : dans l’application, ce bouton règle Twitch, lance OBS et annonce le live sur Discord.</p>}
         {go.msg && <p className={`small ${go.msg.ok ? 'muted' : 'accent-text-warn'}`}>{go.msg.text}</p>}
       </form>
