@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { EditorText } from '../../core/types'
-import { addSegment, defaultName, estimateSize, fmtTime, move, sorted, textShown, total } from './segments'
+import { addSegment, defaultName, estimateSize, fmtTime, montageLength, move, sorted, textShown, total } from './segments'
 
 describe('éditeur', () => {
+  it('compte le chevauchement des transitions', () => {
+    const l = [{ start: 0, end: 4 }, { start: 10, end: 13 }, { start: 20, end: 25 }]
+    expect(montageLength(l, 'black', 1)).toBe(10)
+    expect(montageLength(l, 'none', 1)).toBe(12)
+    expect(montageLength([{ start: 0, end: 4 }, { start: 10, end: 11 }], 'fade', 1)).toBeCloseTo(4.6)
+  })
   it('sait si un texte tombe dans les morceaux gardés', () => {
     const t = { start: 10, end: 14, always: false } as EditorText
     expect(textShown(t, [{ start: 12, end: 20 }])).toBe(true)

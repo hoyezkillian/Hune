@@ -28,7 +28,11 @@ type ExportPlan struct {
 	VideoVolume float64 // volume du son de la vidéo, 0 à 1
 	Music       *Music
 	Texts       []Text // textes à l'écran (voir text.go)
-	Output      string
+	// Transition entre les morceaux (voir transition.go) et fondu au début et à la fin.
+	Transition    string
+	TransitionDur float64
+	FadeEdges     bool
+	Output        string
 }
 
 const maxSegments = 100
@@ -49,16 +53,19 @@ func (p ExportPlan) Validate() error {
 	if p.VideoVolume < 0 || p.VideoVolume > 2 || (p.Music != nil && (p.Music.Volume < 0 || p.Music.Volume > 2)) {
 		return errors.New("volume hors limites")
 	}
+	if !ValidTransition(p.Transition) || p.TransitionDur < 0 || p.TransitionDur > 2 {
+		return errors.New("transition inconnue")
+	}
 	return validateTexts(p.Texts)
 }
 
 // offsets : à quel moment du montage final commence chaque morceau.
 func (p ExportPlan) offsets() []float64 {
 	out := make([]float64, len(p.Segments))
-	t := 0.0
+	t, d := 0.0, p.transitionDur()
 	for k, s := range p.Segments {
 		out[k] = t
-		t += s.End - s.Start
+		t += s.End - s.Start - d
 	}
 	return out
 }
@@ -69,11 +76,14 @@ const (
 	fontsDir = "fonts"
 )
 
-// Duration : durée totale du montage, en secondes.
+// Duration : durée totale du montage, en secondes (les transitions font chevaucher les morceaux).
 func (p ExportPlan) Duration() float64 {
 	d := 0.0
 	for _, s := range p.Segments {
 		d += s.End - s.Start
+	}
+	if n := len(p.Segments); n > 1 {
+		d -= float64(n-1) * p.transitionDur()
 	}
 	return d
 }
@@ -93,17 +103,24 @@ func (p ExportPlan) Args() []string {
 	n := len(p.Segments)
 	var f strings.Builder
 	for i := range n {
-		fmt.Fprintf(&f, "[%d:v:0]setpts=PTS-STARTPTS[v%d];[%d:a:0]asetpts=PTS-STARTPTS[a%d];", i, i, i, i)
+		// settb : même base de temps partout, exigée par xfade
+		fmt.Fprintf(&f, "[%d:v:0]setpts=PTS-STARTPTS,settb=AVTB[v%d];[%d:a:0]asetpts=PTS-STARTPTS[a%d];", i, i, i, i)
 	}
-	for i := range n {
-		fmt.Fprintf(&f, "[v%d][a%d]", i, i)
-	}
-	fmt.Fprintf(&f, "concat=n=%d:v=1:a=1[cut][cat];[cat]volume=%s[voice]", n, num(p.VideoVolume))
+	p.joinFilter(&f)
+	var video, sound []string // filtres posés ensuite sur l'image et sur le son
 	if p.ASS() != "" {
-		fmt.Fprintf(&f, ";[cut]subtitles=filename=%s:fontsdir=%s[v]", assFile, fontsDir)
-	} else {
-		f.WriteString(";[cut]null[v]")
+		video = append(video, fmt.Sprintf("subtitles=filename=%s:fontsdir=%s", assFile, fontsDir))
 	}
+	if e := p.edgeDur(); e > 0 {
+		end := num(p.Duration() - e)
+		video = append(video, "fade=t=in:st=0:d="+num(e), "fade=t=out:st="+end+":d="+num(e))
+		sound = append(sound, "afade=t=in:st=0:d="+num(e), "afade=t=out:st="+end+":d="+num(e))
+	}
+	sound = append(sound, "volume="+num(p.VideoVolume))
+	if len(video) == 0 {
+		video = []string{"null"}
+	}
+	fmt.Fprintf(&f, ";[cut]%s[v];[cat]%s[voice]", strings.Join(video, ","), strings.Join(sound, ","))
 	audio := "[voice]"
 	if p.Music != nil {
 		args = append(args, "-stream_loop", "-1", "-i", p.Music.Path)

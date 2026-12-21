@@ -419,6 +419,9 @@ type ExportInput struct {
 	Music       string    `json:"music"` // id "music/…", ou ""
 	MusicVolume float64   `json:"musicVolume"`
 	Texts       []Text    `json:"texts"`
+	Transition  string    `json:"transition"`    // "none", "fade", "black"… (transition.go)
+	TransDur    float64   `json:"transitionDur"` // en secondes
+	FadeEdges   bool      `json:"fadeEdges"`     // fondu au noir au début et à la fin
 	Name        string    `json:"name"`
 }
 
@@ -461,7 +464,8 @@ func (m *Module) export(in ExportInput) (*Job, error) {
 			return nil, errors.New("vidéo introuvable")
 		}
 	}
-	plan := ExportPlan{Source: src, Segments: in.Segments, VideoVolume: in.VideoVolume, Texts: in.Texts}
+	plan := ExportPlan{Source: src, Segments: in.Segments, VideoVolume: in.VideoVolume, Texts: in.Texts,
+		Transition: in.Transition, TransitionDur: in.TransDur, FadeEdges: in.FadeEdges}
 	if in.Music != "" {
 		mp, err := m.resolve(in.Music)
 		if err != nil || !strings.HasPrefix(in.Music, "music/") {

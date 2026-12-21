@@ -57,3 +57,31 @@ export const textShown = (t: EditorText, list: EditorSegment[]) =>
 
 /** Le texte est-il à l'écran à ce moment de la vidéo d'origine ? */
 export const textAt = (t: EditorText, time: number) => t.always || (time >= t.start && time < t.end)
+
+/** Transitions proposées entre les morceaux (même liste côté agent : transition.go). */
+export const TRANSITIONS = [
+  { id: 'none', label: 'Coupe nette' },
+  { id: 'fade', label: 'Fondu' },
+  { id: 'black', label: 'Noir' },
+  { id: 'white', label: 'Flash' },
+  { id: 'slide', label: 'Glissé' },
+  { id: 'wipe', label: 'Balayage' },
+  { id: 'zoom', label: 'Zoom' },
+  { id: 'circle', label: 'Cercle' },
+  { id: 'pixel', label: 'Pixels' },
+] as const
+export const SPEEDS = [
+  { label: 'Rapide', s: 0.3 },
+  { label: 'Normale', s: 0.6 },
+  { label: 'Lente', s: 1 },
+] as const
+
+/** Durée de la transition réellement appliquée (raccourcie si un morceau est trop court, comme l'agent). */
+export function transitionLength(list: EditorSegment[], kind: string, wanted: number): number {
+  if (kind === 'none' || list.length < 2) return 0
+  return Math.max(0, list.reduce((d, s) => Math.min(d, (s.end - s.start) / 2.5), wanted))
+}
+
+/** Durée du montage final : chaque raccord fait chevaucher deux morceaux. */
+export const montageLength = (list: EditorSegment[], kind: string, wanted: number) =>
+  total(list) - Math.max(0, list.length - 1) * transitionLength(list, kind, wanted)

@@ -208,6 +208,31 @@ func TestASS(t *testing.T) {
 	}
 }
 
+func TestTransitions(t *testing.T) {
+	p := ExportPlan{Source: "in.mp4", Segments: []Segment{{0, 4}, {10, 13}, {20, 25}}, VideoVolume: 1, Transition: "black", TransitionDur: 1, Output: "o.mp4"}
+	if err := p.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if d := p.Duration(); d != 10 { // 4 + 3 + 5 - 2 × 1
+		t.Errorf("durée %v", d)
+	}
+	a := strings.Join(p.Args(), " ")
+	for _, want := range []string{"[v0][v1]xfade=transition=fadeblack:duration=1.000:offset=3.000[xv1]", "[xv1][v2]xfade=transition=fadeblack:duration=1.000:offset=5.000[cut]",
+		"[a0][a1]acrossfade=d=1.000[xa1]", "[xa1][a2]acrossfade=d=1.000[cat]"} {
+		if !strings.Contains(a, want) {
+			t.Errorf("il manque %q dans %s", want, a)
+		}
+	}
+	p.Segments[1] = Segment{10, 11} // morceau d'1 s : la transition est raccourcie à 0,4 s
+	if d := p.transitionDur(); d != 0.4 {
+		t.Errorf("transition raccourcie : %v", d)
+	}
+	p.Transition = "spin"
+	if p.Validate() == nil {
+		t.Error("transition inconnue acceptée")
+	}
+}
+
 // Montage complet avec le vrai ffmpeg, s'il est installé : deux morceaux + une musique.
 func TestExportWithFFmpeg(t *testing.T) {
 	if _, err := exec.LookPath("ffmpeg"); err != nil {
@@ -226,7 +251,7 @@ func TestExportWithFFmpeg(t *testing.T) {
 	}
 	m.Fonts = os.DirFS("../../../web/public/fonts")
 	texts := []Text{{Text: "GG à tous", Font: "montserrat", Size: "xl", Color: "#ffd400", Style: "outline", Pos: 5, Anim: "pop", Start: 1, End: 5}}
-	j, err := m.export(ExportInput{Source: "rec/partie.mp4", Segments: []Segment{{1, 2.5}, {4, 5}}, VideoVolume: 1, Music: "music/theme.mp3", MusicVolume: 0.4, Texts: texts, Name: "test"})
+	j, err := m.export(ExportInput{Source: "rec/partie.mp4", Segments: []Segment{{1, 2.5}, {4, 5}}, VideoVolume: 1, Music: "music/theme.mp3", MusicVolume: 0.4, Texts: texts, Transition: "fade", TransDur: 0.5, FadeEdges: true, Name: "test"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -247,8 +272,8 @@ func TestExportWithFFmpeg(t *testing.T) {
 	}
 	var d float64
 	json.Unmarshal([]byte(strings.TrimSpace(string(out))), &d)
-	if d < 2.3 || d > 2.8 {
-		t.Fatalf("durée du montage %v s, attendu 2,5 s", d)
+	if d < 1.8 || d > 2.3 {
+		t.Fatalf("durée du montage %v s, attendu 2 s (2,5 s moins 0,5 s de transition)", d)
 	}
 	if ov := m.Overview(t.Context()); !slices.ContainsFunc(ov.Exports, func(e Media) bool { return e.ID == "out/test.mp4" }) {
 		t.Fatalf("export absent : %+v", ov.Exports)
