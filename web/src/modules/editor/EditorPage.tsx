@@ -1,0 +1,188 @@
+import { useState } from 'react'
+import { AgentError, DemoBadge } from '../../components/AgentStatus'
+import { AsciiBackdrop } from '../../components/AsciiBackdrop'
+import { Card, PageHero } from '../../components/ui'
+import { useAction } from '../../components/useAction'
+import { cancelEditorJob, deleteEditorMedia, downloadVod, isLive, saveEditorSettings, useEditor } from '../../core/api'
+import type { EditorJob, EditorMedia, EditorOverview, EditorVod } from '../../core/types'
+import { EmptyArt } from '../overview/Widgets'
+import { editorArt } from './art'
+import { Editor, type Opened } from './Editor'
+import { fmtTime } from './segments'
+
+const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+const size = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} Go` : `${Math.round(mb)} Mo`)
+
+/** HUNE Editor : choisir une vidéo, puis l'ouvrir dans l'éditeur. */
+export function EditorPage() {
+  const { data, error, reload } = useEditor()
+  const [opened, setOpened] = useState<Opened | null>(null)
+  const [settings, setSettings] = useState(false)
+
+  const head = (
+    <PageHero path="editor" title="HUNE Editor" lede="découpe et montage"
+      intro="Choisis une VOD de ta chaîne ou un enregistrement d’OBS, garde les meilleurs moments, ajoute une musique, et Hune fabrique la vidéo en .mp4."
+      aside={!isLive && <DemoBadge />} />
+  )
+  if (!data) {
+    return (
+      <>
+        <AsciiBackdrop art={editorArt} />
+        {head}
+        <AgentError error={error} />
+        {!error && <p className="empty">Connexion à l’agent…</p>}
+      </>
+    )
+  }
+  const running = data.jobs.filter((j) => j.state === 'running')
+
+  if (opened) {
+    return (
+      <>
+        <AsciiBackdrop art={editorArt} speed={running.length ? 1.6 : 1} />
+        {head}
+        <Editor key={opened.id} media={opened} data={data} onClose={() => setOpened(null)} onExported={reload} />
+      </>
+    )
+  }
+
+  return (
+    <>
+      <AsciiBackdrop art={editorArt} speed={running.length ? 1.6 : 1} />
+      {head}
+      <AgentError error={error} />
+      {data.jobs.length > 0 && <Jobs jobs={data.jobs} onChange={reload} />}
+      <div className="grid-main mt">
+        <Card title="Tes VOD Twitch" className="editor-vods">
+          <Vods data={data} onOpen={setOpened} onChange={reload} />
+        </Card>
+        <div className="stack">
+          <Card title="Enregistrements OBS" action={<button type="button" className="button button-sm" onClick={() => setSettings((s) => !s)}>{settings ? 'Fermer' : 'Dossiers'}</button>}>
+            {settings && <Folders data={data} onSaved={() => { setSettings(false); reload() }} />}
+            <Files items={data.recordings} empty={`Aucune vidéo dans ${data.dirs.recordingsDir || 'le dossier d’OBS'}. Change le dossier avec « Dossiers ».`}
+              onOpen={(m) => setOpened({ id: m.id, title: m.name.replace(/\.[^.]+$/, '') })} />
+          </Card>
+          <Card title="Vidéos fabriquées">
+            <Files items={data.exports} empty="Tes montages arriveront ici." onOpen={(m) => setOpened({ id: m.id, title: m.name.replace(/\.mp4$/i, '') })} canDelete onChange={reload} />
+            <p className="muted small editor-dir">Dossier : <code className="mono">{data.dirs.outputDir}</code></p>
+          </Card>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function Jobs({ jobs, onChange }: { jobs: EditorJob[]; onChange: () => void }) {
+  const cancel = useAction(onChange)
+  return (
+    <Card title="En cours" className="mt">
+      <ul className="items editor-jobs">
+        {jobs.slice(0, 5).map((j) => (
+          <li key={j.id} className={j.state === 'error' ? 'accent-warning' : j.state === 'done' ? 'accent-ok' : ''}>
+            <div className="editor-job-line">
+              <b>{j.kind === 'download' ? 'Téléchargement' : 'Export'} · {j.title}</b>
+              {j.state === 'running' && <button type="button" className="button button-sm" disabled={cancel.busy || !isLive} onClick={() => cancel.run(() => cancelEditorJob(j.id))}>Annuler</button>}
+            </div>
+            {j.state === 'running' && <progress className="editor-progress" value={j.progress} max={1} aria-label="Avancement" />}
+            <span className="muted small">
+              {j.state === 'running' ? `${j.step} ${Math.round(j.progress * 100)} %` : j.state === 'done' ? 'Terminé.' : `Échec : ${j.error}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+function Vods({ data, onOpen, onChange }: { data: EditorOverview; onOpen: (o: Opened) => void; onChange: () => void }) {
+  const dl = useAction(onChange)
+  const del = useAction(onChange)
+  if (data.vods.length === 0) {
+    return <EmptyArt art={String.raw` [ ▶ ]  ...`} text="Aucune VOD trouvée. Règle ta chaîne dans HUNE Studio, et active « Enregistrer les anciennes diffusions » sur Twitch." action={<a className="button button-sm" href="#/stream">Ouvrir HUNE Studio</a>} />
+  }
+  const job = (id: string) => data.jobs.find((j) => j.kind === 'download' && j.target === id && j.state === 'running')
+  return (
+    <>
+      <ul className="media editor-media">
+        {data.vods.map((v: EditorVod) => {
+          const j = job(v.id)
+          return (
+            <li key={v.id}>
+              {v.thumbnailUrl ? <img className="thumb" src={v.thumbnailUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="thumb thumb-empty" aria-hidden>▶ VOD</span>}
+              <span className="media-text">
+                <b>{v.title}</b>
+                <span className="muted small">{date(v.createdAt)} · {fmtTime(v.durationSeconds)}{v.media ? ` · sur le PC (${size(v.media.sizeMb)})` : ''}</span>
+                {j && <progress className="editor-progress" value={j.progress} max={1} aria-label="Téléchargement" />}
+              </span>
+              <span className="row-buttons">
+                {j ? <span className="muted small mono">{Math.round(j.progress * 100)} %</span>
+                  : v.media ? (
+                    <>
+                      <button type="button" className="button button-primary button-sm" onClick={() => onOpen({ id: v.media!.id, title: v.title, duration: v.durationSeconds })}>Éditer</button>
+                      <ConfirmButton label="Retirer" confirm="Retirer du PC ?" title="Supprimer la copie sur le PC (la VOD reste sur Twitch)" disabled={del.busy || !isLive}
+                        onConfirm={() => del.run(() => deleteEditorMedia(v.media!.id))} />
+                    </>
+                  ) : (
+                    <button type="button" className="button button-sm" disabled={dl.busy || !isLive} onClick={() => dl.run(() => downloadVod(v.id, v.title))}>Télécharger</button>
+                  )}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      {dl.msg && !dl.msg.ok && <p className="accent-text-warn small editor-dir">{dl.msg.text}</p>}
+      {!isLive && <p className="muted small editor-dir">Démo : dans l’application, « Télécharger » récupère la VOD en .mp4 (yt-dlp et ffmpeg s’installent tout seuls la première fois).</p>}
+    </>
+  )
+}
+
+function Files({ items, empty, onOpen, canDelete, onChange }: { items: EditorMedia[]; empty: string; onOpen: (m: EditorMedia) => void; canDelete?: boolean; onChange?: () => void }) {
+  const del = useAction(onChange)
+  if (items.length === 0) return <p className="empty muted">{empty}</p>
+  return (
+    <ul className="items">
+      {items.slice(0, 12).map((m) => (
+        <li key={m.id} className="editor-file">
+          <span className="media-text"><b>{m.name}</b><span className="muted small">{date(m.modTime)} · {size(m.sizeMb)}</span></span>
+          <span className="row-buttons">
+            <button type="button" className="button button-sm" onClick={() => onOpen(m)}>Éditer</button>
+            {canDelete && <ConfirmButton label="Supprimer" confirm="Sûr ?" disabled={del.busy || !isLive} onConfirm={() => del.run(() => deleteEditorMedia(m.id))} />}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Folders({ data, onSaved }: { data: EditorOverview; onSaved: () => void }) {
+  const [s, setS] = useState(data.settings)
+  const save = useAction(onSaved)
+  const field = (key: keyof typeof s, label: string) => (
+    <label>{label}<input className="input" value={s[key]} placeholder={data.dirs[key]} onChange={(e) => setS({ ...s, [key]: e.target.value })} /></label>
+  )
+  return (
+    <form className="settings editor-folders" onSubmit={(e) => { e.preventDefault(); save.run(() => saveEditorSettings(s)) }}>
+      <p className="muted small">Laisse vide pour garder le dossier proposé. Dans OBS : Paramètres › Sortie › Chemin d’enregistrement.</p>
+      {field('recordingsDir', 'Enregistrements d’OBS')}
+      {field('musicDir', 'Musiques')}
+      {field('outputDir', 'Vidéos fabriquées')}
+      <button type="submit" className="button button-primary button-sm" disabled={save.busy || !isLive}>Enregistrer</button>
+      {save.msg && !save.msg.ok && <p className="accent-text-warn small">{save.msg.text}</p>}
+    </form>
+  )
+}
+
+/** Bouton en deux clics : le premier demande confirmation, le second agit (3 s pour confirmer). */
+function ConfirmButton({ label, confirm, title, disabled, onConfirm }: { label: string; confirm: string; title?: string; disabled?: boolean; onConfirm: () => void }) {
+  const [armed, setArmed] = useState(false)
+  return (
+    <button type="button" className={`button button-sm${armed ? ' is-armed' : ''}`} title={title} disabled={disabled}
+      onClick={() => {
+        if (armed) { setArmed(false); onConfirm(); return }
+        setArmed(true)
+        setTimeout(() => setArmed(false), 3000)
+      }}>
+      {armed ? confirm : label}
+    </button>
+  )
+}

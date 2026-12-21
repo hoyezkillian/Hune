@@ -52,6 +52,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/auth"
 	"github.com/hoyezkillian/hune/agent/internal/brief"
 	"github.com/hoyezkillian/hune/agent/internal/console"
+	"github.com/hoyezkillian/hune/agent/internal/editor"
 	"github.com/hoyezkillian/hune/agent/internal/elevate"
 	"github.com/hoyezkillian/hune/agent/internal/gaming"
 	"github.com/hoyezkillian/hune/agent/internal/history"
@@ -236,6 +237,15 @@ func main() {
 	liveMod := live.New(filepath.Join(dataDir, "live.json"), liveDeps(collector, sec, homeMod, twitchMod, gamingMod))
 	go liveMod.Run(ctx)
 
+	// HUNE Editor : découpe des VOD Twitch (listées par HUNE Studio) et des enregistrements OBS.
+	editorMod := editor.New(filepath.Join(dataDir, "editor.json"), func(ctx context.Context) []editor.Vod {
+		var out []editor.Vod
+		for _, v := range twitchMod.Overview(ctx).Vods {
+			out = append(out, editor.Vod{ID: v.ID, Title: v.Title, URL: v.URL, ThumbnailURL: v.ThumbnailURL, DurationSeconds: v.DurationSeconds, CreatedAt: v.CreatedAt})
+		}
+		return out
+	})
+
 	// Mise à jour depuis l'interface : la nouvelle version reprend le port, le jeton et les droits.
 	go func() {
 		time.Sleep(time.Minute) // l'ancienne copie (.old) doit d'abord s'être arrêtée
@@ -277,7 +287,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, twitchMod, gamingMod, briefMod, liveMod, updateMod},
+			Modules:        []api.Module{homeMod, twitchMod, gamingMod, briefMod, liveMod, editorMod, updateMod},
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},

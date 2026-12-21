@@ -117,7 +117,7 @@ export function StreamPage() {
       </div>
 
       <div className="grid-2 mt">
-        <Card title="Rediffusions" flush action={<span className="mono muted">{tw.vods.length}</span>}>
+        <Card title="Rediffusions" flush action={<a className="button button-sm" href="#/editor">Découper dans Editor</a>}>
           <MediaList items={tw.vods.slice(0, 8)} kind="vod" />
         </Card>
         <Card title="Clips les plus vus · 30 j" flush>

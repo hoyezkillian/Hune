@@ -531,3 +531,21 @@ export interface LiveOverview {
   reports: LiveReport[]
 }
 export interface TwitchCategory { id: string; name: string; boxArtUrl: string }
+
+// ── HUNE Editor ─────────────────────────────────────────────
+export interface EditorMedia { id: string; name: string; sizeMb: number; modTime: string }
+export interface EditorVod { id: string; title: string; url: string; thumbnailUrl: string; durationSeconds: number; createdAt: string; media: EditorMedia | null }
+export interface EditorJob { id: string; kind: 'download' | 'export'; title: string; target: string; state: 'running' | 'done' | 'error'; step: string; progress: number; error: string; started: string }
+export interface EditorSettings { recordingsDir: string; musicDir: string; outputDir: string }
+export interface EditorOverview {
+  settings: EditorSettings
+  dirs: EditorSettings
+  tools: { ytdlp: boolean; ffmpeg: boolean }
+  vods: EditorVod[]
+  recordings: EditorMedia[]
+  music: EditorMedia[]
+  exports: EditorMedia[]
+  jobs: EditorJob[]
+}
+export interface EditorSegment { start: number; end: number }
+export interface EditorExport { source: string; segments: EditorSegment[]; videoVolume: number; music: string; musicVolume: number; name: string }
