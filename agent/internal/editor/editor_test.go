@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -214,5 +215,101 @@ func TestFFmpegAssetChoice(t *testing.T) {
 	}
 	if ffmpegURL("https://github.com/someone/FFmpeg-Builds/releases/download/latest/x.zip") {
 		t.Error("autre dépôt accepté")
+	}
+}
+
+// VOD en streaming : un faux « Twitch » (liste HLS fabriquée par ffmpeg) sert à la fois
+// à la lecture par l'agent (relais) et à l'export qui ne prend que les morceaux choisis.
+func TestTwitchStreamPreviewAndExport(t *testing.T) {
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("ffmpeg absent")
+	}
+	m, dir := newTestModule(t)
+	hls := filepath.Join(dir, "hls", "720p60")
+	os.MkdirAll(hls, 0o700)
+	gen := exec.Command("ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=320x180:rate=30:duration=20",
+		"-f", "lavfi", "-i", "sine=frequency=440:duration=20", "-c:v", "libx264", "-g", "60", "-c:a", "aac", "-shortest",
+		"-f", "hls", "-hls_time", "2", "-hls_list_size", "0", "-hls_segment_filename", filepath.Join(hls, "%d.ts"), filepath.Join(hls, "index-dvr.m3u8"))
+	if out, err := gen.CombinedOutput(); err != nil {
+		t.Skipf("ffmpeg sans libx264 : %s", out)
+	}
+	var served []string
+	var mu sync.Mutex
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		served = append(served, r.URL.Path)
+		mu.Unlock()
+		http.FileServer(http.Dir(filepath.Join(dir, "hls"))).ServeHTTP(w, r)
+	}))
+	defer srv.Close()
+	u := srv.URL + "/720p60/index-dvr.m3u8"
+	m.streams["777|"+previewFormat] = stream{url: u, expires: time.Now().Add(time.Hour)}
+	m.streams["777|"+exportFormat] = stream{url: u, expires: time.Now().Add(time.Hour)}
+
+	mux := http.NewServeMux()
+	m.Routes(func(p string, h http.HandlerFunc) { mux.HandleFunc(p, h) })
+	m.PublicRoutes(func(p string, h http.HandlerFunc) { mux.HandleFunc(p, h) })
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("POST", "/api/editor/play", strings.NewReader(`{"id":"twitch/777"}`)))
+	var play struct {
+		URL string
+		HLS bool
+	}
+	json.Unmarshal(rec.Body.Bytes(), &play)
+	if !play.HLS || !strings.HasSuffix(play.URL, "/index-dvr.m3u8") {
+		t.Fatalf("lecture : %s", rec.Body)
+	}
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("GET", play.URL, nil))
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "0.ts") || rec.Header().Get("Content-Type") != "application/vnd.apple.mpegurl" {
+		t.Fatalf("liste relayée : %d %s", rec.Code, rec.Body)
+	}
+	seg := strings.TrimSuffix(play.URL, "index-dvr.m3u8") + "3.ts"
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("GET", seg, nil))
+	if rec.Code != 200 || rec.Body.Len() == 0 {
+		t.Fatalf("morceau relayé : %d", rec.Code)
+	}
+	for _, bad := range []string{"..%2Fsecret", ".hidden", "a%2Fb.ts"} {
+		rec = httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest("GET", strings.TrimSuffix(play.URL, "index-dvr.m3u8")+bad, nil))
+		if rec.Code == 200 {
+			t.Errorf("%q relayé", bad)
+		}
+	}
+
+	mu.Lock()
+	served = nil
+	mu.Unlock()
+	j, err := m.export(ExportInput{Source: "twitch/777", Segments: []Segment{{12.5, 15}}, VideoVolume: 1, Name: "extrait"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for deadline := time.Now().Add(60 * time.Second); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
+		m.mu.Lock()
+		state, msg := j.State, j.Error
+		m.mu.Unlock()
+		if state == "error" {
+			t.Fatal(msg)
+		}
+		if state == "done" {
+			break
+		}
+	}
+	out, err := exec.Command("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", filepath.Join(dir, "out", "extrait.mp4")).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d float64
+	json.Unmarshal([]byte(strings.TrimSpace(string(out))), &d)
+	if d < 2.3 || d > 2.8 {
+		t.Fatalf("durée %v s, attendu 2,5 s", d)
+	}
+	// ffmpeg lit le début pour connaître le format, puis saute aux morceaux de 12-16 s :
+	// ceux du milieu (4 s à 10 s) ne sont jamais téléchargés.
+	mu.Lock()
+	defer mu.Unlock()
+	if !slices.Contains(served, "/720p60/6.ts") || slices.Contains(served, "/720p60/3.ts") || slices.Contains(served, "/720p60/4.ts") {
+		t.Fatalf("morceaux demandés : %v", served)
 	}
 }

@@ -115,7 +115,13 @@ function Vods({ data, onOpen, onChange }: { data: EditorOverview; onOpen: (o: Op
                 {j && <progress className="editor-progress" value={j.progress} max={1} aria-label="Téléchargement" />}
               </span>
               <span className="row-buttons">
-                {j ? <span className="muted small mono">{Math.round(j.progress * 100)} %</span>
+                {j ? (
+                  <>
+                    <button type="button" className="button button-primary button-sm" title="Éditer pendant le téléchargement : la vidéo se lit depuis Twitch"
+                      onClick={() => onOpen({ id: `twitch/${v.id}`, title: v.title, duration: v.durationSeconds })}>Éditer</button>
+                    <span className="muted small mono">{Math.round(j.progress * 100)} %</span>
+                  </>
+                )
                   : v.media ? (
                     <>
                       <button type="button" className="button button-primary button-sm" onClick={() => onOpen({ id: v.media!.id, title: v.title, duration: v.durationSeconds })}>Éditer</button>
@@ -123,7 +129,11 @@ function Vods({ data, onOpen, onChange }: { data: EditorOverview; onOpen: (o: Op
                         onConfirm={() => del.run(() => deleteEditorMedia(v.media!.id))} />
                     </>
                   ) : (
-                    <button type="button" className="button button-sm" disabled={dl.busy || !isLive} onClick={() => dl.run(() => downloadVod(v.id, v.title))}>Télécharger</button>
+                    <>
+                      <button type="button" className="button button-primary button-sm" title="Lire la VOD depuis Twitch et poser tes morceaux tout de suite, sans la télécharger"
+                        onClick={() => onOpen({ id: `twitch/${v.id}`, title: v.title, duration: v.durationSeconds })}>Éditer</button>
+                      <button type="button" className="button button-sm" title="Garder une copie complète sur le PC" disabled={dl.busy || !isLive} onClick={() => dl.run(() => downloadVod(v.id, v.title))}>Télécharger</button>
+                    </>
                   )}
               </span>
             </li>
@@ -131,7 +141,7 @@ function Vods({ data, onOpen, onChange }: { data: EditorOverview; onOpen: (o: Op
         })}
       </ul>
       {dl.msg && !dl.msg.ok && <p className="accent-text-warn small editor-dir">{dl.msg.text}</p>}
-      {!isLive && <p className="muted small editor-dir">Démo : dans l’application, « Télécharger » récupère la VOD en .mp4 (yt-dlp et ffmpeg s’installent tout seuls la première fois).</p>}
+      <p className="muted small editor-dir">« Éditer » lit la VOD depuis Twitch tout de suite, sans la télécharger : à l’export, Hune ne récupère que les passages gardés. « Télécharger » garde une copie complète sur le PC.</p>
     </>
   )
 }
