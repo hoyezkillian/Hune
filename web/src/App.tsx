@@ -13,6 +13,7 @@ import { SetupPage } from './modules/setup/SetupPage'
 import { SettingsPage } from './modules/settings/SettingsPage'
 import { WelcomeDialog } from './modules/setup/WelcomeDialog'
 import { TitleBar } from './components/TitleBar'
+import { Splash } from './components/Splash'
 
 export type Route = 'landing' | 'overview' | 'security' | 'home' | 'stream' | 'gaming' | 'setup' | 'settings'
 const routes: Route[] = ['overview', 'security', 'home', 'stream', 'gaming', 'setup', 'settings']
@@ -61,6 +62,7 @@ function Dashboard() {
   if (route === 'landing') {
     return (
       <>
+        <Splash />
         <a className="skip-link" href="#contenu">Aller au contenu</a>
         <LandingHeader />
         <main id="contenu" className="landing">
@@ -81,6 +83,7 @@ function Dashboard() {
 
   return (
     <div className="app">
+      <Splash />
       <TitleBar page={pageLabel[route]} />
       <a className="skip-link" href="#contenu">Aller au contenu</a>
       <Sidebar current={route} />

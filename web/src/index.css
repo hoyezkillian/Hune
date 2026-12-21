@@ -710,3 +710,16 @@ select.input { font-family: var(--sans); }
 .setting > div:first-child { display: grid; gap: 2px; min-width: 0; flex: 1 1 200px; }
 .settings .row-buttons { flex-wrap: wrap; }
 .settings-reset { margin: 16px 0 0; text-align: right; font-size: 13px; }
+
+/* Animation d'entrée (components/Splash.tsx) : le logo qui s'assemble, une fois par visite */
+.splash { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: var(--bg); cursor: pointer; transition: opacity .3s ease; }
+.splash.leave { opacity: 0; pointer-events: none; }
+.splash-logo { width: 132px; height: 132px; overflow: visible; fill: var(--fg); }
+.splash-platform { animation: splash-left .5s cubic-bezier(.2,.9,.3,1.1) both; }
+.splash-top { animation: splash-top .5s .2s cubic-bezier(.2,.9,.3,1.2) both; }
+.splash-bottom { animation: splash-bottom .5s .35s cubic-bezier(.2,.9,.3,1.2) both; }
+.splash-word { color: var(--fg); font-weight: 600; font-size: 26px; letter-spacing: .32em; padding-left: .32em; animation: splash-fade .5s .9s both; }
+@keyframes splash-left { from { transform: translateX(-220px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes splash-top { from { transform: translateY(-120px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes splash-bottom { from { transform: translateY(120px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes splash-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
