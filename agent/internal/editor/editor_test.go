@@ -176,6 +176,38 @@ func TestPlayTicket(t *testing.T) {
 	}
 }
 
+func TestASS(t *testing.T) {
+	p := ExportPlan{Segments: []Segment{{10, 20}, {30, 40}}, Texts: []Text{
+		{Text: "Salut {chat}\nGG", Font: "bebas", Size: "l", Color: "#FFD400", Style: "outline", Pos: 8, Anim: "pop", Start: 18, End: 32},
+		{Text: "twitch.tv/keywoz", Font: "poppins", Size: "s", Color: "#ffffff", Style: "box", Pos: 3, Anim: "none", Always: true},
+	}}
+	if err := p.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	a := p.ASS()
+	for _, want := range []string{
+		"Style: T0,Bebas Neue,92,&H0000D4FF,", ",1,6,0,8,", // contour, en haut au centre
+		"Style: T1,Poppins,44,&H00FFFFFF,&H00FFFFFF,&H40000000,&H40000000,-1,", // fond, gras
+		"Dialogue: 0,0:00:08.00,0:00:10.00,T0,", "Dialogue: 0,0:00:10.00,0:00:12.00,T0,", // coupé en deux par la coupe
+		`Salut (chat)\NGG`, "Dialogue: 0,0:00:00.00,0:00:20.00,T1,,0,0,0,,{\\pos(1824,994)}twitch.tv/keywoz",
+	} {
+		if !strings.Contains(a, want) {
+			t.Errorf("il manque %q dans\n%s", want, a)
+		}
+	}
+	if !strings.Contains(strings.Join(p.Args(), " "), "subtitles=filename=hune.ass:fontsdir=fonts[v]") {
+		t.Error("filtre des textes absent")
+	}
+	bad := p
+	bad.Texts = []Text{{Text: "x", Font: "comic", Size: "m", Color: "#fff", Style: "plain", Pos: 5, Anim: "none", Always: true}}
+	if bad.Validate() == nil {
+		t.Error("police inconnue acceptée")
+	}
+	if (ExportPlan{Segments: p.Segments}).ASS() != "" {
+		t.Error("sans texte, pas de fichier")
+	}
+}
+
 // Montage complet avec le vrai ffmpeg, s'il est installé : deux morceaux + une musique.
 func TestExportWithFFmpeg(t *testing.T) {
 	if _, err := exec.LookPath("ffmpeg"); err != nil {
@@ -192,7 +224,9 @@ func TestExportWithFFmpeg(t *testing.T) {
 	if out, err := exec.Command("ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=660:duration=1", music).CombinedOutput(); err != nil {
 		t.Skipf("pas d'encodeur mp3 : %s", out)
 	}
-	j, err := m.export(ExportInput{Source: "rec/partie.mp4", Segments: []Segment{{1, 2.5}, {4, 5}}, VideoVolume: 1, Music: "music/theme.mp3", MusicVolume: 0.4, Name: "test"})
+	m.Fonts = os.DirFS("../../../web/public/fonts")
+	texts := []Text{{Text: "GG à tous", Font: "montserrat", Size: "xl", Color: "#ffd400", Style: "outline", Pos: 5, Anim: "pop", Start: 1, End: 5}}
+	j, err := m.export(ExportInput{Source: "rec/partie.mp4", Segments: []Segment{{1, 2.5}, {4, 5}}, VideoVolume: 1, Music: "music/theme.mp3", MusicVolume: 0.4, Texts: texts, Name: "test"})
 	if err != nil {
 		t.Fatal(err)
 	}

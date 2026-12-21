@@ -1,5 +1,5 @@
 // Logique de l'éditeur, sans React (testée dans segments.test.ts).
-import type { EditorSegment } from '../../core/types'
+import type { EditorSegment, EditorText } from '../../core/types'
 
 /** 3723.4 → « 1:02:03 », 65 → « 1:05 » */
 export function fmtTime(s: number): string {
@@ -50,3 +50,10 @@ export function estimateSize(seconds: number, mbps: number): string {
   const mb = (seconds * mbps) / 8
   return mb >= 1000 ? `≈ ${(mb / 1024).toFixed(1).replace('.', ',')} Go` : `≈ ${Math.max(1, Math.round(mb / 10) * 10)} Mo`
 }
+
+/** Le texte apparaît-il dans le montage ? (il doit toucher au moins un morceau gardé) */
+export const textShown = (t: EditorText, list: EditorSegment[]) =>
+  t.always || list.some((s) => Math.min(t.end, s.end) - Math.max(t.start, s.start) >= 0.05)
+
+/** Le texte est-il à l'écran à ce moment de la vidéo d'origine ? */
+export const textAt = (t: EditorText, time: number) => t.always || (time >= t.start && time < t.end)

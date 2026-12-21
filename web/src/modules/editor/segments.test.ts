@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { addSegment, defaultName, estimateSize, fmtTime, move, sorted, total } from './segments'
+import type { EditorText } from '../../core/types'
+import { addSegment, defaultName, estimateSize, fmtTime, move, sorted, textShown, total } from './segments'
 
 describe('éditeur', () => {
+  it('sait si un texte tombe dans les morceaux gardés', () => {
+    const t = { start: 10, end: 14, always: false } as EditorText
+    expect(textShown(t, [{ start: 12, end: 20 }])).toBe(true)
+    expect(textShown(t, [{ start: 14, end: 20 }])).toBe(false)
+    expect(textShown({ ...t, always: true }, [])).toBe(true)
+  })
   it('estime la taille d’un téléchargement', () => {
     expect(estimateSize(3600, 6)).toBe('≈ 2,6 Go')
     expect(estimateSize(1200, 3)).toBe('≈ 450 Mo')

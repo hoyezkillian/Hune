@@ -27,6 +27,7 @@ type ExportPlan struct {
 	Segments    []Segment
 	VideoVolume float64 // volume du son de la vidéo, 0 à 1
 	Music       *Music
+	Texts       []Text // textes à l'écran (voir text.go)
 	Output      string
 }
 
@@ -48,8 +49,25 @@ func (p ExportPlan) Validate() error {
 	if p.VideoVolume < 0 || p.VideoVolume > 2 || (p.Music != nil && (p.Music.Volume < 0 || p.Music.Volume > 2)) {
 		return errors.New("volume hors limites")
 	}
-	return nil
+	return validateTexts(p.Texts)
 }
+
+// offsets : à quel moment du montage final commence chaque morceau.
+func (p ExportPlan) offsets() []float64 {
+	out := make([]float64, len(p.Segments))
+	t := 0.0
+	for k, s := range p.Segments {
+		out[k] = t
+		t += s.End - s.Start
+	}
+	return out
+}
+
+// Fichiers posés dans le dossier de travail de ffmpeg quand il y a des textes.
+const (
+	assFile  = "hune.ass"
+	fontsDir = "fonts"
+)
 
 // Duration : durée totale du montage, en secondes.
 func (p ExportPlan) Duration() float64 {
@@ -66,6 +84,7 @@ func num(f float64) string { return strconv.FormatFloat(f, 'f', 3, 64) }
 // avec -ss (saut direct au bon endroit, sans décoder le début d'une VOD de 4 h), puis
 // les morceaux sont mis bout à bout (filtre concat). La vidéo est réencodée en H.264
 // pour couper à l'image près, et le .mp4 démarre vite en ligne (+faststart).
+// Avec des textes, ffmpeg doit être lancé dans le dossier qui contient hune.ass et fonts/.
 func (p ExportPlan) Args() []string {
 	args := []string{"-hide_banner", "-nostats", "-y", "-progress", "pipe:1"}
 	for _, s := range p.Segments {
@@ -79,7 +98,12 @@ func (p ExportPlan) Args() []string {
 	for i := range n {
 		fmt.Fprintf(&f, "[v%d][a%d]", i, i)
 	}
-	fmt.Fprintf(&f, "concat=n=%d:v=1:a=1[v][cat];[cat]volume=%s[voice]", n, num(p.VideoVolume))
+	fmt.Fprintf(&f, "concat=n=%d:v=1:a=1[cut][cat];[cat]volume=%s[voice]", n, num(p.VideoVolume))
+	if p.ASS() != "" {
+		fmt.Fprintf(&f, ";[cut]subtitles=filename=%s:fontsdir=%s[v]", assFile, fontsDir)
+	} else {
+		f.WriteString(";[cut]null[v]")
+	}
 	audio := "[voice]"
 	if p.Music != nil {
 		args = append(args, "-stream_loop", "-1", "-i", p.Music.Path)
