@@ -62,7 +62,7 @@ UPDATE notes SET kind = 'note' WHERE kind <> 'note';
 type Store struct{ db *sql.DB }
 
 func OpenStore(path string) (*Store, error) {
-	db, err := sqlitedb.Open(path, schema+sessionsSchema+tagsSchema)
+	db, err := sqlitedb.Open(path, schema+sessionsSchema+infoSchema)
 	if err != nil {
 		return nil, err
 	}

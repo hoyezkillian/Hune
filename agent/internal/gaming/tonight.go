@@ -30,8 +30,8 @@ const (
 	storeCountry = "FR"             // prix en euros
 )
 
-const tagsSchema = `
-CREATE TABLE IF NOT EXISTS app_tags (app_id INTEGER PRIMARY KEY, is_game INTEGER NOT NULL, tags TEXT NOT NULL);
+const infoSchema = `
+CREATE TABLE IF NOT EXISTS app_info (app_id INTEGER PRIMARY KEY, is_game INTEGER NOT NULL, tags TEXT NOT NULL, header TEXT NOT NULL);
 `
 
 // cents : Steam envoie ces prix tantôt en texte ("2249"), tantôt en nombre.
@@ -45,7 +45,7 @@ func (c *cents) UnmarshalJSON(b []byte) error {
 
 // StoreItem : ce que la boutique dit d'un jeu.
 type StoreItem struct {
-	AppID   int    `json:"id"`
+	AppID   int    `json:"appid"` // « id » vaut 0 pour un jeu retiré de la boutique
 	Success int    `json:"success"`
 	Type    int    `json:"type"` // 0 = jeu, puis démo, mod, film, DLC, logiciel…
 	Name    string `json:"name"`
@@ -65,6 +65,14 @@ type StoreItem struct {
 			End int64 `json:"discount_end_date"`
 		} `json:"active_discounts"`
 	} `json:"best_purchase_option"`
+}
+
+// Header : bannière du jeu. Les jeux récents n'ont plus d'image à l'ancienne adresse.
+func (it StoreItem) Header() string {
+	if it.Assets.Format == "" || it.Assets.Header == "" {
+		return HeaderURL(it.AppID)
+	}
+	return storeAssets + strings.ReplaceAll(it.Assets.Format, "${FILENAME}", it.Assets.Header)
 }
 
 // StoreItems interroge la boutique par lots. En cas d'erreur, renvoie ce qui a déjà été lu.
@@ -179,23 +187,24 @@ func ownMinutes(sessions []Session) map[int]int {
 	return out
 }
 
-type appTags struct {
+type appInfo struct {
 	IsGame bool
 	Tags   []int
+	Header string // bannière
 }
 
-func (s *Store) AppTags(ctx context.Context) map[int]appTags {
-	out := map[int]appTags{}
-	rows, err := s.db.QueryContext(ctx, `SELECT app_id, is_game, tags FROM app_tags`)
+func (s *Store) AppInfo(ctx context.Context) map[int]appInfo {
+	out := map[int]appInfo{}
+	rows, err := s.db.QueryContext(ctx, `SELECT app_id, is_game, tags, header FROM app_info`)
 	if err != nil {
 		return out
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var id int
-		var t appTags
+		var t appInfo
 		var raw string
-		if rows.Scan(&id, &t.IsGame, &raw) == nil {
+		if rows.Scan(&id, &t.IsGame, &raw, &t.Header) == nil {
 			_ = json.Unmarshal([]byte(raw), &t.Tags)
 			out[id] = t
 		}
@@ -203,14 +212,14 @@ func (s *Store) AppTags(ctx context.Context) map[int]appTags {
 	return out
 }
 
-func (s *Store) SetAppTags(ctx context.Context, id int, t appTags) {
+func (s *Store) SetAppInfo(ctx context.Context, id int, t appInfo) {
 	raw, _ := json.Marshal(t.Tags)
-	_, _ = s.db.ExecContext(ctx, `INSERT OR REPLACE INTO app_tags (app_id, is_game, tags) VALUES (?, ?, ?)`, id, t.IsGame, string(raw))
+	_, _ = s.db.ExecContext(ctx, `INSERT OR REPLACE INTO app_info (app_id, is_game, tags, header) VALUES (?, ?, ?, ?)`, id, t.IsGame, string(raw), t.Header)
 }
 
-func readTags(it StoreItem) appTags {
+func readInfo(it StoreItem) appInfo {
 	sort.SliceStable(it.Tags, func(i, j int) bool { return it.Tags[i].Weight > it.Tags[j].Weight })
-	t := appTags{IsGame: it.Type <= 2, Tags: []int{}} // jeu, démo ou mod
+	t := appInfo{IsGame: it.Type <= 2, Tags: []int{}, Header: it.Header()} // jeu, démo ou mod
 	for _, x := range it.Tags {
 		t.Tags = append(t.Tags, x.ID)
 		if softwareTags[x.ID] {
@@ -226,7 +235,7 @@ func (m *Module) enrich(ctx context.Context, lib []Game) []Game {
 	if m.store == nil {
 		return lib
 	}
-	tags := m.store.AppTags(ctx)
+	tags := m.store.AppInfo(ctx)
 	var missing []int
 	for _, g := range lib {
 		if _, ok := tags[g.AppID]; !ok && g.AppID > 0 {
@@ -236,12 +245,12 @@ func (m *Module) enrich(ctx context.Context, lib []Game) []Game {
 	if len(missing) > 0 {
 		items, _ := m.web.StoreItems(ctx, missing) // en panne : on réessaie au prochain tour
 		for _, it := range items {
-			t := appTags{IsGame: true, Tags: []int{}} // retiré de la boutique : on n'en saura pas plus
+			t := appInfo{IsGame: true, Tags: []int{}} // retiré de la boutique : on n'en saura pas plus
 			if it.Success == 1 {
-				t = readTags(it)
+				t = readInfo(it)
 			}
 			tags[it.AppID] = t
-			m.store.SetAppTags(ctx, it.AppID, t)
+			m.store.SetAppInfo(ctx, it.AppID, t)
 		}
 	}
 	sessions, _ := m.store.Sessions(ctx, time.Now().AddDate(0, -6, 0), 2000)
@@ -251,6 +260,9 @@ func (m *Module) enrich(ctx context.Context, lib []Game) []Game {
 	for i, g := range lib {
 		t, known := tags[g.AppID]
 		g.NotAGame = known && !t.IsGame
+		if t.Header != "" {
+			g.HeaderURL = t.Header
+		}
 		if n := own[g.AppID]; n > 0 {
 			g.TypicalMinutes, g.TypicalFrom = n, "sessions"
 		} else if n := genreMinutes(t.Tags); n > 0 {
@@ -291,10 +303,7 @@ func findDeals(items []StoreItem) []Deal {
 		if it.Success != 1 || it.Offer == nil || it.Offer.Percent <= 0 {
 			continue
 		}
-		d := Deal{AppID: it.AppID, Name: it.Name, HeaderURL: HeaderURL(it.AppID), FinalCents: int(it.Offer.Final), OriginalCents: int(it.Offer.Original), Percent: it.Offer.Percent}
-		if it.Assets.Format != "" && it.Assets.Header != "" { // les jeux récents n'ont plus d'image à l'ancienne adresse
-			d.HeaderURL = storeAssets + strings.ReplaceAll(it.Assets.Format, "${FILENAME}", it.Assets.Header)
-		}
+		d := Deal{AppID: it.AppID, Name: it.Name, HeaderURL: it.Header(), FinalCents: int(it.Offer.Final), OriginalCents: int(it.Offer.Original), Percent: it.Offer.Percent}
 		for _, x := range it.Offer.Discounts {
 			if t := time.Unix(x.End, 0).UTC(); x.End > 0 && (d.EndsAt == nil || t.Before(*d.EndsAt)) {
 				d.EndsAt = &t
