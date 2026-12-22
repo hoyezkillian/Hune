@@ -401,24 +401,24 @@ func (m *Module) Overview(ctx context.Context) Overview {
 	ov.Checks = []Check{}
 	switch {
 	case !ov.OBS.Configured:
-		add("warning", "OBS n'est pas branché : règle-le pour lancer le stream d'ici et suivre les images perdues")
+		add("warning", "OBS n'est pas relié : ouvre « Réglages »")
 	case !ov.OBS.Connected:
 		add("warning", ov.OBS.Error)
 	default:
 		add("ok", "OBS est prêt")
 	}
 	if ov.Twitch.Connected {
-		add("ok", "Compte Twitch connecté : titre et catégorie modifiables")
+		add("ok", "Compte Twitch connecté")
 	} else {
-		add("warning", "Connecte ton compte Twitch pour changer le titre et la catégorie d'ici")
+		add("warning", "Compte Twitch pas encore connecté")
 	}
 	if s.Announce && s.AnnounceWebhook != "" {
-		add("ok", "L'annonce partira sur Discord au démarrage du live")
+		add("ok", "Discord sera prévenu au début du live")
 	} else {
-		add("warning", "Pas d'annonce Discord : ajoute le webhook de ton salon #alerte-live dans les réglages")
+		add("warning", "Pas d'annonce sur Discord : ouvre « Réglages » pour l'activer")
 	}
 	if risk := m.deps.Risk(); risk == "high" {
-		add("warning", "Score de risque élevé sur la page HUNE Security : jette un œil avant de lancer")
+		add("warning", "Ton PC a un problème de sécurité : regarde HUNE Security avant de lancer")
 	}
 	if n := len(ov.Heavy); n > 0 {
 		add("warning", fmt.Sprintf("%d programme%s gourmand%s ouvert%s", n, plural(n), plural(n), plural(n)))

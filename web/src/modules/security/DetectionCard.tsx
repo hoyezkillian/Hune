@@ -1,3 +1,4 @@
+import { Help } from '../../components/Help'
 import { Card } from '../../components/ui'
 import { timeAgo } from '../../core/format'
 import type { Attacker, LoginMethod, SecurityReport, Status } from '../../core/types'
@@ -15,7 +16,8 @@ export function DetectionCard({ r }: { r: SecurityReport }) {
 
   return (
     <Card
-      title="Détection"
+      title="Ce que Hune a repéré"
+      help="risk"
       flush
       action={<span className="mono muted">risque {riskLabel[d.risk.level]} · {d.risk.score}/100</span>}
     >
@@ -28,7 +30,7 @@ export function DetectionCard({ r }: { r: SecurityReport }) {
           <div className={`meter-fill fill-${status}`} style={{ width: `${Math.max(2, d.risk.score)}%` }} />
         </div>
         {d.risk.factors.length === 0
-          ? <p className="muted small">Rien qui fasse monter le score pour l’instant.</p>
+          ? <p className="muted small">Rien à signaler.</p>
           : (
             <ul className="risk-factors small">
               {d.risk.factors.map((f) => <li key={f.text}><span className="mono">+{f.points}</span> {f.text}</li>)}
@@ -53,14 +55,14 @@ export function DetectionCard({ r }: { r: SecurityReport }) {
               <span><b>Nouveau port ouvert</b> <span className="mono muted small">{p.port}</span></span>
               <time className="muted small" dateTime={p.since}>{timeAgo(p.since)}</time>
             </div>
-            <div className="muted small">{p.process} écoute maintenant sur le réseau (il ne le faisait pas au lancement de l’agent)</div>
+            <div className="muted small">{p.process} vient de l’ouvrir. Si tu ne connais pas ce programme, vérifie-le.</div>
           </li>
         ))}
         {nothing && (
           <li className="muted small">
             {r.events.available
-              ? 'Aucune tentative de connexion ratée, connexion suspecte ou nouveau port.'
-              : 'Aucune connexion suspecte ni nouveau port. Les tentatives de connexion ratées s’affichent en mode admin.'}
+              ? 'Tout est calme.'
+              : 'Rien de suspect. Les mots de passe ratés s’affichent en mode admin.'}
           </li>
         )}
       </ul>
@@ -74,14 +76,14 @@ function AttackerItem({ a }: { a: Attacker }) {
     <li className={`accent-${level}`}>
       <div className="item-top">
         <span>
-          <b>{a.bruteForce ? 'Force brute' : 'Échecs de connexion'}</b>{' '}
+          <b>{a.bruteForce ? 'Attaque par mots de passe' : 'Mots de passe ratés'}</b>{a.bruteForce && <> <Help term="bruteForce" /></>}{' '}
           <span className="mono muted small">{a.source}</span>
           {a.scope && <> <span className={`tag ${a.scope === 'internet' ? 'tag-warn' : ''}`}>{a.scope === 'internet' ? 'Internet' : 'réseau local'}</span></>}
         </span>
         <time className="muted small" dateTime={a.last}>{timeAgo(a.last)}</time>
       </div>
       <div className="muted small">
-        {a.failures} échec{a.failures > 1 ? 's' : ''}
+        {a.failures} essai{a.failures > 1 ? 's' : ''} raté{a.failures > 1 ? 's' : ''}
         {a.method && ` · ${methodLabel[a.method]}`}
         {a.users.length > 0 && <> · comptes essayés : <span className="mono">{a.users.join(', ')}</span></>}
         {a.succeeded && <> · <b>a fini par se connecter</b></>}

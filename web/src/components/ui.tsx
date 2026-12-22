@@ -2,7 +2,9 @@
 // et de celle du portfolio (couleurs, accent vert, touches de terminal).
 import { useEffect, useState, type ReactNode } from 'react'
 import { levelFor } from '../core/format'
+import type { Term } from '../core/glossary'
 import type { Status } from '../core/types'
+import { Help } from './Help'
 
 function greeting(d: Date) {
   const h = d.getHours()
@@ -44,8 +46,10 @@ export function PageHero({ path, title, lede, intro, aside }: { path: string; ti
 }
 
 /** Carte avec en-tête : titre à gauche, lien ou action à droite (comme « Calendrier … Agenda » sur Hermes) */
-export function Card({ title, action, children, className = '', flush = false }: {
+export function Card({ title, help, action, children, className = '', flush = false }: {
   title?: string
+  /** Terme expliqué par la bulle « ? » à côté du titre */
+  help?: Term
   action?: ReactNode
   children: ReactNode
   className?: string
@@ -55,7 +59,7 @@ export function Card({ title, action, children, className = '', flush = false }:
     <section className={`card ${className}`}>
       {title && (
         <header className="card-head">
-          <h2>{title}</h2>
+          <div className="card-title"><h2>{title}</h2>{help && <Help term={help} />}</div>
           {action && <div className="card-action">{action}</div>}
         </header>
       )}
@@ -106,10 +110,10 @@ export function Boxes({ children }: { children: ReactNode; cols?: number }) {
   return <div className="stats">{children}</div>
 }
 
-export function Stat({ label, value, sub, status }: { label: string; value: ReactNode; sub?: ReactNode; status?: Status }) {
+export function Stat({ label, help, value, sub, status }: { label: string; help?: Term; value: ReactNode; sub?: ReactNode; status?: Status }) {
   return (
     <div className={`card stat ${status ? `stat-${status}` : ''}`}>
-      <span className="stat-label">{status && <span className="dot" aria-hidden />}{label}</span>
+      <span className="stat-label">{status && <span className="dot" aria-hidden />}{label}{help && <Help term={help} />}</span>
       <span className="stat-value">{value}</span>
       {sub && <span className="stat-sub">{sub}</span>}
     </div>

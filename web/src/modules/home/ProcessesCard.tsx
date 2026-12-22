@@ -11,12 +11,12 @@ export function ProcessesCard({ byCpu, byRam }: { byCpu: Proc[]; byRam: Proc[] }
   const max = Math.max(1, ...list.map((p) => (sort === 'cpu' ? p.cpuPercent : p.ramMb)))
   return (
     <Card
-      title="Programmes gourmands"
+      title="Ce qui ralentit ton PC"
       flush
       action={
         <div className="segmented" role="group" aria-label="Trier par">
-          <button type="button" className={sort === 'cpu' ? 'is-active' : ''} aria-pressed={sort === 'cpu'} onClick={() => setSort('cpu')}>CPU</button>
-          <button type="button" className={sort === 'ram' ? 'is-active' : ''} aria-pressed={sort === 'ram'} onClick={() => setSort('ram')}>RAM</button>
+          <button type="button" className={sort === 'cpu' ? 'is-active' : ''} aria-pressed={sort === 'cpu'} onClick={() => setSort('cpu')}>Processeur</button>
+          <button type="button" className={sort === 'ram' ? 'is-active' : ''} aria-pressed={sort === 'ram'} onClick={() => setSort('ram')}>Mémoire</button>
         </div>
       }
     >

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
+import { Help } from '../../components/Help'
 import { Card, PageHero } from '../../components/ui'
 import { getAlertSettings, isLive, useGaming, useSecurity, useSystem, useTwitch } from '../../core/api'
 import { GamingSettingsCard } from '../gaming/GamingSettingsCard'
@@ -58,7 +59,7 @@ export function SetupPage() {
       <PageHero
         path="setup"
         title="Premier lancement"
-        lede="Branche tes services en quelques minutes. Chaque étape est facultative : tu peux la passer et y revenir plus tard."
+        intro="Quelques minutes, et tout est facultatif."
         aside={<span className="pill mono">{p.done} / {p.total} réglées</span>}
       />
 
@@ -85,7 +86,7 @@ export function SetupPage() {
           <div className="setup-actions">
             {i > 0 && <button type="button" className="button button-sm" onClick={() => go(-1)}>Retour</button>}
             {step === 'done'
-              ? <a className="button button-primary button-sm" href="#/overview">Ouvrir le dashboard</a>
+              ? <a className="button button-primary button-sm" href="#/overview">Ouvrir Hune</a>
               : <button type="button" className="button button-primary button-sm" onClick={() => go(1)}>{step === 'welcome' ? 'Commencer' : 'Suivant'}</button>}
           </div>
         </div>
@@ -105,24 +106,25 @@ function StepContent({ step, status, twitch, gaming }: {
       return (
         <Card title="Ce que fait Hune">
           <ul className="setup-list">
-            <li><b>HUNE Security</b> : connexions, ports ouverts, antivirus, pare-feu et journal Windows, avec un score de risque.</li>
-            <li><b>HUNE Network</b> : processeur, mémoire, disques, programmes gourmands et sauvegardes planifiées.</li>
-            <li><b>HUNE Studio</b> : ta chaîne Twitch, tes lives, ton planning et tes idées.</li>
-            <li><b>HUNE Gaming</b> : ta bibliothèque Steam, tes objectifs, tes notes et des tutos écrits par ton IA à partir des deux.</li>
+            <li><b>HUNE Security</b> : vérifie que ton PC est protégé.</li>
+            <li><b>HUNE Network</b> : trouve ce qui le ralentit et sauvegarde tes dossiers.</li>
+            <li><b>HUNE Studio</b> : prépare et lance tes lives Twitch.</li>
+            <li><b>HUNE Gaming</b> : suit ton temps de jeu et t’aide quand tu bloques.</li>
+            <li><b>HUNE Editor</b> : monte tes vidéos pour YouTube et TikTok.</li>
           </ul>
-          <p className="muted small">Tout reste sur cette machine. Les clés et mots de passe que tu colles ici sont rangés dans ton dossier personnel et ne reviennent jamais dans la page.</p>
+          <p className="muted small">Tes mots de passe et tes codes restent sur ton PC.</p>
         </Card>
       )
     case 'admin':
       return (
-        <Card title="Lire le journal de sécurité">
+        <Card title="Voir qui tente de se connecter">
           {!status.adminSupported ? (
-            <p>Rien à faire ici : sous Linux, l’agent lit les journaux grâce à son service systemd.</p>
+            <p>Rien à faire ici.</p>
           ) : status.admin ? (
-            <p>L’agent tourne déjà en administrateur : le journal de sécurité de Windows est lu.</p>
+            <p>C’est déjà réglé.</p>
           ) : (
             <>
-              <p>Windows ne montre les échecs de connexion qu’aux administrateurs. Sans ce mode, la page HUNE Security marche, mais sans cet historique.</p>
+              <p>Windows ne le montre qu’à l’administrateur. Un clic suffit.</p>
               <ElevateButton />
             </>
           )}
@@ -131,7 +133,7 @@ function StepContent({ step, status, twitch, gaming }: {
     case 'discord':
       return (
         <>
-          <Explain>Reçois un message sur ton serveur Discord quand quelque chose d’important arrive : connexion suspecte, disque plein, sauvegarde ratée. Dans Discord : Paramètres du salon › Intégrations › Webhooks › Nouveau webhook › Copier l’URL.</Explain>
+          <Explain>Un message Discord si ton PC a un problème : connexion suspecte, disque plein, sauvegarde ratée.</Explain>
           <AlertsCard />
         </>
       )
@@ -144,9 +146,9 @@ function StepContent({ step, status, twitch, gaming }: {
         <>
           <Explain>
             {gaming.data.steam.found
-              ? <>Steam est trouvé sur ce PC : ta bibliothèque s’affiche déjà sans rien régler.</>
-              : <>Steam n’est pas trouvé sur ce PC. Tu peux quand même coller une clé API Steam et ton SteamID.</>}{' '}
-            Les clés ci-dessous sont facultatives : la clé Steam ajoute les succès et les guides, la clé YouTube les vidéos, et l’IA écrit les tutos (Claude, Ollama, LM Studio…).
+              ? <>Steam est trouvé, tes jeux s’affichent déjà.</>
+              : <>Steam est introuvable sur ce PC. Tu peux relier ton compte ci-dessous.</>}{' '}
+            Le reste est un bonus. L’IA, elle, écrit tes tutos. <Help term="localAi" />
           </Explain>
           <GamingSettingsCard s={gaming.data.settings} onSaved={gaming.reload} />
         </>
@@ -154,8 +156,8 @@ function StepContent({ step, status, twitch, gaming }: {
     case 'done':
       return (
         <Card title="Tout est en place">
-          <p>Tu peux revenir ici quand tu veux avec le lien « Premier lancement » en bas de la barre latérale.</p>
-          <p className="muted small">Astuce : laisse la fenêtre noire de l’agent ouverte. La fermer arrête la surveillance.</p>
+          <p>Tu peux revenir ici quand tu veux : « Premier lancement », en bas du menu.</p>
+          <p className="muted small">Hune continue de veiller tant que son icône est présente près de l’horloge.</p>
         </Card>
       )
   }

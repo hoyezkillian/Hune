@@ -48,7 +48,7 @@ export function HistoryCard({ machineId }: { machineId: string }) {
       {error && <p className="empty muted">{error}</p>}
       <EventList
         events={events.slice(0, 150)}
-        empty={isLive ? 'Rien d’enregistré sur cette période. L’historique se remplit pendant que l’agent tourne.' : 'Aucun événement.'}
+        empty={isLive ? 'Rien sur cette période.' : 'Aucun événement.'}
       />
       {events.length > 150 && <p className="empty muted small">150 plus récents affichés sur {events.length}.</p>}
     </Card>

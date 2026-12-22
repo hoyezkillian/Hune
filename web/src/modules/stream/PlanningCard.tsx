@@ -43,7 +43,7 @@ export function PlanningCard({ plans, schedule, onChange }: { plans: StreamPlan[
           <button type="submit" className="button button-primary button-sm" disabled={busy}>Ajouter</button>
         </form>
       )}
-      {rows.length === 0 ? <p className="empty muted">Rien de prévu. Ajoute un live, ou publie ton planning sur Twitch : il apparaîtra ici.</p> : (
+      {rows.length === 0 ? <p className="empty muted">Rien de prévu. Ajoute ton prochain live.</p> : (
         <ul className="items">
           {rows.map((r) => (
             <li key={r.key} className={r.canceled ? 'is-dim' : ''}>

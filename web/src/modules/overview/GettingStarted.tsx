@@ -1,12 +1,12 @@
 // « Par où commencer » : ce qu'on peut faire dans chaque module, en mots simples.
 // Pensé pour quelqu'un qui ouvre Hune pour la première fois.
-import { IconGamepad, IconServer, IconShield, IconTwitch } from '../../components/icons'
+import { IconGamepad, IconScissors, IconServer, IconShield, IconTwitch } from '../../components/icons'
 import { isLive } from '../../core/api'
 
 const modules = [
   {
     href: '#/security', icon: <IconShield />, name: 'HUNE Security',
-    can: ['Voir qui essaie de se connecter à ton PC', 'Vérifier ton antivirus et ton pare-feu'],
+    can: ['Vérifier que ton PC est protégé', 'Voir qui tente de s’y connecter'],
   },
   {
     href: '#/home', icon: <IconServer />, name: 'HUNE Network',
@@ -14,11 +14,15 @@ const modules = [
   },
   {
     href: '#/stream', icon: <IconTwitch />, name: 'HUNE Studio',
-    can: ['Planifier tes lives et noter tes idées', 'Lancer un live en un clic avec OBS'],
+    can: ['Planifier tes lives et tes idées', 'Lancer un live en un clic'],
   },
   {
     href: '#/gaming', icon: <IconGamepad />, name: 'HUNE Gaming',
-    can: ['Suivre ton temps de jeu Steam', 'Demander un tuto à l’IA'],
+    can: ['Suivre ton temps de jeu', 'Trouver un tuto quand tu bloques'],
+  },
+  {
+    href: '#/editor', icon: <IconScissors />, name: 'HUNE Editor',
+    can: ['Garder les bons moments d’un live', 'Ajouter textes et sous-titres'],
   },
 ]
 
@@ -29,8 +33,7 @@ export function GettingStarted({ onHide }: { onHide: () => void }) {
         <div>
           <h2 id="start-title">Par où commencer ?</h2>
           <p className="muted">
-            Hune surveille ton PC et réunit tes outils au même endroit.
-            {isLive ? ' Tout reste sur ta machine.' : ' Tu regardes une démo avec des données fictives : clique partout, rien ne casse.'}
+            {isLive ? 'Choisis ce que tu veux faire.' : 'C’est une démo : clique partout, rien ne casse.'}
           </p>
         </div>
         <div className="start-actions">

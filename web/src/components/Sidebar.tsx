@@ -11,11 +11,11 @@ import { logoUrl } from './logo'
 // sub : quelques mots pour comprendre le module sans l'ouvrir
 const items: { route: Route; label: string; sub: string; icon: ReactNode; soon?: boolean }[] = [
   { route: 'overview', label: 'Vue d’ensemble', sub: 'Ton résumé du jour', icon: <IconGrid /> },
-  { route: 'security', label: 'Security', sub: 'Connexions, antivirus', icon: <IconShield /> },
-  { route: 'home', label: 'Network', sub: 'PC, disques, sauvegardes', icon: <IconServer /> },
-  { route: 'stream', label: 'Studio', sub: 'Twitch, planning, live', icon: <IconTwitch /> },
-  { route: 'gaming', label: 'Gaming', sub: 'Steam, temps de jeu', icon: <IconGamepad /> },
-  { route: 'editor', label: 'Editor', sub: 'Découper tes VOD', icon: <IconScissors /> },
+  { route: 'security', label: 'Security', sub: 'Ton PC est-il protégé ?', icon: <IconShield /> },
+  { route: 'home', label: 'Network', sub: 'Vitesse, sauvegardes', icon: <IconServer /> },
+  { route: 'stream', label: 'Studio', sub: 'Tes lives Twitch', icon: <IconTwitch /> },
+  { route: 'gaming', label: 'Gaming', sub: 'Tes jeux, tes tutos', icon: <IconGamepad /> },
+  { route: 'editor', label: 'Editor', sub: 'Monter tes vidéos', icon: <IconScissors /> },
 ]
 
 export function Sidebar({ current }: { current: Route }) {
@@ -74,7 +74,7 @@ export function Sidebar({ current }: { current: Route }) {
           )}
           <p className="side-mode">
             <span className={`status-dot ${isLive ? '' : 'is-demo'}`} aria-hidden />
-            {isLive ? 'Connecté à l’agent' : 'Démo · données fictives'}
+            {isLive ? 'Hune veille sur ce PC' : 'Démo · données fictives'}
           </p>
         </div>
       </div>

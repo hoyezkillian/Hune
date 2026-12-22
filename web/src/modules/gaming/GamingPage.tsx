@@ -36,7 +36,7 @@ export function GamingPage() {
         <AsciiBackdrop art={gamingArt} />
         <PageHero path="gaming" title="HUNE Gaming" />
         <AgentError error={error} />
-        {!error && <p className="empty">Connexion à l’agent…</p>}
+        {!error && <p className="empty">Chargement…</p>}
       </>
     )
   }
@@ -59,14 +59,14 @@ export function GamingPage() {
       <PageHero
         path={`gaming/${persona?.toLowerCase() ?? 'steam'}`}
         title="HUNE Gaming"
-        intro="Ta bibliothèque Steam, ton temps de jeu, tes objectifs, et des tutos rédigés par l’IA."
+        intro="Ton temps de jeu, tes objectifs, et un tuto quand tu bloques."
         lede={persona}
         aside={isLive && <button type="button" className="button button-sm" onClick={() => setShowSettings((s) => !s)}>Réglages</button>}
       />
       <AgentError error={error} />
       {gm.error && <p className="notice accent-text-warn small">{gm.error}</p>}
       {isLive && !gm.steam.found && gm.steam.source === 'local' && !gm.settings.steamKey && (
-        <p className="notice small">Steam n’est pas installé sur cette machine (ou à un endroit inhabituel). Ajoute une clé API Steam dans les réglages pour lire ta bibliothèque en ligne.</p>
+        <p className="notice small">Steam est introuvable sur ce PC. Ouvre « Réglages » pour relier ton compte.</p>
       )}
       {showSettings && <div className="mb"><GamingSettingsCard s={gm.settings} onSaved={() => { setShowSettings(false); setTimeout(reload, 2000) }} /></div>}
 
@@ -122,8 +122,8 @@ export function GamingPage() {
 
       {game && <div className="mt"><ResearchPanel key={game.appId} game={game} goals={gm.goals.filter((g) => g.appId === game.appId)} notes={gm.notes.filter((n) => n.appId === game.appId).length} aiReady={gm.settings.aiReady} onTutorial={onTutorial} /></div>}
 
-      <Card title="Tutos générés" className="mt" flush action={<span className="muted small">{gm.settings.aiReady ? `IA : ${gm.settings.aiModelUsed || 'compatible OpenAI'}` : 'aucune IA branchée'}</span>}>
-        {tutorials.length === 0 ? <p className="empty muted">Cherche un sujet sur un jeu, coche des sources, puis demande un tuto : il sera gardé ici.</p> : (
+      <Card title="Tes tutos" className="mt" flush action={<span className="muted small">{gm.settings.aiReady ? 'IA prête' : 'aucune IA branchée'}</span>}>
+        {tutorials.length === 0 ? <p className="empty muted">Tes tutos seront gardés ici.</p> : (
           <ul className="items">
             {tutorials.map((t) => {
               const name = library.find((g) => g.appId === t.appId)?.name

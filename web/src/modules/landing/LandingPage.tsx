@@ -6,26 +6,27 @@ const RELEASES = 'https://github.com/hoyezkillian/Hune/releases/latest'
 const REPO = 'https://github.com/hoyezkillian/Hune'
 
 const features: { title: string; text: string; tags: string[]; soon?: boolean }[] = [
-  { title: 'HUNE Security', text: 'Connexions SSH, échecs de connexion, scans de ports, IP suspectes : l’historique des événements de tes machines.', tags: ['ssh', 'fail2ban', 'alertes'] },
-  { title: 'HUNE Network', text: 'CPU, RAM, disques, programmes gourmands, sauvegardes .zip planifiées et alertes de surcharge, en direct.', tags: ['cpu', 'ram', 'sauvegardes', 'alertes'] },
-  { title: 'HUNE Studio', text: 'Ta chaîne Twitch : live en cours, rediffusions, clips, audience de chaque session, planning et boîte à idées. Connecte ton compte pour changer le titre et la catégorie.', tags: ['twitch', 'planning', 'vod'] },
-  { title: 'Mode Live', text: 'Avant le live : OBS prêt, programmes gourmands fermés en un clic, annonce Discord. Pendant : suivi toutes les 5 s. Après : un rapport complet.', tags: ['obs', 'discord', 'rapport'] },
-  { title: 'HUNE Gaming', text: 'Bibliothèque Steam, sessions de jeu détectées seules avec FPS, CPU et GPU, objectifs, notes, et tutos écrits par une IA locale trouvée toute seule.', tags: ['steam', 'fps', 'ia'] },
-  { title: 'Vue d’ensemble à ta façon', text: 'Choisis tes widgets, range-les et règle leur largeur : score de sécurité, disques, prochain live, semaine de jeu, sauvegardes, raccourcis. Un guide montre par où commencer.', tags: ['widgets', 'personnalisable', 'grand public'] },
-  { title: 'Brief du matin', text: 'Chaque matin, un résumé de tous les modules en tête de l’accueil : sécurité, PC, stream et jeux, rédigé par ton IA et envoyé sur Discord si tu veux.', tags: ['résumé', 'ia', 'discord'] },
+  { title: 'HUNE Security', text: 'Ton PC est-il protégé ? Hune surveille et te prévient en cas de problème.', tags: ['ssh', 'fail2ban', 'alertes'] },
+  { title: 'HUNE Network', text: 'Trouve ce qui ralentit ton PC et sauvegarde tes dossiers tout seul.', tags: ['cpu', 'ram', 'sauvegardes', 'alertes'] },
+  { title: 'HUNE Studio', text: 'Ta chaîne Twitch au même endroit : planning, idées, rediffusions et audience.', tags: ['twitch', 'planning', 'vod'] },
+  { title: 'Mode Live', text: 'Un clic pour lancer ton live et prévenir Discord. Un rapport à la fin.', tags: ['obs', 'discord', 'rapport'] },
+  { title: 'HUNE Gaming', text: 'Ton temps de jeu, tes objectifs, et un tuto quand tu bloques.', tags: ['steam', 'fps', 'ia'] },
+  { title: 'HUNE Editor', text: 'Garde les bons moments, ajoute textes et sous-titres, publie sur YouTube et TikTok.', tags: ['montage', 'sous-titres', 'tiktok'] },
+  { title: 'Vue d’ensemble à ta façon', text: 'Choisis ce que tu veux voir en ouvrant Hune.', tags: ['widgets', 'personnalisable', 'grand public'] },
+  { title: 'Brief du matin', text: 'Chaque matin, l’essentiel de ta journée en quelques lignes.', tags: ['résumé', 'ia', 'discord'] },
 ]
 
 // Captures de la démo (web/public/captures), refaites à chaque grosse version.
 const shots = [
-  { src: 'captures/overview.jpg', title: 'Vue d’ensemble', text: 'Tes widgets au choix : score de sécurité, disques, alertes, ce qu’il faut traiter.', href: '#/overview' },
-  { src: 'captures/security.jpg', title: 'HUNE Security', text: 'Score de risque, force brute, ports exposés, pare-feu et antivirus.', href: '#/security' },
-  { src: 'captures/home.jpg', title: 'HUNE Network', text: 'Processeur, mémoire, réseau et disques en direct, sur 5 minutes.', href: '#/home' },
-  { src: 'captures/stream.jpg', title: 'HUNE Studio', text: 'Ta chaîne Twitch : audience, rediffusions, planning et idées.', href: '#/stream' },
-  { src: 'captures/live.jpg', title: 'Mode Live', text: 'OBS, programmes gourmands, titre du live et annonce Discord.', href: '#/stream' },
-  { src: 'captures/gaming.jpg', title: 'HUNE Gaming', text: 'Bibliothèque Steam, sessions de jeu avec FPS, objectifs et tutos.', href: '#/gaming' },
+  { src: 'captures/overview.jpg', title: 'Vue d’ensemble', text: 'L’essentiel sur une page.', href: '#/overview' },
+  { src: 'captures/security.jpg', title: 'HUNE Security', text: 'Ton PC est-il bien protégé ?', href: '#/security' },
+  { src: 'captures/home.jpg', title: 'HUNE Network', text: 'Ce qui ralentit ton PC.', href: '#/home' },
+  { src: 'captures/stream.jpg', title: 'HUNE Studio', text: 'Ta chaîne Twitch, ton planning, tes idées.', href: '#/stream' },
+  { src: 'captures/live.jpg', title: 'Mode Live', text: 'Tout préparer, puis lancer en un clic.', href: '#/stream' },
+  { src: 'captures/gaming.jpg', title: 'HUNE Gaming', text: 'Tes jeux, tes objectifs, tes tutos.', href: '#/gaming' },
 ]
 
-const roadmap = [
+const roadmap: { when: string; title: string; text: string; done?: boolean }[] = [
   { when: 'v0.1', title: 'Interface et agent Go', text: 'Dashboard, mesures réelles du PC, API protégée par jeton.', done: true },
   { when: 'v0.2', title: 'Application de bureau', text: 'Un seul .exe : fenêtre d’application ou navigateur, au choix.', done: true },
   { when: 'v0.3', title: 'Nouveau design', text: 'Page d’accueil, barre latérale, cartes arrondies, date et heure.', done: true },
@@ -38,8 +39,26 @@ const roadmap = [
   { when: 'v0.9.2', title: 'Plus simple à prendre en main', text: 'Vue d’ensemble personnalisable avec 11 widgets, guide « Par où commencer », menu plus lisible, une phrase d’explication sur chaque page.', done: true },
   { when: 'v0.9.3', title: 'Réglages d’affichage', text: 'Page Réglages : taille des icônes du menu (20, 16 ou 12 px), texte agrandi, animations et décors au choix, mises à jour vérifiées toutes les 10 minutes.', done: true },
   { when: 'v0.9.5', title: 'Dash-safety devient Hune', text: 'Nouveau nom et nouveau logo : HUNE Security, Network, Studio et Gaming. Jeton, historique et réglages repris tout seuls.', done: true },
-  { when: 'plus tard', title: 'Découpe de VOD', text: 'Repérer et couper les meilleurs moments des lives Twitch.' },
+  { when: 'v0.9.9', title: 'HUNE Editor', text: 'Montage des lives et des enregistrements : textes, sous-titres, formats verticaux, envoi sur YouTube et TikTok.', done: true },
+  { when: 'v0.9.18', title: 'Des mots plus simples', text: 'Textes raccourcis, bulles « ? » pour les termes techniques, guides à déplier.', done: true },
 ]
+
+function Roadmap({ items }: { items: typeof roadmap }) {
+  return (
+    <ol className="roadmap">
+      {items.map((r) => (
+        <li key={r.when} className={r.done ? 'is-done' : ''}>
+          <span className="when">{r.when}</span>
+          <div>
+            <b>{r.title}</b>
+            <p>{r.text}</p>
+          </div>
+          <span className="state">{r.done ? 'fait' : 'à venir'}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
 
 export function LandingPage() {
   return (
@@ -47,14 +66,14 @@ export function LandingPage() {
       <section className="landing-hero">
         <AsciiHorizon />
         <div className="wrap landing-copy">
-          <p className="eyebrow">Open source · auto-hébergé · v0.9.5</p>
+          <p className="eyebrow">Open source · gratuit · chez toi</p>
           <h1>
             Ta machine,
             <span>sous ton contrôle.</span>
           </h1>
           <p className="lede">
-            Un dashboard de cybersécurité et de gestion de serveur, dans un seul fichier, hébergé chez toi.
-            Tes données ne quittent jamais ta machine.
+            La sécurité de ton PC, tes jeux et tes lives, dans une seule application.
+            Tes données restent chez toi.
           </p>
           <div className="hero-actions">
             <a className="button button-lg button-primary" href="#/overview">Ouvrir la démo →</a>
@@ -121,18 +140,11 @@ export function LandingPage() {
 
         <section className="block" id="feuille-de-route">
           <div className="block-top"><p className="label">Feuille de route</p></div>
-          <ol className="timeline">
-            {roadmap.map((r) => (
-              <li key={r.when} className={r.done ? 'is-done' : ''}>
-                <span className="when">{r.when}</span>
-                <div>
-                  <b>{r.title}</b>
-                  <p>{r.text}</p>
-                </div>
-                <span className="state">{r.done ? 'fait' : 'à venir'}</span>
-              </li>
-            ))}
-          </ol>
+          <Roadmap items={roadmap.slice(-4)} />
+          <details className="howto">
+            <summary>Voir les étapes précédentes</summary>
+            <div className="mt"><Roadmap items={roadmap.slice(0, -4)} /></div>
+          </details>
         </section>
 
         <section className="block cta">

@@ -213,7 +213,7 @@ func ScoreRisk(r Report) Risk {
 		}
 	}
 	add(capAt(30*breached, 40), "%d source(s) ont réussi à se connecter après des échecs", breached)
-	add(capAt(20*brute, 40), "%d tentative(s) de force brute", brute)
+	add(capAt(20*brute, 40), "%d attaque(s) par essais de mots de passe", brute)
 	if failures > 0 && brute == 0 {
 		add(capAt(2+failures/5, 10), "%d échec(s) de connexion", failures)
 	}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AgentError, DemoBadge } from '../../components/AgentStatus'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
+import { Help } from '../../components/Help'
 import { Card, PageHero } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { cancelEditorJob, deleteEditorMedia, downloadVod, isLive, saveEditorSettings, useEditor, usePublish } from '../../core/api'
@@ -23,7 +24,7 @@ export function EditorPage() {
 
   const head = (
     <PageHero path="editor" title="HUNE Editor" lede="découpe et montage"
-      intro="Choisis une VOD de ta chaîne ou un enregistrement d’OBS, garde les meilleurs moments, ajoute une musique, et Hune fabrique la vidéo en .mp4."
+      intro="Choisis une vidéo, garde les bons moments, Hune fait le montage."
       aside={!isLive && <DemoBadge />} />
   )
   if (!data) {
@@ -32,7 +33,7 @@ export function EditorPage() {
         <AsciiBackdrop art={editorArt} />
         {head}
         <AgentError error={error} />
-        {!error && <p className="empty">Connexion à l’agent…</p>}
+        {!error && <p className="empty">Chargement…</p>}
       </>
     )
   }
@@ -55,13 +56,13 @@ export function EditorPage() {
       <AgentError error={error} />
       {data.jobs.length > 0 && <Jobs jobs={data.jobs} onChange={reload} />}
       <div className="grid-main mt">
-        <Card title="Tes VOD Twitch" className="editor-vods">
+        <Card title="Tes rediffusions Twitch" help="vod" className="editor-vods">
           <Vods data={data} onOpen={setOpened} onChange={reload} />
         </Card>
         <div className="stack">
-          <Card title="Enregistrements OBS" action={<button type="button" className="button button-sm" onClick={() => setSettings((s) => !s)}>{settings ? 'Fermer' : 'Dossiers'}</button>}>
+          <Card title="Enregistrements OBS" help="obs" action={<button type="button" className="button button-sm" onClick={() => setSettings((s) => !s)}>{settings ? 'Fermer' : 'Dossiers'}</button>}>
             {settings && <Folders data={data} onSaved={() => { setSettings(false); reload() }} />}
-            <Files items={data.recordings} empty={`Aucune vidéo dans ${data.dirs.recordingsDir || 'le dossier d’OBS'}. Change le dossier avec « Dossiers ».`}
+            <Files items={data.recordings} empty={`Aucune vidéo trouvée. Choisis où chercher avec « Dossiers ».`}
               onOpen={(m) => setOpened({ id: m.id, title: m.name.replace(/\.[^.]+$/, '') })} />
           </Card>
           <Card title="Vidéos fabriquées">
@@ -90,7 +91,7 @@ function Jobs({ jobs, onChange }: { jobs: EditorJob[]; onChange: () => void }) {
             </div>
             {j.state === 'running' && <progress className="editor-progress" value={j.progress} max={1} aria-label="Avancement" />}
             <span className="muted small">
-              {j.state === 'running' ? `${j.step} ${Math.round(j.progress * 100)} %` : j.state === 'done' ? (j.kind === 'upload' && !j.link ? 'Envoyé : ouvre l’appli TikTok pour finir la publication.' : 'Terminé.') : `Échec : ${j.error}`}
+              {j.state === 'running' ? `${j.step} ${Math.round(j.progress * 100)} %` : j.state === 'done' ? (j.kind === 'upload' && !j.link ? 'Envoyé : termine dans l’appli TikTok.' : 'Terminé.') : `Échec : ${j.error}`}
               {j.link && <> <a href={j.link} target="_blank" rel="noreferrer">Voir la vidéo</a></>}
             </span>
           </li>
@@ -105,7 +106,7 @@ function Vods({ data, onOpen, onChange }: { data: EditorOverview; onOpen: (o: Op
   const del = useAction(onChange)
   const [picking, setPicking] = useState<string | null>(null) // VOD dont on choisit la qualité
   if (data.vods.length === 0) {
-    return <EmptyArt art={String.raw` [ ▶ ]  ...`} text="Aucune VOD trouvée. Règle ta chaîne dans HUNE Studio, et active « Enregistrer les anciennes diffusions » sur Twitch." action={<a className="button button-sm" href="#/stream">Ouvrir HUNE Studio</a>} />
+    return <EmptyArt art={String.raw` [ ▶ ]  ...`} text="Aucune rediffusion. Relie ta chaîne, et active « Enregistrer les anciennes diffusions » sur Twitch." action={<a className="button button-sm" href="#/stream">Ouvrir HUNE Studio</a>} />
   }
   const job = (id: string) => data.jobs.find((j) => j.kind === 'download' && j.target === id && j.state === 'running')
   return (
@@ -153,7 +154,7 @@ function Vods({ data, onOpen, onChange }: { data: EditorOverview; onOpen: (o: Op
         })}
       </ul>
       {dl.msg && !dl.msg.ok && <p className="accent-text-warn small editor-dir">{dl.msg.text}</p>}
-      <p className="muted small editor-dir">« Éditer » lit la VOD depuis Twitch tout de suite, sans la télécharger : à l’export, Hune ne récupère que les passages gardés. « Télécharger » garde une copie complète sur le PC, dans la qualité de ton choix (la dernière choisie est entourée).</p>
+      <p className="muted small editor-dir">« Éditer » suffit, pas besoin de télécharger. <Help term="editVsDownload" /></p>
     </>
   )
 }
@@ -165,7 +166,7 @@ function QualityPicker({ seconds, disabled, onPick, onCancel }: { seconds: numbe
   const last = (localStorage.getItem(qualityKey) ?? 'source') as Quality
   return (
     <div className="editor-quality" role="group" aria-label="Qualité du téléchargement">
-      <span className="small"><b>Quelle qualité ?</b> <span className="muted">Clique pour lancer le téléchargement.</span></span>
+      <span className="small"><b>Quelle qualité ?</b> <span className="muted">Un clic lance le téléchargement.</span></span>
       <button type="button" className="button button-sm" onClick={onCancel}>Annuler</button>
       <span className="editor-quality-list">
         {QUALITIES.map((q) => (
@@ -210,7 +211,7 @@ function Folders({ data, onSaved }: { data: EditorOverview; onSaved: () => void 
   )
   return (
     <form className="settings editor-folders" onSubmit={(e) => { e.preventDefault(); save.run(() => saveEditorSettings(s)) }}>
-      <p className="muted small">Laisse vide pour garder le dossier proposé. Dans OBS : Paramètres › Sortie › Chemin d’enregistrement.</p>
+      <p className="muted small">Laisse vide pour garder le dossier proposé.</p>
       {field('recordingsDir', 'Enregistrements d’OBS')}
       {field('musicDir', 'Musiques')}
       {field('outputDir', 'Vidéos fabriquées')}

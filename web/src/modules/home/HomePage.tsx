@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AgentError } from '../../components/AgentStatus'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { Chart, CoreGrid } from '../../components/Chart'
+import { Fold } from '../../components/Help'
 import { Boxes, Card, Meter, PageHero, Stat, StatusDot } from '../../components/ui'
 import { useHardware, useHome, useSecurity, useSystem } from '../../core/api'
 import { formatGb, formatRate, formatUptime, levelFor, niceCeilBytes, pct } from '../../core/format'
@@ -27,7 +28,7 @@ export function HomePage() {
         <AsciiBackdrop art={rackArt} />
         <PageHero path="home" title="HUNE Network" />
         <AgentError error={error} />
-        {loading && <p className="empty">Connexion à l’agent…</p>}
+        {loading && <p className="empty">Chargement…</p>}
       </>
     )
   }
@@ -37,7 +38,6 @@ export function HomePage() {
   const ramPct = pct(m.ramUsedGb, m.ramTotalGb)
   const step = m.intervalSeconds || 2
   const services = reports[machine.id]?.services
-  const ramModule = hw?.memory.modules[0]
   const netMax = niceCeilBytes(Math.max(1024, ...m.netRxHistory, ...m.netTxHistory))
   const ioMax = niceCeilBytes(Math.max(1024, ...m.diskReadHistory, ...m.diskWriteHistory))
 
@@ -48,7 +48,7 @@ export function HomePage() {
       <PageHero
         path={`home/${machine.name}`}
         title="HUNE Network"
-        intro="La santé de ta machine : processeur, mémoire, disques, programmes gourmands et sauvegardes automatiques."
+        intro="Ton PC rame ? Regarde ici ce qui le ralentit."
         aside={
           machines.length > 1 ? (
             <div className="segmented" role="group" aria-label="Machine">
@@ -66,44 +66,23 @@ export function HomePage() {
       <AgentError error={error} />
 
       <Boxes>
-        <Stat label="CPU" value={`${m.cpuPercent} %`} status={levelFor(m.cpuPercent)} sub={hw ? `${hw.cpu.cores} cœurs · ${hw.cpu.threads} threads` : undefined} />
-        <Stat label="RAM" value={`${m.ramUsedGb} / ${m.ramTotalGb} Go`} status={levelFor(ramPct)} sub={ramModule ? `${ramModule.type} · ${ramModule.speedMhz} MHz` : `${Math.round(ramPct)} % utilisés`} />
-        <Stat label="Uptime" value={formatUptime(machine.uptimeSeconds)} sub={machine.os} />
-        <Stat label="Processus" value={m.processes} sub={`${m.cpuPerCore.length} cœurs logiques`} />
+        <Stat label="Processeur" help="cpu" value={`${m.cpuPercent} %`} status={levelFor(m.cpuPercent)} sub={hw ? `${hw.cpu.cores} cœurs` : undefined} />
+        <Stat label="Mémoire" help="ram" value={`${m.ramUsedGb} / ${m.ramTotalGb} Go`} status={levelFor(ramPct)} sub={`${Math.round(ramPct)} % utilisés`} />
+        <Stat label="Allumé depuis" value={formatUptime(machine.uptimeSeconds)} sub={machine.os} />
+        <Stat label="Tâches en cours" help="tasks" value={m.processes} />
       </Boxes>
 
-      <Card title={hw?.cpu.model || 'Processeur'} action={<span className="mono muted">CPU · {Math.round(((m.cpuHistory.length - 1) * step) / 60) || 1} min</span>}>
+      <Card title="Processeur" help="cpu" action={<span className="mono muted">{Math.round(((m.cpuHistory.length - 1) * step) / 60) || 1} min</span>}>
         <Chart series={[{ label: 'CPU', values: m.cpuHistory }]} max={100} format={percent} intervalSeconds={step} height={170} />
         <CoreGrid values={m.cpuPerCore} />
       </Card>
 
       <div className="grid-2 mt">
-        <Card title="Mémoire" action={<span className="mono muted">{m.ramUsedGb} / {m.ramTotalGb} Go</span>}>
+        <Card title="Mémoire" help="ram" action={<span className="mono muted">{m.ramUsedGb} / {m.ramTotalGb} Go</span>}>
           <p className="kv-row">
             <span>libre <b>{(m.ramTotalGb - m.ramUsedGb).toFixed(1)} Go</b></span>
-            <span>swap <b>{m.swapUsedGb} / {m.swapTotalGb} Go</b></span>
           </p>
           <Chart series={[{ label: 'RAM', values: m.ramHistory }]} max={100} format={percent} intervalSeconds={step} height={110} ticks={2} />
-        </Card>
-        <Card title="Réseau" action={<span className="mono muted">↓ {formatRate(m.netRxBps)} · ↑ {formatRate(m.netTxBps)}</span>}>
-          <Chart
-            series={[{ label: 'reçu', values: m.netRxHistory }, { label: 'envoyé', values: m.netTxHistory, tone: 'alt' }]}
-            max={netMax}
-            format={formatRate}
-            intervalSeconds={step}
-            height={130}
-            ticks={2}
-          />
-        </Card>
-        <Card title="Activité des disques" action={<span className="mono muted">lu {formatRate(m.diskReadBps)} · écrit {formatRate(m.diskWriteBps)}</span>}>
-          <Chart
-            series={[{ label: 'lecture', values: m.diskReadHistory }, { label: 'écriture', values: m.diskWriteHistory, tone: 'alt' }]}
-            max={ioMax}
-            format={formatRate}
-            intervalSeconds={step}
-            height={130}
-            ticks={2}
-          />
         </Card>
         <Card title="Espace disque">
           <ul className="disks">
@@ -122,41 +101,64 @@ export function HomePage() {
 
       <div className="grid-2 mt">
         <ProcessesCard byCpu={home.data?.processes.byCpu ?? []} byRam={home.data?.processes.byRam ?? []} />
-        <Card title="Alertes automatiques" flush>
-          {home.data ? (
-            <ul className="items">
-              <li><div className="item-top"><b>Processeur</b><span className="muted small">≥ {home.data.thresholds.cpu} % pendant {home.data.thresholds.sustainedMinutes} min</span></div></li>
-              <li><div className="item-top"><b>Mémoire</b><span className="muted small">≥ {home.data.thresholds.ram} % pendant {home.data.thresholds.sustainedMinutes} min</span></div></li>
-              <li><div className="item-top"><b>Disques</b><span className="muted small">avertissement à {home.data.thresholds.diskWarning} %, critique à {home.data.thresholds.diskCritical} %</span></div></li>
-              <li><div className="item-top"><b>Sauvegardes</b><span className="muted small">critique si une sauvegarde échoue</span></div></li>
-            </ul>
-          ) : <p className="empty muted">Lecture des réglages…</p>}
-          <p className="muted small pad-x">Ces alertes rejoignent l’historique et partent sur Discord avec celles du module <a href="#/security">HUNE Security</a>.</p>
-        </Card>
-      </div>
-
-      <HardwareCard hw={hw} />
-
-      <div className="grid-2 mt">
-        <Card title="Services" action={services?.available && <a href="#/security">{services.running} actifs / {services.total}</a>} flush>
-          {!services || services.items.length === 0 ? <p className="empty muted">Aucun service suivi sur cette machine.</p> : (
-            <ul className="items">
-              {services.items.map((s) => {
-                const okState = s.expected === '' || (s.expected === 'running' ? s.state === 'running' : s.state !== 'running')
-                return (
-                  <li key={s.name}>
-                    <div className="item-top">
-                      <StatusDot status={s.state === 'failed' ? 'critical' : okState ? 'ok' : 'warning'} label={<b>{s.displayName || s.name}</b>} />
-                      <span className="muted small">{s.state === 'running' ? 'actif' : s.state === 'failed' ? 'en échec' : 'arrêté'}</span>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Card>
         <BackupsCard jobs={home.data?.backups ?? []} onChange={home.reload} />
       </div>
+
+      <Fold id="home" title="Détails techniques" hint="Réseau, activité des disques, composants, services.">
+        <div className="grid-2">
+          <Card title="Réseau" help="network" action={<span className="mono muted">↓ {formatRate(m.netRxBps)} · ↑ {formatRate(m.netTxBps)}</span>}>
+            <Chart
+              series={[{ label: 'reçu', values: m.netRxHistory }, { label: 'envoyé', values: m.netTxHistory, tone: 'alt' }]}
+              max={netMax}
+              format={formatRate}
+              intervalSeconds={step}
+              height={130}
+              ticks={2}
+            />
+          </Card>
+          <Card title="Activité des disques" help="diskActivity" action={<span className="mono muted">lu {formatRate(m.diskReadBps)} · écrit {formatRate(m.diskWriteBps)}</span>}>
+            <Chart
+              series={[{ label: 'lecture', values: m.diskReadHistory }, { label: 'écriture', values: m.diskWriteHistory, tone: 'alt' }]}
+              max={ioMax}
+              format={formatRate}
+              intervalSeconds={step}
+              height={130}
+              ticks={2}
+            />
+          </Card>
+        </div>
+        <HardwareCard hw={hw} />
+        <div className="grid-2 mt">
+          <Card title="Services" help="services" action={services?.available && <a href="#/security">{services.running} actifs / {services.total}</a>} flush>
+            {!services || services.items.length === 0 ? <p className="empty muted">Aucun service suivi sur cette machine.</p> : (
+              <ul className="items">
+                {services.items.map((s) => {
+                  const okState = s.expected === '' || (s.expected === 'running' ? s.state === 'running' : s.state !== 'running')
+                  return (
+                    <li key={s.name}>
+                      <div className="item-top">
+                        <StatusDot status={s.state === 'failed' ? 'critical' : okState ? 'ok' : 'warning'} label={<b>{s.displayName || s.name}</b>} />
+                        <span className="muted small">{s.state === 'running' ? 'actif' : s.state === 'failed' ? 'en échec' : 'arrêté'}</span>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </Card>
+          <Card title="Hune te prévient si…" flush>
+            {home.data ? (
+              <ul className="items">
+                <li><div className="item-top"><b>Processeur</b><span className="muted small">plus de {home.data.thresholds.cpu} % pendant {home.data.thresholds.sustainedMinutes} min</span></div></li>
+                <li><div className="item-top"><b>Mémoire</b><span className="muted small">plus de {home.data.thresholds.ram} % pendant {home.data.thresholds.sustainedMinutes} min</span></div></li>
+                <li><div className="item-top"><b>Disques</b><span className="muted small">plein à {home.data.thresholds.diskWarning} %, puis {home.data.thresholds.diskCritical} %</span></div></li>
+                <li><div className="item-top"><b>Sauvegardes</b><span className="muted small">dès qu’une copie échoue</span></div></li>
+              </ul>
+            ) : <p className="empty muted">Lecture des réglages…</p>}
+            <p className="muted small pad-x">Aussi sur Discord : <a href="#/security">régler les alertes</a>.</p>
+          </Card>
+        </div>
+      </Fold>
     </>
   )
 }

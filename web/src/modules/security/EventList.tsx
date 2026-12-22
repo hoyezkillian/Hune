@@ -3,9 +3,9 @@ import type { SecurityEvent, SecurityEventKind } from '../../core/types'
 
 const kindLabel: Record<SecurityEventKind, string> = {
   login_success: 'Connexion',
-  login_failed: 'Échec de connexion',
-  sudo: 'Commande sudo',
-  port_scan: 'Scan de ports',
+  login_failed: 'Mot de passe raté',
+  sudo: 'Commande administrateur',
+  port_scan: 'Quelqu’un teste tes ports',
   service_down: 'Service en panne',
   lockout: 'Compte verrouillé',
   account_change: 'Changement de compte',
@@ -14,7 +14,7 @@ const kindLabel: Record<SecurityEventKind, string> = {
   breach: 'Intrusion possible',
   suspicious: 'Connexion suspecte',
   new_port: 'Nouveau port',
-  resource: 'Ressources',
+  resource: 'PC surchargé',
   backup: 'Sauvegarde',
 }
 

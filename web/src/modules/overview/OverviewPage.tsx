@@ -57,7 +57,7 @@ export function OverviewPage() {
       <PageHero
         path="overview"
         title="Vue d’ensemble"
-        intro="Tout ce qui compte sur une seule page. Choisis toi-même ce que tu veux y voir."
+        intro="Tout ce qui compte, sur une seule page."
         aside={
           <>
             <span className={`pill ${problems ? 'is-critical' : ''}`}>

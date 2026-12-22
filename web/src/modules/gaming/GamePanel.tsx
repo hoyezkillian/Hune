@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Help } from '../../components/Help'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { addGoal, deleteGamingItem, getAchievements, isLive, saveNote, setGoalDone } from '../../core/api'
@@ -63,7 +64,7 @@ export function GamePanel({ game, goals, notes, steamKey, onChange }: { game: Ga
       </div>
 
       <h3 className="sub">Succès</h3>
-      {!steamKey ? <p className="muted small">Ajoute une clé API Steam dans les réglages pour suivre les succès.</p>
+      {!steamKey ? <p className="muted small">Pour voir tes succès, relie Steam dans « Réglages ».</p>
         : achErr ? <p className="muted small">{achErr}</p>
         : !ach ? <p className="muted small">Lecture des succès…</p>
         : ach.length === 0 ? <p className="muted small">Ce jeu n’a pas de succès Steam.</p>
@@ -96,8 +97,7 @@ export function GamePanel({ game, goals, notes, steamKey, onChange }: { game: Ga
         </form>
       )}
 
-      <h3 className="sub">Notes {isLive && !editing && <button type="button" className="linklike small" onClick={() => setEditing({ title: '', content: '' })}>+ ajouter</button>}</h3>
-      <p className="muted small">Build, stratégie, où tu en es… L’IA lit toutes tes notes et tes objectifs sur ce jeu à chaque tuto, pour une réponse faite pour toi.</p>
+      <h3 className="sub">Notes <Help term="notes" /> {isLive && !editing && <button type="button" className="linklike small" onClick={() => setEditing({ title: '', content: '' })}>+ ajouter</button>}</h3>
       {editing && (
         <form className="stack-form" onSubmit={submitNote}>
           <input className="input" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} placeholder="Titre (ex. Mon build saignement)" maxLength={140} required aria-label="Titre" />
@@ -108,7 +108,7 @@ export function GamePanel({ game, goals, notes, steamKey, onChange }: { game: Ga
           </div>
         </form>
       )}
-      {notes.length === 0 && !editing && <p className="muted small">Aucune note pour l’instant.</p>}
+      {notes.length === 0 && !editing && <p className="muted small">Ton équipement, ta stratégie, où tu en es…</p>}
       {notes.map((n) => (
         <details key={n.id} className="note">
           <summary><b>{n.title}</b> <span className="muted small">· {timeAgo(n.updatedAt)}</span></summary>

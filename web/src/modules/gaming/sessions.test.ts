@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GameSession } from '../../core/types'
-import { duration, weekStart, weekStats } from './sessions'
+import { comfort, duration, weekStart, weekStats } from './sessions'
 
 const s = (name: string, start: Date, minutes: number): GameSession => ({
   id: name + start.getTime(), appId: 1, name, start: start.toISOString(), end: start.toISOString(), minutes, live: false,
@@ -22,6 +22,13 @@ describe('sessions de jeu', () => {
       s('Hades', new Date(2026, 11, 6, 22), 300),
     ], now)
     expect(st).toEqual({ weekMinutes: 250, weekSessions: 3, topGame: 'ELDEN RING', daysMinutes: [100, 60, 0, 90, 0, 0, 0] })
+  })
+
+  it('dit en mots simples si la partie était fluide', () => {
+    const base = s('Hades', now, 30)
+    expect(comfort({ ...base, fpsAvg: 59.4 })).toBe('Fluide · 59 images/s')
+    expect(comfort({ ...base, fpsAvg: 59, fpsNow: 24 })).toBe('Saccadé · 24 images/s')
+    expect(comfort({ ...base, cpuAvg: 41, gpuTempMax: 88 })).toBe('Processeur à 41 % · carte graphique chaude (88 °C)')
   })
 
   it('écrit les durées', () => {

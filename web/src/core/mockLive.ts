@@ -32,8 +32,8 @@ export const liveOverview: LiveOverview = {
   ],
   checks: [
     { level: 'ok', text: 'OBS est prêt' },
-    { level: 'ok', text: 'Compte Twitch connecté : titre et catégorie modifiables' },
-    { level: 'ok', text: 'L’annonce partira sur Discord au démarrage du live' },
+    { level: 'ok', text: 'Compte Twitch connecté' },
+    { level: 'ok', text: 'Discord sera prévenu au début du live' },
     { level: 'warning', text: '3 programmes gourmands ouverts' },
   ],
   settings: { obsAddr: 'localhost:4455', obsPassword: true, announce: true, announceHint: '…r2Lk', announceText: '🔴 **{chaine}** est en live : {titre}\n🎮 {jeu}\n{lien}', recap: true, recapHint: '…x9Qa' },

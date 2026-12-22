@@ -40,13 +40,13 @@ export function MachinesWidget({ machines, metrics }: { machines: Machine[]; met
             <p className="machine-meta"><StatusDot status={mc.online ? 'ok' : 'critical'} label={mc.online ? `en ligne · ${formatUptime(mc.uptimeSeconds)}` : 'hors ligne'} /></p>
             {m ? (
               <>
-                <div className="kv"><span>cpu</span><span>{m.cpuPercent} %</span></div>
+                <div className="kv"><span>processeur</span><span>{m.cpuPercent} %</span></div>
                 <Sparkline values={m.cpuHistory.slice(-40)} height={36} />
-                <div className="kv"><span>ram</span><span>{Math.round(pct(m.ramUsedGb, m.ramTotalGb))} %</span></div>
-                <Meter percent={pct(m.ramUsedGb, m.ramTotalGb)} label="RAM" />
+                <div className="kv"><span>mémoire</span><span>{Math.round(pct(m.ramUsedGb, m.ramTotalGb))} %</span></div>
+                <Meter percent={pct(m.ramUsedGb, m.ramTotalGb)} label="Mémoire" />
               </>
             ) : (
-              <EmptyArt art={String.raw` [ x_x ]`} text="Machine injoignable. Vérifie qu’elle est allumée et que l’agent tourne dessus." />
+              <EmptyArt art={String.raw` [ x_x ]`} text="Injoignable. Est-elle allumée, avec Hune lancé ?" />
             )}
           </Card>
         )
@@ -61,11 +61,11 @@ const riskLabel = { low: 'Faible', medium: 'Moyen', high: 'Élevé' } as const
 
 export function RiskWidget({ reports, machines }: { reports: SecurityReport[]; machines: Machine[] }) {
   return (
-    <Card title="Score de sécurité" action={<a href="#/security">Security</a>}>
+    <Card title="Score de risque" help="risk" action={<a href="#/security">Security</a>}>
       {reports.length === 0 ? (
         <EmptyArt art={String.raw`  ___
  |o o|
- |___|`} text="Le score apparaît dès que l’agent a analysé la machine." />
+ |___|`} text="Analyse en cours…" />
       ) : (
         <ul className="risk-list">
           {reports.map((r) => {
@@ -85,7 +85,6 @@ export function RiskWidget({ reports, machines }: { reports: SecurityReport[]; m
           })}
         </ul>
       )}
-      <p className="widget-hint">0 = rien à signaler, 100 = à traiter tout de suite.</p>
     </Card>
   )
 }
@@ -106,7 +105,7 @@ export function TodoWidget({ todo }: { todo: Attention[] }) {
   return (
     <Card title="À traiter" action={<span className="mono muted">tous modules</span>} flush>
       {todo.length === 0 ? (
-        <EmptyArt art={'  \\o/\n   |\n  / \\'} text="Rien à signaler : sécurité, disques, sauvegardes et lives sont en ordre." />
+        <EmptyArt art={'  \\o/\n   |\n  / \\'} text="Rien à faire, tout est en ordre." />
       ) : (
         <ul className="items">
           {todo.map((t) => (
@@ -157,7 +156,7 @@ export function BackupsWidget({ home }: { home: HomeOverview | null }) {
     <Card title="Sauvegardes" action={<a href="#/home">Gérer</a>} flush>
       {jobs.length === 0 ? (
         <EmptyArt art={String.raw` [###  ]
- [#####]`} text="Aucune sauvegarde planifiée. Un dossier important ? Copie-le automatiquement chaque jour." action={<a className="button button-sm" href="#/home">Créer une sauvegarde</a>} />
+ [#####]`} text="Un dossier important ? Hune peut le copier chaque jour." action={<a className="button button-sm" href="#/home">Créer une sauvegarde</a>} />
       ) : (
         <ul className="items">
           {jobs.map((b) => (
@@ -184,7 +183,7 @@ export function LiveWidget({ twitch, now }: { twitch: TwitchOverview | null; now
     <Card title="Stream" action={<a href="#/stream">Studio</a>}>
       {!twitch ? <Loading /> : !twitch.configured ? (
         <EmptyArt art={String.raw` ( o )
-  |=|`} text="Branche ta chaîne Twitch pour voir tes lives, ton planning et tes stats ici." action={<a className="button button-sm" href="#/setup">Brancher Twitch</a>} />
+  |=|`} text="Relie ta chaîne pour voir tes lives ici." action={<a className="button button-sm" href="#/setup">Brancher Twitch</a>} />
       ) : (
         <>
           {twitch.live ? (
@@ -217,7 +216,7 @@ export function GamingWidget({ now }: { now: Date }) {
     <Card title="Semaine de jeu" action={<a href="#/gaming">Gaming</a>}>
       {!stats ? <Loading /> : stats.weekSessions === 0 ? (
         <EmptyArt art={String.raw`  _=_
- (o o)`} text="Lance un jeu Steam : tes parties apparaissent ici toutes seules." />
+ (o o)`} text="Lance un jeu : ta partie apparaît ici." />
       ) : (
         <>
           {data?.current && <p className="live-now-line"><span className="status-dot" aria-hidden /><b>En jeu</b> : {data.current.name}</p>}
@@ -255,7 +254,7 @@ export function ShortcutsWidget() {
           <li key={s.text}><a href={s.href}>{s.icon}<span>{s.text}</span><span aria-hidden className="muted">→</span></a></li>
         ))}
       </ul>
-      {!isLive && <p className="widget-hint">Démo : les boutons mènent aux pages, avec des données fictives.</p>}
+      {!isLive && <p className="widget-hint">Démo : données fictives.</p>}
     </Card>
   )
 }

@@ -55,7 +55,7 @@ export function HardwareCard({ hw }: { hw: Hardware | undefined }) {
         <div className="stack">
           <div>
             <p className="spec-title">Barrettes de RAM <Slots used={mods.length} total={hw.memory.slotsTotal} /></p>
-            {mods.length === 0 ? <p className="muted small">Non disponible (sous Linux, il faut les droits administrateur).</p> : (
+            {mods.length === 0 ? <p className="muted small">Non disponible sur ce système.</p> : (
               <div className="table-wrap">
                 <table className="compact">
                   <thead><tr><th>Emplacement</th><th>Fabricant</th><th>Réf.</th><th>Taille</th><th>Vitesse</th></tr></thead>
