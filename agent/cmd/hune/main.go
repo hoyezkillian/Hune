@@ -60,6 +60,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/launcher"
 	"github.com/hoyezkillian/hune/agent/internal/live"
 	"github.com/hoyezkillian/hune/agent/internal/modes"
+	"github.com/hoyezkillian/hune/agent/internal/scam"
 	"github.com/hoyezkillian/hune/agent/internal/security"
 	"github.com/hoyezkillian/hune/agent/internal/system"
 	"github.com/hoyezkillian/hune/agent/internal/tray"
@@ -292,7 +293,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, editorMod, updateMod},
+			Modules:        []api.Module{homeMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, editorMod, updateMod, scam.New()},
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},

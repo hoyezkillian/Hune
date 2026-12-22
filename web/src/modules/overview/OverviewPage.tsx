@@ -6,6 +6,7 @@ import { PageHero, StatusDot } from '../../components/ui'
 import { useHome, useSecurity, useSystem, useTwitch, useUpdate } from '../../core/api'
 import { BriefCard } from '../brief/BriefCard'
 import { ModesWidget } from '../modes/ModesWidget'
+import { ScamCard } from '../security/ScamCard'
 import { findIssues } from '../security/issues'
 import { findAttention } from './attention'
 import { CustomizePanel } from './CustomizePanel'
@@ -47,6 +48,7 @@ export function OverviewPage() {
     disks: () => <DisksWidget machines={machines} metrics={metrics} />,
     alerts: () => <AlertsWidget alerts={alerts} closedReason={logClosed?.events.reason} />,
     todo: () => <TodoWidget todo={todo} />,
+    scam: () => <ScamCard />,
     live: () => <LiveWidget twitch={twitch.data} now={now} />,
     gaming: () => <GamingWidget now={now} />,
     backups: () => <BackupsWidget home={home.data} />,
@@ -66,7 +68,7 @@ export function OverviewPage() {
               <StatusDot status={problems ? 'critical' : 'ok'} />
               {problems ? `${problems} point${problems > 1 ? 's' : ''} à vérifier` : 'Tout va bien'}
             </span>
-            <button type="button" className={`button button-sm ${editing ? 'button-primary' : ''}`} aria-expanded={editing} onClick={() => setEditing((e) => !e)}>
+            <button type="button" className={`button button-sm ${editing ? 'button-primary' : ''}`} aria-expanded={editing} data-opens="customize" onClick={() => setEditing((e) => !e)}>
               <IconPencil /> {editing ? 'Terminé' : 'Personnaliser'}
             </button>
           </>

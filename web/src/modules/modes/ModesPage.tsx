@@ -11,6 +11,11 @@ import { modeIcon, useModeRunner } from './useModeRunner'
 import { ModeEditor } from './ModeEditor'
 import { modeInfo } from './modes'
 
+// Repères pour la recherche Ctrl+K (écrits en entier : match.test.ts vérifie qu'ils existent)
+const anchor: Record<ModeId, { 'data-anchor': string }> = {
+  game: { 'data-anchor': 'mode-game' }, work: { 'data-anchor': 'mode-work' }, evening: { 'data-anchor': 'mode-evening' },
+}
+
 export function ModesPage() {
   const { data, error, reload } = useModes()
   const { busy, done, run } = useModeRunner(reload)
@@ -31,7 +36,7 @@ export function ModesPage() {
             {data.modes.map((m) => {
               const info = modeInfo[m.id]
               return (
-                <section key={m.id} className="card mode-card" aria-labelledby={`mode-${m.id}`}>
+                <section key={m.id} {...anchor[m.id]} className="card mode-card" aria-labelledby={`mode-${m.id}`}>
                   <header>
                     <span className="start-icon">{modeIcon[m.id]}</span>
                     <div>

@@ -73,6 +73,11 @@ next:
 		if a.Name == "" || a.ID == "" || seen[low] || low == "hune" || strings.HasPrefix(id, "http:") || strings.HasPrefix(id, "https:") {
 			continue
 		}
+		for _, ext := range []string{".chm", ".txt", ".pdf", ".html", ".htm", ".url"} { // fichiers d'aide
+			if strings.HasSuffix(id, ext) {
+				continue next
+			}
+		}
 		for _, n := range noise {
 			if strings.Contains(low, n) {
 				continue next

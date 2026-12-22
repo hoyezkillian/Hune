@@ -39,6 +39,11 @@ type Game struct {
 	LastPlayed      *time.Time `json:"lastPlayed"`
 	HeaderURL       string     `json:"headerUrl"`
 
+	// Durée d'une partie, pour « À quoi je joue ce soir ? » (tonight.go). 0 = inconnue.
+	TypicalMinutes int    `json:"typicalMinutes"`
+	TypicalFrom    string `json:"typicalFrom"` // "sessions" (tes parties) ou "genre"
+	NotAGame       bool   `json:"notAGame"`    // logiciel acheté sur Steam (Wallpaper Engine…)
+
 	installDir string // dossier du jeu sur le disque, pour reconnaître son processus
 }
 

@@ -78,13 +78,13 @@ export function HomePage() {
       </Card>
 
       <div className="grid-2 mt">
-        <Card title="Mémoire" help="ram" action={<span className="mono muted">{m.ramUsedGb} / {m.ramTotalGb} Go</span>}>
+        <Card anchor="memory" title="Mémoire" help="ram" action={<span className="mono muted">{m.ramUsedGb} / {m.ramTotalGb} Go</span>}>
           <p className="kv-row">
             <span>libre <b>{(m.ramTotalGb - m.ramUsedGb).toFixed(1)} Go</b></span>
           </p>
           <Chart series={[{ label: 'RAM', values: m.ramHistory }]} max={100} format={percent} intervalSeconds={step} height={110} ticks={2} />
         </Card>
-        <Card title="Espace disque">
+        <Card anchor="disks" title="Espace disque">
           <ul className="disks">
             {m.disks.map((d) => {
               const p = pct(d.usedGb, d.totalGb)
@@ -106,7 +106,7 @@ export function HomePage() {
 
       <Fold id="home" title="Détails techniques" hint="Réseau, activité des disques, composants, services.">
         <div className="grid-2">
-          <Card title="Réseau" help="network" action={<span className="mono muted">↓ {formatRate(m.netRxBps)} · ↑ {formatRate(m.netTxBps)}</span>}>
+          <Card anchor="bandwidth" title="Réseau" help="network" action={<span className="mono muted">↓ {formatRate(m.netRxBps)} · ↑ {formatRate(m.netTxBps)}</span>}>
             <Chart
               series={[{ label: 'reçu', values: m.netRxHistory }, { label: 'envoyé', values: m.netTxHistory, tone: 'alt' }]}
               max={netMax}

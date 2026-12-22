@@ -151,7 +151,7 @@ func TestSaveChecksEverything(t *testing.T) {
 
 func TestChoices(t *testing.T) {
 	d := &fakeDesk{
-		apps: []App{{"s", "Steam"}, {"u", "Uninstall Steam"}, {"d", "Discord"}, {"https://x", "Aide"}, {"c", "Visual Studio Code"}, {"h", "Hune"}},
+		apps: []App{{"s", "Steam"}, {"u", "Uninstall Steam"}, {"d", "Discord"}, {"https://x", "Aide"}, {`C:\7-zip.chm`, "7-Zip Help"}, {"c", "Visual Studio Code"}, {"h", "Hune"}},
 		procs: []Proc{{PID: 1, Name: "svchost.exe"}, {PID: 2, Name: "zed.exe"}, {PID: 3, Name: "chrome.exe", Exe: `C:\chrome.exe`}, {PID: 4, Name: "chrome.exe", Exe: `C:\chrome.exe`, Windowed: true},
 			{PID: 5, Name: "steam.exe"}, {PID: 6, Name: "OUTLOOK.EXE", Windowed: true}},
 	}

@@ -52,7 +52,7 @@ export function GamePanel({ game, goals, notes, steamKey, onChange }: { game: Ga
   }
 
   return (
-    <Card title={game.name} action={<a href={`https://store.steampowered.com/app/${game.appId}`} target="_blank" rel="noopener noreferrer">Steam ↗</a>}>
+    <Card anchor="game" title={game.name} action={<a href={`https://store.steampowered.com/app/${game.appId}`} target="_blank" rel="noopener noreferrer">Steam ↗</a>}>
       <div className="game-head">
         {game.headerUrl && <img className="game-banner" src={game.headerUrl} alt="" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.display = 'none')} />}
         <div className="kv-row">

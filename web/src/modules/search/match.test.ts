@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import { actionCommands, staticCommands, suggestedIds } from './commands'
+import { search, tokenize, typos } from './match'
+
+const all = [...staticCommands, ...actionCommands({ dark: true, largeText: false, motion: true, ascii: true, hints: true })]
+const first = (q: string) => search(q, all)[0]?.id
+const ids = (q: string) => search(q, all).map((c) => c.id)
+
+describe('search', () => {
+  it.each([
+    ['mon pc rame', 'processes'],
+    ['pourquoi mon ordinateur est lent ?', 'processes'],
+    ['je veux sauvegarder mes photos', 'backup-form'],
+    ['antivirus', 'protection'],
+    ['est-ce que je suis piraté', 'detection'],
+    ['place disque', 'disks'],
+    ['lancer un live', 'live'],
+    ['changer le titre', 'live-title'],
+    ['thème clair', 'do-theme'],
+    ['écrire plus gros', 'do-text'],
+    ['carte graphique', 'hardware'],
+    ['tiktok', 'publish'],
+    ['connecter twitch', 'twitch-setup'],
+    ['réglages', 'settings'],
+    ['temps de jeu', 'sessions'],
+    ['montage', 'editor'],
+    ['à quoi je joue ce soir', 'tonight'],
+    ['jeux en promo', 'deals'],
+  ])('« %s » mène à %s', (query, id) => expect(first(query)).toBe(id))
+
+  it('tolère les fautes de frappe', () => {
+    expect(first('antiviruss')).toBe('protection')
+    expect(ids('sauvgarde')).toContain('backups')
+    expect(first('regalges')).toBe('settings')
+  })
+
+  it('trouve pendant la frappe', () => {
+    expect(ids('sauv')).toContain('backups')
+    expect(ids('disq')).toContain('disks')
+  })
+
+  it('ne renvoie rien pour du vide ou de l’inconnu', () => {
+    expect(ids('  ')).toEqual([])
+    expect(ids('zzzzqqqq')).toEqual([])
+  })
+
+  it('garde un résultat quand un mot de la phrase est inconnu', () => {
+    expect(ids('antivirus kaspersky')).toContain('protection')
+  })
+})
+
+it('ne lance une sauvegarde que si on la nomme', () => {
+  const run = { ...staticCommands[0], id: 'run', title: 'Lancer la sauvegarde « Photos »', sub: '', words: 'sauvegarder copie backup demarrer', discreet: true }
+  expect(search('sauvegarde', [...all, run])[0].id).not.toBe('run')
+  expect(search('sauvegarde photos', [...all, run])[0].id).toBe('run')
+})
+
+it('compte les fautes, lettres inversées comprises', () => {
+  expect(typos('disque', 'disque')).toBe(0)
+  expect(typos('dsique', 'disque')).toBe(1)
+  expect(tokenize('L’œil, déjà !')).toEqual(['l', 'oeil', 'deja'])
+})
+
+// Garde-fou : si quelqu'un renomme ou retire une carte, la recherche ne doit pas mener dans le vide.
+describe('commands', () => {
+  const sources = Object.values(import.meta.glob('../**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>).join('\n')
+  it('chaque endroit cité existe dans une page', () => {
+    for (const a of staticCommands.flatMap((c) => c.anchors ?? [])) expect(sources, a).toMatch(new RegExp(`anchor(=|': ')["']?${a}["']`))
+  })
+  it('les identifiants sont uniques et les suggestions existent', () => {
+    expect(new Set(all.map((c) => c.id)).size).toBe(all.length)
+    for (const id of suggestedIds) expect(all.map((c) => c.id)).toContain(id)
+  })
+})

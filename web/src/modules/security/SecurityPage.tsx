@@ -12,6 +12,7 @@ import { ElevateButton } from './ElevateButton'
 import { EventList } from './EventList'
 import { HistoryCard } from './HistoryCard'
 import { findIssues, groupConnections, riskLabel, riskStatus } from './issues'
+import { ScamCard } from './ScamCard'
 import { lockArt } from './lockArt'
 
 const filters: { value: Status | 'all'; label: string }[] = [
@@ -52,6 +53,7 @@ export function SecurityPage() {
         }
       />
       <AgentError error={error ?? secError} />
+      <ScamCard className="mb" />
       {!r ? <p className="empty">Lecture des données de sécurité…</p> : <Report r={r} machines={machines} filter={filter} setFilter={setFilter} />}
     </>
   )
@@ -105,7 +107,7 @@ function Report({ r, machines, filter, setFilter }: {
         <div className="stack">
           <DetectionCard r={r} />
           <Card
-            title={`Ce qui s’est passé${ev.available ? ` · ${ev.hours} h` : ''}`}
+            anchor="journal" title={`Ce qui s’est passé${ev.available ? ` · ${ev.hours} h` : ''}`}
             help="journal"
             flush
             action={ev.available && (
@@ -128,7 +130,7 @@ function Report({ r, machines, filter, setFilter }: {
         </div>
 
         <div className="stack">
-          <Card title="Protection" flush>
+          <Card anchor="protection" title="Protection" flush>
             <ul className="items">
               {r.protection.antivirus.length > 0 && (
                 <li><div className="item-top"><b>Antivirus</b><span className="muted small">{r.protection.antivirus.join(', ')}</span></div></li>
@@ -187,7 +189,7 @@ function Report({ r, machines, filter, setFilter }: {
 
       <Fold id="security" title="Détails techniques" hint="Programmes connectés, ports ouverts, services.">
         <div className="grid-2">
-          <Card title="Programmes connectés" help="connections" action={<span className="mono muted">{r.connections.length} · {internet} Internet</span>} flush>
+          <Card anchor="connections" title="Programmes connectés" help="connections" action={<span className="mono muted">{r.connections.length} · {internet} Internet</span>} flush>
             {groups.length === 0 ? <p className="empty muted">Aucune connexion vers une autre machine.</p> : (
               <div className="table-wrap">
                 <table className="compact pad">
@@ -205,7 +207,7 @@ function Report({ r, machines, filter, setFilter }: {
               </div>
             )}
           </Card>
-          <Card title="Ports ouverts" help="ports" action={<span className="mono muted">{exposed.length} visibles du réseau</span>} flush>
+          <Card anchor="ports" title="Ports ouverts" help="ports" action={<span className="mono muted">{exposed.length} visibles du réseau</span>} flush>
             <div className="table-wrap">
               <table className="compact pad">
                 <thead><tr><th>Port</th><th>Programme</th><th>Accès</th></tr></thead>

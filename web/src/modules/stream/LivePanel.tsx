@@ -20,11 +20,12 @@ export function LivePanel() {
   return (
     <>
       <Card
+        anchor="live"
         title={data.active ? 'Mode Live · en direct' : 'Mode Live'}
         className="mt live-panel"
-        action={isLive && <button type="button" className="button button-sm" onClick={() => setSettings((s) => !s)}>{settings ? 'Fermer' : 'Réglages'}</button>}
+        action={isLive && <button type="button" className="button button-sm" data-opens="live-setup" onClick={() => setSettings((s) => !s)}>{settings ? 'Fermer' : 'Réglages'}</button>}
       >
-        {settings && <LiveSettingsForm s={data.settings} onSaved={() => { setSettings(false); reload() }} />}
+        {settings && <div data-anchor="live-setup"><LiveSettingsForm s={data.settings} onSaved={() => { setSettings(false); reload() }} /></div>}
         {data.discordError && <p className="accent-text-warn small">Discord : {data.discordError}</p>}
         {data.active ? <LiveNow live={data} /> : <Prepare live={data} onChange={reload} />}
       </Card>

@@ -23,7 +23,7 @@ export function TwitchSetup({ channel, clientHint, onSaved, compact = false }: {
   }
 
   return (
-    <Card title={compact ? 'Réglages Twitch' : 'Brancher ta chaîne Twitch'}>
+    <Card anchor="twitch-setup" title={compact ? 'Réglages Twitch' : 'Brancher ta chaîne Twitch'}>
       {!compact && (
         <>
           <p className="small setup-lead">Twitch demande deux codes gratuits, à créer une seule fois (environ 5 min). Ils restent sur ton PC.</p>

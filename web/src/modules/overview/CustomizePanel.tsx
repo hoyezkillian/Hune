@@ -8,7 +8,7 @@ export function CustomizePanel({ layout, onChange, onDone }: { layout: Placed[];
   const hidden = catalog.filter((c) => !layout.some((p) => p.id === c.id))
 
   return (
-    <section className="card customize" aria-labelledby="customize-title">
+    <section data-anchor="customize" className="card customize" aria-labelledby="customize-title">
       <header className="card-head">
         <h2 id="customize-title">Personnaliser la vue d’ensemble</h2>
         <div className="card-action">

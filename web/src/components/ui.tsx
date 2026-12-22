@@ -46,7 +46,7 @@ export function PageHero({ path, title, lede, intro, aside }: { path: string; ti
 }
 
 /** Carte avec en-tête : titre à gauche, lien ou action à droite (comme « Calendrier … Agenda » sur Hermes) */
-export function Card({ title, help, action, children, className = '', flush = false }: {
+export function Card({ title, help, action, children, className = '', flush = false, anchor }: {
   title?: string
   /** Terme expliqué par la bulle « ? » à côté du titre */
   help?: Term
@@ -54,9 +54,11 @@ export function Card({ title, help, action, children, className = '', flush = fa
   children: ReactNode
   className?: string
   flush?: boolean
+  /** Repère pour y être emmené par la recherche (core/goto.ts) */
+  anchor?: string
 }) {
   return (
-    <section className={`card ${className}`}>
+    <section className={`card ${className}`} data-anchor={anchor}>
       {title && (
         <header className="card-head">
           <div className="card-title"><h2>{title}</h2>{help && <Help term={help} />}</div>

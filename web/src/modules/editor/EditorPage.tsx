@@ -56,20 +56,20 @@ export function EditorPage() {
       <AgentError error={error} />
       {data.jobs.length > 0 && <Jobs jobs={data.jobs} onChange={reload} />}
       <div className="grid-main mt">
-        <Card title="Tes rediffusions Twitch" help="vod" className="editor-vods">
+        <Card anchor="editor-vods" title="Tes rediffusions Twitch" help="vod" className="editor-vods">
           <Vods data={data} onOpen={setOpened} onChange={reload} />
         </Card>
         <div className="stack">
-          <Card title="Enregistrements OBS" help="obs" action={<button type="button" className="button button-sm" onClick={() => setSettings((s) => !s)}>{settings ? 'Fermer' : 'Dossiers'}</button>}>
+          <Card anchor="recordings" title="Enregistrements OBS" help="obs" action={<button type="button" className="button button-sm" onClick={() => setSettings((s) => !s)}>{settings ? 'Fermer' : 'Dossiers'}</button>}>
             {settings && <Folders data={data} onSaved={() => { setSettings(false); reload() }} />}
             <Files items={data.recordings} empty={`Aucune vidéo trouvée. Choisis où chercher avec « Dossiers ».`}
               onOpen={(m) => setOpened({ id: m.id, title: m.name.replace(/\.[^.]+$/, '') })} />
           </Card>
-          <Card title="Vidéos fabriquées">
+          <Card anchor="exports" title="Vidéos fabriquées">
             <Files items={data.exports} empty="Tes montages arriveront ici." onOpen={(m) => setOpened({ id: m.id, title: m.name.replace(/\.mp4$/i, '') })} canDelete onChange={reload} publish={publish.data} />
             <p className="muted small editor-dir">Dossier : <code className="mono">{data.dirs.outputDir}</code></p>
           </Card>
-          <Card title="Publier sur YouTube et TikTok">
+          <Card anchor="publish" title="Publier sur YouTube et TikTok">
             <PublishAccounts data={publish.data} reload={publish.reload} />
           </Card>
         </div>

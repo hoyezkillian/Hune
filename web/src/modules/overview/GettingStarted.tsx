@@ -6,7 +6,7 @@ import { isLive } from '../../core/api'
 const modules = [
   {
     href: '#/security', icon: <IconShield />, name: 'HUNE Security',
-    can: ['Vérifier que ton PC est protégé', 'Voir qui tente de s’y connecter'],
+    can: ['Vérifier que ton PC est protégé', 'Savoir si un message est une arnaque'],
   },
   {
     href: '#/home', icon: <IconServer />, name: 'HUNE Network',
