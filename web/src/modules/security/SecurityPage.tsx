@@ -12,6 +12,7 @@ import { ElevateButton } from './ElevateButton'
 import { EventList } from './EventList'
 import { HistoryCard } from './HistoryCard'
 import { findIssues, groupConnections, riskLabel, riskStatus } from './issues'
+import { ScamCard } from './ScamCard'
 import { lockArt } from './lockArt'
 
 const filters: { value: Status | 'all'; label: string }[] = [
@@ -52,6 +53,7 @@ export function SecurityPage() {
         }
       />
       <AgentError error={error ?? secError} />
+      <ScamCard className="mb" />
       {!r ? <p className="empty">Lecture des données de sécurité…</p> : <Report r={r} machines={machines} filter={filter} setFilter={setFilter} />}
     </>
   )

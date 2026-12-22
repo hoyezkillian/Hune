@@ -42,11 +42,12 @@ Ce que fait le module HUNE Security :
 - détection des attaques : échecs de connexion par adresse, force brute, connexions suspectes, nouveaux ports, avec un **score de risque** sur 100 ;
 - **historique** des événements sur 90 jours (fichier `history.db` sur ta machine) ;
 - **alertes Discord** : colle l'adresse d'un webhook de ton salon dans la carte « Alertes Discord » de la page HUNE Security, puis clique sur *Tester* ;
+- **« C'est une arnaque ? »** : colle un SMS, un e-mail ou un lien louche et Hune dit s'il est risqué, pourquoi, et quoi faire. Le message reste sur ta machine ; seuls le nom du site et les liens raccourcis sont vérifiés en ligne (destination réelle, âge du site, liste de sites dangereux), sans jamais ouvrir le site ;
 - sous Windows, le bouton **Relancer en admin** débloque le journal de sécurité (Windows te demande de confirmer).
 
 Les autres modules :
 
-- **Vue d'ensemble personnalisable** : le bouton *Personnaliser* permet de choisir ses widgets (guide « Par où commencer », brief, machines, score de sécurité, espace disque, alertes, à traiter, stream, semaine de jeu, sauvegardes, raccourcis), de les ranger et de les mettre en demi ou pleine largeur. Le choix reste dans le navigateur.
+- **Vue d'ensemble personnalisable** : le bouton *Personnaliser* permet de choisir ses widgets (guide « Par où commencer », brief, machines, score de sécurité, espace disque, alertes, à traiter, vérificateur d'arnaque, stream, semaine de jeu, sauvegardes, raccourcis), de les ranger et de les mettre en demi ou pleine largeur. Le choix reste dans le navigateur.
 - **Réglages** : page *Réglages* en bas du menu pour choisir le thème, la taille des icônes (20, 16 ou 12 px), un texte plus grand, et couper les explications du menu, les animations ou les décors ASCII.
 - **Brief du matin** : chaque jour à l'heure choisie, un résumé de tous les modules en tête de l'accueil (sécurité, disques, sauvegardes, lives prévus, dernières parties), rédigé par l'IA si elle est réglée, et envoyé sur Discord si tu veux.
 - **HUNE Studio** : ta chaîne Twitch (statistiques, rediffusions, planning, idées). Connecte ton compte Twitch pour changer le titre et la catégorie depuis l'outil.

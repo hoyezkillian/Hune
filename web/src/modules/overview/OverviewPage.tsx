@@ -5,6 +5,7 @@ import { IconPencil } from '../../components/icons'
 import { PageHero, StatusDot } from '../../components/ui'
 import { useHome, useSecurity, useSystem, useTwitch, useUpdate } from '../../core/api'
 import { BriefCard } from '../brief/BriefCard'
+import { ScamCard } from '../security/ScamCard'
 import { findIssues } from '../security/issues'
 import { findAttention } from './attention'
 import { CustomizePanel } from './CustomizePanel'
@@ -45,6 +46,7 @@ export function OverviewPage() {
     disks: () => <DisksWidget machines={machines} metrics={metrics} />,
     alerts: () => <AlertsWidget alerts={alerts} closedReason={logClosed?.events.reason} />,
     todo: () => <TodoWidget todo={todo} />,
+    scam: () => <ScamCard />,
     live: () => <LiveWidget twitch={twitch.data} now={now} />,
     gaming: () => <GamingWidget now={now} />,
     backups: () => <BackupsWidget home={home.data} />,
