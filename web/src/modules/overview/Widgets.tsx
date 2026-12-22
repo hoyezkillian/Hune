@@ -1,7 +1,7 @@
 // Les widgets de la vue d'ensemble. Chacun est une carte autonome ;
 // les données communes (mesures, sécurité, Home, Twitch) sont lues une fois par OverviewPage.
 import type { ReactNode } from 'react'
-import { IconArchive, IconBolt, IconGamepad, IconServer, IconShield, IconSliders, IconTwitch } from '../../components/icons'
+import { IconArchive, IconBolt, IconBroom, IconGamepad, IconShield, IconSliders, IconTwitch } from '../../components/icons'
 import { Card, Meter, Sparkline, StatusDot } from '../../components/ui'
 import { isLive, useGaming } from '../../core/api'
 import { formatGb, formatUptime, pct, timeAgo } from '../../core/format'
@@ -243,7 +243,8 @@ const shortcuts = [
   { href: '#/home', icon: <IconArchive />, text: 'Sauvegarder un dossier' },
   { href: '#/stream', icon: <IconTwitch />, text: 'Préparer mon prochain live' },
   { href: '#/gaming', icon: <IconGamepad />, text: 'Trouver un tuto pour mon jeu' },
-  { href: '#/home', icon: <IconServer />, text: 'Voir ce qui ralentit mon PC' },
+  { href: '#/care', icon: <IconBolt />, text: 'Trouver pourquoi mon PC rame' },
+  { href: '#/care', icon: <IconBroom />, text: 'Faire de la place sur mon PC' },
   { href: '#/setup', icon: <IconSliders />, text: 'Recevoir les alertes sur Discord' },
 ]
 

@@ -1,6 +1,6 @@
 // « Par où commencer » : ce qu'on peut faire dans chaque module, en mots simples.
 // Pensé pour quelqu'un qui ouvre Hune pour la première fois.
-import { IconGamepad, IconServer, IconShield, IconTwitch } from '../../components/icons'
+import { IconBroom, IconGamepad, IconServer, IconShield, IconTwitch } from '../../components/icons'
 import { isLive } from '../../core/api'
 
 const modules = [
@@ -10,7 +10,11 @@ const modules = [
   },
   {
     href: '#/home', icon: <IconServer />, name: 'HUNE Network',
-    can: ['Trouver ce qui ralentit ton PC', 'Sauvegarder tes dossiers tout seul'],
+    can: ['Voir la santé de ton PC en direct', 'Sauvegarder tes dossiers tout seul'],
+  },
+  {
+    href: '#/care', icon: <IconBroom />, name: 'Mon PC',
+    can: ['Trouver pourquoi ton PC rame', 'Faire de la place en quelques clics'],
   },
   {
     href: '#/stream', icon: <IconTwitch />, name: 'HUNE Studio',

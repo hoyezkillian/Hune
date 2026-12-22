@@ -584,3 +584,23 @@ export interface PublishStatus { youtube: PublishPlatform; tiktok: PublishPlatfo
 export interface PublishInput { id: string; title: string; description: string; tags: string[]; privacy: 'private' | 'unlisted' | 'public' }
 export interface EditorRect { x: number; y: number; w: number; h: number }
 export interface EditorExport { source: string; segments: EditorSegment[]; videoVolume: number; music: string; musicVolume: number; texts: EditorText[]; transition: string; transitionDur: number; fadeEdges: boolean; captions: EditorCaption[]; captionStyle: EditorCaptionStyle | null; format: string; reframe: string; cam: EditorRect | null; crop: EditorRect | null; voice: boolean; name: string }
+
+// ── Mon PC (GET /api/care, agent/internal/care) ─────────────
+export interface CareItem { id: string; name: string; folder: string; bytes: number; date: string; dir: boolean; installer: boolean }
+/** Plusieurs exemplaires du même fichier, le plus ancien en premier */
+export interface CareGroup { id: string; bytes: number; files: CareItem[] }
+export interface CareScan {
+  state: 'idle' | 'running' | 'done'
+  step: string
+  finishedAt: string | null
+  temp: { files: number; bytes: number }
+  downloads: CareItem[]
+  duplicates: CareGroup[]
+  moreDownloads: number
+  moreDuplicates: number
+}
+export interface CareOverview { scan: CareScan; bin: { supported: boolean; count: number; bytes: number } }
+export interface CareCleanResult { freedBytes: number; trashedBytes: number; trashedCount: number; skipped: number }
+export interface CareAction { kind: 'close' | 'clean' | 'restart'; app: string; label: string }
+export interface CareFinding { id: string; level: Status; title: string; text: string; actions: CareAction[] }
+export interface CareDiagnosis { at: string; level: Status; headline: string; findings: CareFinding[]; checked: string[] }

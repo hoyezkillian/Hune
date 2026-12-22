@@ -8,6 +8,7 @@ const REPO = 'https://github.com/hoyezkillian/Hune'
 const features: { title: string; text: string; tags: string[]; soon?: boolean }[] = [
   { title: 'HUNE Security', text: 'Connexions SSH, échecs de connexion, scans de ports, IP suspectes : l’historique des événements de tes machines.', tags: ['ssh', 'fail2ban', 'alertes'] },
   { title: 'HUNE Network', text: 'CPU, RAM, disques, programmes gourmands, sauvegardes .zip planifiées et alertes de surcharge, en direct.', tags: ['cpu', 'ram', 'sauvegardes', 'alertes'] },
+  { title: 'Mon PC', text: 'Ton PC rame ou il est plein ? Hune t’explique pourquoi en français simple, propose le bouton qui règle le problème et nettoie ce que tu choisis.', tags: ['nettoyage', 'lenteur', 'grand public'] },
   { title: 'HUNE Studio', text: 'Ta chaîne Twitch : live en cours, rediffusions, clips, audience de chaque session, planning et boîte à idées. Connecte ton compte pour changer le titre et la catégorie.', tags: ['twitch', 'planning', 'vod'] },
   { title: 'Mode Live', text: 'Avant le live : OBS prêt, programmes gourmands fermés en un clic, annonce Discord. Pendant : suivi toutes les 5 s. Après : un rapport complet.', tags: ['obs', 'discord', 'rapport'] },
   { title: 'HUNE Gaming', text: 'Bibliothèque Steam, sessions de jeu détectées seules avec FPS, CPU et GPU, objectifs, notes, et tutos écrits par une IA locale trouvée toute seule.', tags: ['steam', 'fps', 'ia'] },

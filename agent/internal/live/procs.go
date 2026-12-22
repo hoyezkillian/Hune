@@ -118,3 +118,6 @@ func Close(ctx context.Context, names []string) (int, error) {
 	}
 	return closed, nil
 }
+
+// Protected dit si un programme ne doit jamais être fermé par Hune (système, OBS, Hune…).
+func Protected(name string) bool { return inList(name, protected) }

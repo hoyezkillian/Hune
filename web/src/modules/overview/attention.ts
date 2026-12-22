@@ -36,11 +36,11 @@ export function findAttention(i: AttentionInput): Attention[] {
       const p = d.totalGb ? (d.usedGb / d.totalGb) * 100 : 0
       if (p >= t.diskWarning) {
         const free = Math.max(0, d.totalGb - d.usedGb)
-        out.push({ level: p >= t.diskCritical ? 'critical' : 'warning', text: `Disque ${d.mount} plein à ${Math.round(p)} % (${free.toFixed(0)} Go libres)`, where, href: '#/home' })
+        out.push({ level: p >= t.diskCritical ? 'critical' : 'warning', text: `Disque ${d.mount} plein à ${Math.round(p)} % (${free.toFixed(0)} Go libres)`, where, href: '#/care' })
       }
     }
     const ram = m.ramTotalGb ? (m.ramUsedGb / m.ramTotalGb) * 100 : 0
-    if (ram >= t.ram) out.push({ level: 'warning', text: `Mémoire utilisée à ${Math.round(ram)} %`, where, href: '#/home' })
+    if (ram >= t.ram) out.push({ level: 'warning', text: `Mémoire utilisée à ${Math.round(ram)} %`, where, href: '#/care' })
   }
 
   for (const b of i.home?.backups ?? []) {

@@ -8,6 +8,7 @@ La **hune**, c'est la plateforme en haut du mât d'un navire, d'où l'on surveil
 |---|---|
 | **HUNE Security** | connexions, ports, antivirus, pare-feu, journal, score de risque, alertes Discord |
 | **HUNE Network** | processeur, mémoire, disques, réseau, programmes gourmands, sauvegardes |
+| **Mon PC** | « Pourquoi mon PC rame ? » et « Nettoyer mon PC » (fichiers temporaires, vieux téléchargements, doublons) |
 | **HUNE Studio** | chaîne Twitch, planning, idées, Mode Live avec OBS |
 | **HUNE Gaming** | bibliothèque Steam, sessions de jeu avec FPS, objectifs, tutos par IA |
 

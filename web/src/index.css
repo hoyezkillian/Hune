@@ -642,7 +642,7 @@ select.input { font-family: var(--sans); }
 .start-head h2 { margin-bottom: 4px; font-size: 20px; }
 .start-head p { max-width: 64ch; margin: 0; }
 .start-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.start-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.start-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .start-grid > li > a { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel-2); text-decoration: none; transition: border-color .15s, transform .15s; }
 .start-grid > li > a:hover { border-color: var(--dim); transform: translateY(-2px); }
 .start-icon { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--rule); border-radius: 12px; background: var(--bg); }
@@ -912,3 +912,32 @@ select.input { font-family: var(--sans); }
 .frame-handle.h-ne { right: -9px; top: -9px; cursor: nesw-resize; }
 .frame-handle.h-sw { left: -9px; bottom: -9px; cursor: nesw-resize; }
 .caption-head .linkbtn { white-space: nowrap; }
+
+/* ── Mon PC (modules/care) ── */
+.care-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 18px; }
+.care-ask p { flex: 1 1 260px; margin: 0; }
+.care-wait { display: block; }
+.care-actions { margin-top: 8px; }
+.care-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.care-confirm > span { flex: 1 1 240px; }
+.care-section { border-top: 1px solid var(--rule); }
+.care-section summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 18px; cursor: pointer; list-style: none; }
+.care-section summary::-webkit-details-marker { display: none; }
+.care-section summary > span { display: grid; flex: 1; min-width: 0; }
+.care-section summary::before { content: "›"; width: 13px; color: var(--dim); font-size: 18px; line-height: 1; text-align: center; transition: transform .15s; }
+.care-section[open] summary::before { transform: rotate(90deg); }
+.care-section summary:hover, .care-row:hover { background: var(--panel-2); }
+.care-row { display: flex; align-items: center; gap: 14px; padding: 8px 18px; cursor: pointer; }
+.care-row input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--fg); }
+.care-row:has(input:disabled) { cursor: default; }
+.care-temp { padding-block: 13px; }
+.care-name { display: grid; flex: 1; min-width: 0; }
+.care-list .care-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.care-size { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.care-list { margin: 0; padding: 0 0 8px; list-style: none; }
+.care-group + .care-group { padding-top: 8px; border-top: 1px dashed var(--rule); }
+.care-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 18px 12px; }
+.care-bar { padding: 14px 18px; border-top: 1px solid var(--rule); }
+.care-bin { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 13px 18px; border-top: 1px solid var(--rule); }
+.care-bin > span { display: grid; flex: 1 1 240px; }
+.care-bin > .care-confirm { flex: 1; }

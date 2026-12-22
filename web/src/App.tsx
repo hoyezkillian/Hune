@@ -3,6 +3,7 @@ import { LandingHeader } from './components/LandingHeader'
 import { Sidebar } from './components/Sidebar'
 import { hasSession, isLive, needsLogin } from './core/api'
 import { LoginPage } from './modules/login/LoginPage'
+import { CarePage } from './modules/care/CarePage'
 import { HomePage } from './modules/home/HomePage'
 import { LandingPage } from './modules/landing/LandingPage'
 import { OverviewPage } from './modules/overview/OverviewPage'
@@ -16,8 +17,8 @@ import { WelcomeDialog } from './modules/setup/WelcomeDialog'
 import { TitleBar } from './components/TitleBar'
 import { Splash } from './components/Splash'
 
-export type Route = 'landing' | 'overview' | 'security' | 'home' | 'stream' | 'gaming' | 'editor' | 'setup' | 'settings'
-const routes: Route[] = ['overview', 'security', 'home', 'stream', 'gaming', 'editor', 'setup', 'settings']
+export type Route = 'landing' | 'overview' | 'security' | 'home' | 'care' | 'stream' | 'gaming' | 'editor' | 'setup' | 'settings'
+const routes: Route[] = ['overview', 'security', 'home', 'care', 'stream', 'gaming', 'editor', 'setup', 'settings']
 
 // Navigation par "hash" (#/security) : fonctionne sur GitHub Pages sans configuration serveur.
 // Sans hash : page d'accueil sur le site public, dashboard directement dans l'application (.exe).
@@ -39,7 +40,7 @@ export default function App() {
 }
 
 const pageLabel: Record<Route, string> = {
-  landing: 'Accueil', overview: 'Vue d’ensemble', security: 'Security', home: 'Network',
+  landing: 'Accueil', overview: 'Vue d’ensemble', security: 'Security', home: 'Network', care: 'Mon PC',
   stream: 'Studio', gaming: 'Gaming', editor: 'Editor', setup: 'Premier lancement', settings: 'Réglages',
 }
 
@@ -93,6 +94,7 @@ function Dashboard() {
           {route === 'overview' && <OverviewPage />}
           {route === 'security' && <SecurityPage />}
           {route === 'home' && <HomePage />}
+          {route === 'care' && <CarePage />}
           {route === 'stream' && <StreamPage />}
           {route === 'gaming' && <GamingPage />}
           {route === 'editor' && <EditorPage />}

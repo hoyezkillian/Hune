@@ -15,7 +15,8 @@ import { briefOverview } from './mockBrief'
 import { liveOverview } from './mockLive'
 import { twitchOverview } from './mockTwitch'
 import { editorOverview, publishStatus } from './mockEditor'
-import type { PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
+import { careDiagnosis, careOverview } from './mockCare'
+import type { CareCleanResult, CareDiagnosis, CareOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
   interface Window {
@@ -367,6 +368,18 @@ export const useHome = (intervalMs = 5000) => usePolled<HomeOverview>('/api/home
 export const createBackup = (input: BackupInput) => send<BackupJob>('POST', '/api/home/backups', input)
 export const deleteBackup = (id: string) => send('DELETE', `/api/home/backups/${encodeURIComponent(id)}`)
 export const runBackup = (id: string) => send('POST', `/api/home/backups/${encodeURIComponent(id)}/run`)
+
+// ── Mon PC ────────────────────────────────────────────────
+
+export const useCare = () => usePolled<CareOverview>('/api/care', careOverview, 15_000)
+export const startCareScan = () => send('POST', '/api/care/scan')
+/** ids : éléments de la dernière recherche. L'agent ne reçoit jamais de chemin. */
+export const cleanComputer = (input: { temp: boolean; ids: string[] }) => send<CareCleanResult>('POST', '/api/care/clean', input)
+export const emptyRecycleBin = () => send('POST', '/api/care/empty-bin')
+export const getDiagnosis = () => (isLive ? fetchJSON<CareDiagnosis>('/api/care/diagnosis') : Promise.resolve(careDiagnosis()))
+/** closed = false : le programme est encore ouvert (il demande sûrement d'enregistrer) */
+export const closeCareApp = (name: string, force: boolean) => send<{ closed: boolean }>('POST', '/api/care/close', { name, force })
+export const restartComputer = () => send('POST', '/api/care/restart')
 
 // ── HUNE Studio (Twitch) ──────────────────────────────────
 

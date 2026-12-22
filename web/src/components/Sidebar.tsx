@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 import type { Route } from '../App'
 import { isLive, logout, needsLogin } from '../core/api'
-import { IconGear, IconGamepad, IconGrid, IconHome, IconLock, IconMoon, IconScissors, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from './icons'
+import { IconBroom, IconGear, IconGamepad, IconGrid, IconHome, IconLock, IconMoon, IconScissors, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from './icons'
 import { useTheme } from './theme'
 import { InstallButton } from './InstallButton'
 import { UpdateButton } from './UpdateButton'
@@ -13,6 +13,7 @@ const items: { route: Route; label: string; sub: string; icon: ReactNode; soon?:
   { route: 'overview', label: 'Vue d’ensemble', sub: 'Ton résumé du jour', icon: <IconGrid /> },
   { route: 'security', label: 'Security', sub: 'Connexions, antivirus', icon: <IconShield /> },
   { route: 'home', label: 'Network', sub: 'PC, disques, sauvegardes', icon: <IconServer /> },
+  { route: 'care', label: 'Mon PC', sub: 'Nettoyer, accélérer', icon: <IconBroom /> },
   { route: 'stream', label: 'Studio', sub: 'Twitch, planning, live', icon: <IconTwitch /> },
   { route: 'gaming', label: 'Gaming', sub: 'Steam, temps de jeu', icon: <IconGamepad /> },
   { route: 'editor', label: 'Editor', sub: 'Découper tes VOD', icon: <IconScissors /> },

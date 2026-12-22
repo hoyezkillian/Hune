@@ -51,6 +51,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/api"
 	"github.com/hoyezkillian/hune/agent/internal/auth"
 	"github.com/hoyezkillian/hune/agent/internal/brief"
+	"github.com/hoyezkillian/hune/agent/internal/care"
 	"github.com/hoyezkillian/hune/agent/internal/console"
 	"github.com/hoyezkillian/hune/agent/internal/editor"
 	"github.com/hoyezkillian/hune/agent/internal/elevate"
@@ -237,6 +238,9 @@ func main() {
 	liveMod := live.New(filepath.Join(dataDir, "live.json"), liveDeps(collector, sec, homeMod, twitchMod, gamingMod))
 	go liveMod.Run(ctx)
 
+	// Mon PC : nettoyage du disque et « Pourquoi mon PC rame ? ».
+	careMod := care.New(careDeps(collector, homeMod, gamingMod))
+
 	// HUNE Editor : découpe des VOD Twitch (listées par HUNE Studio) et des enregistrements OBS.
 	editorMod := editor.New(filepath.Join(dataDir, "editor.json"), func(ctx context.Context) []editor.Vod {
 		var out []editor.Vod
@@ -288,7 +292,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, twitchMod, gamingMod, briefMod, liveMod, editorMod, updateMod},
+			Modules:        []api.Module{homeMod, twitchMod, gamingMod, briefMod, liveMod, editorMod, careMod, updateMod},
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},
