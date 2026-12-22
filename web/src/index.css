@@ -523,6 +523,18 @@ select.input { font-family: var(--sans); }
 }
 
 /* ---------- Fenêtre de bienvenue (au démarrage de l'appli) ---------- */
+/* Agir depuis une alerte (modules/actions) */
+.item-act { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.item-act > div { min-width: 0; overflow-wrap: anywhere; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.row-actions:not(:empty) { margin-top: 6px; }
+.button-action { flex: none; min-height: 30px; padding: 0 12px; font-size: 13px; }
+.action-dialog { width: min(440px, calc(100% - 32px)); padding: 22px; border: 1px solid var(--rule); border-radius: 14px; background: var(--panel); color: var(--fg); box-shadow: 0 24px 60px rgb(0 0 0 / .35); }
+.action-dialog::backdrop { background: rgb(0 0 0 / .55); backdrop-filter: blur(3px); }
+.action-dialog h2 { margin: 0 0 8px; font-size: 18px; }
+.action-dialog p { margin: 0 0 12px; overflow-wrap: anywhere; }
+.action-dialog .row-buttons { justify-content: flex-end; margin-top: 18px; }
+
 .welcome { width: min(560px, calc(100% - 32px)); padding: 24px; border: 1px solid var(--rule); border-radius: 14px; background: var(--panel); color: var(--fg); box-shadow: 0 24px 60px rgb(0 0 0 / .35); }
 .welcome::backdrop { background: rgb(0 0 0 / .55); backdrop-filter: blur(3px); }
 .welcome-head { display: flex; gap: 14px; align-items: flex-start; }

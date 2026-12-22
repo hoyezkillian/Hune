@@ -112,6 +112,7 @@ export type SecurityEventKind =
   | 'new_port'
   | 'resource'
   | 'backup'
+  | 'action'
 
 export interface SecurityEvent {
   id: string
@@ -155,6 +156,8 @@ export interface Attacker {
   bruteForce: boolean
   /** la même source a fini par se connecter */
   succeeded: boolean
+  /** adresse bloquée depuis Hune */
+  blocked?: boolean
 }
 
 export interface NewPort {
@@ -301,6 +304,15 @@ export interface EventLog {
   reason: string
   hours: number
   items: SecurityEvent[]
+}
+
+/** GET /api/actions (agent/internal/actions) : agir depuis une alerte */
+export interface ActionsState {
+  blocked: { ip: string; since: string }[]
+  /** full : déjà administrateur ; ask : Windows demandera ton accord ; none : pas les droits */
+  rights: 'full' | 'ask' | 'none'
+  /** programmes que Hune ne ferme jamais */
+  protected: string[]
 }
 
 /** Réglages des alertes Discord (GET /api/settings/alerts), miroir de agent/internal/alerts */

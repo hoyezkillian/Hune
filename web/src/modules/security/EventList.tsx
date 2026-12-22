@@ -1,4 +1,7 @@
 import { timeAgo } from '../../core/format'
+import { ActionButton } from '../actions/ActionButton'
+import { eventActions } from '../actions/actions'
+import { useActions } from '../actions/context'
 import type { SecurityEvent, SecurityEventKind } from '../../core/types'
 
 const kindLabel: Record<SecurityEventKind, string> = {
@@ -16,10 +19,13 @@ const kindLabel: Record<SecurityEventKind, string> = {
   new_port: 'Nouveau port',
   resource: 'PC surchargé',
   backup: 'Sauvegarde',
+  action: 'Action depuis Hune',
 }
 
 /** Liste avec une barre de couleur à gauche selon la gravité (comme les cours sur Hermes) */
 export function EventList({ events, empty = 'Aucun événement.' }: { events: SecurityEvent[]; empty?: string }) {
+  const ctx = useActions()
+  const actions = ctx && eventActions(ctx.state, events)
   if (events.length === 0) return <p className="empty">{empty}</p>
   return (
     <ul className="items">
@@ -29,10 +35,13 @@ export function EventList({ events, empty = 'Aucun événement.' }: { events: Se
             <span><b>{kindLabel[e.kind]}</b> <span className="muted small">{e.machineId}</span></span>
             <time className="muted small" dateTime={e.time}>{timeAgo(e.time)}</time>
           </div>
-          <div className="muted small">
-            {e.message}
-            {e.user && <> · <span className="mono">{e.user}</span></>}
-            {e.sourceIp && <> · <span className="mono">{e.sourceIp}</span></>}
+          <div className="item-act">
+            <div className="muted small">
+              {e.message}
+              {e.user && <> · <span className="mono">{e.user}</span></>}
+              {e.sourceIp && <> · <span className="mono">{e.sourceIp}</span></>}
+            </div>
+            <ActionButton action={actions?.get(e.id)} />
           </div>
         </li>
       ))}

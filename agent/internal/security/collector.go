@@ -19,7 +19,19 @@ type Collector struct {
 	mu     sync.RWMutex
 	report Report
 	ports  portWatch
+	// blocked dit si une adresse a été bloquée depuis Hune (nil = aucune)
+	blocked func(ip string) bool
 }
+
+// SetBlocked branche la liste des adresses bloquées (package actions).
+func (c *Collector) SetBlocked(f func(ip string) bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.blocked = f
+}
+
+// Refresh relit tout, tout de suite (après une action : pare-feu réactivé, service relancé…).
+func (c *Collector) Refresh(ctx context.Context) { c.update(ctx, true) }
 
 func NewCollector(fast, slow time.Duration) *Collector {
 	host, _ := os.Hostname()
@@ -97,6 +109,11 @@ func (c *Collector) update(ctx context.Context, full bool) {
 func (c *Collector) detect() {
 	r := &c.report
 	attackers := FindAttackers(r.Events.Items)
+	if c.blocked != nil {
+		for i := range attackers {
+			attackers[i].Blocked = c.blocked(attackers[i].Source)
+		}
+	}
 	r.Detection = Detection{
 		Attackers:  attackers,
 		NewPorts:   c.ports.update(r.Listening, r.UpdatedAt),

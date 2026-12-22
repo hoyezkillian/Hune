@@ -20,7 +20,10 @@ describe('findIssues', () => {
   it('signale le bureau à distance actif', () => {
     const r = pc()
     r.services.items.find((s) => s.name === 'TermService')!.state = 'running'
-    expect(findIssues(r)).toEqual([{ level: 'warning', text: 'Services Bureau à distance est actif' }])
+    expect(findIssues(r)).toEqual([{
+      level: 'warning', text: 'Services Bureau à distance est actif',
+      action: { kind: 'stop-service', target: 'TermService', name: 'Services Bureau à distance' },
+    }])
   })
 })
 
