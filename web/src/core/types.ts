@@ -667,3 +667,27 @@ export interface CareCleanResult { freedBytes: number; trashedBytes: number; tra
 export interface CareAction { kind: 'close' | 'clean' | 'restart'; app: string; label: string }
 export interface CareFinding { id: string; level: Status; title: string; text: string; actions: CareAction[] }
 export interface CareDiagnosis { at: string; level: Status; headline: string; findings: CareFinding[]; checked: string[] }
+
+// ── Scènes OBS (agent/internal/live/scenes.go) ──
+export interface ObsRect { x: number; y: number; w: number; h: number }
+export type ObsKind = 'screen' | 'game' | 'window' | 'webcam' | 'text' | 'image' | 'web' | 'color' | 'media' | 'audio' | 'scene' | 'group' | 'other'
+export interface ObsItem { id: number; name: string; kind: ObsKind; visible: boolean; rect: ObsRect | null; ratio: number; shared: string[] }
+export interface ObsScene { name: string; items: ObsItem[] }
+export interface ObsSound { name: string; kind: 'mic' | 'desktop' | 'media'; muted: boolean; volume: number }
+export interface ObsState {
+  connected: boolean
+  error: string
+  streaming: boolean
+  width: number
+  height: number
+  current: string
+  scenes: ObsScene[]
+  sounds: ObsSound[]
+  transition: string
+  transitions: string[]
+  kinds: ObsKind[]
+}
+export interface ObsChoice { value: string | number; label: string; detail: string; current: boolean; screen: ObsRect | null }
+export interface ObsSource { kind: ObsKind | ''; choices: ObsChoice[]; text: string; url: string }
+/** Ce qui change sur un élément d'une scène (absent = inchangé) */
+export interface ObsItemChange { visible?: boolean; rect?: ObsRect; move?: 1 | -1; choice?: string | number; text?: string; url?: string }

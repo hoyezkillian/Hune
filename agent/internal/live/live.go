@@ -436,6 +436,7 @@ func plural(n int) string {
 }
 
 func (m *Module) Routes(add func(string, http.HandlerFunc)) {
+	m.sceneRoutes(add)
 	add("GET /api/live", func(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, m.Overview(r.Context()))
 	})

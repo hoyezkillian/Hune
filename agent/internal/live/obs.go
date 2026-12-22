@@ -78,7 +78,7 @@ func (o *OBS) connectLocked(ctx context.Context) error {
 	if err != nil {
 		return errors.New("OBS injoignable : lance OBS et active son serveur WebSocket (Outils › Paramètres du serveur WebSocket)")
 	}
-	c.SetReadLimit(1 << 20)
+	c.SetReadLimit(8 << 20) // les aperçus des scènes sont des images
 	var hello struct {
 		Auth *struct {
 			Challenge string `json:"challenge"`
@@ -137,10 +137,45 @@ func readOp(ctx context.Context, c *websocket.Conn, op int, out any) error {
 	}
 }
 
+// OBSError : OBS a compris la demande mais la refuse.
+type OBSError struct {
+	Request string
+	Code    int
+	Comment string
+}
+
+func (e *OBSError) Error() string {
+	switch {
+	case e.Code == obsNotFound:
+		return "cet élément n’existe plus dans OBS"
+	case e.Code == obsTaken:
+		return "ce nom est déjà pris dans OBS"
+	case e.Code == 207: // NotReady
+		return "OBS est occupé (il démarre ou change de collection) : réessaie dans un instant"
+	case e.Comment != "":
+		return "OBS : " + e.Comment
+	}
+	return fmt.Sprintf("OBS a refusé %s (code %d)", e.Request, e.Code)
+}
+
+const (
+	obsNotFound = 600 // ResourceNotFound
+	obsTaken    = 601 // ResourceAlreadyExists
+)
+
+func hasCode(err error, code int) bool {
+	var e *OBSError
+	return errors.As(err, &e) && e.Code == code
+}
+func isTaken(err error) bool { return hasCode(err, obsTaken) }
+func isGone(err error) bool  { return hasCode(err, obsNotFound) }
+
 // Request envoie une requête OBS et décode responseData dans out.
 func (o *OBS) Request(ctx context.Context, typ string, data, out any) error {
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	// Une page quittée en pleine demande ne doit pas couper la connexion partagée.
+	ctx = context.WithoutCancel(ctx)
 	if err := o.connectLocked(ctx); err != nil {
 		return err
 	}
@@ -174,10 +209,7 @@ func (o *OBS) Request(ctx context.Context, typ string, data, out any) error {
 			continue
 		}
 		if !resp.Status.Result {
-			if resp.Status.Comment != "" {
-				return fmt.Errorf("OBS : %s", resp.Status.Comment)
-			}
-			return fmt.Errorf("OBS a refusé %s (code %d)", typ, resp.Status.Code)
+			return &OBSError{Request: typ, Code: resp.Status.Code, Comment: resp.Status.Comment}
 		}
 		if out != nil && len(resp.Data) > 0 {
 			return json.Unmarshal(resp.Data, out)

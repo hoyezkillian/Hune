@@ -1,0 +1,264 @@
+package live
+
+import (
+	"encoding/base64"
+	"errors"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/hoyezkillian/hune/agent/internal/httpx"
+)
+
+func validPage(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && u.Host != "" && (u.Scheme == "https" || u.Scheme == "http") && len(s) < 2000
+}
+
+var imageExt = map[string]string{"image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/webp": ".webp"}
+
+// saveImage range l'image choisie à côté des réglages : OBS la relit à chaque démarrage.
+func (m *Module) saveImage(data string) (string, error) {
+	b, err := base64.StdEncoding.DecodeString(data)
+	if err != nil {
+		return "", errors.New("image illisible")
+	}
+	ext := imageExt[http.DetectContentType(b)]
+	if ext == "" {
+		return "", errors.New("format d’image non géré : choisis un PNG, JPG, GIF ou WebP")
+	}
+	dir := filepath.Join(filepath.Dir(m.path), "obs-images")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", errors.New("impossible d’enregistrer l’image")
+	}
+	file := filepath.Join(dir, newID()+ext)
+	if err := os.WriteFile(file, b, 0o600); err != nil {
+		return "", errors.New("impossible d’enregistrer l’image")
+	}
+	return file, nil
+}
+
+func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
+	fail := func(w http.ResponseWriter, err error) { httpx.Error(w, http.StatusBadGateway, err.Error()) }
+	done := func(w http.ResponseWriter, err error) {
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+
+	add("GET /api/live/obs", func(w http.ResponseWriter, r *http.Request) {
+		m.mu.Lock()
+		offline := m.obsErr
+		if m.s.OBSAddr == "" {
+			offline = "OBS n’est pas branché"
+		}
+		m.mu.Unlock()
+		st := OBSState{Scenes: []Scene{}, Sounds: []Sound{}, Transitions: []string{}, Kinds: []string{}}
+		if offline != "" { // Run réessaie toutes les 5 s : inutile d'attendre OBS ici
+			st.Error = offline
+			httpx.JSON(w, st)
+			return
+		}
+		full, err := m.obs.State(r.Context())
+		if err != nil {
+			st.Error = err.Error()
+			httpx.JSON(w, st)
+			return
+		}
+		httpx.JSON(w, full)
+	})
+	add("GET /api/live/obs/shot", func(w http.ResponseWriter, r *http.Request) {
+		width, _ := strconv.Atoi(r.URL.Query().Get("w"))
+		img, err := m.obs.Shot(r.Context(), r.URL.Query().Get("scene"), width)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		httpx.JSON(w, map[string]string{"image": img})
+	})
+	add("GET /api/live/obs/source", func(w http.ResponseWriter, r *http.Request) {
+		d, err := m.obs.Detail(r.Context(), r.URL.Query().Get("name"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		httpx.JSON(w, d)
+	})
+	add("POST /api/live/obs/connect", func(w http.ResponseWriter, r *http.Request) {
+		running := obsRunning(r.Context())
+		addr, password, err := localOBS(obsConfigPath(), running)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		m.mu.Lock()
+		m.s.OBSAddr, m.s.OBSPassword = addr, password
+		err = m.saveLocked()
+		m.obsStats, m.obsErr = nil, ""
+		m.mu.Unlock()
+		if err != nil {
+			httpx.Error(w, http.StatusInternalServerError, "impossible d'enregistrer")
+			return
+		}
+		m.obs.Configure(addr, password)
+		if !running {
+			httpx.JSON(w, map[string]string{"message": "C’est réglé. Ouvre OBS : tes scènes apparaîtront ici."})
+			return
+		}
+		if err := m.obs.Request(r.Context(), "GetVersion", nil, nil); err != nil {
+			fail(w, err)
+			return
+		}
+		httpx.JSON(w, map[string]string{"message": "OBS est branché."})
+	})
+	add("POST /api/live/obs/switch", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Scene string `json:"scene"`
+		}
+		if httpx.Decode(w, r, 4096, &in) {
+			done(w, m.obs.Request(r.Context(), "SetCurrentProgramScene", map[string]any{"sceneName": in.Scene}, nil))
+		}
+	})
+	add("POST /api/live/obs/scenes", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Template string `json:"template"` // ou "pack" : les cinq scènes de départ
+			Name     string `json:"name"`
+		}
+		if !httpx.Decode(w, r, 4096, &in) {
+			return
+		}
+		if len([]rune(in.Name)) > 60 {
+			httpx.Error(w, http.StatusBadRequest, "nom trop long")
+			return
+		}
+		list := []string{in.Template}
+		if in.Template == "pack" {
+			// OBS insère chaque nouvelle scène juste après celle affichée : on part de la dernière.
+			list, in.Name = slices.Clone(starterPack), ""
+			slices.Reverse(list)
+		}
+		created, warnings := []string{}, []string{}
+		for _, t := range list {
+			name, warn, err := m.obs.CreateScene(r.Context(), t, in.Name)
+			if err != nil {
+				fail(w, err)
+				return
+			}
+			created, warnings = append(created, name), append(warnings, warn...)
+		}
+		httpx.JSON(w, map[string]any{"scenes": created, "warnings": warnings})
+	})
+	add("PUT /api/live/obs/scenes", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Scene string `json:"scene"`
+			Name  string `json:"name"`
+		}
+		if !httpx.Decode(w, r, 4096, &in) {
+			return
+		}
+		name := strings.TrimSpace(in.Name)
+		if name == "" || len([]rune(name)) > 60 {
+			httpx.Error(w, http.StatusBadRequest, "donne un nom à la scène (60 caractères au plus)")
+			return
+		}
+		done(w, m.obs.Request(r.Context(), "SetSceneName", map[string]any{"sceneName": in.Scene, "newSceneName": name}, nil))
+	})
+	add("DELETE /api/live/obs/scenes", func(w http.ResponseWriter, r *http.Request) {
+		done(w, m.obs.RemoveScene(r.Context(), r.URL.Query().Get("scene")))
+	})
+	add("POST /api/live/obs/items", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Scene string `json:"scene"`
+			Kind  string `json:"kind"`
+			Text  string `json:"text"`
+			URL   string `json:"url"`
+			Image string `json:"image"` // base64
+		}
+		if !httpx.Decode(w, r, 15<<20, &in) {
+			return
+		}
+		n := NewItem{Kind: in.Kind, Text: in.Text, URL: in.URL}
+		switch in.Kind {
+		case "text":
+			if strings.TrimSpace(in.Text) == "" || len([]rune(in.Text)) > 500 {
+				httpx.Error(w, http.StatusBadRequest, "écris un texte (500 caractères au plus)")
+				return
+			}
+		case "web":
+			if !validPage(in.URL) {
+				httpx.Error(w, http.StatusBadRequest, "adresse invalide : elle doit commencer par https://")
+				return
+			}
+		case "image":
+			file, err := m.saveImage(in.Image)
+			if err != nil {
+				httpx.Error(w, http.StatusBadRequest, err.Error())
+				return
+			}
+			n.File = file
+		case "screen", "game", "window", "webcam":
+		default:
+			httpx.Error(w, http.StatusBadRequest, "élément inconnu")
+			return
+		}
+		a, err := m.obs.Add(r.Context(), in.Scene, n)
+		if err != nil {
+			if n.File != "" && a.ID == 0 {
+				_ = os.Remove(n.File)
+			}
+			fail(w, err)
+			return
+		}
+		httpx.JSON(w, a)
+	})
+	add("PUT /api/live/obs/items", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Scene string `json:"scene"`
+			ID    int    `json:"id"`
+			ItemChange
+		}
+		if httpx.Decode(w, r, 8192, &in) {
+			done(w, m.obs.Change(r.Context(), in.Scene, in.ID, in.ItemChange))
+		}
+	})
+	add("DELETE /api/live/obs/items", func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.Atoi(r.URL.Query().Get("id"))
+		if err != nil {
+			httpx.Error(w, http.StatusBadRequest, "élément inconnu")
+			return
+		}
+		done(w, m.obs.Request(r.Context(), "RemoveSceneItem", map[string]any{"sceneName": r.URL.Query().Get("scene"), "sceneItemId": id}, nil))
+	})
+	add("PUT /api/live/obs/sound", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Name   string   `json:"name"`
+			Muted  *bool    `json:"muted"`
+			Volume *float64 `json:"volume"`
+		}
+		if !httpx.Decode(w, r, 4096, &in) {
+			return
+		}
+		var err error
+		if in.Volume != nil {
+			err = m.obs.Request(r.Context(), "SetInputVolume", map[string]any{"inputName": in.Name, "inputVolumeMul": volumeMul(*in.Volume)}, nil)
+		}
+		if err == nil && in.Muted != nil {
+			err = m.obs.Request(r.Context(), "SetInputMute", map[string]any{"inputName": in.Name, "inputMuted": *in.Muted}, nil)
+		}
+		done(w, err)
+	})
+	add("PUT /api/live/obs/transition", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Name string `json:"name"`
+		}
+		if httpx.Decode(w, r, 4096, &in) {
+			done(w, m.obs.Request(r.Context(), "SetCurrentSceneTransition", map[string]any{"transitionName": in.Name}, nil))
+		}
+	})
+}

@@ -68,7 +68,11 @@ const places: Command[] = [
   // Studio
   { id: 'live', title: 'Lancer un live', sub: 'Studio, Mode Live', words: 'demarrer commencer stream streamer obs direct twitch arreter', icon: 'twitch', route: 'stream', anchors: ['live', 'twitch-needed'] },
   { id: 'live-title', title: 'Changer le titre ou le jeu de mon live', sub: 'Studio, Mode Live', words: 'categorie modifier stream twitch', icon: 'twitch', route: 'stream', anchors: ['live', 'twitch-needed'] },
-  { id: 'live-setup', title: 'Connecter OBS', sub: 'Studio, Mode Live', words: 'brancher regler reglages websocket scenes ecran annonce', icon: 'twitch', route: 'stream', anchors: ['live-setup', 'live', 'twitch-needed'] },
+  { id: 'live-setup', title: 'Connecter OBS', sub: 'Studio, Scènes OBS', words: 'brancher regler reglages websocket lier', icon: 'twitch', route: 'stream', anchors: ['obs-scenes'] },
+  { id: 'live-announce', title: 'Annoncer mes lives sur Discord', sub: 'Studio, Mode Live', words: 'annonce alerte webhook prevenir message rapport reglages', icon: 'twitch', route: 'stream', anchors: ['live-setup', 'live', 'twitch-needed'] },
+  { id: 'obs-scenes', title: 'Changer de scène OBS', sub: 'Studio, Scènes OBS', words: 'scenes scene afficher montrer pause discussion webcam camera placer source texte image overlay', icon: 'twitch', route: 'stream', anchors: ['obs-scenes'] },
+  { id: 'obs-screen', title: 'Choisir l’écran à montrer en live', sub: 'Studio, Scènes OBS', words: 'ecran ecrans moniteur partager capture fenetre obs scene', icon: 'twitch', route: 'stream', anchors: ['obs-scenes'] },
+  { id: 'obs-mute', title: 'Couper mon micro en live', sub: 'Studio, Scènes OBS', words: 'son volume muet mute audio micro obs', icon: 'twitch', route: 'stream', anchors: ['obs-sound', 'obs-scenes'] },
   { id: 'plan-form', title: 'Prévoir un live', sub: 'Studio', words: 'planning planifier programmer calendrier agenda date horaire ajouter stream', icon: 'twitch', route: 'stream', anchors: ['plan-form', 'planning'] },
   { id: 'ideas', title: 'Noter une idée de stream', sub: 'Studio', words: 'idees noter ajouter live', icon: 'twitch', route: 'stream', anchors: ['ideas'] },
   { id: 'vods', title: 'Revoir mes anciens lives', sub: 'Studio', words: 'rediffusions vod replay videos clips passes', icon: 'twitch', route: 'stream', anchors: ['vods'] },

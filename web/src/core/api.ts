@@ -8,11 +8,13 @@
 //
 // Les écritures (relance admin, réglages des alertes) passent aussi par ici.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { actionsState, hardware as mockHardware, homeOverview, machines as mockMachines, securityEvents, securityReports, tickMetrics } from './mock'
 import { demoDeals, demoSearch, demoTutorial, gamingOverview } from './mockGaming'
 import { briefOverview } from './mockBrief'
 import { liveOverview } from './mockLive'
+import { demoObs, demoShot, demoSource } from './mockObs'
+import type { ObsSource, ObsState } from './types'
 import { modeChoices, modesOverview } from './mockModes'
 import { twitchOverview } from './mockTwitch'
 import { editorOverview, publishStatus } from './mockEditor'
@@ -405,6 +407,20 @@ export const deleteStreamIdea = (id: string) => send('DELETE', `/api/twitch/idea
 // ── HUNE Gaming ───────────────────────────────────────────
 
 export const useLive = () => usePolled<LiveOverview>('/api/live', liveOverview, 5_000)
+
+/** Scènes OBS. En démo, les boutons agissent sur de fausses scènes (demoObs). */
+export function useObs() {
+  const live = usePolled<ObsState>('/api/live/obs', demoObs.state, 2_000)
+  const demo = useSyncExternalStore(demoObs.subscribe, () => demoObs.state)
+  return isLive ? live : { ...live, data: demo }
+}
+export const sendObs = <T = void>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> =>
+  isLive ? send<T>(method, `/api/live/obs${path}`, body) : demoObs.send<T>(method, path, body)
+/** Image d'une scène, telle que les spectateurs la voient (adresse data:) */
+export const obsShot = async (scene: string, width: number) =>
+  isLive ? (await fetchJSON<{ image: string }>(`/api/live/obs/shot?scene=${encodeURIComponent(scene)}&w=${width}`)).image : demoShot(scene)
+export const obsSource = async (name: string): Promise<ObsSource> =>
+  isLive ? fetchJSON<ObsSource>(`/api/live/obs/source?name=${encodeURIComponent(name)}`) : demoSource(name)
 export const searchCategories = (q: string) =>
   isLive ? fetchJSON<TwitchCategory[]>(`/api/twitch/categories?q=${encodeURIComponent(q)}`) : Promise.resolve(q ? [{ id: '1245620', name: 'ELDEN RING', boxArtUrl: '' }] : [])
 

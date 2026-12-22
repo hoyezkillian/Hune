@@ -1,0 +1,72 @@
+// Petits calculs de la page Scènes OBS (testés dans scenes.test.ts).
+import type { ObsKind, ObsRect } from '../../core/types'
+
+export const kindLabels: Record<ObsKind, string> = {
+  screen: 'Écran', game: 'Jeu', window: 'Fenêtre', webcam: 'Webcam', text: 'Texte', image: 'Image', web: 'Page web',
+  color: 'Fond', media: 'Vidéo', audio: 'Son', scene: 'Autre scène', group: 'Groupe', other: 'Élément',
+}
+
+/** Ce qu'on peut ajouter, avec une explication pour chaque choix */
+export const addHelp: Partial<Record<ObsKind, string>> = {
+  screen: 'tout ce qui s’affiche sur un écran',
+  game: 'le jeu en plein écran, sans le reste du bureau',
+  window: 'un seul logiciel',
+  webcam: 'ta caméra',
+  text: 'un message à l’écran',
+  image: 'un logo ou un fond',
+  web: 'alertes, chat, widget Twitch',
+}
+
+export const templates = [
+  { id: 'game', label: 'Jeu + webcam', help: 'le jeu, et toi dans un coin' },
+  { id: 'screen', label: 'Écran + webcam', help: 'ton écran principal, et toi dans un coin' },
+  { id: 'chat', label: 'Discussion', help: 'ta webcam en grand' },
+  { id: 'soon', label: 'Ça commence', help: 'un message d’attente' },
+  { id: 'pause', label: 'Pause', help: 'un message « je reviens »' },
+  { id: 'end', label: 'Fin', help: 'un message de fin' },
+  { id: 'empty', label: 'Vide', help: 'tu ajoutes ce que tu veux' },
+] as const
+
+const S = 0.26, M = 0.02
+/** Places toutes faites */
+export const places: { id: string; label: string; rect: ObsRect }[] = [
+  { id: 'full', label: 'Plein écran', rect: { x: 0, y: 0, w: 1, h: 1 } },
+  { id: 'nw', label: 'En haut à gauche', rect: { x: M, y: M, w: S, h: S } },
+  { id: 'ne', label: 'En haut à droite', rect: { x: 1 - S - M, y: M, w: S, h: S } },
+  { id: 'sw', label: 'En bas à gauche', rect: { x: M, y: 1 - S - M, w: S, h: S } },
+  { id: 'se', label: 'En bas à droite', rect: { x: 1 - S - M, y: 1 - S - M, w: S, h: S } },
+  { id: 'left', label: 'Moitié gauche', rect: { x: 0, y: 0, w: 0.5, h: 1 } },
+  { id: 'right', label: 'Moitié droite', rect: { x: 0.5, y: 0, w: 0.5, h: 1 } },
+]
+
+export type Corner = 'nw' | 'ne' | 'sw' | 'se'
+const round = (v: number) => Math.round(v * 10000) / 10000
+
+/** Aimante une valeur sur une cible proche */
+const snap = (v: number, targets: number[], tolerance = 0.012) => targets.find((t) => Math.abs(v - t) < tolerance) ?? v
+
+/** Déplace un cadre (dx, dy en fractions) ; il se colle aux bords et au centre, et reste attrapable. */
+export function moveRect(r: ObsRect, dx: number, dy: number): ObsRect {
+  const axis = (pos: number, size: number) => {
+    const p = snap(pos, [0, 1 - size, (1 - size) / 2])
+    return round(Math.min(1 - 0.05, Math.max(0.05 - size, p)))
+  }
+  return { ...r, x: axis(r.x + dx, r.w), y: axis(r.y + dy, r.h) }
+}
+
+/** Agrandit un cadre par un coin sans déformer l'image ; le coin opposé ne bouge pas. */
+export function resizeRect(r: ObsRect, corner: Corner, px: number, py: number): ObsRect {
+  const left = corner.endsWith('w'), top = corner.startsWith('n')
+  const ax = left ? r.x + r.w : r.x, ay = top ? r.y + r.h : r.y
+  const reach = (p: number, a: number, before: boolean) => Math.max(0, before ? a - snap(p, [0]) : snap(p, [1]) - a)
+  const k = Math.min(20, Math.max(reach(px, ax, left) / r.w, reach(py, ay, top) / r.h, 0.05 / Math.min(r.w, r.h)))
+  const w = r.w * k, h = r.h * k
+  return { x: round(left ? ax - w : ax), y: round(top ? ay - h : ay), w: round(w), h: round(h) }
+}
+
+/** Plan des écrans du bureau, en pourcentages, pour les dessiner côte à côte comme dans Windows */
+export function screenMap(screens: ObsRect[]) {
+  const x0 = Math.min(...screens.map((s) => s.x)), y0 = Math.min(...screens.map((s) => s.y))
+  const w = Math.max(...screens.map((s) => s.x + s.w)) - x0, h = Math.max(...screens.map((s) => s.y + s.h)) - y0
+  return { ratio: w / h, boxes: screens.map((s) => ({ left: ((s.x - x0) / w) * 100, top: ((s.y - y0) / h) * 100, width: (s.w / w) * 100, height: (s.h / h) * 100 })) }
+}

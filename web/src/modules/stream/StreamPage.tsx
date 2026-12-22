@@ -9,6 +9,7 @@ import { streamArt } from './art'
 import { IdeasCard } from './IdeasCard'
 import { LivePanel } from './LivePanel'
 import { PlanningCard } from './PlanningCard'
+import { ScenesPanel } from './ScenesPanel'
 import { TwitchSetup } from './TwitchSetup'
 
 const hours = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.round((s % 3600) / 60)).padStart(2, '0')}` : `${Math.round(s / 60)} min`)
@@ -90,8 +91,10 @@ export function StreamPage() {
 
       {tw.authError && <p className="notice accent-text-warn small mt">Connexion du compte Twitch : {tw.authError}</p>}
       {(tw.configured || !isLive) && <LivePanel />}
+      <ScenesPanel />
 
       <Card
+        className="mt"
         title={live ? 'En direct' : 'Chaîne'}
         action={tw.user && <a href={`https://www.twitch.tv/${tw.user.login}`} target="_blank" rel="noopener noreferrer">twitch.tv/{tw.user.login} ↗</a>}
       >
