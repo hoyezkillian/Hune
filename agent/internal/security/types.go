@@ -90,7 +90,7 @@ type EventLog struct {
 type Event struct {
 	ID        string    `json:"id"`
 	Time      time.Time `json:"time"`
-	Kind      string    `json:"kind"`     // login_success, login_failed, lockout, account_change, log_cleared, sudo, protection, breach, suspicious, new_port
+	Kind      string    `json:"kind"`     // login_success, login_failed, lockout, account_change, log_cleared, sudo, protection, breach, suspicious, new_port, action
 	Severity  string    `json:"severity"` // ok, warning, critical
 	MachineID string    `json:"machineId"`
 	SourceIP  string    `json:"sourceIp,omitempty"`

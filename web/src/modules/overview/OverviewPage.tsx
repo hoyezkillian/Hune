@@ -4,6 +4,7 @@ import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { IconPencil } from '../../components/icons'
 import { PageHero, StatusDot } from '../../components/ui'
 import { useHome, useSecurity, useSystem, useTwitch, useUpdate } from '../../core/api'
+import { ActionsProvider } from '../actions/ActionsProvider'
 import { BriefCard } from '../brief/BriefCard'
 import { ModesWidget } from '../modes/ModesWidget'
 import { ScamCard } from '../security/ScamCard'
@@ -56,7 +57,7 @@ export function OverviewPage() {
   }
 
   return (
-    <>
+    <ActionsProvider onDone={home.reload}>
       <AsciiBackdrop art={networkArt} />
       <PageHero
         path="overview"
@@ -94,6 +95,6 @@ export function OverviewPage() {
           ))}
         </div>
       )}
-    </>
+    </ActionsProvider>
   )
 }

@@ -6,30 +6,21 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+
+	"github.com/hoyezkillian/hune/agent/internal/procs"
 )
 
-// Jamais proposés ni fermés : Windows, les pilotes, OBS (un live peut être en cours) et Hune.
-var protected = map[string]bool{}
-
-func init() {
-	for _, n := range []string{
-		"system", "idle", "registry", "smss", "csrss", "wininit", "winlogon", "services", "lsass", "svchost", "dwm", "explorer",
-		"fontdrvhost", "sihost", "taskhostw", "ctfmon", "runtimebroker", "searchhost", "startmenuexperiencehost", "shellexperiencehost",
-		"textinputhost", "audiodg", "spoolsv", "msmpeng", "nissrv", "mpdefendercoreservice", "securityhealthservice", "securityhealthsystray",
-		"smartscreen", "conhost", "openconsole", "dllhost", "wmiprvse", "systemsettings", "applicationframehost", "lockapp", "widgets",
-		"widgetservice", "msedgewebview2", "crossdeviceservice", "phoneexperiencehost", "nvcontainer", "nvdisplay.container", "nvidia overlay",
-		"nvidia web helper", "steamwebhelper", "steamservice", "gameoverlayui", "obs64", "obs32", "obs", "obs-browser-page",
-		"hune", "hune-windows-amd64", "dash-safety", "tailscaled", "tailscale-ipn",
-	} {
-		protected[n] = true
-	}
+// Jamais proposés ni fermés, en plus de procs.System (Windows, Hune) : morceaux de Windows et
+// de pilotes que personne n'ouvre, processus internes de Steam, et OBS (un live peut être en cours).
+var spared = []string{
+	"mpdefendercoreservice", "securityhealthsystray", "openconsole", "widgetservice", "msedgewebview2", "crossdeviceservice",
+	"phoneexperiencehost", "nvidia overlay", "nvidia web helper", "steamwebhelper", "steamservice", "gameoverlayui",
+	"obs64", "obs32", "obs", "obs-browser-page", "hune-windows-amd64", "tailscale-ipn",
 }
 
-func isProtected(name string) bool { return protected[baseName(name)] }
+func isProtected(name string) bool { return procs.In(name, procs.System) || procs.In(name, spared) }
 
-func baseName(n string) string {
-	return strings.TrimSuffix(strings.ToLower(strings.TrimSpace(n)), ".exe")
-}
+func baseName(n string) string { return procs.BaseName(n) }
 
 // plain ne garde que lettres et chiffres : « Battle.net » et « battle net » deviennent pareils.
 func plain(s string) string {
