@@ -1,0 +1,391 @@
+// Package modes : les modes en un clic (Jeu, Travail, Soirée). Chaque mode ouvre des
+// applis ou des sites, et en ferme d'autres. Tout est choisi par l'utilisateur :
+// tant qu'un mode n'est pas réglé, il ne fait rien.
+//
+// Fermer se fait en douceur, comme un clic sur la croix : un logiciel qui a un travail non
+// enregistré pose sa question, et Hune ne le force jamais (voir run.go).
+package modes
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log"
+	"net/http"
+	"net/url"
+	"os"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/hoyezkillian/hune/agent/internal/httpx"
+)
+
+// IDs : les modes proposés, dans l'ordre d'affichage. Leurs noms sont dans l'interface.
+var IDs = []string{"game", "work", "evening"}
+
+const maxItems = 20 // par liste : au-delà, ce n'est plus « un clic », c'est une erreur
+
+// Item : une chose à ouvrir. Une appli du menu Démarrer (ID) ou un site (URL).
+type Item struct {
+	Kind string `json:"kind"` // app ou site
+	ID   string `json:"id"`   // identifiant du menu Démarrer, ou adresse du site
+	Name string `json:"name"`
+}
+
+// Program : un programme à fermer, repéré par le nom de son processus (sans .exe).
+type Program struct {
+	Name  string `json:"name"`  // chrome
+	Label string `json:"label"` // Google Chrome
+}
+
+type Mode struct {
+	ID         string    `json:"id"`
+	Open       []Item    `json:"open"`
+	Close      []Program `json:"close"`
+	Configured bool      `json:"configured"`
+}
+
+type Last struct {
+	Mode string    `json:"mode"`
+	At   time.Time `json:"at"`
+}
+
+type Overview struct {
+	Available bool   `json:"available"` // faux ailleurs que sous Windows
+	Modes     []Mode `json:"modes"`
+	Last      *Last  `json:"last"`
+}
+
+// Running : un programme ouvert en ce moment, proposé à la fermeture.
+type Running struct {
+	Program
+	Windowed bool `json:"windowed"` // une fenêtre est ouverte (sinon : en arrière-plan)
+}
+
+// Choices : ce que l'on peut mettre dans un mode, avec une proposition de départ par mode.
+type Choices struct {
+	Apps        []App           `json:"apps"`
+	Running     []Running       `json:"running"`
+	Suggestions map[string]Mode `json:"suggestions"`
+}
+
+type file struct {
+	Modes map[string]Mode `json:"modes"`
+	Last  *Last           `json:"last"`
+}
+
+type Module struct {
+	path string
+	desk desktop
+
+	run  sync.Mutex // un seul mode à la fois
+	mu   sync.Mutex
+	data file
+
+	appsMu sync.Mutex
+	apps   []App
+	appsAt time.Time
+
+	// attente avant de juger qu'un programme ne se ferme pas (raccourcie dans les tests)
+	grace, poll time.Duration
+}
+
+// New lit modes.json. openURL ouvre un site dans le navigateur par défaut.
+func New(path string, openURL func(string) error) *Module {
+	return newModule(path, newDesktop(openURL))
+}
+
+func newModule(path string, d desktop) *Module {
+	m := &Module{path: path, desk: d, grace: 8 * time.Second, poll: 300 * time.Millisecond}
+	if b, err := os.ReadFile(path); err == nil {
+		if err := json.Unmarshal(b, &m.data); err != nil {
+			log.Printf("modes.json : %v", err)
+		}
+	}
+	if m.data.Modes == nil {
+		m.data.Modes = map[string]Mode{}
+	}
+	return m
+}
+
+func (m *Module) saveLocked() error {
+	b, _ := json.MarshalIndent(m.data, "", "  ")
+	return os.WriteFile(m.path, b, 0o600)
+}
+
+func known(id string) bool {
+	for _, x := range IDs {
+		if x == id {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *Module) mode(id string) Mode {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.modeLocked(id)
+}
+
+func (m *Module) modeLocked(id string) Mode {
+	md := m.data.Modes[id]
+	md.ID = id
+	md.Configured = len(md.Open)+len(md.Close) > 0
+	if md.Open == nil {
+		md.Open = []Item{}
+	}
+	if md.Close == nil {
+		md.Close = []Program{}
+	}
+	return md
+}
+
+func (m *Module) Overview() Overview {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	ov := Overview{Available: m.desk != nil, Modes: []Mode{}, Last: m.data.Last}
+	for _, id := range IDs {
+		ov.Modes = append(ov.Modes, m.modeLocked(id))
+	}
+	return ov
+}
+
+// listApps garde la liste 5 min : Windows met une à trois secondes à la donner.
+func (m *Module) listApps(ctx context.Context) ([]App, error) {
+	m.appsMu.Lock()
+	defer m.appsMu.Unlock()
+	if m.apps != nil && time.Since(m.appsAt) < 5*time.Minute {
+		return m.apps, nil
+	}
+	raw, err := m.desk.Apps(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m.apps, m.appsAt = cleanApps(raw), time.Now()
+	return m.apps, nil
+}
+
+func (m *Module) Choices(ctx context.Context) (Choices, error) {
+	apps, err := m.listApps(ctx)
+	if err != nil {
+		return Choices{}, err
+	}
+	procs, err := m.desk.Procs(ctx)
+	if err != nil {
+		return Choices{}, err
+	}
+	c := Choices{Apps: apps, Running: m.running(procs), Suggestions: map[string]Mode{}}
+	for _, id := range IDs {
+		c.Suggestions[id] = suggest(id, apps, c.Running)
+	}
+	return c, nil
+}
+
+// running regroupe les processus par programme (Chrome en a des dizaines).
+func (m *Module) running(procs []Proc) []Running {
+	byName := map[string]*Running{}
+	for _, p := range procs {
+		n := baseName(p.Name)
+		if n == "" || isProtected(n) {
+			continue
+		}
+		r := byName[n]
+		if r == nil {
+			r = &Running{Program: Program{Name: n, Label: m.label(p)}}
+			byName[n] = r
+		}
+		r.Windowed = r.Windowed || p.Windowed
+	}
+	out := make([]Running, 0, len(byName))
+	for _, r := range byName {
+		out = append(out, *r)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Windowed != out[j].Windowed {
+			return out[i].Windowed
+		}
+		return strings.ToLower(out[i].Label) < strings.ToLower(out[j].Label)
+	})
+	return out
+}
+
+func (m *Module) label(p Proc) string {
+	if l := strings.TrimSpace(m.desk.Label(p.Exe)); l != "" && len([]rune(l)) <= 60 {
+		return l
+	}
+	n := strings.TrimSuffix(strings.TrimSuffix(p.Name, ".exe"), ".EXE")
+	return strings.ToUpper(n[:1]) + n[1:]
+}
+
+// check vérifie un mode envoyé par la page. Les applis viennent forcément du menu Démarrer
+// (ou étaient déjà enregistrées) : la page ne peut pas faire lancer un fichier quelconque.
+func (m *Module) check(ctx context.Context, id string, in Mode) (Mode, error) {
+	if len(in.Open) > maxItems || len(in.Close) > maxItems {
+		return Mode{}, errors.New("20 applis au maximum par liste")
+	}
+	out := Mode{ID: id, Open: []Item{}, Close: []Program{}}
+
+	allowed := map[string]string{}
+	for _, it := range m.mode(id).Open {
+		if it.Kind == "app" {
+			allowed[it.ID] = it.Name
+		}
+	}
+	missing := false
+	for _, it := range in.Open {
+		missing = missing || (it.Kind == "app" && allowed[it.ID] == "")
+	}
+	if missing {
+		apps, err := m.listApps(ctx)
+		if err != nil {
+			return Mode{}, err
+		}
+		for _, a := range apps {
+			allowed[a.ID] = a.Name
+		}
+	}
+
+	seen := map[string]bool{}
+	for _, it := range in.Open {
+		switch it.Kind {
+		case "app":
+			name := allowed[it.ID]
+			if name == "" {
+				return Mode{}, errors.New("« " + it.Name + " » n'est plus installé sur ce PC")
+			}
+			it.Name = name
+		case "site":
+			u, host, err := siteURL(it.ID)
+			if err != nil {
+				return Mode{}, err
+			}
+			it.ID, it.Name = u, host
+		default:
+			return Mode{}, errors.New("choix inconnu")
+		}
+		if !seen[it.ID] {
+			seen[it.ID] = true
+			out.Open = append(out.Open, it)
+		}
+	}
+
+	names := map[string]bool{}
+	for _, p := range in.Close {
+		n := baseName(p.Name)
+		if n == "" || len(n) > 120 || strings.ContainsAny(n, `/\`) || names[n] {
+			continue
+		}
+		if isProtected(n) {
+			return Mode{}, errors.New("« " + n + " » ne peut pas être fermé par un mode")
+		}
+		names[n] = true
+		label := strings.TrimSpace(p.Label)
+		if label == "" || len([]rune(label)) > 60 {
+			label = n
+		}
+		p = Program{Name: n, Label: label}
+		for _, it := range out.Open {
+			if it.Kind == "app" && sameApp(it, p) {
+				return Mode{}, errors.New("« " + it.Name + " » est à la fois dans « Ouvrir » et dans « Fermer »")
+			}
+		}
+		out.Close = append(out.Close, p)
+	}
+	return out, nil
+}
+
+// siteURL accepte « netflix.com » comme « https://www.netflix.com/browse ».
+func siteURL(raw string) (full, host string, err error) {
+	raw = strings.TrimSpace(raw)
+	if !strings.Contains(raw, "://") {
+		raw = "https://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil || len(raw) > 2048 || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil || !strings.Contains(u.Hostname(), ".") || strings.ContainsAny(raw, " \"") {
+		return "", "", errors.New("adresse de site invalide (par exemple : netflix.com)")
+	}
+	return u.String(), strings.TrimPrefix(u.Hostname(), "www."), nil
+}
+
+func (m *Module) Routes(add func(string, http.HandlerFunc)) {
+	add("GET /api/modes", func(w http.ResponseWriter, r *http.Request) {
+		httpx.JSON(w, m.Overview())
+	})
+	// Les autres routes agissent sur le PC : inutiles sur un serveur sans bureau.
+	onPC := func(h http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if m.desk == nil {
+				httpx.Error(w, http.StatusNotImplemented, "les modes fonctionnent sur un PC Windows")
+				return
+			}
+			h(w, r)
+		}
+	}
+	add("GET /api/modes/choices", onPC(func(w http.ResponseWriter, r *http.Request) {
+		c, err := m.Choices(r.Context())
+		if err != nil {
+			log.Printf("modes : %v", err)
+			httpx.Error(w, http.StatusBadGateway, "Windows n'a pas donné la liste de tes applis. Réessaie dans un instant.")
+			return
+		}
+		httpx.JSON(w, c)
+	}))
+	add("PUT /api/modes/{id}", onPC(func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		if !known(id) {
+			httpx.Error(w, http.StatusNotFound, "mode inconnu")
+			return
+		}
+		var in Mode
+		if !httpx.Decode(w, r, 64<<10, &in) {
+			return
+		}
+		md, err := m.check(r.Context(), id, in)
+		if err != nil {
+			httpx.Error(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		m.data.Modes[id] = md
+		if err := m.saveLocked(); err != nil {
+			httpx.Error(w, http.StatusInternalServerError, "impossible d'enregistrer")
+			return
+		}
+		httpx.JSON(w, m.modeLocked(id))
+	}))
+	add("POST /api/modes/{id}/run", onPC(func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		if !known(id) {
+			httpx.Error(w, http.StatusNotFound, "mode inconnu")
+			return
+		}
+		md := m.mode(id)
+		if !md.Configured {
+			httpx.Error(w, http.StatusBadRequest, "choisis d'abord les applis de ce mode")
+			return
+		}
+		if !m.run.TryLock() {
+			httpx.Error(w, http.StatusConflict, "un mode est déjà en train de se lancer")
+			return
+		}
+		defer m.run.Unlock()
+		// WithoutCancel : si le mode ferme le navigateur qui affiche Hune, il va quand même au bout.
+		res, err := m.apply(context.WithoutCancel(r.Context()), md)
+		if err != nil {
+			log.Printf("modes : %v", err)
+			httpx.Error(w, http.StatusBadGateway, "impossible de lire les programmes ouverts")
+			return
+		}
+		m.mu.Lock()
+		m.data.Last = &Last{Mode: id, At: time.Now().UTC()}
+		if err := m.saveLocked(); err != nil {
+			log.Printf("modes.json : %v", err)
+		}
+		m.mu.Unlock()
+		httpx.JSON(w, map[string]any{"results": res})
+	}))
+}

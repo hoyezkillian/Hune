@@ -13,9 +13,10 @@ import { hardware as mockHardware, homeOverview, machines as mockMachines, secur
 import { demoSearch, demoTutorial, gamingOverview } from './mockGaming'
 import { briefOverview } from './mockBrief'
 import { liveOverview } from './mockLive'
+import { modeChoices, modesOverview } from './mockModes'
 import { twitchOverview } from './mockTwitch'
 import { editorOverview, publishStatus } from './mockEditor'
-import type { PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
+import type { Mode, ModeChoices, ModeId, ModeResult, ModesOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
   interface Window {
@@ -416,6 +417,14 @@ export const addGoal = (g: { appId: number; title: string; targetHours: number }
 export const setGoalDone = (id: string, done: boolean) => send('PUT', `/api/gaming/goals/${encodeURIComponent(id)}`, { done })
 export const saveNote = (n: { id?: string; appId: number; kind: 'build' | 'note'; title: string; content: string }) => send<GameNote>('POST', '/api/gaming/notes', n)
 export const deleteGamingItem = (kind: 'goals' | 'notes' | 'tutorials', id: string) => send('DELETE', `/api/gaming/${kind}/${encodeURIComponent(id)}`)
+
+// ── Modes en un clic ──────────────────────────────────────
+
+export const useModes = () => usePolled<ModesOverview>('/api/modes', modesOverview)
+/** Applis installées et ouvertes : la première lecture prend quelques secondes */
+export const useModeChoices = () => usePolled<ModeChoices>('/api/modes/choices', modeChoices)
+export const saveMode = (id: ModeId, m: Pick<Mode, 'open' | 'close'>) => send<Mode>('PUT', `/api/modes/${id}`, m)
+export const runMode = (id: ModeId) => send<{ results: ModeResult[] }>('POST', `/api/modes/${id}/run`)
 
 // ── HUNE Editor ───────────────────────────────────────────
 

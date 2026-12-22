@@ -59,6 +59,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/home"
 	"github.com/hoyezkillian/hune/agent/internal/launcher"
 	"github.com/hoyezkillian/hune/agent/internal/live"
+	"github.com/hoyezkillian/hune/agent/internal/modes"
 	"github.com/hoyezkillian/hune/agent/internal/security"
 	"github.com/hoyezkillian/hune/agent/internal/system"
 	"github.com/hoyezkillian/hune/agent/internal/tray"
@@ -237,6 +238,9 @@ func main() {
 	liveMod := live.New(filepath.Join(dataDir, "live.json"), liveDeps(collector, sec, homeMod, twitchMod, gamingMod))
 	go liveMod.Run(ctx)
 
+	// Modes en un clic : Jeu, Travail, Soirée (ouvrir et fermer des applis).
+	modesMod := modes.New(filepath.Join(dataDir, "modes.json"), launcher.OpenBrowser)
+
 	// HUNE Editor : découpe des VOD Twitch (listées par HUNE Studio) et des enregistrements OBS.
 	editorMod := editor.New(filepath.Join(dataDir, "editor.json"), func(ctx context.Context) []editor.Vod {
 		var out []editor.Vod
@@ -288,7 +292,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, twitchMod, gamingMod, briefMod, liveMod, editorMod, updateMod},
+			Modules:        []api.Module{homeMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, editorMod, updateMod},
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},

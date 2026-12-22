@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 import type { Route } from '../App'
 import { isLive, logout, needsLogin } from '../core/api'
-import { IconGear, IconGamepad, IconGrid, IconHome, IconLock, IconMoon, IconScissors, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from './icons'
+import { IconBolt, IconGear, IconGamepad, IconGrid, IconHome, IconLock, IconMoon, IconScissors, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from './icons'
 import { useTheme } from './theme'
 import { InstallButton } from './InstallButton'
 import { UpdateButton } from './UpdateButton'
@@ -11,6 +11,7 @@ import { logoUrl } from './logo'
 // sub : quelques mots pour comprendre le module sans l'ouvrir
 const items: { route: Route; label: string; sub: string; icon: ReactNode; soon?: boolean }[] = [
   { route: 'overview', label: 'Vue d’ensemble', sub: 'Ton résumé du jour', icon: <IconGrid /> },
+  { route: 'modes', label: 'Modes', sub: 'Jeu, travail, soirée', icon: <IconBolt /> },
   { route: 'security', label: 'Security', sub: 'Ton PC est-il protégé ?', icon: <IconShield /> },
   { route: 'home', label: 'Network', sub: 'Vitesse, sauvegardes', icon: <IconServer /> },
   { route: 'stream', label: 'Studio', sub: 'Tes lives Twitch', icon: <IconTwitch /> },

@@ -584,3 +584,33 @@ export interface PublishStatus { youtube: PublishPlatform; tiktok: PublishPlatfo
 export interface PublishInput { id: string; title: string; description: string; tags: string[]; privacy: 'private' | 'unlisted' | 'public' }
 export interface EditorRect { x: number; y: number; w: number; h: number }
 export interface EditorExport { source: string; segments: EditorSegment[]; videoVolume: number; music: string; musicVolume: number; texts: EditorText[]; transition: string; transitionDur: number; fadeEdges: boolean; captions: EditorCaption[]; captionStyle: EditorCaptionStyle | null; format: string; reframe: string; cam: EditorRect | null; crop: EditorRect | null; voice: boolean; name: string }
+
+// ── Modes en un clic (agent/internal/modes) ──────────────────
+
+export type ModeId = 'game' | 'work' | 'evening'
+
+/** Une chose à ouvrir : une appli du menu Démarrer, ou un site (id = son adresse) */
+export interface ModeItem { kind: 'app' | 'site'; id: string; name: string }
+
+/** Un programme à fermer (name = nom du processus, label = nom lisible) */
+export interface ModeProgram { name: string; label: string }
+
+export interface Mode { id: ModeId; open: ModeItem[]; close: ModeProgram[]; configured: boolean }
+
+export interface ModesOverview {
+  /** false ailleurs que sous Windows */
+  available: boolean
+  modes: Mode[]
+  last: { mode: ModeId; at: string } | null
+}
+
+export interface ModeChoices {
+  apps: { id: string; name: string }[]
+  running: (ModeProgram & { windowed: boolean })[]
+  suggestions: Record<ModeId, Mode>
+}
+
+export interface ModeResult {
+  name: string
+  action: 'opened' | 'already' | 'failed' | 'closed' | 'waiting' | 'refused'
+}

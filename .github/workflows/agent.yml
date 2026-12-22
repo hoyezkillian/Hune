@@ -25,3 +25,17 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
       - run: GOOS=windows go build -o /dev/null ./cmd/hune
+
+  # Les modes ouvrent et ferment de vraies fenêtres : à essayer sur un vrai Windows.
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: agent/go.mod
+          cache-dependency-path: agent/go.sum
+      - run: go test -v ./internal/modes
