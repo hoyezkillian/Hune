@@ -26,7 +26,7 @@ export const catalog: WidgetInfo[] = [
   { id: 'disks', name: 'Espace disque', hint: 'Ce qu’il reste sur chaque disque.', size: 'half', byDefault: true },
   { id: 'alerts', name: 'Alertes récentes', hint: 'Les derniers événements de sécurité.', size: 'half', byDefault: true },
   { id: 'todo', name: 'À traiter', hint: 'Ce qui demande ton attention, tous modules confondus.', size: 'half', byDefault: true },
-  { id: 'scam', name: 'C’est une arnaque ?', hint: 'Colle un message ou un lien louche pour savoir s’il est risqué.', size: 'half', byDefault: true },
+  { id: 'scam', name: 'C’est une arnaque ?', hint: 'Colle un message ou un lien louche pour savoir s’il est risqué.', size: 'full', byDefault: true },
   { id: 'live', name: 'Stream', hint: 'Ton live en cours ou le prochain prévu.', size: 'half', byDefault: false },
   { id: 'gaming', name: 'Semaine de jeu', hint: 'Ton temps de jeu jour par jour.', size: 'half', byDefault: false },
   { id: 'backups', name: 'Sauvegardes', hint: 'L’état de tes sauvegardes planifiées.', size: 'half', byDefault: false },
