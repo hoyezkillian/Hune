@@ -41,6 +41,7 @@ const places: Command[] = [
   // Security
   { id: 'scam', title: 'Vérifier si un message est une arnaque', sub: 'Security', words: 'lien louche sms mail email phishing hameconnage escroquerie faux colis verifier spam', icon: 'shield', route: 'security', anchors: ['scam'] },
   { id: 'detection', title: 'Voir si quelqu’un essaie d’entrer sur mon PC', sub: 'Security', words: 'pirate pirater hack hacker intrus intrusion attaque suspect detection risque score danger connexion mot passe', icon: 'shield', route: 'security', anchors: ['detection'] },
+  { id: 'blocked', title: 'Bloquer ou débloquer une adresse', sub: 'Security', words: 'ip bloquee bannir interdire autoriser liste noire empecher appareil', icon: 'shield', route: 'security', anchors: ['blocked', 'detection'] },
   { id: 'protection', title: 'Vérifier mon antivirus et mon pare-feu', sub: 'Security', words: 'virus defender protection firewall protege malware', icon: 'shield', route: 'security', anchors: ['protection'] },
   { id: 'journal', title: 'Voir les dernières connexions à mon PC', sub: 'Security', words: 'journal evenements session ouverture echec windows admin administrateur logs', icon: 'shield', route: 'security', anchors: ['journal'] },
   { id: 'history', title: 'Voir l’historique des alertes', sub: 'Security', words: 'historique evenements passe semaine mois anciennes', icon: 'shield', route: 'security', anchors: ['history'] },

@@ -8,7 +8,7 @@ export function BlockedCard() {
   const blocked = useActions()?.state.blocked ?? []
   if (blocked.length === 0) return null
   return (
-    <Card title="Adresses bloquées" action={<span className="mono muted">{blocked.length}</span>} flush>
+    <Card anchor="blocked" title="Adresses bloquées" action={<span className="mono muted">{blocked.length}</span>} flush>
       <ul className="items">
         {blocked.map((b) => (
           <li key={b.ip}>
