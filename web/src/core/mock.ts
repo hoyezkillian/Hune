@@ -2,7 +2,7 @@
 // À l'étape 2, on remplacera ce fichier par des appels à l'API de l'agent Go,
 // sans toucher aux pages : elles ne connaissent que les fonctions de api.ts.
 
-import type { HomeOverview, Hardware, Machine, Metrics, SecurityEvent, SecurityReport, Service } from './types'
+import type { ActionsState, HomeOverview, Hardware, Machine, Metrics, SecurityEvent, SecurityReport, Service } from './types'
 
 export const machines: Machine[] = [
   { id: 'srv-home', name: 'srv-home', os: 'Debian 13', ip: '192.168.1.10', online: true, uptimeSeconds: 1_296_000 },
@@ -194,6 +194,9 @@ export const homeOverview: HomeOverview = {
     job('0a9b8c', 'Base Nextcloud', '/srv/nextcloud/db', '/mnt/usb/backups', 6, 2, 'failed', 0, 'destination inaccessible : disque USB débranché'),
   ],
 }
+
+/** Actions depuis les alertes, en démo : rien n'est fait pour de vrai */
+export const actionsState: ActionsState = { blocked: [], rights: 'full', protected: ['system', 'svchost', 'sshd', 'systemd', 'explorer', 'hune'] }
 
 /** Rapports de sécurité fictifs, construits à partir des données ci-dessus */
 const conn = (process: string, remoteIp: string, remotePort: number, scope: 'lan' | 'internet', localPort = 50000) =>

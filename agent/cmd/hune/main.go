@@ -22,6 +22,7 @@
 //	-addr, -token-file    remplacent HUNE_ADDR et HUNE_TOKEN_FILE
 //	-restart              attendre que l'ancienne copie libère le port, sans rouvrir de fenêtre
 //	-set-password         définir le mot de passe de connexion (accès par le réseau), puis quitter
+//	-do, -target          faire une seule action puis quitter (copie lancée en admin, package actions)
 //
 // Mode mot de passe : dès qu'un mot de passe est défini, la page ne contient plus le jeton
 // et il faut se connecter. Il est obligatoire pour écouter ailleurs que sur 127.0.0.1.
@@ -47,6 +48,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hoyezkillian/hune/agent/internal/actions"
 	"github.com/hoyezkillian/hune/agent/internal/alerts"
 	"github.com/hoyezkillian/hune/agent/internal/api"
 	"github.com/hoyezkillian/hune/agent/internal/auth"
@@ -60,6 +62,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/home"
 	"github.com/hoyezkillian/hune/agent/internal/launcher"
 	"github.com/hoyezkillian/hune/agent/internal/live"
+	"github.com/hoyezkillian/hune/agent/internal/scam"
 	"github.com/hoyezkillian/hune/agent/internal/security"
 	"github.com/hoyezkillian/hune/agent/internal/system"
 	"github.com/hoyezkillian/hune/agent/internal/tray"
@@ -79,7 +82,12 @@ func main() {
 	tokenFlag := flag.String("token-file", envOr("HUNE_TOKEN_FILE", defaultTokenFile()), "fichier du jeton")
 	restart := flag.Bool("restart", false, "relance (en admin) : attendre que le port se libère")
 	setPassword := flag.Bool("set-password", false, "définir le mot de passe de connexion, puis quitter")
+	do := flag.String("do", "", "interne : faire une action (package actions), puis quitter")
+	target := flag.String("target", "", "interne : cible de -do")
 	flag.Parse()
+	if *do != "" {
+		os.Exit(actions.RunElevated(*do, *target))
+	}
 	// Sous Windows, pas de fenêtre noire : on écrit dans le terminal s'il y en a un
 	// (lancement depuis PowerShell), et -set-password en ouvre un pour poser sa question.
 	console.Attach(*setPassword)
@@ -198,6 +206,14 @@ func main() {
 		emit([]security.Event{ev})
 	}
 
+	// Agir depuis une alerte : bloquer une adresse, fermer un programme, relancer un service…
+	actionsMod, err := actions.New(filepath.Join(dataDir, "actions.json"), sec, emit)
+	if err != nil {
+		log.Printf("actions : %v", err)
+	}
+	sec.SetBlocked(actionsMod.IsBlocked)
+	go actionsMod.Reapply(ctx)
+
 	// HUNE Network : processus gourmands, alertes de ressources, sauvegardes.
 	homeMod, err := home.New(collector, filepath.Join(dataDir, "backups.json"), emit)
 	if err != nil {
@@ -292,7 +308,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, twitchMod, gamingMod, briefMod, liveMod, editorMod, careMod, updateMod},
+			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, editorMod, careMod, updateMod, scam.New()},
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},

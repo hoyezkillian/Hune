@@ -6,6 +6,9 @@ import { Card, Meter, Sparkline, StatusDot } from '../../components/ui'
 import { isLive, useGaming } from '../../core/api'
 import { formatGb, formatUptime, pct, timeAgo } from '../../core/format'
 import type { HomeOverview, Machine, Metrics, SecurityEvent, SecurityReport, TwitchOverview } from '../../core/types'
+import { ActionButton } from '../actions/ActionButton'
+import { closeAction } from '../actions/actions'
+import { useActions } from '../actions/context'
 import { duration } from '../gaming/sessions'
 import { EventList } from '../security/EventList'
 import type { Attention } from './attention'
@@ -102,6 +105,9 @@ export function AlertsWidget({ alerts, closedReason }: { alerts: SecurityEvent[]
 }
 
 export function TodoWidget({ todo }: { todo: Attention[] }) {
+  const state = useActions()?.state
+  // Mémoire pleine : on propose de fermer le plus gourmand des programmes qui peuvent l'être.
+  const actionOf = (t: Attention) => t.action ?? (state && t.heavy?.map((p) => closeAction(state, p.name)).find(Boolean))
   return (
     <Card title="À traiter" action={<span className="mono muted">tous modules</span>} flush>
       {todo.length === 0 ? (
@@ -110,7 +116,10 @@ export function TodoWidget({ todo }: { todo: Attention[] }) {
         <ul className="items">
           {todo.map((t) => (
             <li key={t.where + t.text} className={`accent-${t.level}`}>
-              <div><a href={t.href}><b>{t.text}</b></a> <span className="muted small">{t.where}</span></div>
+              <div className="item-act">
+                <div><a href={t.href}><b>{t.text}</b></a> <span className="muted small">{t.where}</span></div>
+                <ActionButton action={actionOf(t)} />
+              </div>
             </li>
           ))}
         </ul>
@@ -239,6 +248,7 @@ export function GamingWidget({ now }: { now: Date }) {
 
 const shortcuts = [
   { href: '#/security', icon: <IconShield />, text: 'Voir qui se connecte à mon PC' },
+  { href: '#/security', icon: <IconShield />, text: 'Vérifier un message louche' },
   { href: '#/home', icon: <IconArchive />, text: 'Sauvegarder un dossier' },
   { href: '#/stream', icon: <IconTwitch />, text: 'Préparer mon prochain live' },
   { href: '#/gaming', icon: <IconGamepad />, text: 'Trouver à quoi jouer ce soir' },

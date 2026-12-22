@@ -76,3 +76,20 @@ func TestPortWatch(t *testing.T) {
 		t.Fatalf("port refermé : %+v", got)
 	}
 }
+
+// Une adresse bloquée depuis Hune ne fait plus monter le score, sauf si elle était déjà entrée.
+func TestBlockedAttackerLeavesScore(t *testing.T) {
+	a := Attacker{Source: "185.220.101.47", Failures: 14, BruteForce: true}
+	r := Report{Detection: Detection{Attackers: []Attacker{a}}}
+	if ScoreRisk(r).Score == 0 {
+		t.Fatal("attack should count")
+	}
+	r.Detection.Attackers[0].Blocked = true
+	if s := ScoreRisk(r).Score; s != 0 {
+		t.Fatalf("blocked: %d", s)
+	}
+	r.Detection.Attackers[0].Succeeded = true
+	if ScoreRisk(r).Score == 0 {
+		t.Fatal("breach must still count")
+	}
+}

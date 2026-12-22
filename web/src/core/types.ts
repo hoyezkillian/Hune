@@ -112,6 +112,7 @@ export type SecurityEventKind =
   | 'new_port'
   | 'resource'
   | 'backup'
+  | 'action'
 
 export interface SecurityEvent {
   id: string
@@ -155,6 +156,8 @@ export interface Attacker {
   bruteForce: boolean
   /** la même source a fini par se connecter */
   succeeded: boolean
+  /** adresse bloquée depuis Hune */
+  blocked?: boolean
 }
 
 export interface NewPort {
@@ -301,6 +304,15 @@ export interface EventLog {
   reason: string
   hours: number
   items: SecurityEvent[]
+}
+
+/** GET /api/actions (agent/internal/actions) : agir depuis une alerte */
+export interface ActionsState {
+  blocked: { ip: string; since: string }[]
+  /** full : déjà administrateur ; ask : Windows demandera ton accord ; none : pas les droits */
+  rights: 'full' | 'ask' | 'none'
+  /** programmes que Hune ne ferme jamais */
+  protected: string[]
 }
 
 /** Réglages des alertes Discord (GET /api/settings/alerts), miroir de agent/internal/alerts */
@@ -592,6 +604,19 @@ export interface PublishStatus { youtube: PublishPlatform; tiktok: PublishPlatfo
 export interface PublishInput { id: string; title: string; description: string; tags: string[]; privacy: 'private' | 'unlisted' | 'public' }
 export interface EditorRect { x: number; y: number; w: number; h: number }
 export interface EditorExport { source: string; segments: EditorSegment[]; videoVolume: number; music: string; musicVolume: number; texts: EditorText[]; transition: string; transitionDur: number; fadeEdges: boolean; captions: EditorCaption[]; captionStyle: EditorCaptionStyle | null; format: string; reframe: string; cam: EditorRect | null; crop: EditorRect | null; voice: boolean; name: string }
+
+/** Ce que l'agent apprend en ligne sur un lien (agent/internal/scam). Vide = on ne sait pas. */
+export interface LinkFacts {
+  url: string
+  /** Vraie destination d'un lien raccourci, sinon "" */
+  final: string
+  domain: string
+  created: string | null
+  blocked: boolean
+  missing: boolean
+  /** false : aucune vérification en ligne n'a répondu */
+  checked: boolean
+}
 
 // ── Mon PC (GET /api/care, agent/internal/care) ─────────────
 export interface CareItem { id: string; name: string; folder: string; bytes: number; date: string; dir: boolean; installer: boolean }

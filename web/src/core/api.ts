@@ -9,14 +9,14 @@
 // Les écritures (relance admin, réglages des alertes) passent aussi par ici.
 
 import { useEffect, useState } from 'react'
-import { hardware as mockHardware, homeOverview, machines as mockMachines, securityEvents, securityReports, tickMetrics } from './mock'
+import { actionsState, hardware as mockHardware, homeOverview, machines as mockMachines, securityEvents, securityReports, tickMetrics } from './mock'
 import { demoDeals, demoSearch, demoTutorial, gamingOverview } from './mockGaming'
 import { briefOverview } from './mockBrief'
 import { liveOverview } from './mockLive'
 import { twitchOverview } from './mockTwitch'
 import { editorOverview, publishStatus } from './mockEditor'
 import { careDiagnosis, careOverview } from './mockCare'
-import type { CareCleanResult, CareDiagnosis, CareOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
+import type { CareCleanResult, CareDiagnosis, CareOverview, ActionsState, LinkFacts, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
   interface Window {
@@ -326,6 +326,9 @@ export async function send<T = void>(method: 'POST' | 'PUT' | 'DELETE', path: st
   return (text ? JSON.parse(text) : undefined) as T
 }
 
+/** Vérificateur d'arnaque : ce que l'agent apprend en ligne sur ces liens (5 au plus) */
+export const checkLinks = (urls: string[]) => send<LinkFacts[]>('POST', '/api/scam/links', { urls })
+
 /**
  * Hook générique : lit `path` toutes les `intervalMs` (0 = une seule fois).
  * En démo, renvoie `demo`. reload() relit tout de suite (après une modification).
@@ -359,6 +362,11 @@ export function usePolled<T>(path: string, demo: T, intervalMs = 0): { data: T |
 
   return { data, error, reload: () => setTick((t) => t + 1) }
 }
+
+// ── Agir depuis une alerte ───────────────────────────────────
+
+export const useActionsState = () => usePolled<ActionsState>('/api/actions', actionsState, 15_000)
+export const runAction = (kind: string, target: string) => send<{ message: string }>('POST', '/api/actions', { kind, target })
 
 // ── HUNE Network ─────────────────────────────────────────────
 

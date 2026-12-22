@@ -5,6 +5,9 @@ import { Fold, Help } from '../../components/Help'
 import { Boxes, Card, PageHero, Stat, StatusDot } from '../../components/ui'
 import { useSecurity, useSystem } from '../../core/api'
 import { formatUptime, timeAgo } from '../../core/format'
+import { ActionButton } from '../actions/ActionButton'
+import { ActionsProvider } from '../actions/ActionsProvider'
+import { BlockedCard } from '../actions/BlockedCard'
 import type { SecurityReport, Status } from '../../core/types'
 import { AlertsCard } from './AlertsCard'
 import { DetectionCard } from './DetectionCard'
@@ -12,6 +15,7 @@ import { ElevateButton } from './ElevateButton'
 import { EventList } from './EventList'
 import { HistoryCard } from './HistoryCard'
 import { findIssues, groupConnections, riskLabel, riskStatus } from './issues'
+import { ScamCard } from './ScamCard'
 import { lockArt } from './lockArt'
 
 const filters: { value: Status | 'all'; label: string }[] = [
@@ -35,7 +39,7 @@ export function SecurityPage() {
   const r: SecurityReport | undefined = id ? reports[id] : undefined
 
   return (
-    <>
+    <ActionsProvider>
       <AsciiBackdrop art={lockArt} />
       <PageHero
         path={`securite${r ? `/${r.machineId}` : ''}`}
@@ -52,8 +56,9 @@ export function SecurityPage() {
         }
       />
       <AgentError error={error ?? secError} />
+      <ScamCard className="mb" />
       {!r ? <p className="empty">Lecture des données de sécurité…</p> : <Report r={r} machines={machines} filter={filter} setFilter={setFilter} />}
-    </>
+    </ActionsProvider>
   )
 }
 
@@ -96,7 +101,14 @@ function Report({ r, machines, filter, setFilter }: {
       {issues.length > 0 && (
         <Card title="À vérifier" flush className="mb">
           <ul className="items">
-            {issues.map((i) => <li key={i.text} className={`accent-${i.level}`}><b>{i.text}</b>{i.fix && <span className="muted small">{i.fix}</span>}</li>)}
+            {issues.map((i) => (
+              <li key={i.text} className={`accent-${i.level}`}>
+                <div className="item-act">
+                  <div><b>{i.text}</b>{i.fix && <div className="muted small">{i.fix}</div>}</div>
+                  <ActionButton action={i.action} />
+                </div>
+              </li>
+            ))}
           </ul>
         </Card>
       )}
@@ -164,6 +176,8 @@ function Report({ r, machines, filter, setFilter }: {
               ) : <li className="muted small">État du pare-feu indisponible.</li>}
             </ul>
           </Card>
+
+          <BlockedCard />
 
           <AlertsCard />
 

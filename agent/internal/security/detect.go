@@ -31,6 +31,7 @@ type Attacker struct {
 	Last       time.Time `json:"last"`
 	BruteForce bool      `json:"bruteForce"` // rafale de 5 échecs ou plus en 10 min
 	Succeeded  bool      `json:"succeeded"`  // la même source a fini par se connecter !
+	Blocked    bool      `json:"blocked"`    // adresse bloquée depuis Hune (package actions)
 }
 
 // NewPort : un port joignable depuis le réseau qui n'était pas ouvert au lancement de l'agent.
@@ -204,6 +205,9 @@ func ScoreRisk(r Report) Risk {
 	d := r.Detection
 	brute, failures, breached := 0, 0, 0
 	for _, a := range d.Attackers {
+		if a.Blocked && !a.Succeeded {
+			continue // elle ne peut plus rien tenter
+		}
 		failures += a.Failures
 		if a.BruteForce {
 			brute++

@@ -1,6 +1,7 @@
 // « À traiter » : ce qui demande ton attention, tous modules confondus.
 // Logique séparée de l'affichage pour pouvoir la tester (attention.test.ts).
-import type { HomeOverview, Machine, Metrics, Status, TwitchOverview, UpdateInfo } from '../../core/types'
+import type { AlertAction } from '../actions/actions'
+import type { HomeOverview, Machine, Metrics, Proc, Status, TwitchOverview, UpdateInfo } from '../../core/types'
 import type { Issue } from '../security/issues'
 
 export interface Attention {
@@ -9,6 +10,10 @@ export interface Attention {
   text: string
   where: string
   href: string
+  /** ce que Hune peut faire d'un clic */
+  action?: AlertAction
+  /** mémoire pleine : les programmes qui en prennent le plus */
+  heavy?: Proc[]
 }
 
 export interface AttentionInput {
@@ -26,7 +31,7 @@ const order: Record<Status, number> = { critical: 0, warning: 1, ok: 2 }
 export function findAttention(i: AttentionInput): Attention[] {
   const out: Attention[] = []
   for (const m of i.machines) if (!m.online) out.push({ level: 'critical', text: 'Machine hors ligne', where: m.name, href: '#/home' })
-  for (const s of i.issues) out.push({ level: s.level, text: s.text, where: s.machine, href: '#/security' })
+  for (const s of i.issues) out.push({ level: s.level, text: s.text, where: s.machine, href: '#/security', action: s.action })
 
   const t = i.home?.thresholds
   for (const m of Object.values(i.metrics)) {
@@ -40,11 +45,11 @@ export function findAttention(i: AttentionInput): Attention[] {
       }
     }
     const ram = m.ramTotalGb ? (m.ramUsedGb / m.ramTotalGb) * 100 : 0
-    if (ram >= t.ram) out.push({ level: 'warning', text: `Mémoire utilisée à ${Math.round(ram)} %`, where, href: '#/care' })
+    if (ram >= t.ram) out.push({ level: 'warning', text: `Mémoire utilisée à ${Math.round(ram)} %`, where, href: '#/care', heavy: i.home?.processes.machineId === m.machineId ? i.home.processes.byRam : undefined })
   }
 
   for (const b of i.home?.backups ?? []) {
-    if (b.lastStatus === 'failed') out.push({ level: 'critical', text: `Sauvegarde « ${b.name} » en échec${b.lastError ? ` : ${b.lastError}` : ''}`, where: 'HUNE Network', href: '#/home' })
+    if (b.lastStatus === 'failed') out.push({ level: 'critical', text: `Sauvegarde « ${b.name} » en échec${b.lastError ? ` : ${b.lastError}` : ''}`, where: 'HUNE Network', href: '#/home', action: { kind: 'backup', target: b.id, name: b.name } })
   }
 
   const tw = i.twitch

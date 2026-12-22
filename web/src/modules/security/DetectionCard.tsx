@@ -1,6 +1,9 @@
 import { Help } from '../../components/Help'
 import { Card } from '../../components/ui'
 import { timeAgo } from '../../core/format'
+import { ActionButton } from '../actions/ActionButton'
+import { closeAction, ipAction } from '../actions/actions'
+import { useActions } from '../actions/context'
 import type { Attacker, LoginMethod, SecurityReport, Status } from '../../core/types'
 import { riskLabel, riskStatus } from './issues'
 
@@ -12,6 +15,7 @@ const methodLabel: Record<LoginMethod, string> = { ssh: 'SSH', rdp: 'bureau à d
 export function DetectionCard({ r }: { r: SecurityReport }) {
   const d = r.detection
   const status = riskStatus(d.risk)
+  const state = useActions()?.state
   const nothing = d.attackers.length + d.suspicious.length + d.newPorts.length === 0
 
   return (
@@ -47,6 +51,12 @@ export function DetectionCard({ r }: { r: SecurityReport }) {
               <span className="mono muted small">{s.remoteIp}:{s.remotePort}</span>
             </div>
             <div className="muted small">{s.reason}</div>
+            {state && (
+              <div className="row-actions">
+                <ActionButton action={ipAction(state, s.remoteIp)} />
+                <ActionButton action={closeAction(state, s.process)} />
+              </div>
+            )}
           </li>
         ))}
         {d.newPorts.map((p) => (
@@ -56,6 +66,7 @@ export function DetectionCard({ r }: { r: SecurityReport }) {
               <time className="muted small" dateTime={p.since}>{timeAgo(p.since)}</time>
             </div>
             <div className="muted small">{p.process} vient de l’ouvrir. Si tu ne connais pas ce programme, vérifie-le.</div>
+            {state && <div className="row-actions"><ActionButton action={closeAction(state, p.process)} /></div>}
           </li>
         ))}
         {nothing && (
@@ -71,7 +82,8 @@ export function DetectionCard({ r }: { r: SecurityReport }) {
 }
 
 function AttackerItem({ a }: { a: Attacker }) {
-  const level: Status = a.succeeded || a.bruteForce ? 'critical' : 'warning'
+  const state = useActions()?.state
+  const level: Status = a.succeeded ? 'critical' : a.blocked ? 'ok' : a.bruteForce ? 'critical' : 'warning'
   return (
     <li className={`accent-${level}`}>
       <div className="item-top">
@@ -79,6 +91,7 @@ function AttackerItem({ a }: { a: Attacker }) {
           <b>{a.bruteForce ? 'Attaque par mots de passe' : 'Mots de passe ratés'}</b>{a.bruteForce && <> <Help term="bruteForce" /></>}{' '}
           <span className="mono muted small">{a.source}</span>
           {a.scope && <> <span className={`tag ${a.scope === 'internet' ? 'tag-warn' : ''}`}>{a.scope === 'internet' ? 'Internet' : 'réseau local'}</span></>}
+          {a.blocked && <> <span className="tag">bloquée</span></>}
         </span>
         <time className="muted small" dateTime={a.last}>{timeAgo(a.last)}</time>
       </div>
@@ -88,6 +101,7 @@ function AttackerItem({ a }: { a: Attacker }) {
         {a.users.length > 0 && <> · comptes essayés : <span className="mono">{a.users.join(', ')}</span></>}
         {a.succeeded && <> · <b>a fini par se connecter</b></>}
       </div>
+      {state && <div className="row-actions"><ActionButton action={ipAction(state, a.source)} /></div>}
     </li>
   )
 }

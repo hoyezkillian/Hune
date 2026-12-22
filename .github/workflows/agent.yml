@@ -26,6 +26,8 @@ jobs:
       - run: go test ./...
       - run: GOOS=windows go build -o /dev/null ./cmd/hune
 
+  # Actions depuis les alertes (pare-feu, services, relance en admin) : essayées pour de vrai
+  # sur un Windows jetable, car elles n'existent pas sous Linux.
   # Le nettoyage du PC utilise la vraie corbeille de Windows : on le teste sur un vrai Windows.
   windows:
     runs-on: windows-latest
@@ -38,5 +40,8 @@ jobs:
         with:
           go-version-file: agent/go.mod
           cache-dependency-path: agent/go.sum
+      - run: go test -v ./internal/actions
+        env:
+          HUNE_SYSTEM_TESTS: '1'
       - run: go vet ./internal/care
       - run: go test -v ./internal/care
