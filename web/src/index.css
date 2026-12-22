@@ -1073,3 +1073,14 @@ select.input { font-family: var(--sans); }
 .scam-result .note { margin-top: 16px; }
 .scam-result .note .scam-todo { margin-top: 10px; }
 .scam-result .scam-privacy { margin-top: 14px; }
+
+/* Écrans bas (portables en 1366 × 768) : menu resserré, et défilant s'il manque encore de la place */
+@media (min-width: 761px) {
+  .sidebar { overflow-y: auto; scrollbar-width: thin; }
+}
+@media (min-width: 761px) and (max-height: 820px) {
+  .sidebar { gap: 8px; padding-block: 12px; }
+  .sidebar ul, .side-bottom { gap: 1px; }
+  .sidebar nav a { padding-block: 4px; }
+  .side-link { padding-block: 2px; }
+}
