@@ -10,12 +10,12 @@
 
 import { useEffect, useState } from 'react'
 import { hardware as mockHardware, homeOverview, machines as mockMachines, securityEvents, securityReports, tickMetrics } from './mock'
-import { demoSearch, demoTutorial, gamingOverview } from './mockGaming'
+import { demoDeals, demoSearch, demoTutorial, gamingOverview } from './mockGaming'
 import { briefOverview } from './mockBrief'
 import { liveOverview } from './mockLive'
 import { twitchOverview } from './mockTwitch'
 import { editorOverview, publishStatus } from './mockEditor'
-import type { PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
+import type { PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
   interface Window {
@@ -392,6 +392,10 @@ export const getAIStatus = () => fetchJSON<GamingSettings>('/api/gaming/ai')
 export const pullModel = (model = '') => send('POST', '/api/gaming/ai/pull', { model })
 
 export const useGaming = (intervalMs = 60_000) => usePolled<GamingOverview>('/api/gaming', gamingOverview, intervalMs)
+
+/** Promos de la liste de souhaits Steam */
+export const useDeals = () => usePolled<Deals>('/api/gaming/deals', demoDeals, 60_000)
+export const refreshDeals = () => send<Deals>('POST', '/api/gaming/deals/refresh')
 
 /** Réglages : un champ absent reste inchangé ; '' retire une clé */
 export const saveGamingSettings = (s: {

@@ -392,6 +392,32 @@ select.input { font-family: var(--sans); }
 @media (max-width: 720px) { .live-row, .idea-form { grid-template-columns: 1fr; } }
 
 /* HUNE Gaming */
+.grid-tonight { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: stretch; }
+.tonight-ask { margin: 0 0 8px; }
+.tonight-pick { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 14px 16px; align-items: start; margin-top: 16px; }
+.tonight-pick img { width: 100%; aspect-ratio: 460 / 215; border-radius: 8px; object-fit: cover; background: var(--panel-2); }
+.tonight-pick .row-buttons { grid-column: 1 / -1; align-items: center; }
+.tonight-name { padding: 0; border: 0; background: none; color: var(--fg); font: 600 18px/1.25 var(--sans); text-align: left; cursor: pointer; }
+.tonight-name:hover { text-decoration: underline; }
+.tonight-why { display: grid; gap: 3px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--dim); font-size: 14px; }
+.tonight-hidden { margin: 12px 0 0; }
+.deals { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.deals a { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 6px; border-radius: 8px; color: inherit; text-decoration: none; }
+.deals a:hover { background: var(--panel-2); }
+.deals img { width: 92px; aspect-ratio: 460 / 215; border-radius: 6px; object-fit: cover; background: var(--panel-2); }
+.deal-text { display: grid; gap: 2px; min-width: 0; }
+.deal-text b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.deal-price { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 2px 8px; }
+.deals-help p { margin: 0 0 10px; }
+.tonight-pick .row-buttons { flex-wrap: wrap; }
+.tonight-pick .row-buttons > * { flex: none; font-size: 13.5px; white-space: nowrap; }
+@media (max-width: 480px) {
+  .tonight-pick { grid-template-columns: 1fr; }
+  .deals a { grid-template-columns: 72px minmax(0, 1fr) auto; }
+  .deals img { width: 72px; }
+  .deal-text b { white-space: normal; }
+  .deal-price { display: grid; justify-items: end; }
+}
 .grid-gaming { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 16px; align-items: start; }
 .recent-games { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
 .game-tile { display: grid; padding: 0; overflow: hidden; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); color: inherit; text-align: left; cursor: pointer; }

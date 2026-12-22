@@ -9,10 +9,12 @@ import { timeAgo } from '../../core/format'
 import type { Game, Tutorial } from '../../core/types'
 import { gamingArt } from './art'
 import { hoursOf } from './format'
+import { DealsCard } from './DealsCard'
 import { GamePanel } from './GamePanel'
 import { GamingSettingsCard } from './GamingSettingsCard'
 import { ResearchPanel } from './ResearchPanel'
 import { SessionsCard } from './SessionsCard'
+import { TonightCard } from './TonightCard'
 
 export function GamingPage() {
   const { data: gm, error, reload } = useGaming()
@@ -59,7 +61,7 @@ export function GamingPage() {
       <PageHero
         path={`gaming/${persona?.toLowerCase() ?? 'steam'}`}
         title="HUNE Gaming"
-        intro="Ton temps de jeu, tes objectifs, et un tuto quand tu bloques."
+        intro="Une idée de jeu pour ce soir, ton temps de jeu, et un tuto quand tu bloques."
         lede={persona}
         aside={isLive && <button type="button" className="button button-sm" onClick={() => setShowSettings((s) => !s)}>Réglages</button>}
       />
@@ -69,6 +71,11 @@ export function GamingPage() {
         <p className="notice small">Steam est introuvable sur ce PC. Ouvre « Réglages » pour relier ton compte.</p>
       )}
       {showSettings && <div className="mb"><GamingSettingsCard s={gm.settings} onSaved={() => { setShowSettings(false); setTimeout(reload, 2000) }} /></div>}
+
+      <div className="grid-tonight mb">
+        {library.length > 0 && <TonightCard library={library} goals={gm.goals} onSelect={setSelectedId} />}
+        <DealsCard />
+      </div>
 
       <Boxes>
         <Stat label="Jeux" value={gm.stats.games} sub={gm.steam.source === 'api' ? 'bibliothèque Steam complète' : `${gm.stats.installed} installés sur ce PC`} />

@@ -1,12 +1,13 @@
 // Données fictives de HUNE Gaming (site de démo) : bibliothèque, build Elden Ring, recherche et tuto d'exemple.
 import { weekStats } from '../modules/gaming/sessions'
-import type { GameSession, GamingOverview, SearchResult, Tutorial } from './types'
+import type { Deal, Deals, Game, GameSession, GamingOverview, SearchResult, Tutorial } from './types'
 
 const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
 const header = (id: number) => `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`
-const game = (appId: number, name: string, hours: number, lastH: number | null, installed = true, twoWeeks = 0) => ({
+const game = (appId: number, name: string, hours: number, lastH: number | null, installed = true, twoWeeks = 0, typicalMinutes = 0, typicalFrom: Game['typicalFrom'] = 'genre'): Game => ({
   appId, name, installed, sizeBytes: installed ? 40e9 : 0, playtimeMinutes: hours * 60, playtime2WeeksMinutes: twoWeeks * 60,
   lastPlayed: lastH === null ? null : ago(lastH), headerUrl: header(appId),
+  typicalMinutes, typicalFrom, notAGame: false,
 })
 
 export const eldenBuild = `Build saignement Mid game (+ DLC) et NG+ : le même build, seule l'arme change.
@@ -53,14 +54,14 @@ export const gamingOverview: GamingOverview = {
   settings: { steamKey: false, steamId: '', youtubeKey: false, aiKind: '', aiBaseUrl: '', aiModel: '', aiKeySet: false, aiReady: true, aiModelUsed: 'qwen2.5:7b',
     ollama: { running: true, models: ['qwen2.5:7b'], model: 'qwen2.5:7b', pulling: '', progress: 0, error: '' } },
   library: [
-    game(1245620, 'ELDEN RING', 186, 20, true, 9),
-    game(1145350, 'Hades II', 54, 70, true, 4),
-    game(1966720, 'Lethal Company', 31, 170),
-    game(374320, 'DARK SOULS III', 97, 900),
-    game(814380, 'Sekiro: Shadows Die Twice', 63, 2400, false),
-    game(1086940, "Baldur's Gate 3", 142, 3100, false),
-    game(367520, 'Hollow Knight', 48, 5200),
-    game(413150, 'Stardew Valley', 77, null, false),
+    game(1245620, 'ELDEN RING', 186, 20, true, 9, 105, 'sessions'),
+    game(1145350, 'Hades II', 54, 70, true, 4, 55, 'sessions'),
+    game(1966720, 'Lethal Company', 31, 170, true, 0, 90),
+    game(374320, 'DARK SOULS III', 97, 900, true, 0, 90),
+    game(814380, 'Sekiro: Shadows Die Twice', 63, 2400, false, 0, 60),
+    game(1086940, "Baldur's Gate 3", 142, 3100, false, 0, 90),
+    game(367520, 'Hollow Knight', 48, 5200, true, 0, 30),
+    game(413150, 'Stardew Valley', 77, null, false, 0, 90),
   ],
   stats: { games: 8, installed: 5, totalHours: 698, hours2Weeks: 13, playedThisYear: 5 },
   goals: [
@@ -76,6 +77,18 @@ export const gamingOverview: GamingOverview = {
   fps: { state: 'running', message: '' },
   error: '',
   updatedAt: ago(0),
+}
+
+const deal = (appId: number, name: string, percent: number, originalCents: number, hours: number): Deal => ({
+  appId, name, headerUrl: header(appId), percent, originalCents, finalCents: Math.round((originalCents * (100 - percent)) / 100), endsAt: ago(-hours),
+})
+export const demoDeals: Deals = {
+  state: 'ok', wishlist: 12, error: '', updatedAt: ago(0),
+  items: [
+    deal(588650, 'Dead Cells', 60, 2499, 20),
+    deal(268910, 'Cuphead', 50, 1999, 70),
+    deal(1627720, 'Lies of P', 40, 5999, 70),
+  ],
 }
 
 // Mes notes vues comme des sources : l'IA les reçoit toutes d'office, en premier (comme l'agent).

@@ -241,6 +241,7 @@ const shortcuts = [
   { href: '#/security', icon: <IconShield />, text: 'Voir qui se connecte à mon PC' },
   { href: '#/home', icon: <IconArchive />, text: 'Sauvegarder un dossier' },
   { href: '#/stream', icon: <IconTwitch />, text: 'Préparer mon prochain live' },
+  { href: '#/gaming', icon: <IconGamepad />, text: 'Trouver à quoi jouer ce soir' },
   { href: '#/gaming', icon: <IconGamepad />, text: 'Trouver un tuto pour mon jeu' },
   { href: '#/home', icon: <IconServer />, text: 'Voir ce qui ralentit mon PC' },
   { href: '#/setup', icon: <IconSliders />, text: 'Recevoir les alertes sur Discord' },
