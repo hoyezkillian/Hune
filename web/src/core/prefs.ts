@@ -4,6 +4,10 @@ import { useSyncExternalStore } from 'react'
 
 export type IconSize = 20 | 16 | 12
 
+/** Les modules qu'on peut retirer du menu (détails dans core/modules.tsx) */
+export const moduleIds = ['care', 'security', 'home', 'modes', 'gaming', 'stream', 'editor'] as const
+export type ModuleId = (typeof moduleIds)[number]
+
 export interface Prefs {
   /** Taille des icônes du menu, en pixels */
   icons: IconSize
@@ -15,9 +19,11 @@ export interface Prefs {
   motion: boolean
   /** Décors ASCII en haut des pages */
   ascii: boolean
+  /** Modules retirés du menu ; leurs pages restent accessibles par la recherche */
+  hidden: ModuleId[]
 }
 
-export const defaultPrefs: Prefs = { icons: 20, text: 'normal', menuHints: true, motion: true, ascii: true }
+export const defaultPrefs: Prefs = { icons: 20, text: 'normal', menuHints: true, motion: true, ascii: true, hidden: [] }
 
 const KEY = 'hune-prefs'
 
@@ -37,6 +43,7 @@ export function parsePrefs(raw: string | null): Prefs {
     menuHints: bool(data.menuHints, defaultPrefs.menuHints),
     motion: bool(data.motion, defaultPrefs.motion),
     ascii: bool(data.ascii, defaultPrefs.ascii),
+    hidden: Array.isArray(data.hidden) ? moduleIds.filter((id) => (data.hidden as unknown[]).includes(id)) : [],
   }
 }
 

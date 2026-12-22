@@ -1,18 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { IconGamepad, IconScissors, IconServer, IconShield, IconTwitch } from '../../components/icons'
 import { logoUrl } from '../../components/logo'
+import { moduleGroups } from '../../core/modules'
 import { closeWelcome, shouldShowWelcome } from './steps'
 
 // Fenêtre de bienvenue, au démarrage de l'appli : ce que fait l'outil et par où commencer.
 // <dialog> natif : focus gardé dans la fenêtre, Échap pour fermer, fond assombri.
-const modules = [
-  { icon: <IconShield />, name: 'HUNE Security', text: 'ton PC est-il bien protégé ?' },
-  { icon: <IconServer />, name: 'HUNE Network', text: 'ce qui le ralentit, et tes sauvegardes.' },
-  { icon: <IconTwitch />, name: 'HUNE Studio', text: 'prépare et lance tes lives.' },
-  { icon: <IconGamepad />, name: 'HUNE Gaming', text: 'ton temps de jeu, et de l’aide quand tu bloques.' },
-  { icon: <IconScissors />, name: 'HUNE Editor', text: 'tes vidéos prêtes pour YouTube et TikTok.' },
-]
-
 export function WelcomeDialog() {
   const ref = useRef<HTMLDialogElement>(null)
   const [hide, setHide] = useState(false)
@@ -37,8 +29,8 @@ export function WelcomeDialog() {
         </div>
       </div>
       <ul className="welcome-modules">
-        {modules.map((m) => (
-          <li key={m.name}>{m.icon}<span><b>{m.name}</b> : {m.text}</span></li>
+        {moduleGroups.flatMap((g) => g.modules).map((m) => (
+          <li key={m.id}>{m.icon}<span><b>{m.name}</b> : {m.can[0].charAt(0).toLowerCase() + m.can[0].slice(1)}.</span></li>
         ))}
       </ul>
       <p className="welcome-next">

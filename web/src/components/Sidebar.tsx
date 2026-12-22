@@ -2,27 +2,32 @@
 import type { ReactNode } from 'react'
 import type { Route } from '../App'
 import { isLive, logout, needsLogin } from '../core/api'
-import { IconBolt, IconBroom, IconGear, IconGamepad, IconGrid, IconHome, IconLock, IconMoon, IconScissors, IconSearch, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from './icons'
+import { overviewItem, visibleGroups } from '../core/modules'
+import { usePrefs } from '../core/prefs'
+import { IconGear, IconHome, IconLock, IconMoon, IconSearch, IconSliders, IconSun } from './icons'
 import { useTheme } from './theme'
 import { InstallButton } from './InstallButton'
 import { UpdateButton } from './UpdateButton'
 import { logoUrl } from './logo'
 import { openSearch, shortcutLabel } from '../modules/search/openSearch'
 
-// sub : quelques mots pour comprendre le module sans l'ouvrir
-const items: { route: Route; label: string; sub: string; icon: ReactNode; soon?: boolean }[] = [
-  { route: 'overview', label: 'Vue d’ensemble', sub: 'Ton résumé du jour', icon: <IconGrid /> },
-  { route: 'modes', label: 'Modes', sub: 'Jeu, travail, soirée', icon: <IconBolt /> },
-  { route: 'security', label: 'Security', sub: 'Ton PC est-il protégé ?', icon: <IconShield /> },
-  { route: 'home', label: 'Network', sub: 'Vitesse, sauvegardes', icon: <IconServer /> },
-  { route: 'care', label: 'Mon PC', sub: 'Nettoyer, accélérer', icon: <IconBroom /> },
-  { route: 'stream', label: 'Studio', sub: 'Tes lives Twitch', icon: <IconTwitch /> },
-  { route: 'gaming', label: 'Gaming', sub: 'Tes jeux, tes tutos', icon: <IconGamepad /> },
-  { route: 'editor', label: 'Editor', sub: 'Monter tes vidéos', icon: <IconScissors /> },
-]
+function NavItem({ id, label, sub, icon, current }: { id: Route; label: string; sub: string; icon: ReactNode; current: Route }) {
+  return (
+    <li>
+      <a href={`#/${id}`} aria-current={current === id ? 'page' : undefined} title={`${label} : ${sub}`}>
+        <span className="nav-icon">{icon}</span>
+        <span className="nav-text">
+          <span className="nav-label">{label}</span>
+          <span className="nav-sub">{sub}</span>
+        </span>
+      </a>
+    </li>
+  )
+}
 
 export function Sidebar({ current }: { current: Route }) {
   const [theme, toggle] = useTheme()
+  const { hidden } = usePrefs()
   return (
     <aside className="sidebar">
       <a className="side-brand" href={isLive ? '#/overview' : '#/'}>
@@ -35,21 +40,13 @@ export function Sidebar({ current }: { current: Route }) {
         <span className="kbd">{shortcutLabel}</span>
       </button>
       <nav aria-label="Modules">
-        <p className="side-title">Modules</p>
-        <ul>
-          {items.map((it) => (
-            <li key={it.route}>
-              <a href={`#/${it.route}`} aria-current={current === it.route ? 'page' : undefined} title={`${it.label} : ${it.sub}`}>
-                <span className="nav-icon">{it.icon}</span>
-                <span className="nav-text">
-                  <span className="nav-label">{it.label}</span>
-                  <span className="nav-sub">{it.sub}</span>
-                </span>
-                {it.soon && <span className="kbd">bientôt</span>}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <ul><NavItem {...overviewItem} current={current} /></ul>
+        {visibleGroups(hidden).map((g) => (
+          <div key={g.title} role="group" aria-label={g.title}>
+            <p className="side-title" aria-hidden>{g.title}</p>
+            <ul>{g.modules.map((m) => <NavItem key={m.id} id={m.id} label={m.label} sub={m.sub} icon={m.icon} current={current} />)}</ul>
+          </div>
+        ))}
       </nav>
 
       <div className="side-foot">

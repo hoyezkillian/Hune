@@ -48,7 +48,7 @@ export function findIssues(r: SecurityReport): Issue[] {
 
   const ev = r.events.items
   const critical = ev.filter((e) => e.severity === 'critical').length
-  if (critical) out.push({ level: 'critical', text: `${critical} événement(s) urgent(s) ces dernières heures`, fix: 'Regarde les lignes rouges dans « Ce qui s’est passé ».' })
+  if (critical) out.push({ level: 'critical', text: `${critical} événement(s) urgent(s) ces dernières heures`, fix: 'Regarde les lignes rouges dans l’onglet « Activité ».' })
   return dedupe(out)
 }
 

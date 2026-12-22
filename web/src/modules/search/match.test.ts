@@ -24,6 +24,7 @@ describe('search', () => {
     ['tiktok', 'publish'],
     ['connecter twitch', 'twitch-setup'],
     ['réglages', 'settings'],
+    ['masquer un module', 'menu-modules'],
     ['temps de jeu', 'sessions'],
     ['montage', 'editor'],
     ['à quoi je joue ce soir', 'tonight'],

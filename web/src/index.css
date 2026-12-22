@@ -1203,3 +1203,23 @@ select.input { font-family: var(--sans); }
 .scene-manual label { display: grid; gap: 5px; }
 .scene-manual .button { justify-self: start; }
 @media (max-width: 860px) { .scene-grid { grid-template-columns: minmax(0, 1fr); } .scene-strip { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); } }
+
+/* Onglets d'une page longue (components/Tabs.tsx) */
+.tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }
+.tabs button { flex: none; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--dim); font: 600 14.5px var(--sans); cursor: pointer; }
+.tabs button:hover { color: var(--fg); }
+.tabs button[aria-selected="true"] { border-bottom-color: var(--fg); color: var(--fg); }
+.tabs button:focus-visible { outline-offset: -3px; }
+.tab-panel > .mt:first-child, .tab-panel > .recent-games:first-child { margin-top: 0; }
+
+/* Menu rangé par familles */
+.sidebar nav > div { margin-top: 12px; }
+.module-card { grid-column: 1 / -1; }
+.module-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px 24px; }
+.module-choice { display: grid; align-content: start; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.module-choice .side-title, .start-group .side-title { margin-inline: 0; padding: 0; }
+.module-choice .check { align-items: flex-start; cursor: pointer; }
+.module-choice .check > span { display: grid; }
+.start-group + .start-group { margin-top: 16px; }
+@media (min-width: 761px) and (max-height: 820px) { .sidebar nav > div { margin-top: 6px; } .sidebar .side-title { margin-block: 2px; } }
+@media (max-width: 760px) { .sidebar nav { display: flex; gap: 2px; } .sidebar nav > div { margin: 0; } .tabs button { padding-inline: 10px; font-size: 14px; } }

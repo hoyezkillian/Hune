@@ -4,6 +4,7 @@ import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { Card, PageHero } from '../../components/ui'
 import { setTheme, useTheme } from '../../components/theme'
 import { isLive } from '../../core/api'
+import { moduleGroups } from '../../core/modules'
 import { defaultPrefs, setPrefs, usePrefs, type IconSize } from '../../core/prefs'
 import { defaultLayout, saveLayout } from '../overview/layout'
 import { setWelcomeHidden, welcomeHidden } from '../setup/steps'
@@ -78,6 +79,26 @@ export function SettingsPage() {
               <Choice label="Décors ASCII" value={prefs.ascii} options={onOff} onChange={(ascii) => setPrefs({ ascii })} />
             </Row>
           </ul>
+        </Card>
+
+        <Card anchor="menu-modules" title="Mes modules" className="module-card">
+          <p className="muted small customize-help">Décoche ce qui ne te sert pas : le menu devient plus court. Rien n’est supprimé, et la recherche le retrouve toujours.</p>
+          <div className="module-choices">
+            {moduleGroups.map((g) => (
+              <fieldset key={g.title} className="module-choice">
+                <legend className="side-title">{g.title}</legend>
+                {g.modules.map((m) => {
+                  const on = !prefs.hidden.includes(m.id)
+                  return (
+                    <label key={m.id} className="check">
+                      <input type="checkbox" checked={on} onChange={() => setPrefs({ hidden: on ? [...prefs.hidden, m.id] : prefs.hidden.filter((id) => id !== m.id) })} />
+                      <span><b>{m.label}</b><span className="muted small">{m.sub}</span></span>
+                    </label>
+                  )
+                })}
+              </fieldset>
+            ))}
+          </div>
         </Card>
 
         <Card title="Vue d’ensemble" action={<a href="#/overview">Ouvrir</a>}>

@@ -10,7 +10,12 @@ describe('parsePrefs', () => {
 
   it('keeps valid values and replaces invalid ones', () => {
     expect(parsePrefs(JSON.stringify({ icons: 12, text: 'large', menuHints: false, motion: 'no', ascii: false })))
-      .toEqual({ icons: 12, text: 'large', menuHints: false, motion: true, ascii: false })
+      .toEqual({ icons: 12, text: 'large', menuHints: false, motion: true, ascii: false, hidden: [] })
     expect(parsePrefs(JSON.stringify({ icons: 18, text: 'huge' }))).toEqual(defaultPrefs)
+  })
+
+  it('keeps only known modules in the hidden list', () => {
+    expect(parsePrefs(JSON.stringify({ hidden: ['stream', 'nope', 'stream', 3] })).hidden).toEqual(['stream'])
+    expect(parsePrefs(JSON.stringify({ hidden: 'stream' })).hidden).toEqual([])
   })
 })

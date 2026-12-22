@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { AgentError } from '../../components/AgentStatus'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
-import { Fold, Help } from '../../components/Help'
+import { Help } from '../../components/Help'
+import { Tabs } from '../../components/Tabs'
 import { Boxes, Card, PageHero, Stat, StatusDot } from '../../components/ui'
 import { useSecurity, useSystem } from '../../core/api'
 import { formatUptime, timeAgo } from '../../core/format'
@@ -38,6 +39,9 @@ export function SecurityPage() {
   const id = selected && reports[selected] ? selected : ids.find((i) => machines.some((m) => m.id === i)) ?? ids[0]
   const r: SecurityReport | undefined = id ? reports[id] : undefined
 
+  const parts = r && reportParts({ r, machines, filter, setFilter })
+  const loading = <p className="empty">Lecture des données de sécurité…</p>
+
   return (
     <ActionsProvider>
       <AsciiBackdrop art={lockArt} />
@@ -56,8 +60,15 @@ export function SecurityPage() {
         }
       />
       <AgentError error={error ?? secError} />
-      <ScamCard className="mb" />
-      {!r ? <p className="empty">Lecture des données de sécurité…</p> : <Report r={r} machines={machines} filter={filter} setFilter={setFilter} />}
+      <Tabs
+        label="Parties de HUNE Security"
+        tabs={[
+          // Le vérificateur d'arnaque s'utilise sans attendre la lecture du PC
+          { id: 'essential', label: 'L’essentiel', content: <><ScamCard className="mb" />{parts?.essential ?? loading}</> },
+          { id: 'activity', label: 'Activité', content: parts?.activity ?? loading },
+          { id: 'details', label: 'Détails techniques', content: parts?.details ?? loading },
+        ]}
+      />
     </ActionsProvider>
   )
 }
@@ -73,7 +84,8 @@ function IssuesPill({ r }: { r: SecurityReport }) {
   )
 }
 
-function Report({ r, machines, filter, setFilter }: {
+/** Le contenu de chaque onglet, une fois le rapport du PC reçu */
+function reportParts({ r, machines, filter, setFilter }: {
   r: SecurityReport
   machines: ReturnType<typeof useSystem>['machines']
   filter: Status | 'all'
@@ -89,57 +101,32 @@ function Report({ r, machines, filter, setFilter }: {
   const groups = groupConnections(r)
   const risk = r.detection.risk
 
-  return (
-    <>
-      <Boxes>
-        <Stat label="Mots de passe ratés" help="failedLogins" value={ev.available ? failed : '—'} status={!ev.available ? undefined : failed ? 'warning' : 'ok'} sub={ev.available ? `dernières ${ev.hours} h` : 'visible en mode admin'} />
-        <Stat label="Connexions en cours" help="connections" value={r.connections.length} sub={`${internet} vers Internet`} />
-        <Stat label="Ports ouverts" help="ports" value={exposed.length} status={exposed.length > 12 ? 'warning' : undefined} sub="visibles depuis le réseau" />
-        <Stat label="Score de risque" help="risk" value={<>{risk.score}<span className="muted small"> /100</span></>} status={riskStatus(risk)} sub={`${riskLabel[risk.level]} · ${issues.length} point${issues.length > 1 ? 's' : ''} à vérifier`} />
-      </Boxes>
+  return {
+    essential: (
+      <>
+        <Boxes>
+          <Stat label="Mots de passe ratés" help="failedLogins" value={ev.available ? failed : '—'} status={!ev.available ? undefined : failed ? 'warning' : 'ok'} sub={ev.available ? `dernières ${ev.hours} h` : 'visible en mode admin'} />
+          <Stat label="Connexions en cours" help="connections" value={r.connections.length} sub={`${internet} vers Internet`} />
+          <Stat label="Ports ouverts" help="ports" value={exposed.length} status={exposed.length > 12 ? 'warning' : undefined} sub="visibles depuis le réseau" />
+          <Stat label="Score de risque" help="risk" value={<>{risk.score}<span className="muted small"> /100</span></>} status={riskStatus(risk)} sub={`${riskLabel[risk.level]} · ${issues.length} point${issues.length > 1 ? 's' : ''} à vérifier`} />
+        </Boxes>
 
-      {issues.length > 0 && (
-        <Card title="À vérifier" flush className="mb">
-          <ul className="items">
-            {issues.map((i) => (
-              <li key={i.text} className={`accent-${i.level}`}>
-                <div className="item-act">
-                  <div><b>{i.text}</b>{i.fix && <div className="muted small">{i.fix}</div>}</div>
-                  <ActionButton action={i.action} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      <div className="grid-main">
-        <div className="stack">
-          <DetectionCard r={r} />
-          <Card
-            anchor="journal" title={`Ce qui s’est passé${ev.available ? ` · ${ev.hours} h` : ''}`}
-            help="journal"
-            flush
-            action={ev.available && (
-              <div className="segmented" role="group" aria-label="Filtrer par gravité">
-                {filters.map((f) => (
-                  <button key={f.value} type="button" className={filter === f.value ? 'is-active' : ''} aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>{f.label}</button>
-                ))}
-              </div>
-            )}
-          >
-            {ev.available
-              ? <EventList events={shown.slice(0, 60)} empty={`Aucun événement de ce type ces dernières ${ev.hours} h.`} />
-              : (
-                <div className="empty">
-                  <p className="muted">{ev.reason}</p>
-                  {r.canElevate && <ElevateButton />}
-                </div>
-              )}
+        {issues.length > 0 && (
+          <Card title="À vérifier" flush className="mb">
+            <ul className="items">
+              {issues.map((i) => (
+                <li key={i.text} className={`accent-${i.level}`}>
+                  <div className="item-act">
+                    <div><b>{i.text}</b>{i.fix && <div className="muted small">{i.fix}</div>}</div>
+                    <ActionButton action={i.action} />
+                  </div>
+                </li>
+              ))}
+            </ul>
           </Card>
-        </div>
+        )}
 
-        <div className="stack">
+        <div className="grid-2">
           <Card anchor="protection" title="Protection" flush>
             <ul className="items">
               {r.protection.antivirus.length > 0 && (
@@ -177,29 +164,56 @@ function Report({ r, machines, filter, setFilter }: {
             </ul>
           </Card>
 
-          <BlockedCard />
+          <div className="stack">
+            <AlertsCard />
 
-          <AlertsCard />
-
-          <Card title="Machines surveillées" flush>
-            <ul className="items">
-              {machines.map((m) => (
-                <li key={m.id}>
-                  <div className="item-top">
-                    <StatusDot status={m.online ? 'ok' : 'critical'} label={<b>{m.name}</b>} />
-                    <span className="mono muted small">{m.ip}</span>
-                  </div>
-                  <div className="muted small">{m.os} · {formatUptime(m.uptimeSeconds)}</div>
-                </li>
-              ))}
-            </ul>
-          </Card>
+            <Card title="Machines surveillées" flush>
+              <ul className="items">
+                {machines.map((m) => (
+                  <li key={m.id}>
+                    <div className="item-top">
+                      <StatusDot status={m.online ? 'ok' : 'critical'} label={<b>{m.name}</b>} />
+                      <span className="mono muted small">{m.ip}</span>
+                    </div>
+                    <div className="muted small">{m.os} · {formatUptime(m.uptimeSeconds)}</div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </div>
         </div>
+      </>
+    ),
+    activity: (
+      <div className="stack">
+        <DetectionCard r={r} />
+        <Card
+          anchor="journal" title={`Ce qui s’est passé${ev.available ? ` · ${ev.hours} h` : ''}`}
+          help="journal"
+          flush
+          action={ev.available && (
+            <div className="segmented" role="group" aria-label="Filtrer par gravité">
+              {filters.map((f) => (
+                <button key={f.value} type="button" className={filter === f.value ? 'is-active' : ''} aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>{f.label}</button>
+              ))}
+            </div>
+          )}
+        >
+          {ev.available
+            ? <EventList events={shown.slice(0, 60)} empty={`Aucun événement de ce type ces dernières ${ev.hours} h.`} />
+            : (
+              <div className="empty">
+                <p className="muted">{ev.reason}</p>
+                {r.canElevate && <ElevateButton />}
+              </div>
+            )}
+        </Card>
+        <BlockedCard />
+        <HistoryCard machineId={r.machineId} />
       </div>
-
-      <HistoryCard machineId={r.machineId} />
-
-      <Fold id="security" title="Détails techniques" hint="Programmes connectés, ports ouverts, services.">
+    ),
+    details: (
+      <>
         <div className="grid-2">
           <Card anchor="connections" title="Programmes connectés" help="connections" action={<span className="mono muted">{r.connections.length} · {internet} Internet</span>} flush>
             {groups.length === 0 ? <p className="empty muted">Aucune connexion vers une autre machine.</p> : (
@@ -254,7 +268,7 @@ function Report({ r, machines, filter, setFilter }: {
             </ul>
           )}
         </Card>
-      </Fold>
-    </>
-  )
+      </>
+    ),
+  }
 }

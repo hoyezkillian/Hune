@@ -25,8 +25,8 @@ export interface Command {
 export const pages: Command[] = [
   { id: 'overview', title: 'Vue d’ensemble', sub: 'Ton résumé du jour', words: 'accueil overview tableau bord resume dashboard debut widgets', icon: 'grid', route: 'overview' },
   { id: 'modes', title: 'Modes', sub: 'Jeu, travail, soirée', words: 'mode ouvrir fermer applis applications logiciels programmes preparer pc clic automatique', icon: 'bolt', route: 'modes' },
-  { id: 'security', title: 'HUNE Security', sub: 'Ton PC est-il protégé ?', words: 'securite protection danger connexions alertes antivirus', icon: 'shield', route: 'security' },
-  { id: 'home', title: 'HUNE Network', sub: 'Vitesse, sauvegardes', words: 'reseau pc ordinateur machine serveur home etat sante disques vitesse', icon: 'server', route: 'home' },
+  { id: 'security', title: 'HUNE Security', sub: 'Protection, arnaques', words: 'securite protection danger connexions alertes antivirus', icon: 'shield', route: 'security' },
+  { id: 'home', title: 'HUNE Network', sub: 'Mesures, sauvegardes', words: 'reseau pc ordinateur machine serveur home etat sante disques vitesse', icon: 'server', route: 'home' },
   { id: 'care', title: 'Mon PC', sub: 'Nettoyer, accélérer', words: 'ordinateur entretien vitesse place nettoyage', icon: 'broom', route: 'care' },
   { id: 'stream', title: 'HUNE Studio', sub: 'Tes lives Twitch', words: 'stream streamer twitch chaine planning statistiques stats vues viewers spectateurs abonnes followers', icon: 'twitch', route: 'stream' },
   { id: 'gaming', title: 'HUNE Gaming', sub: 'Tes jeux, tes tutos', words: 'jeux jeu jouer steam', icon: 'gamepad', route: 'gaming' },
@@ -40,6 +40,7 @@ const places: Command[] = [
   { id: 'customize', title: 'Choisir ce que j’affiche à l’accueil', sub: 'Vue d’ensemble', words: 'personnaliser widgets cartes ranger ordre masquer ajouter', icon: 'grid', route: 'overview', anchors: ['customize'] },
   { id: 'brief', title: 'Lire mon brief du matin', sub: 'Vue d’ensemble', words: 'resume journee jour actualiser nouvelles', icon: 'grid', route: 'overview', anchors: ['brief'] },
   { id: 'brief-setup', title: 'Changer l’heure du brief du matin', sub: 'Vue d’ensemble', words: 'regler reglages horaire discord', icon: 'grid', route: 'overview', anchors: ['brief-setup', 'brief'] },
+  { id: 'menu-modules', title: 'Choisir les modules du menu', sub: 'Réglages', words: 'masquer cacher afficher enlever retirer remettre ranger organiser module menu barre gauche', icon: 'gear', route: 'settings', anchors: ['menu-modules'] },
   // Modes
   { id: 'mode-game', title: 'Passer mon PC en mode Jeu', sub: 'Modes', words: 'jouer gaming lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-game'] },
   { id: 'mode-work', title: 'Passer mon PC en mode Travail', sub: 'Modes', words: 'travailler bosser cours devoirs concentration lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-work'] },

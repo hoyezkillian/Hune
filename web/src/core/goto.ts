@@ -13,6 +13,13 @@ let timer: ReturnType<typeof setTimeout> | undefined
 const find = (attr: string, id: string) => document.querySelector<HTMLElement>(`#contenu [data-${attr}="${id}"]`)
 
 function show(el: HTMLElement) {
+  // Carte dans un autre onglet : l'ouvrir, puis attendre que React l'ait affiché.
+  const panel = el.closest<HTMLElement>('[role="tabpanel"][hidden]')
+  if (panel) {
+    document.getElementById(panel.getAttribute('aria-labelledby') ?? '')?.click()
+    timer = setTimeout(() => show(el), STEP_MS)
+    return
+  }
   // Partie repliée (« Détails techniques »…) : la déplier d'abord.
   for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null) d.open = true
   el.scrollIntoView({ block: 'start' })

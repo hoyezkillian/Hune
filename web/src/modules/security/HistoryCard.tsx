@@ -30,7 +30,6 @@ export function HistoryCard({ machineId }: { machineId: string }) {
       anchor="history"
       title={`Historique · ${all.length} événement${all.length > 1 ? 's' : ''}`}
       flush
-      className="mt"
       action={(
         <div className="history-filters">
           <div className="segmented" role="group" aria-label="Type d’événements">

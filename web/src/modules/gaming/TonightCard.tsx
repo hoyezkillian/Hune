@@ -35,7 +35,7 @@ export function TonightCard({ library, goals, onSelect }: { library: Game[]; goa
         <div className="tonight-pick" aria-live="polite">
           <img key={pick.game.appId} src={pick.game.headerUrl} alt="" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
           <div>
-            <button type="button" className="tonight-name" onClick={() => onSelect(pick.game.appId)} title="Voir ce jeu plus bas dans la page">{pick.game.name}</button>
+            <button type="button" className="tonight-name" onClick={() => onSelect(pick.game.appId)} title="Voir la fiche de ce jeu">{pick.game.name}</button>
             <ul className="tonight-why">{pick.reasons.slice(0, 3).map((r) => <li key={r}>{r}</li>)}</ul>
           </div>
           <div className="row-buttons">

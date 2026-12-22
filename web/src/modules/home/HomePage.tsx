@@ -48,7 +48,7 @@ export function HomePage() {
       <PageHero
         path={`home/${machine.name}`}
         title="HUNE Network"
-        intro="Ton PC rame ? Regarde ici ce qui le ralentit."
+        intro="La santé de ton PC en direct, et tes sauvegardes."
         aside={
           machines.length > 1 ? (
             <div className="segmented" role="group" aria-label="Machine">

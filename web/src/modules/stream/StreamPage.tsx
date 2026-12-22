@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AgentError, DemoBadge } from '../../components/AgentStatus'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
+import { Tabs } from '../../components/Tabs'
 import { Boxes, Card, PageHero, Stat } from '../../components/ui'
 import { isLive, useTwitch } from '../../core/api'
 import { timeAgo } from '../../core/format'
@@ -82,74 +83,90 @@ export function StreamPage() {
         </div>
       )}
 
-      <Boxes>
-        <Stat label="Lives · 30 j" value={tw.stats.streams30d} sub={`${tw.stats.hours30d} h de live`} />
-        <Stat label="Vues des rediffusions · 30 j" value={tw.stats.views30d} sub={`${tw.vods.length} en ligne`} />
-        <Stat label="Spectateurs en moyenne" value={tw.stats.avgViewers30d || '—'} sub="sur 30 jours" />
-        <Stat label="Record de spectateurs" value={tw.stats.peakViewers30d || '—'} sub="sur 30 jours" />
-      </Boxes>
+      {tw.authError && <p className="notice accent-text-warn small">Connexion du compte Twitch : {tw.authError}</p>}
 
-      {tw.authError && <p className="notice accent-text-warn small mt">Connexion du compte Twitch : {tw.authError}</p>}
-      {(tw.configured || !isLive) && <LivePanel />}
-      <ScenesPanel />
+      <Tabs
+        label="Parties de HUNE Studio"
+        tabs={[
+          {
+            id: 'live', label: 'En live', content: (tw.configured || !isLive) ? <LivePanel /> : <p className="empty muted">Branche ta chaîne Twitch pour lancer tes lives d’ici.</p>,
+          },
+          {
+            id: 'scenes', label: 'Scènes OBS', content: <ScenesPanel />,
+          },
+          {
+            id: 'prepare', label: 'Préparer', content: <>
+              <div className="grid-2">
+                <PlanningCard plans={tw.plans} schedule={tw.schedule} onChange={reload} />
+                <IdeasCard ideas={tw.ideas} onChange={reload} />
+              </div>
 
-      <Card
-        className="mt"
-        title={live ? 'En direct' : 'Chaîne'}
-        action={tw.user && <a href={`https://www.twitch.tv/${tw.user.login}`} target="_blank" rel="noopener noreferrer">twitch.tv/{tw.user.login} ↗</a>}
-      >
-        {live ? (
-          <div className="live-row">
-            <Thumb src={live.thumbnailUrl} label="● live" />
-            <div>
-              <p className="live-title"><span className="status-dot" aria-hidden /><b>{live.title}</b></p>
-              <p className="muted small">{live.gameName} · {live.viewerCount} spectateurs · lancé {timeAgo(live.startedAt)}</p>
-            </div>
-          </div>
-        ) : tw.info ? (
-          <div>
-            <p className="live-title"><b>{tw.info.title}</b></p>
-            <p className="muted small">Dernier jeu : {tw.info.gameName || '—'}{tw.info.tags.length > 0 && ` · ${tw.info.tags.join(' · ')}`}</p>
-            {tw.user?.description && <p className="small">{tw.user.description}</p>}
-          </div>
-        ) : <p className="muted">{tw.configured ? 'Lecture de la chaîne…' : 'Branche ta chaîne pour voir son état.'}</p>}
-      </Card>
+              <Card
+                className="mt"
+                title={live ? 'En direct' : 'Chaîne'}
+                action={tw.user && <a href={`https://www.twitch.tv/${tw.user.login}`} target="_blank" rel="noopener noreferrer">twitch.tv/{tw.user.login} ↗</a>}
+              >
+                {live ? (
+                  <div className="live-row">
+                    <Thumb src={live.thumbnailUrl} label="● live" />
+                    <div>
+                      <p className="live-title"><span className="status-dot" aria-hidden /><b>{live.title}</b></p>
+                      <p className="muted small">{live.gameName} · {live.viewerCount} spectateurs · lancé {timeAgo(live.startedAt)}</p>
+                    </div>
+                  </div>
+                ) : tw.info ? (
+                  <div>
+                    <p className="live-title"><b>{tw.info.title}</b></p>
+                    <p className="muted small">Dernier jeu : {tw.info.gameName || '—'}{tw.info.tags.length > 0 && ` · ${tw.info.tags.join(' · ')}`}</p>
+                    {tw.user?.description && <p className="small">{tw.user.description}</p>}
+                  </div>
+                ) : <p className="muted">{tw.configured ? 'Lecture de la chaîne…' : 'Branche ta chaîne pour voir son état.'}</p>}
+              </Card>
+            </>,
+          },
+          {
+            id: 'results', label: 'Revoir', content: <>
+              <Boxes>
+                <Stat label="Lives · 30 j" value={tw.stats.streams30d} sub={`${tw.stats.hours30d} h de live`} />
+                <Stat label="Vues des rediffusions · 30 j" value={tw.stats.views30d} sub={`${tw.vods.length} en ligne`} />
+                <Stat label="Spectateurs en moyenne" value={tw.stats.avgViewers30d || '—'} sub="sur 30 jours" />
+                <Stat label="Record de spectateurs" value={tw.stats.peakViewers30d || '—'} sub="sur 30 jours" />
+              </Boxes>
 
-      <div className="grid-2 mt">
-        <PlanningCard plans={tw.plans} schedule={tw.schedule} onChange={reload} />
-        <IdeasCard ideas={tw.ideas} onChange={reload} />
-      </div>
+              <div className="grid-2 mt">
+                <Card anchor="vods" title="Rediffusions" help="vod" flush action={<a className="button button-sm" href="#/editor">Découper dans Editor</a>}>
+                  <MediaList items={tw.vods.slice(0, 8)} kind="vod" />
+                </Card>
+                <Card title="Clips les plus vus · 30 j" flush>
+                  <MediaList items={tw.clips} kind="clip" />
+                </Card>
+              </div>
 
-      <div className="grid-2 mt">
-        <Card anchor="vods" title="Rediffusions" help="vod" flush action={<a className="button button-sm" href="#/editor">Découper dans Editor</a>}>
-          <MediaList items={tw.vods.slice(0, 8)} kind="vod" />
-        </Card>
-        <Card title="Clips les plus vus · 30 j" flush>
-          <MediaList items={tw.clips} kind="clip" />
-        </Card>
-      </div>
-
-      <Card title="Tes lives passés" className="mt" flush>
-        {tw.sessions.length === 0 ? <p className="empty muted">Laisse Hune ouvert pendant ton prochain live : il apparaîtra ici.</p> : (
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Date</th><th>Titre</th><th>Jeu</th><th>Durée</th><th>Moyenne</th><th>Record</th></tr></thead>
-              <tbody>
-                {tw.sessions.map((s) => (
-                  <tr key={s.id}>
-                    <td className="muted">{date(s.startedAt)}</td>
-                    <td>{s.title}</td>
-                    <td className="muted">{s.gameName}</td>
-                    <td className="muted">{hours((new Date(s.lastSeen).getTime() - new Date(s.startedAt).getTime()) / 1000)}</td>
-                    <td>{s.avgViewers}</td>
-                    <td>{s.peakViewers}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+              <Card title="Tes lives passés" className="mt" flush>
+                {tw.sessions.length === 0 ? <p className="empty muted">Laisse Hune ouvert pendant ton prochain live : il apparaîtra ici.</p> : (
+                  <div className="table-wrap">
+                    <table>
+                      <thead><tr><th>Date</th><th>Titre</th><th>Jeu</th><th>Durée</th><th>Moyenne</th><th>Record</th></tr></thead>
+                      <tbody>
+                        {tw.sessions.map((s) => (
+                          <tr key={s.id}>
+                            <td className="muted">{date(s.startedAt)}</td>
+                            <td>{s.title}</td>
+                            <td className="muted">{s.gameName}</td>
+                            <td className="muted">{hours((new Date(s.lastSeen).getTime() - new Date(s.startedAt).getTime()) / 1000)}</td>
+                            <td>{s.avgViewers}</td>
+                            <td>{s.peakViewers}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </Card>
+            </>,
+          },
+        ]}
+      />
     </>
   )
 }

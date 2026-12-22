@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react'
 import { AgentError } from '../../components/AgentStatus'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { Markdown } from '../../components/Markdown'
+import { Tabs } from '../../components/Tabs'
 import { Boxes, Card, PageHero, Stat } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { deleteGamingItem, isLive, useGaming } from '../../core/api'
-import { selectGame, useSelectedGame } from '../../core/goto'
+import { goTo, selectGame, useSelectedGame } from '../../core/goto'
 import { timeAgo } from '../../core/format'
 import type { Game, Tutorial } from '../../core/types'
 import { gamingArt } from './art'
@@ -50,6 +51,12 @@ export function GamingPage() {
   const persona = gm.steam.profile?.personaName ?? gm.steam.users[0]?.personaName
   const shown = showAll || filter ? filtered : filtered.slice(0, 12)
 
+  // Depuis un autre onglet : ouvrir la fiche du jeu
+  const showGame = (appId: number) => {
+    selectGame(appId)
+    goTo('gaming', ['game'])
+  }
+
   const onTutorial = (t: Tutorial) => {
     if (!isLive) setExtraTutos((x) => [t, ...x])
     else reload()
@@ -73,90 +80,105 @@ export function GamingPage() {
       )}
       {showSettings && <div className="mb"><GamingSettingsCard s={gm.settings} onSaved={() => { setShowSettings(false); setTimeout(reload, 2000) }} /></div>}
 
-      <div className="grid-tonight mb">
-        {library.length > 0 && <TonightCard library={library} goals={gm.goals} onSelect={selectGame} />}
-        <DealsCard />
-      </div>
-
-      <Boxes>
-        <Stat label="Jeux" value={gm.stats.games} sub={gm.steam.source === 'api' ? 'bibliothèque Steam complète' : `${gm.stats.installed} installés sur ce PC`} />
-        <Stat label="Temps de jeu total" value={`${Math.round(gm.stats.totalHours)} h`} sub={`${gm.stats.playedThisYear} jeux lancés cette année`} />
-        <Stat label="Ces 2 semaines" value={`${gm.stats.hours2Weeks} h`} />
-        <Stat label="Objectifs" value={`${gm.goals.filter((g) => g.done).length} / ${gm.goals.length}`} sub="atteints" />
-      </Boxes>
-
-      {recent.length > 0 && (
-        <div className="recent-games">
-          {recent.map((g) => (
-            <button key={g.appId} type="button" className={`game-tile ${game?.appId === g.appId ? 'is-active' : ''}`} onClick={() => selectGame(g.appId)}>
-              <img src={g.headerUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
-              <span className="game-tile-text"><b>{g.name}</b><span className="muted small">{hoursOf(g.playtimeMinutes)} · {g.lastPlayed ? timeAgo(g.lastPlayed) : '—'}</span></span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      <SessionsCard sessions={gm.sessions} current={gm.current} stats={gm.sessionStats} fps={gm.fps} onSelect={selectGame} />
-
-      <div className="grid-gaming mt">
-        <Card anchor="library" title="Bibliothèque" flush action={<input className="input input-sm" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filtrer…" aria-label="Filtrer les jeux" />}>
-          {library.length === 0 ? <p className="empty muted">Aucun jeu trouvé.</p> : (
-            <>
-              <ul className="items game-list">
-                {shown.map((g) => (
-                  <li key={g.appId} className={game?.appId === g.appId ? 'is-selected' : ''}>
-                    <button type="button" className="item-top rowbtn" onClick={() => selectGame(g.appId)}>
-                      <span>{g.name}{!g.installed && <span className="muted small"> · non installé</span>}</span>
-                      <span className="muted small mono">{hoursOf(g.playtimeMinutes)}</span>
+      <Tabs
+        label="Parties de HUNE Gaming"
+        tabs={[
+          {
+            id: 'tonight', label: 'Ce soir', content: <>
+              <div className="grid-tonight">
+                {library.length > 0 && <TonightCard library={library} goals={gm.goals} onSelect={showGame} />}
+                <DealsCard />
+              </div>
+            </>,
+          },
+          {
+            id: 'games', label: 'Mes jeux et tutos', content: <>
+              {recent.length > 0 && (
+                <div className="recent-games">
+                  {recent.map((g) => (
+                    <button key={g.appId} type="button" className={`game-tile ${game?.appId === g.appId ? 'is-active' : ''}`} onClick={() => selectGame(g.appId)}>
+                      <img src={g.headerUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+                      <span className="game-tile-text"><b>{g.name}</b><span className="muted small">{hoursOf(g.playtimeMinutes)} · {g.lastPlayed ? timeAgo(g.lastPlayed) : '—'}</span></span>
                     </button>
-                  </li>
-                ))}
-              </ul>
-              {!filter && filtered.length > 12 && <button type="button" className="linklike small pad" onClick={() => setShowAll((s) => !s)}>{showAll ? 'Réduire' : `Voir les ${filtered.length} jeux`}</button>}
-            </>
-          )}
-        </Card>
-        {game && (
-          <GamePanel
-            key={game.appId}
-            game={game}
-            goals={gm.goals.filter((g) => g.appId === game.appId)}
-            notes={gm.notes.filter((n) => n.appId === game.appId)}
-            steamKey={gm.settings.steamKey}
-            onChange={reload}
-          />
-        )}
-      </div>
+                  ))}
+                </div>
+              )}
 
-      {game && <div className="mt"><ResearchPanel key={game.appId} game={game} goals={gm.goals.filter((g) => g.appId === game.appId)} notes={gm.notes.filter((n) => n.appId === game.appId).length} aiReady={gm.settings.aiReady} onTutorial={onTutorial} /></div>}
-
-      <Card title="Tes tutos" className="mt" flush action={<span className="muted small">{gm.settings.aiReady ? 'IA prête' : 'aucune IA branchée'}</span>}>
-        {tutorials.length === 0 ? <p className="empty muted">Tes tutos seront gardés ici.</p> : (
-          <ul className="items">
-            {tutorials.map((t) => {
-              const name = library.find((g) => g.appId === t.appId)?.name
-              return (
-                <li key={t.id}>
-                  <button type="button" className="item-top rowbtn" onClick={() => setOpenTuto(openTuto === t.id ? null : t.id)} aria-expanded={openTuto === t.id}>
-                    <span><b>{t.question}</b>{name && <span className="muted small"> · {name}</span>}</span>
-                    <span className="muted small">{timeAgo(t.createdAt)} · {t.sources.length} sources</span>
-                  </button>
-                  {openTuto === t.id && (
-                    <div className="tuto">
-                      <Markdown text={t.content} />
-                      <div className="row-buttons">
-                        <button type="button" className="button button-sm" onClick={() => navigator.clipboard?.writeText(t.content)}>Copier</button>
-                        {isLive && <button type="button" className="button button-sm" disabled={del.busy} onClick={() => del.run(() => deleteGamingItem('tutorials', t.id))}>Supprimer</button>}
-                        {t.model && <span className="muted small">écrit par {t.model}</span>}
-                      </div>
-                    </div>
+              <div className="grid-gaming mt">
+                <Card anchor="library" title="Bibliothèque" flush action={<input className="input input-sm" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filtrer…" aria-label="Filtrer les jeux" />}>
+                  {library.length === 0 ? <p className="empty muted">Aucun jeu trouvé.</p> : (
+                    <>
+                      <ul className="items game-list">
+                        {shown.map((g) => (
+                          <li key={g.appId} className={game?.appId === g.appId ? 'is-selected' : ''}>
+                            <button type="button" className="item-top rowbtn" onClick={() => selectGame(g.appId)}>
+                              <span>{g.name}{!g.installed && <span className="muted small"> · non installé</span>}</span>
+                              <span className="muted small mono">{hoursOf(g.playtimeMinutes)}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                      {!filter && filtered.length > 12 && <button type="button" className="linklike small pad" onClick={() => setShowAll((s) => !s)}>{showAll ? 'Réduire' : `Voir les ${filtered.length} jeux`}</button>}
+                    </>
                   )}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </Card>
+                </Card>
+                {game && (
+                  <GamePanel
+                    key={game.appId}
+                    game={game}
+                    goals={gm.goals.filter((g) => g.appId === game.appId)}
+                    notes={gm.notes.filter((n) => n.appId === game.appId)}
+                    steamKey={gm.settings.steamKey}
+                    onChange={reload}
+                  />
+                )}
+              </div>
+
+              {game && <div className="mt"><ResearchPanel key={game.appId} game={game} goals={gm.goals.filter((g) => g.appId === game.appId)} notes={gm.notes.filter((n) => n.appId === game.appId).length} aiReady={gm.settings.aiReady} onTutorial={onTutorial} /></div>}
+
+              <Card title="Tes tutos" className="mt" flush action={<span className="muted small">{gm.settings.aiReady ? 'IA prête' : 'aucune IA branchée'}</span>}>
+                {tutorials.length === 0 ? <p className="empty muted">Tes tutos seront gardés ici.</p> : (
+                  <ul className="items">
+                    {tutorials.map((t) => {
+                      const name = library.find((g) => g.appId === t.appId)?.name
+                      return (
+                        <li key={t.id}>
+                          <button type="button" className="item-top rowbtn" onClick={() => setOpenTuto(openTuto === t.id ? null : t.id)} aria-expanded={openTuto === t.id}>
+                            <span><b>{t.question}</b>{name && <span className="muted small"> · {name}</span>}</span>
+                            <span className="muted small">{timeAgo(t.createdAt)} · {t.sources.length} sources</span>
+                          </button>
+                          {openTuto === t.id && (
+                            <div className="tuto">
+                              <Markdown text={t.content} />
+                              <div className="row-buttons">
+                                <button type="button" className="button button-sm" onClick={() => navigator.clipboard?.writeText(t.content)}>Copier</button>
+                                {isLive && <button type="button" className="button button-sm" disabled={del.busy} onClick={() => del.run(() => deleteGamingItem('tutorials', t.id))}>Supprimer</button>}
+                                {t.model && <span className="muted small">écrit par {t.model}</span>}
+                              </div>
+                            </div>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </Card>
+            </>,
+          },
+          {
+            id: 'sessions', label: 'Mon temps de jeu', content: <>
+              <Boxes>
+                <Stat label="Jeux" value={gm.stats.games} sub={gm.steam.source === 'api' ? 'bibliothèque Steam complète' : `${gm.stats.installed} installés sur ce PC`} />
+                <Stat label="Temps de jeu total" value={`${Math.round(gm.stats.totalHours)} h`} sub={`${gm.stats.playedThisYear} jeux lancés cette année`} />
+                <Stat label="Ces 2 semaines" value={`${gm.stats.hours2Weeks} h`} />
+                <Stat label="Objectifs" value={`${gm.goals.filter((g) => g.done).length} / ${gm.goals.length}`} sub="atteints" />
+              </Boxes>
+
+              <SessionsCard sessions={gm.sessions} current={gm.current} stats={gm.sessionStats} fps={gm.fps} onSelect={showGame} />
+            </>,
+          },
+        ]}
+      />
     </>
   )
 }
