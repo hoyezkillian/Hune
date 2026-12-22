@@ -16,7 +16,7 @@ export function DealsCard() {
   const again = isLive && <button type="button" className="button button-sm" disabled={busy} onClick={() => run(refreshDeals)}>{busy ? 'Vérification…' : 'Vérifier maintenant'}</button>
 
   return (
-    <Card title="Tes envies en promo" action={data?.state === 'ok' && <span className="muted small">{items.length} sur {data.wishlist} dans ta liste de souhaits</span>}>
+    <Card anchor="deals" title="Tes envies en promo" action={data?.state === 'ok' && <span className="muted small">{items.length} sur {data.wishlist} dans ta liste de souhaits</span>}>
       {!data ? <p className="empty muted">{error ?? 'Chargement…'}</p>
         : data.state === 'loading' ? <p className="empty muted">Je regarde ta liste de souhaits Steam…</p>
         : data.state === 'no_account' ? <p className="empty muted">Installe Steam et connecte-toi : les promos de ta liste de souhaits s’afficheront ici.</p>

@@ -25,6 +25,7 @@ export function IdeasCard({ ideas, onChange }: { ideas: StreamIdea[]; onChange: 
   return (
     <Card
       title="Idées de streams"
+      anchor="ideas"
       flush
       action={
         <div className="segmented" role="group" aria-label="Filtre">

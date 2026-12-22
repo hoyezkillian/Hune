@@ -27,6 +27,7 @@ export function HistoryCard({ machineId }: { machineId: string }) {
 
   return (
     <Card
+      anchor="history"
       title={`Historique · ${all.length} événement${all.length > 1 ? 's' : ''}`}
       flush
       className="mt"

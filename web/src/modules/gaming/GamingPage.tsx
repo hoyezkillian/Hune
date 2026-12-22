@@ -5,6 +5,7 @@ import { Markdown } from '../../components/Markdown'
 import { Boxes, Card, PageHero, Stat } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { deleteGamingItem, isLive, useGaming } from '../../core/api'
+import { selectGame, useSelectedGame } from '../../core/goto'
 import { timeAgo } from '../../core/format'
 import type { Game, Tutorial } from '../../core/types'
 import { gamingArt } from './art'
@@ -18,7 +19,7 @@ import { TonightCard } from './TonightCard'
 
 export function GamingPage() {
   const { data: gm, error, reload } = useGaming()
-  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const selectedId = useSelectedGame() // partagé avec la recherche (Ctrl+K)
   const [filter, setFilter] = useState('')
   const [showAll, setShowAll] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
@@ -63,7 +64,7 @@ export function GamingPage() {
         title="HUNE Gaming"
         intro="Une idée de jeu pour ce soir, ton temps de jeu, et un tuto quand tu bloques."
         lede={persona}
-        aside={isLive && <button type="button" className="button button-sm" onClick={() => setShowSettings((s) => !s)}>Réglages</button>}
+        aside={isLive && <button type="button" className="button button-sm" data-opens="gaming-setup" onClick={() => setShowSettings((s) => !s)}>Réglages</button>}
       />
       <AgentError error={error} />
       {gm.error && <p className="notice accent-text-warn small">{gm.error}</p>}
@@ -73,7 +74,7 @@ export function GamingPage() {
       {showSettings && <div className="mb"><GamingSettingsCard s={gm.settings} onSaved={() => { setShowSettings(false); setTimeout(reload, 2000) }} /></div>}
 
       <div className="grid-tonight mb">
-        {library.length > 0 && <TonightCard library={library} goals={gm.goals} onSelect={setSelectedId} />}
+        {library.length > 0 && <TonightCard library={library} goals={gm.goals} onSelect={selectGame} />}
         <DealsCard />
       </div>
 
@@ -87,7 +88,7 @@ export function GamingPage() {
       {recent.length > 0 && (
         <div className="recent-games">
           {recent.map((g) => (
-            <button key={g.appId} type="button" className={`game-tile ${game?.appId === g.appId ? 'is-active' : ''}`} onClick={() => setSelectedId(g.appId)}>
+            <button key={g.appId} type="button" className={`game-tile ${game?.appId === g.appId ? 'is-active' : ''}`} onClick={() => selectGame(g.appId)}>
               <img src={g.headerUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
               <span className="game-tile-text"><b>{g.name}</b><span className="muted small">{hoursOf(g.playtimeMinutes)} · {g.lastPlayed ? timeAgo(g.lastPlayed) : '—'}</span></span>
             </button>
@@ -95,16 +96,16 @@ export function GamingPage() {
         </div>
       )}
 
-      <SessionsCard sessions={gm.sessions} current={gm.current} stats={gm.sessionStats} fps={gm.fps} onSelect={setSelectedId} />
+      <SessionsCard sessions={gm.sessions} current={gm.current} stats={gm.sessionStats} fps={gm.fps} onSelect={selectGame} />
 
       <div className="grid-gaming mt">
-        <Card title="Bibliothèque" flush action={<input className="input input-sm" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filtrer…" aria-label="Filtrer les jeux" />}>
+        <Card anchor="library" title="Bibliothèque" flush action={<input className="input input-sm" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filtrer…" aria-label="Filtrer les jeux" />}>
           {library.length === 0 ? <p className="empty muted">Aucun jeu trouvé.</p> : (
             <>
               <ul className="items game-list">
                 {shown.map((g) => (
                   <li key={g.appId} className={game?.appId === g.appId ? 'is-selected' : ''}>
-                    <button type="button" className="item-top rowbtn" onClick={() => setSelectedId(g.appId)}>
+                    <button type="button" className="item-top rowbtn" onClick={() => selectGame(g.appId)}>
                       <span>{g.name}{!g.installed && <span className="muted small"> · non installé</span>}</span>
                       <span className="muted small mono">{hoursOf(g.playtimeMinutes)}</span>
                     </button>

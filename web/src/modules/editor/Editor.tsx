@@ -192,7 +192,7 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
   return (
     <div className="editor">
       <div className="editor-top">
-        <button type="button" className="button button-sm" onClick={onClose}>← Retour aux vidéos</button>
+        <button type="button" className="button button-sm" data-opens="back" onClick={onClose}>← Retour aux vidéos</button>
         <h2 className="editor-title">{media.title}</h2>
       </div>
 

@@ -67,7 +67,7 @@ export function StreamPage() {
           <>
             {live ? <span className="pill"><span className="status-dot" aria-hidden />en direct · {live.viewerCount}</span> : tw.configured && <span className="pill">hors ligne</span>}
             {!isLive && <DemoBadge />}
-            {isLive && tw.configured && <button type="button" className="button button-sm" onClick={() => setShowSettings((s) => !s)}>Réglages</button>}
+            {isLive && tw.configured && <button type="button" className="button button-sm" data-opens="twitch-setup" onClick={() => setShowSettings((s) => !s)}>Réglages</button>}
           </>
         }
       />
@@ -75,7 +75,8 @@ export function StreamPage() {
       {tw.error && <p className="notice accent-text-warn small">Twitch : {tw.error}</p>}
 
       {(!tw.configured || showSettings) && (
-        <div className="mb">
+        // « twitch-needed » : où mènent les recherches du Mode Live tant que la chaîne n'est pas branchée
+        <div className="mb" {...(!tw.configured && { 'data-anchor': 'twitch-needed' })}>
           <TwitchSetup channel={tw.channel} clientHint={tw.clientHint} compact={tw.configured} onSaved={() => { setShowSettings(false); setTimeout(reload, 2500) }} />
         </div>
       )}
@@ -117,7 +118,7 @@ export function StreamPage() {
       </div>
 
       <div className="grid-2 mt">
-        <Card title="Rediffusions" help="vod" flush action={<a className="button button-sm" href="#/editor">Découper dans Editor</a>}>
+        <Card anchor="vods" title="Rediffusions" help="vod" flush action={<a className="button button-sm" href="#/editor">Découper dans Editor</a>}>
           <MediaList items={tw.vods.slice(0, 8)} kind="vod" />
         </Card>
         <Card title="Clips les plus vus · 30 j" flush>

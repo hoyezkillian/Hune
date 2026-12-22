@@ -95,7 +95,7 @@ export function ResearchPanel({ game, goals, notes, aiReady, onTutorial }: { gam
 
   const count = Object.keys(picked).length
   return (
-    <Card title={`Bloqué sur ${game.name} ?`}>
+    <Card anchor="research" title={`Bloqué sur ${game.name} ?`}>
       <form className="search-row" onSubmit={search}>
         <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={game.appId === 1245620 ? 'ex. comment vaincre facilement Malenia' : 'boss, quête, build, succès…'} maxLength={300} aria-label="Recherche" />
         <button type="submit" className="button button-primary button-sm" disabled={busy !== null || !query.trim()}>{busy === 'search' ? 'Recherche…' : 'Chercher'}</button>

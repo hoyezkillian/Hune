@@ -2,11 +2,12 @@
 import type { ReactNode } from 'react'
 import type { Route } from '../App'
 import { isLive, logout, needsLogin } from '../core/api'
-import { IconGear, IconGamepad, IconGrid, IconHome, IconLock, IconMoon, IconScissors, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from './icons'
+import { IconGear, IconGamepad, IconGrid, IconHome, IconLock, IconMoon, IconScissors, IconSearch, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from './icons'
 import { useTheme } from './theme'
 import { InstallButton } from './InstallButton'
 import { UpdateButton } from './UpdateButton'
 import { logoUrl } from './logo'
+import { openSearch, shortcutLabel } from '../modules/search/openSearch'
 
 // sub : quelques mots pour comprendre le module sans l'ouvrir
 const items: { route: Route; label: string; sub: string; icon: ReactNode; soon?: boolean }[] = [
@@ -26,6 +27,11 @@ export function Sidebar({ current }: { current: Route }) {
         <img className="brand-mark" src={logoUrl} alt="" />
         <span>Hune</span>
       </a>
+      <button type="button" className="side-search" onClick={openSearch} aria-label="Rechercher" aria-haspopup="dialog">
+        <IconSearch />
+        <span>Rechercher</span>
+        <span className="kbd">{shortcutLabel}</span>
+      </button>
       <nav aria-label="Modules">
         <p className="side-title">Modules</p>
         <ul>

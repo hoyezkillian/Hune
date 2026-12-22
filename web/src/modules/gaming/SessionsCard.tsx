@@ -41,7 +41,7 @@ export function SessionsCard({ sessions, current, stats, fps, onSelect }: {
 
   return (
     <Card
-      title="Tes parties"
+      anchor="sessions" title="Tes parties"
       help="fps"
       className="mt"
       action={<span className="muted small">cette semaine : <b>{duration(stats.weekMinutes)}</b> · {stats.weekSessions} partie{stats.weekSessions > 1 ? 's' : ''}</span>}

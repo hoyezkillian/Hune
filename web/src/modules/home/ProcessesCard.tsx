@@ -11,7 +11,7 @@ export function ProcessesCard({ byCpu, byRam }: { byCpu: Proc[]; byRam: Proc[] }
   const max = Math.max(1, ...list.map((p) => (sort === 'cpu' ? p.cpuPercent : p.ramMb)))
   return (
     <Card
-      title="Ce qui ralentit ton PC"
+      anchor="processes" title="Ce qui ralentit ton PC"
       flush
       action={
         <div className="segmented" role="group" aria-label="Trier par">

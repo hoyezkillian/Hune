@@ -50,13 +50,13 @@ export function BackupsCard({ jobs, onChange }: { jobs: BackupJob[]; onChange: (
 
   return (
     <Card
-      title="Sauvegardes"
+      anchor="backups" title="Sauvegardes"
       help="backup"
       flush
-      action={isLive ? <button type="button" className="button button-sm" onClick={() => setAdding((a) => !a)}>{adding ? 'Annuler' : '+ Ajouter'}</button> : <DemoBadge />}
+      action={isLive ? <button type="button" className="button button-sm" data-opens="backup-form" onClick={() => setAdding((a) => !a)}>{adding ? 'Annuler' : '+ Ajouter'}</button> : <DemoBadge />}
     >
       {adding && (
-        <form className="backup-form" onSubmit={submit}>
+        <form data-anchor="backup-form" className="backup-form" onSubmit={submit}>
           <label>Nom<input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Photos" required maxLength={60} /></label>
           <label>Dossier à sauvegarder<input className="input" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} placeholder="C:\Users\moi\Pictures" required /></label>
           <label>Copier vers<input className="input" value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} placeholder="E:\Sauvegardes" required /></label>

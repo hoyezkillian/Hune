@@ -55,7 +55,7 @@ export function AlertsCard() {
 
   if (!isLive) {
     return (
-      <Card title="Alertes Discord" help="webhook" flush>
+      <Card anchor="discord-alerts" title="Alertes Discord" help="webhook" flush>
         <p className="empty muted small">Dans l’application, Hune te prévient sur Discord en cas de problème.</p>
       </Card>
     )
@@ -63,7 +63,7 @@ export function AlertsCard() {
 
   return (
     <Card
-      title="Alertes Discord" help="webhook"
+      anchor="discord-alerts" title="Alertes Discord" help="webhook"
       flush
       action={s && <StatusDot status={s.discordConfigured ? (s.lastError ? 'warning' : 'ok') : 'warning'} label={<span className="small">{s.discordConfigured ? 'actives' : 'coupées'}</span>} />}
     >

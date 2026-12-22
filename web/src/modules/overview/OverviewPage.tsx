@@ -64,7 +64,7 @@ export function OverviewPage() {
               <StatusDot status={problems ? 'critical' : 'ok'} />
               {problems ? `${problems} point${problems > 1 ? 's' : ''} à vérifier` : 'Tout va bien'}
             </span>
-            <button type="button" className={`button button-sm ${editing ? 'button-primary' : ''}`} aria-expanded={editing} onClick={() => setEditing((e) => !e)}>
+            <button type="button" className={`button button-sm ${editing ? 'button-primary' : ''}`} aria-expanded={editing} data-opens="customize" onClick={() => setEditing((e) => !e)}>
               <IconPencil /> {editing ? 'Terminé' : 'Personnaliser'}
             </button>
           </>

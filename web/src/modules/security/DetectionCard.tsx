@@ -16,7 +16,7 @@ export function DetectionCard({ r }: { r: SecurityReport }) {
 
   return (
     <Card
-      title="Ce que Hune a repéré"
+      anchor="detection" title="Ce que Hune a repéré"
       help="risk"
       flush
       action={<span className="mono muted">risque {riskLabel[d.risk.level]} · {d.risk.score}/100</span>}

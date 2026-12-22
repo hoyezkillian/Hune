@@ -35,7 +35,7 @@ export function GamingSettingsCard({ s, onSaved }: { s: GamingSettings; onSaved:
   const remove = (field: 'steamApiKey' | 'youtubeApiKey') => run(() => saveGamingSettings({ [field]: '' }), 'Clé retirée.')
 
   return (
-    <Card title="Réglages Gaming">
+    <Card anchor="gaming-setup" title="Réglages Gaming">
       <form className="stack-form settings-grid" onSubmit={save}>
         <fieldset>
           <legend>Steam <span className="muted small">(facultatif)</span></legend>

@@ -23,7 +23,7 @@ export function TonightCard({ library, goals, onSelect }: { library: Game[]; goa
   }
 
   return (
-    <Card title="À quoi je joue ce soir ?">
+    <Card anchor="tonight" title="À quoi je joue ce soir ?">
       <p className="muted small tonight-ask" id="tonight-time">Tu as combien de temps ?</p>
       <div className="segmented" role="group" aria-labelledby="tonight-time">
         {TIMES.map((t) => (

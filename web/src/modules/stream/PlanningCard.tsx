@@ -30,9 +30,9 @@ export function PlanningCard({ plans, schedule, onChange }: { plans: StreamPlan[
   }
 
   return (
-    <Card title="Planning des lives" flush action={isLive && <button type="button" className="button button-sm" onClick={() => setAdding((a) => !a)}>{adding ? 'Annuler' : '+ Prévoir'}</button>}>
+    <Card anchor="planning" title="Planning des lives" flush action={isLive && <button type="button" className="button button-sm" data-opens="plan-form" onClick={() => setAdding((a) => !a)}>{adding ? 'Annuler' : '+ Prévoir'}</button>}>
       {adding && (
-        <form className="stack-form bordered" onSubmit={submit}>
+        <form data-anchor="plan-form" className="stack-form bordered" onSubmit={submit}>
           <label>Titre<input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={140} required /></label>
           <div className="form-row">
             <label>Début<input className="input" type="datetime-local" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} required /></label>

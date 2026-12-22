@@ -21,12 +21,13 @@ export function BriefCard() {
   return (
     <Card
       title="Brief du matin"
+      anchor="brief"
       className="brief mb"
       action={
         <>
           {brief && <span className="muted mono">{at}</span>}
           {isLive && <button type="button" className="button button-sm" disabled={make.busy || data.busy} onClick={() => make.run(() => send('POST', '/api/brief', { discord: false }))}>{make.busy ? 'Préparation…' : 'Actualiser'}</button>}
-          {isLive && <button type="button" className="button button-sm" onClick={() => setShowSettings((s) => !s)}>Réglages</button>}
+          {isLive && <button type="button" className="button button-sm" data-opens="brief-setup" onClick={() => setShowSettings((s) => !s)}>Réglages</button>}
         </>
       }
     >
@@ -81,7 +82,7 @@ function BriefSettingsForm({ s, onSaved }: { s: BriefSettings; onSaved: () => vo
   }
 
   return (
-    <form className="backup-form brief-settings" onSubmit={submit}>
+    <form data-anchor="brief-setup" className="backup-form brief-settings" onSubmit={submit}>
       <label>Heure du brief
         <select className="input" value={hour} onChange={(e) => setHour(Number(e.target.value))}>
           {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{h} h</option>)}
