@@ -8,6 +8,7 @@ require (
 	github.com/shirou/gopsutil/v4 v4.26.11
 	github.com/yusufpapurcu/wmi v1.2.4
 	golang.org/x/crypto v0.60.0
+	golang.org/x/net v0.63.0
 	golang.org/x/sys v0.50.0
 	golang.org/x/term v0.48.0
 	modernc.org/sqlite v1.64.0

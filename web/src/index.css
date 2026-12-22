@@ -965,3 +965,19 @@ select.input { font-family: var(--sans); }
 .fold-body { margin-top: 16px; }
 .fold-body > .mt:first-child { margin-top: 0; }
 .session-detail summary { width: fit-content; cursor: pointer; }
+
+/* Vérificateur d'arnaque */
+.scam-form { display: grid; gap: 10px; }
+.scam-text { padding: 10px 12px; font: 14px/1.5 var(--sans); resize: vertical; }
+.scam-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.scam-examples { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.scam-result { margin: 16px 0 0; }
+.scam-result p { margin: 0; }
+.scam-title { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+.scam-critical .scam-title { color: var(--crit); }
+.scam-warning .scam-title { color: var(--warn); }
+.scam-signals { padding: 0; overflow-wrap: anywhere; }
+.scam-todo { display: grid; gap: 6px; margin: 0; padding-left: 18px; }
+.scam-result .note { margin-top: 16px; }
+.scam-result .note .scam-todo { margin-top: 10px; }
+.scam-result .scam-privacy { margin-top: 14px; }

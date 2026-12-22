@@ -239,6 +239,7 @@ export function GamingWidget({ now }: { now: Date }) {
 
 const shortcuts = [
   { href: '#/security', icon: <IconShield />, text: 'Voir qui se connecte à mon PC' },
+  { href: '#/security', icon: <IconShield />, text: 'Vérifier un message louche' },
   { href: '#/home', icon: <IconArchive />, text: 'Sauvegarder un dossier' },
   { href: '#/stream', icon: <IconTwitch />, text: 'Préparer mon prochain live' },
   { href: '#/gaming', icon: <IconGamepad />, text: 'Trouver à quoi jouer ce soir' },

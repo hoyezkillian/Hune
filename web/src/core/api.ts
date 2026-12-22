@@ -15,7 +15,7 @@ import { briefOverview } from './mockBrief'
 import { liveOverview } from './mockLive'
 import { twitchOverview } from './mockTwitch'
 import { editorOverview, publishStatus } from './mockEditor'
-import type { PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
+import type { LinkFacts, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
   interface Window {
@@ -324,6 +324,9 @@ export async function send<T = void>(method: 'POST' | 'PUT' | 'DELETE', path: st
   const text = await res.text()
   return (text ? JSON.parse(text) : undefined) as T
 }
+
+/** Vérificateur d'arnaque : ce que l'agent apprend en ligne sur ces liens (5 au plus) */
+export const checkLinks = (urls: string[]) => send<LinkFacts[]>('POST', '/api/scam/links', { urls })
 
 /**
  * Hook générique : lit `path` toutes les `intervalMs` (0 = une seule fois).
