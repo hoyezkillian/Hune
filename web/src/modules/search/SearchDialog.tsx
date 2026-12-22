@@ -1,6 +1,6 @@
 // Recherche Ctrl+K : on tape ce qu'on veut faire, Hune y emmène.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { IconArchive, IconBroom, IconGamepad, IconGear, IconGrid, IconScissors, IconSearch, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from '../../components/icons'
+import { IconArchive, IconBolt, IconBroom, IconGamepad, IconGear, IconGrid, IconScissors, IconSearch, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from '../../components/icons'
 import { useTheme } from '../../components/theme'
 import { useAction } from '../../components/useAction'
 import { isLive, runBackup, useGaming, useHome } from '../../core/api'
@@ -12,7 +12,7 @@ import { onOpenSearch } from './openSearch'
 
 const icons: Record<IconName, ReactNode> = {
   grid: <IconGrid />, shield: <IconShield />, server: <IconServer />, broom: <IconBroom />, twitch: <IconTwitch />, gamepad: <IconGamepad />,
-  scissors: <IconScissors />, gear: <IconGear />, sliders: <IconSliders />, theme: <IconSun />, archive: <IconArchive />,
+  scissors: <IconScissors />, gear: <IconGear />, sliders: <IconSliders />, theme: <IconSun />, archive: <IconArchive />, bolt: <IconBolt />,
 }
 
 /** Une ligne de résultat : une commande du catalogue, un jeu ou une sauvegarde de l'utilisateur */

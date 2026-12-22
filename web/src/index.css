@@ -978,6 +978,48 @@ select.input { font-family: var(--sans); }
 .fold-body > .mt:first-child { margin-top: 0; }
 .session-detail summary { width: fit-content; cursor: pointer; }
 
+/* ================= Modes en un clic ================= */
+.mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.mode-card { gap: 12px; padding: 18px; }
+.mode-card::after, .mode-editor::after { content: none; }
+.mode-card header { display: flex; align-items: center; gap: 12px; }
+.mode-card h2 { font-size: 20px; }
+.mode-card p { margin: 0; }
+.mode-card dl { display: grid; gap: 8px; margin: 0; }
+.mode-card dl > div { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; }
+.mode-card dt { color: var(--dim); }
+.mode-card dd { margin: 0; overflow-wrap: anywhere; }
+.mode-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+.mode-actions .button-primary { flex: 1; justify-content: center; min-height: 42px; }
+.mode-actions .button { min-height: 42px; }
+.mode-safe { margin: 12px 0 0; }
+.notice.mode-report { display: grid; gap: 2px; margin: 0 0 16px; }
+.mode-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-bottom: 14px; }
+.mode-columns section { min-width: 0; }
+.mode-columns h3 { margin-bottom: 10px; font-size: 16px; }
+.mode-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.mode-chips li { display: flex; align-items: center; padding-left: 12px; border: 1px solid var(--rule); border-radius: 999px; background: var(--panel-2); font-size: 14px; }
+.mode-chips button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--dim); font-size: 17px; cursor: pointer; }
+.mode-chips button:hover { color: var(--fg); }
+.mode-none { margin: 0 0 12px; }
+.mode-picker label { display: block; margin-bottom: 4px; color: var(--dim); font-size: 13px; }
+.mode-picker ul { max-height: 216px; margin: 6px 0 10px; padding: 4px; overflow-y: auto; border: 1px solid var(--rule); border-radius: 8px; list-style: none; }
+.mode-picker .mode-none { margin: 0; padding: 8px 10px; }
+.mode-picker .rowbtn { display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; border-radius: 6px; font-size: 14px; }
+.mode-picker .rowbtn:hover { background: var(--panel-2); }
+.mode-picker .rowbtn .small { margin-left: auto; }
+.mode-editor .row-buttons { align-items: center; flex-wrap: wrap; }
+.mode-retry { display: grid; justify-items: start; gap: 8px; }
+.mode-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mode-buttons > * { display: grid; justify-items: center; gap: 4px; padding: 16px 8px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel-2); color: inherit; font: inherit; text-decoration: none; cursor: pointer; transition: border-color .15s; }
+.mode-buttons > *:hover { border-color: var(--dim); }
+.mode-buttons > :disabled { opacity: .6; cursor: progress; }
+.mode-buttons svg { width: 24px; height: 24px; margin-bottom: 2px; }
+.mode-buttons + .mode-report { margin: 12px 0 0; }
+@media (max-width: 980px) { .mode-grid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .mode-columns { grid-template-columns: 1fr; gap: 8px; } }
+.mode-anchor, .mode-report { scroll-margin-top: 76px; }
+
 /* ── Recherche Ctrl+K (modules/search) ── */
 .side-search { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 9px; background: var(--bg); color: var(--dim); font: 500 14px var(--sans); cursor: pointer; }
 .side-search:hover { border-color: var(--dim); color: var(--fg); }
@@ -1031,6 +1073,17 @@ select.input { font-family: var(--sans); }
 .scam-result .note { margin-top: 16px; }
 .scam-result .note .scam-todo { margin-top: 10px; }
 .scam-result .scam-privacy { margin-top: 14px; }
+
+/* Écrans bas (portables en 1366 × 768) : menu resserré, et défilant s'il manque encore de la place */
+@media (min-width: 761px) {
+  .sidebar { overflow-y: auto; scrollbar-width: thin; }
+}
+@media (min-width: 761px) and (max-height: 820px) {
+  .sidebar { gap: 8px; padding-block: 12px; }
+  .sidebar ul, .side-bottom { gap: 1px; }
+  .sidebar nav a { padding-block: 4px; }
+  .side-link { padding-block: 2px; }
+}
 
 /* ── Mon PC (modules/care) ── */
 .care-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 18px; }

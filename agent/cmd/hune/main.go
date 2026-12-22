@@ -62,6 +62,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/home"
 	"github.com/hoyezkillian/hune/agent/internal/launcher"
 	"github.com/hoyezkillian/hune/agent/internal/live"
+	"github.com/hoyezkillian/hune/agent/internal/modes"
 	"github.com/hoyezkillian/hune/agent/internal/scam"
 	"github.com/hoyezkillian/hune/agent/internal/security"
 	"github.com/hoyezkillian/hune/agent/internal/system"
@@ -254,6 +255,9 @@ func main() {
 	liveMod := live.New(filepath.Join(dataDir, "live.json"), liveDeps(collector, sec, homeMod, twitchMod, gamingMod))
 	go liveMod.Run(ctx)
 
+	// Modes en un clic : Jeu, Travail, Soirée (ouvrir et fermer des applis).
+	modesMod := modes.New(filepath.Join(dataDir, "modes.json"), launcher.OpenBrowser)
+
 	// Mon PC : nettoyage du disque et « Pourquoi mon PC rame ? ».
 	careMod := care.New(careDeps(collector, homeMod, gamingMod))
 
@@ -308,7 +312,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, editorMod, careMod, updateMod, scam.New()},
+			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, editorMod, careMod, updateMod, scam.New()},
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},

@@ -4,7 +4,7 @@
 // vocabulaire de l'outil (« rame », « lent »…). Accents, pluriels et fautes sont gérés par match.ts.
 import type { Route } from '../../App'
 
-export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive'
+export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt'
 export type ActionName = 'theme' | 'text' | 'motion' | 'ascii' | 'hints'
 
 export interface Command {
@@ -24,6 +24,7 @@ export interface Command {
 
 export const pages: Command[] = [
   { id: 'overview', title: 'Vue d’ensemble', sub: 'Ton résumé du jour', words: 'accueil overview tableau bord resume dashboard debut widgets', icon: 'grid', route: 'overview' },
+  { id: 'modes', title: 'Modes', sub: 'Jeu, travail, soirée', words: 'mode ouvrir fermer applis applications logiciels programmes preparer pc clic automatique', icon: 'bolt', route: 'modes' },
   { id: 'security', title: 'HUNE Security', sub: 'Ton PC est-il protégé ?', words: 'securite protection danger connexions alertes antivirus', icon: 'shield', route: 'security' },
   { id: 'home', title: 'HUNE Network', sub: 'Vitesse, sauvegardes', words: 'reseau pc ordinateur machine serveur home etat sante disques vitesse', icon: 'server', route: 'home' },
   { id: 'care', title: 'Mon PC', sub: 'Nettoyer, accélérer', words: 'ordinateur entretien vitesse place nettoyage', icon: 'broom', route: 'care' },
@@ -39,9 +40,14 @@ const places: Command[] = [
   { id: 'customize', title: 'Choisir ce que j’affiche à l’accueil', sub: 'Vue d’ensemble', words: 'personnaliser widgets cartes ranger ordre masquer ajouter', icon: 'grid', route: 'overview', anchors: ['customize'] },
   { id: 'brief', title: 'Lire mon brief du matin', sub: 'Vue d’ensemble', words: 'resume journee jour actualiser nouvelles', icon: 'grid', route: 'overview', anchors: ['brief'] },
   { id: 'brief-setup', title: 'Changer l’heure du brief du matin', sub: 'Vue d’ensemble', words: 'regler reglages horaire discord', icon: 'grid', route: 'overview', anchors: ['brief-setup', 'brief'] },
+  // Modes
+  { id: 'mode-game', title: 'Passer mon PC en mode Jeu', sub: 'Modes', words: 'jouer gaming lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-game'] },
+  { id: 'mode-work', title: 'Passer mon PC en mode Travail', sub: 'Modes', words: 'travailler bosser cours devoirs concentration lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-work'] },
+  { id: 'mode-evening', title: 'Passer mon PC en mode Soirée', sub: 'Modes', words: 'soir film serie musique detente lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-evening'] },
   // Security
   { id: 'scam', title: 'Vérifier si un message est une arnaque', sub: 'Security', words: 'lien louche sms mail email phishing hameconnage escroquerie faux colis verifier spam', icon: 'shield', route: 'security', anchors: ['scam'] },
   { id: 'detection', title: 'Voir si quelqu’un essaie d’entrer sur mon PC', sub: 'Security', words: 'pirate pirater hack hacker intrus intrusion attaque suspect detection risque score danger connexion mot passe', icon: 'shield', route: 'security', anchors: ['detection'] },
+  { id: 'blocked', title: 'Bloquer ou débloquer une adresse', sub: 'Security', words: 'ip bloquee bannir interdire autoriser liste noire empecher appareil', icon: 'shield', route: 'security', anchors: ['blocked', 'detection'] },
   { id: 'protection', title: 'Vérifier mon antivirus et mon pare-feu', sub: 'Security', words: 'virus defender protection firewall protege malware', icon: 'shield', route: 'security', anchors: ['protection'] },
   { id: 'journal', title: 'Voir les dernières connexions à mon PC', sub: 'Security', words: 'journal evenements session ouverture echec windows admin administrateur logs', icon: 'shield', route: 'security', anchors: ['journal'] },
   { id: 'history', title: 'Voir l’historique des alertes', sub: 'Security', words: 'historique evenements passe semaine mois anciennes', icon: 'shield', route: 'security', anchors: ['history'] },

@@ -6,6 +6,7 @@ import { PageHero, StatusDot } from '../../components/ui'
 import { useHome, useSecurity, useSystem, useTwitch, useUpdate } from '../../core/api'
 import { ActionsProvider } from '../actions/ActionsProvider'
 import { BriefCard } from '../brief/BriefCard'
+import { ModesWidget } from '../modes/ModesWidget'
 import { ScamCard } from '../security/ScamCard'
 import { findIssues } from '../security/issues'
 import { findAttention } from './attention'
@@ -42,6 +43,7 @@ export function OverviewPage() {
   const render: Record<WidgetId, () => ReactNode> = {
     start: () => <GettingStarted onHide={() => change(toggleWidget(layout, 'start'))} />,
     brief: () => <BriefCard />,
+    modes: () => <ModesWidget />,
     machines: () => <MachinesWidget machines={machines} metrics={metrics} />,
     risk: () => <RiskWidget reports={reportList} machines={machines} />,
     disks: () => <DisksWidget machines={machines} metrics={metrics} />,
