@@ -10,13 +10,13 @@
 
 import { useEffect, useState } from 'react'
 import { hardware as mockHardware, homeOverview, machines as mockMachines, securityEvents, securityReports, tickMetrics } from './mock'
-import { demoSearch, demoTutorial, gamingOverview } from './mockGaming'
+import { demoDeals, demoSearch, demoTutorial, gamingOverview } from './mockGaming'
 import { briefOverview } from './mockBrief'
 import { liveOverview } from './mockLive'
 import { twitchOverview } from './mockTwitch'
 import { editorOverview, publishStatus } from './mockEditor'
 import { careDiagnosis, careOverview } from './mockCare'
-import type { CareCleanResult, CareDiagnosis, CareOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
+import type { CareCleanResult, CareDiagnosis, CareOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
   interface Window {
@@ -46,7 +46,7 @@ export async function login(password: string): Promise<string | null> {
   const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) })
   if (res.ok) return null
   const err = (await res.json().catch(() => ({}))) as { error?: string }
-  return err.error ?? `L’agent a répondu ${res.status}`
+  return err.error ?? `Hune a répondu une erreur (${res.status})`
 }
 
 export async function logout() {
@@ -66,9 +66,9 @@ async function fetchJSON<T>(path: string): Promise<T> {
   })
   if (res.status === 401) {
     if (needsLogin) window.location.reload() // session expirée : retour à l'écran de connexion
-    throw new Error('Jeton refusé par l’agent : relance-le, puis recharge la page.')
+    throw new Error('Accès refusé : relance Hune, puis recharge la page.')
   }
-  if (!res.ok) throw new Error(`L’agent a répondu ${res.status}`)
+  if (!res.ok) throw new Error(`Hune a répondu une erreur (${res.status})`)
   return res.json() as Promise<T>
 }
 
@@ -87,7 +87,7 @@ export async function requestElevation(): Promise<ElevateResult> {
   if (res.status === 202) return 'restarting'
   if (res.status === 409) return 'cancelled'
   if (res.status === 501) return 'unsupported'
-  throw new Error(`L’agent a répondu ${res.status}`)
+  throw new Error(`Hune a répondu une erreur (${res.status})`)
 }
 
 /**
@@ -166,7 +166,7 @@ export function useSystem(intervalMs = 2000): SystemState {
         if (!cancelled) setState({ machines, metrics, error: null, loading: false })
       } catch (e) {
         const message =
-          e instanceof TypeError ? 'Agent injoignable : est-il toujours lancé ?' : (e as Error).message
+          e instanceof TypeError ? 'Hune ne répond plus. Est-il toujours ouvert ?' : (e as Error).message
         if (!cancelled) setState((s) => ({ ...s, error: message, loading: false }))
       }
     }
@@ -295,7 +295,7 @@ export async function saveAlertSettings(change: { discordWebhook?: string; minSe
     body: JSON.stringify(change),
   })
   if (res.status === 400) throw new Error('Ce n’est pas une adresse de webhook Discord (elle commence par https://discord.com/api/webhooks/).')
-  if (!res.ok) throw new Error(`L’agent a répondu ${res.status}`)
+  if (!res.ok) throw new Error(`Hune a répondu une erreur (${res.status})`)
   return (await res.json()) as AlertSettings
 }
 
@@ -304,7 +304,7 @@ export async function testAlert(): Promise<string | null> {
   const res = await fetch(`${API_URL}/api/settings/alerts/test`, { method: 'POST', headers: auth() })
   if (res.ok) return null
   const body = (await res.json().catch(() => ({}))) as { error?: string }
-  return body.error ?? `L’agent a répondu ${res.status}`
+  return body.error ?? `Hune a répondu une erreur (${res.status})`
 }
 
 /**
@@ -320,7 +320,7 @@ export async function send<T = void>(method: 'POST' | 'PUT' | 'DELETE', path: st
   })
   if (!res.ok) {
     const err = (await res.json().catch(() => ({}))) as { error?: string }
-    throw new Error(err.error ?? `L’agent a répondu ${res.status}`)
+    throw new Error(err.error ?? `Hune a répondu une erreur (${res.status})`)
   }
   const text = await res.text()
   return (text ? JSON.parse(text) : undefined) as T
@@ -346,7 +346,7 @@ export function usePolled<T>(path: string, demo: T, intervalMs = 0): { data: T |
           setError(null)
         }
       } catch (e) {
-        if (!cancelled) setError(e instanceof TypeError ? 'Agent injoignable : est-il toujours lancé ?' : (e as Error).message)
+        if (!cancelled) setError(e instanceof TypeError ? 'Hune ne répond plus. Est-il toujours ouvert ?' : (e as Error).message)
       }
     }
     refresh()
@@ -405,6 +405,10 @@ export const getAIStatus = () => fetchJSON<GamingSettings>('/api/gaming/ai')
 export const pullModel = (model = '') => send('POST', '/api/gaming/ai/pull', { model })
 
 export const useGaming = (intervalMs = 60_000) => usePolled<GamingOverview>('/api/gaming', gamingOverview, intervalMs)
+
+/** Promos de la liste de souhaits Steam */
+export const useDeals = () => usePolled<Deals>('/api/gaming/deals', demoDeals, 60_000)
+export const refreshDeals = () => send<Deals>('POST', '/api/gaming/deals/refresh')
 
 /** Réglages : un champ absent reste inchangé ; '' retire une clé */
 export const saveGamingSettings = (s: {

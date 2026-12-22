@@ -49,7 +49,7 @@ export function SettingsPage() {
   return (
     <>
       <AsciiBackdrop art={settingsArt} />
-      <PageHero path="settings" title="Réglages" intro="Adapte l’affichage à tes goûts. Tes choix sont gardés dans ce navigateur, rien n’est envoyé ailleurs." />
+      <PageHero path="settings" title="Réglages" intro="Adapte l’affichage à tes goûts." />
 
       <div className="grid-2 settings">
         <Card title="Apparence">
@@ -60,7 +60,7 @@ export function SettingsPage() {
             <Row label="Taille des icônes du menu" hint="Les icônes de la barre de gauche.">
               <Choice<IconSize> label="Taille des icônes" value={prefs.icons} options={[{ value: 20, text: '20 px' }, { value: 16, text: '16 px' }, { value: 12, text: '12 px' }]} onChange={(icons) => setPrefs({ icons })} />
             </Row>
-            <Row label="Taille du texte" hint="Agrandit le contenu des pages, pour lire de plus loin.">
+            <Row label="Taille du texte" hint="Pour lire de plus loin.">
               <Choice label="Taille du texte" value={prefs.text} options={[{ value: 'normal', text: 'Normal' }, { value: 'large', text: 'Grand' }]} onChange={(text) => setPrefs({ text })} />
             </Row>
           </ul>
@@ -68,20 +68,19 @@ export function SettingsPage() {
 
         <Card title="Confort">
           <ul className="settings-list">
-            <Row label="Explications dans le menu" hint="La petite ligne sous chaque module (« Connexions, antivirus »…).">
+            <Row label="Explications dans le menu" hint="La petite ligne sous chaque module.">
               <Choice label="Explications dans le menu" value={prefs.menuHints} options={onOff} onChange={(menuHints) => setPrefs({ menuHints })} />
             </Row>
-            <Row label="Animations" hint="Voyants qui clignotent et transitions. « Non » pour un affichage plus calme.">
+            <Row label="Animations" hint="« Non » pour un affichage plus calme.">
               <Choice label="Animations" value={prefs.motion} options={onOff} onChange={(motion) => setPrefs({ motion })} />
             </Row>
-            <Row label="Décors ASCII" hint="Les dessins en caractères en haut de chaque page.">
+            <Row label="Dessins en haut des pages" hint="Les décors faits de lettres et de symboles.">
               <Choice label="Décors ASCII" value={prefs.ascii} options={onOff} onChange={(ascii) => setPrefs({ ascii })} />
             </Row>
           </ul>
         </Card>
 
         <Card title="Vue d’ensemble" action={<a href="#/overview">Ouvrir</a>}>
-          <p className="muted">Pour choisir tes widgets, ouvre la vue d’ensemble et clique sur « Personnaliser ».</p>
           <div className="row-buttons">
             <a className="button button-sm" href="#/overview">Personnaliser mes widgets</a>
             <button type="button" className="button button-sm" onClick={() => { saveLayout(defaultLayout()); setLayoutReset(true) }}>

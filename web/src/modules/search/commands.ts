@@ -1,0 +1,97 @@
+// Tout ce que la recherche (Ctrl+K) sait trouver.
+// Pour une nouvelle page, carte ou action : ajouter une ligne ici, avec un titre qui dit
+// ce qu'on veut FAIRE, et dans `words` les mots que quelqu'un taperait sans connaître le
+// vocabulaire de l'outil (« rame », « lent »…). Accents, pluriels et fautes sont gérés par match.ts.
+import type { Route } from '../../App'
+
+export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive'
+export type ActionName = 'theme' | 'text' | 'motion' | 'ascii' | 'hints'
+
+export interface Command {
+  id: string
+  title: string
+  /** Où ça mène, en quelques mots */
+  sub: string
+  words: string
+  icon: IconName
+  /** Page à ouvrir… */
+  route?: Exclude<Route, 'landing'>
+  /** …et endroits à montrer dessus, du plus précis au plus général (voir core/goto.ts) */
+  anchors?: string[]
+  /** Ou bien une action faite sur place */
+  action?: ActionName
+}
+
+export const pages: Command[] = [
+  { id: 'overview', title: 'Vue d’ensemble', sub: 'Ton résumé du jour', words: 'accueil overview tableau bord resume dashboard debut widgets', icon: 'grid', route: 'overview' },
+  { id: 'security', title: 'HUNE Security', sub: 'Ton PC est-il protégé ?', words: 'securite protection danger connexions alertes antivirus', icon: 'shield', route: 'security' },
+  { id: 'home', title: 'HUNE Network', sub: 'Vitesse, sauvegardes', words: 'reseau pc ordinateur machine serveur home etat sante disques vitesse', icon: 'server', route: 'home' },
+  { id: 'care', title: 'Mon PC', sub: 'Nettoyer, accélérer', words: 'ordinateur entretien vitesse place nettoyage', icon: 'broom', route: 'care' },
+  { id: 'stream', title: 'HUNE Studio', sub: 'Tes lives Twitch', words: 'stream streamer twitch chaine planning statistiques stats vues viewers spectateurs abonnes followers', icon: 'twitch', route: 'stream' },
+  { id: 'gaming', title: 'HUNE Gaming', sub: 'Tes jeux, tes tutos', words: 'jeux jeu jouer steam', icon: 'gamepad', route: 'gaming' },
+  { id: 'editor', title: 'HUNE Editor', sub: 'Monter tes vidéos', words: 'montage monter video videos editeur couper decouper clip vod', icon: 'scissors', route: 'editor' },
+  { id: 'settings', title: 'Réglages', sub: 'Affichage et confort', words: 'parametres options preferences configuration configurer', icon: 'gear', route: 'settings' },
+  { id: 'setup', title: 'Premier lancement', sub: 'Brancher tes services pas à pas', words: 'installer configurer configuration brancher connecter commencer assistant aide discord twitch steam ia', icon: 'sliders', route: 'setup' },
+]
+
+const places: Command[] = [
+  // Vue d'ensemble
+  { id: 'customize', title: 'Choisir ce que j’affiche à l’accueil', sub: 'Vue d’ensemble', words: 'personnaliser widgets cartes ranger ordre masquer ajouter', icon: 'grid', route: 'overview', anchors: ['customize'] },
+  { id: 'brief', title: 'Lire mon brief du matin', sub: 'Vue d’ensemble', words: 'resume journee jour actualiser nouvelles', icon: 'grid', route: 'overview', anchors: ['brief'] },
+  { id: 'brief-setup', title: 'Changer l’heure du brief du matin', sub: 'Vue d’ensemble', words: 'regler reglages horaire discord', icon: 'grid', route: 'overview', anchors: ['brief-setup', 'brief'] },
+  // Security
+  { id: 'detection', title: 'Voir si quelqu’un essaie d’entrer sur mon PC', sub: 'Security', words: 'pirate pirater hack hacker intrus intrusion attaque suspect detection risque score danger connexion mot passe', icon: 'shield', route: 'security', anchors: ['detection'] },
+  { id: 'protection', title: 'Vérifier mon antivirus et mon pare-feu', sub: 'Security', words: 'virus defender protection firewall protege malware', icon: 'shield', route: 'security', anchors: ['protection'] },
+  { id: 'journal', title: 'Voir les dernières connexions à mon PC', sub: 'Security', words: 'journal evenements session ouverture echec windows admin administrateur logs', icon: 'shield', route: 'security', anchors: ['journal'] },
+  { id: 'history', title: 'Voir l’historique des alertes', sub: 'Security', words: 'historique evenements passe semaine mois anciennes', icon: 'shield', route: 'security', anchors: ['history'] },
+  { id: 'connections', title: 'Voir quels programmes utilisent Internet', sub: 'Security', words: 'connexions actives reseau applications logiciels ip', icon: 'shield', route: 'security', anchors: ['connections'] },
+  { id: 'ports', title: 'Voir les portes ouvertes sur mon PC (ports)', sub: 'Security', words: 'port ecoute expose ouvert reseau', icon: 'shield', route: 'security', anchors: ['ports'] },
+  { id: 'discord-alerts', title: 'Recevoir les alertes sur Discord', sub: 'Security', words: 'notification notifications prevenir message webhook avertir telephone', icon: 'shield', route: 'security', anchors: ['discord-alerts'] },
+  // Mon PC
+  { id: 'slow', title: 'Trouver pourquoi mon PC rame', sub: 'Mon PC', words: 'ramer lent lente lenteur ralentit ralenti lag bug bloque accelerer rapide redemarrer fermer programme', icon: 'broom', route: 'care', anchors: ['slow'] },
+  { id: 'clean', title: 'Nettoyer mon PC, faire de la place', sub: 'Mon PC', words: 'nettoyage supprimer effacer vider corbeille fichiers temporaires doublons double telechargements disque plein liberer espace menage', icon: 'broom', route: 'care', anchors: ['clean'] },
+  // Network
+  { id: 'processes', title: 'Voir les programmes les plus gourmands', sub: 'Network', words: 'programmes gourmands processus applications processeur cpu memoire ram gestionnaire taches', icon: 'server', route: 'home', anchors: ['processes'] },
+  { id: 'disks', title: 'Voir la place qui reste sur mes disques', sub: 'Network', words: 'espace disque stockage plein libre ssd go giga capacite', icon: 'server', route: 'home', anchors: ['disks'] },
+  { id: 'memory', title: 'Voir la mémoire utilisée', sub: 'Network', words: 'memoire ram utilisation', icon: 'server', route: 'home', anchors: ['memory'] },
+  { id: 'bandwidth', title: 'Voir le débit de ma connexion', sub: 'Network', words: 'internet reseau vitesse wifi telechargement envoi bande passante', icon: 'server', route: 'home', anchors: ['bandwidth'] },
+  { id: 'hardware', title: 'Connaître les composants de mon PC', sub: 'Network', words: 'materiel carte graphique mere processeur gpu cpu ram configuration fiche modele bios', icon: 'server', route: 'home', anchors: ['hardware'] },
+  { id: 'backups', title: 'Voir mes sauvegardes', sub: 'Network', words: 'sauvegarder sauvegarde copie archive zip backup', icon: 'archive', route: 'home', anchors: ['backups'] },
+  { id: 'backup-form', title: 'Sauvegarder un dossier', sub: 'Network', words: 'ajouter nouvelle sauvegarde copie copier photos documents fichiers proteger backup', icon: 'archive', route: 'home', anchors: ['backup-form', 'backups'] },
+  // Studio
+  { id: 'live', title: 'Lancer un live', sub: 'Studio, Mode Live', words: 'demarrer commencer stream streamer obs direct twitch arreter', icon: 'twitch', route: 'stream', anchors: ['live', 'twitch-needed'] },
+  { id: 'live-title', title: 'Changer le titre ou le jeu de mon live', sub: 'Studio, Mode Live', words: 'categorie modifier stream twitch', icon: 'twitch', route: 'stream', anchors: ['live', 'twitch-needed'] },
+  { id: 'live-setup', title: 'Connecter OBS', sub: 'Studio, Mode Live', words: 'brancher regler reglages websocket scenes ecran annonce', icon: 'twitch', route: 'stream', anchors: ['live-setup', 'live', 'twitch-needed'] },
+  { id: 'plan-form', title: 'Prévoir un live', sub: 'Studio', words: 'planning planifier programmer calendrier agenda date horaire ajouter stream', icon: 'twitch', route: 'stream', anchors: ['plan-form', 'planning'] },
+  { id: 'ideas', title: 'Noter une idée de stream', sub: 'Studio', words: 'idees noter ajouter live', icon: 'twitch', route: 'stream', anchors: ['ideas'] },
+  { id: 'vods', title: 'Revoir mes anciens lives', sub: 'Studio', words: 'rediffusions vod replay videos clips passes', icon: 'twitch', route: 'stream', anchors: ['vods'] },
+  { id: 'twitch-setup', title: 'Connecter ma chaîne Twitch', sub: 'Studio', words: 'brancher compte regler reglages lier', icon: 'twitch', route: 'stream', anchors: ['twitch-setup'] },
+  // Gaming
+  { id: 'tonight', title: 'Choisir à quoi jouer ce soir', sub: 'Gaming', words: 'joue idee suggestion ennui quel jeu proposer conseil', icon: 'gamepad', route: 'gaming', anchors: ['tonight'] },
+  { id: 'deals', title: 'Voir les promos de mes envies Steam', sub: 'Gaming', words: 'promo promotion solde soldes reduction prix pas cher acheter liste souhaits wishlist jeux', icon: 'gamepad', route: 'gaming', anchors: ['deals'] },
+  { id: 'library', title: 'Voir tous mes jeux', sub: 'Gaming', words: 'bibliotheque steam liste jeu', icon: 'gamepad', route: 'gaming', anchors: ['library'] },
+  { id: 'sessions', title: 'Voir mon temps de jeu', sub: 'Gaming', words: 'heures parties sessions joue semaine fps performances', icon: 'gamepad', route: 'gaming', anchors: ['sessions'] },
+  { id: 'research', title: 'Demander un tuto pour un jeu', sub: 'Gaming', words: 'aide astuce guide soluce ia intelligence artificielle recherche youtube tutoriel build', icon: 'gamepad', route: 'gaming', anchors: ['research', 'library'] },
+  { id: 'gaming-setup', title: 'Régler Steam et l’IA', sub: 'Gaming', words: 'reglages connecter brancher cle api ollama claude intelligence artificielle youtube', icon: 'gamepad', route: 'gaming', anchors: ['gaming-setup'] },
+  // Editor
+  { id: 'edit-vod', title: 'Découper une rediffusion Twitch', sub: 'Editor', words: 'couper montage monter clip telecharger vod live video sous titres musique texte', icon: 'scissors', route: 'editor', anchors: ['editor-vods'] },
+  { id: 'recordings', title: 'Monter un enregistrement OBS', sub: 'Editor', words: 'video montage couper decouper fichier dossier sous titres musique', icon: 'scissors', route: 'editor', anchors: ['recordings'] },
+  { id: 'exports', title: 'Retrouver mes vidéos fabriquées', sub: 'Editor', words: 'exports montages mp4 terminees dossier', icon: 'scissors', route: 'editor', anchors: ['exports'] },
+  { id: 'publish', title: 'Publier sur YouTube ou TikTok', sub: 'Editor', words: 'envoyer poster mettre ligne short shorts video partager upload', icon: 'scissors', route: 'editor', anchors: ['publish'] },
+]
+
+/** Actions faites sur place ; le titre dit ce qui va se passer, selon l'état actuel. */
+export function actionCommands(s: { dark: boolean; largeText: boolean; motion: boolean; ascii: boolean; hints: boolean }): Command[] {
+  return [
+    { id: 'do-theme', title: s.dark ? 'Passer en thème clair' : 'Passer en thème sombre', sub: 'Tout de suite', words: 'theme couleur couleurs sombre clair noir blanc nuit jour mode fond', icon: 'theme', action: 'theme' },
+    { id: 'do-text', title: s.largeText ? 'Remettre le texte en taille normale' : 'Agrandir le texte', sub: 'Tout de suite', words: 'taille police gros grand petit lire lisible zoom ecriture agrandir reduire', icon: 'gear', action: 'text' },
+    { id: 'do-motion', title: s.motion ? 'Couper les animations' : 'Remettre les animations', sub: 'Tout de suite', words: 'animation mouvement bouge clignote arreter', icon: 'gear', action: 'motion' },
+    { id: 'do-ascii', title: s.ascii ? 'Cacher les dessins en haut des pages' : 'Afficher les dessins en haut des pages', sub: 'Tout de suite', words: 'decor decors ascii fond', icon: 'gear', action: 'ascii' },
+    { id: 'do-hints', title: s.hints ? 'Cacher les explications du menu' : 'Afficher les explications du menu', sub: 'Tout de suite', words: 'aide texte barre gauche', icon: 'gear', action: 'hints' },
+  ]
+}
+
+export const staticCommands: Command[] = [...pages, ...places]
+
+/** Proposés tant qu'on n'a rien tapé */
+export const suggestedIds = ['slow', 'clean', 'protection', 'live', 'edit-vod', 'do-theme']

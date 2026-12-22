@@ -1,5 +1,6 @@
 // Carte « Sous-titres » : Whisper écrit ce que tu dis, puis on choisit l'allure et on corrige.
 import { useEffect, useState } from 'react'
+import { Help } from '../../components/Help'
 import { useAction } from '../../components/useAction'
 import { isLive, jobCaptions, startCaptions } from '../../core/api'
 import type { EditorCaption, EditorCaptionStyle, EditorJob, EditorSegment } from '../../core/types'
@@ -40,7 +41,7 @@ export function CaptionPanel({ source, segments, captions, style, jobs, whisperR
   if (captions.length === 0 || running) {
     return (
       <div className="text-panel">
-        <p className="muted small">Hune écoute ta voix dans les morceaux gardés et écrit les sous-titres, mot par mot. L’IA (Whisper) tourne sur ton PC : rien n’est envoyé en ligne.</p>
+        <p className="muted small">Hune écoute ta voix et écrit les sous-titres. <Help term="whisper" /></p>
         <div className="text-row">
           <label className="text-fieldset"><span className="text-label muted small">Langue</span>
             <select className="input" value={pref.language} onChange={(e) => setPref({ ...pref, language: e.target.value })}>
@@ -54,12 +55,11 @@ export function CaptionPanel({ source, segments, captions, style, jobs, whisperR
           </div>
         </div>
         {pref.language !== 'en' && (
-          <label className="check small" title="Whisper écoute dans ta langue et écrit directement en anglais">
+          <label className="check small" title="Tu parles français, les sous-titres s’affichent en anglais">
             <input type="checkbox" checked={pref.translate} onChange={(e) => setPref({ ...pref, translate: e.target.checked })} /> Traduire en anglais
           </label>
         )}
-        <p className="muted small">Tu as écrit ce que tu dis ? Génère d’abord, puis « Coller mon texte » : Hune garde ton texte mot pour mot et le cale sur ta voix.</p>
-        {!whisperReady && isLive && <p className="muted small">La première fois, Hune installe Whisper et télécharge le modèle choisi ({MODELS.find((m) => m.id === pref.model)?.hint}).</p>}
+        {!whisperReady && isLive && <p className="muted small">Un téléchargement la première fois : {MODELS.find((m) => m.id === pref.model)?.hint}.</p>}
         <button type="button" className="button button-primary button-sm text-add" disabled={segments.length === 0 || go.busy || running} onClick={generate}>
           {segments.length === 0 ? 'Garde d’abord des morceaux' : `Générer les sous-titres (${fmtTime(total(segments))} à écouter)`}
         </button>
@@ -105,7 +105,7 @@ export function CaptionPanel({ source, segments, captions, style, jobs, whisperR
       </div>
 
       <div className="caption-head">
-        <span className="text-label muted small">{captions.length} lignes · clique une ligne pour t’y rendre</span>
+        <span className="text-label muted small">{captions.length} lignes · clique pour y aller</span>
         <span className="row-buttons">
           <button type="button" className="linkbtn small" onClick={() => setScript(script === null ? captions.map((c) => c.text).join('\n') : null)}>{script === null ? 'Coller mon texte' : 'Annuler'}</button>
           <button type="button" className="linkbtn small" onClick={() => setEditing((e) => !e)}>{editing ? 'Fini' : 'Corriger le texte'}</button>
@@ -113,7 +113,7 @@ export function CaptionPanel({ source, segments, captions, style, jobs, whisperR
       </div>
       {script !== null && (
         <div className="text-fieldset">
-          <span className="muted small">Colle ou écris ton texte exact (ton script). Hune le cale sur ta voix : un retour à la ligne = une nouvelle ligne de sous-titres.</span>
+          <span className="muted small">Colle ton texte, Hune le cale sur ta voix. Une ligne = un sous-titre.</span>
           <textarea className="input" rows={6} value={script} onChange={(e) => setScript(e.target.value)} />
           <button type="button" className="button button-primary button-sm" disabled={!script.trim()} onClick={() => { onCaptions(alignScript(captions, script)); setScript(null) }}>Caler sur ma voix</button>
         </div>
@@ -129,7 +129,7 @@ export function CaptionPanel({ source, segments, captions, style, jobs, whisperR
           </li>
         ))}
       </ol>
-      {editing && <p className="muted small">Une ligne corrigée s’affiche d’un bloc (l’heure de chaque mot est perdue).</p>}
+      {editing && <p className="muted small">Une ligne corrigée s’affiche d’un coup, pas mot par mot.</p>}
       <div className="row-buttons">
         <button type="button" className="button button-sm" onClick={generate} disabled={go.busy}>Refaire</button>
         <button type="button" className="button button-sm" onClick={() => onCaptions([])}>Retirer les sous-titres</button>

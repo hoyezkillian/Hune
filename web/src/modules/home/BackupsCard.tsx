@@ -50,15 +50,16 @@ export function BackupsCard({ jobs, onChange }: { jobs: BackupJob[]; onChange: (
 
   return (
     <Card
-      title="Sauvegardes"
+      anchor="backups" title="Sauvegardes"
+      help="backup"
       flush
-      action={isLive ? <button type="button" className="button button-sm" onClick={() => setAdding((a) => !a)}>{adding ? 'Annuler' : '+ Ajouter'}</button> : <DemoBadge />}
+      action={isLive ? <button type="button" className="button button-sm" data-opens="backup-form" onClick={() => setAdding((a) => !a)}>{adding ? 'Annuler' : '+ Ajouter'}</button> : <DemoBadge />}
     >
       {adding && (
-        <form className="backup-form" onSubmit={submit}>
+        <form data-anchor="backup-form" className="backup-form" onSubmit={submit}>
           <label>Nom<input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Photos" required maxLength={60} /></label>
           <label>Dossier à sauvegarder<input className="input" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} placeholder="C:\Users\moi\Pictures" required /></label>
-          <label>Ranger les archives dans<input className="input" value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} placeholder="E:\Sauvegardes" required /></label>
+          <label>Copier vers<input className="input" value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} placeholder="E:\Sauvegardes" required /></label>
           <div className="form-row">
             <label>Fréquence
               <select className="input" value={form.everyHours} onChange={(e) => setForm({ ...form, everyHours: Number(e.target.value) })}>
@@ -68,13 +69,13 @@ export function BackupsCard({ jobs, onChange }: { jobs: BackupJob[]; onChange: (
                 <option value={168}>Chaque semaine</option>
               </select>
             </label>
-            <label>Archives gardées<input className="input" type="number" min={1} max={100} value={form.keep} onChange={(e) => setForm({ ...form, keep: Number(e.target.value) })} /></label>
+            <label>Copies gardées<input className="input" type="number" min={1} max={100} value={form.keep} onChange={(e) => setForm({ ...form, keep: Number(e.target.value) })} /></label>
           </div>
           <button type="submit" className="button button-primary button-sm" disabled={busy}>Enregistrer</button>
         </form>
       )}
       {jobs.length === 0 && !adding ? (
-        <p className="empty muted">Aucune sauvegarde. Ajoute un dossier : l’agent en fera une archive .zip datée, à la main ou à heure fixe.</p>
+        <p className="empty muted">Un dossier important ? Hune peut le copier tout seul chaque jour.</p>
       ) : (
         <ul className="items">
           {jobs.map((j) => {
@@ -88,16 +89,16 @@ export function BackupsCard({ jobs, onChange }: { jobs: BackupJob[]; onChange: (
                 </div>
                 <span className="muted small mono" title={`${j.source} → ${j.destination}`}>{j.source} → {j.destination}</span>
                 <span className="muted small">
-                  {every(j.everyHours)} · garde {j.keep}
+                  {every(j.everyHours)} · {j.keep} copies gardées
                   {j.lastStatus === 'success' && ` · ${formatSize(j.lastSizeBytes)}`}
                   {j.nextRun && j.lastStatus !== 'running' && ` · prochaine ${until(j.nextRun)}`}
-                  {j.lastSkipped > 0 && ` · ${j.lastSkipped} fichier(s) illisible(s) ignoré(s)`}
+                  {j.lastSkipped > 0 && ` · ${j.lastSkipped} fichier(s) non copié(s)`}
                 </span>
                 {j.lastError && <span className="small accent-text-warn">{j.lastError}</span>}
                 {isLive && (
                   <div className="row-buttons">
                     <button type="button" className="button button-sm" disabled={busy || j.lastStatus === 'running'} onClick={() => act(() => runBackup(j.id), `« ${j.name} » lancée.`)}>Lancer</button>
-                    <button type="button" className="button button-sm" disabled={busy} onClick={() => act(() => deleteBackup(j.id), `« ${j.name} » retirée (les archives restent sur le disque).`)}>Retirer</button>
+                    <button type="button" className="button button-sm" disabled={busy} onClick={() => act(() => deleteBackup(j.id), `« ${j.name} » retirée (les copies restent sur le disque).`)}>Retirer</button>
                   </div>
                 )}
               </li>

@@ -94,6 +94,8 @@ type Module struct {
 	current *Session    // partie en cours (sessions.go)
 	fps     *fpsMonitor // FPS des parties (fps.go)
 	ollama  *ollama     // IA automatique (ollama.go)
+	deals   Deals       // promos de la liste de souhaits (tonight.go)
+	dealsMu sync.Mutex
 }
 
 func New(settingsPath, dbPath string) (*Module, error) {
@@ -114,6 +116,7 @@ func (m *Module) Run(ctx context.Context) {
 	defer t.Stop()
 	for {
 		m.refresh(ctx)
+		m.refreshDeals(ctx, false)
 		select {
 		case <-ctx.Done():
 			return
@@ -211,6 +214,8 @@ func (m *Module) refresh(ctx context.Context) {
 		lib = append(lib, *g)
 	}
 	SortLibrary(lib)
+
+	lib = m.enrich(ctx, lib) // durée d'une partie, pour « À quoi je joue ce soir ? »
 
 	now := time.Now().UTC()
 	m.mu.Lock()
@@ -495,6 +500,8 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		}
 		w.WriteHeader(http.StatusAccepted)
 	})
+
+	m.dealsRoutes(add)
 
 	add("PUT /api/gaming/settings", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Chart } from '../../components/Chart'
+import { DiscordHowTo, Help, HowTo } from '../../components/Help'
 import { Card, Sparkline, StatusDot } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { isLive, searchCategories, send, useLive } from '../../core/api'
@@ -19,11 +20,12 @@ export function LivePanel() {
   return (
     <>
       <Card
+        anchor="live"
         title={data.active ? 'Mode Live · en direct' : 'Mode Live'}
         className="mt live-panel"
-        action={isLive && <button type="button" className="button button-sm" onClick={() => setSettings((s) => !s)}>{settings ? 'Fermer' : 'Réglages'}</button>}
+        action={isLive && <button type="button" className="button button-sm" data-opens="live-setup" onClick={() => setSettings((s) => !s)}>{settings ? 'Fermer' : 'Réglages'}</button>}
       >
-        {settings && <LiveSettingsForm s={data.settings} onSaved={() => { setSettings(false); reload() }} />}
+        {settings && <div data-anchor="live-setup"><LiveSettingsForm s={data.settings} onSaved={() => { setSettings(false); reload() }} /></div>}
         {data.discordError && <p className="accent-text-warn small">Discord : {data.discordError}</p>}
         {data.active ? <LiveNow live={data} /> : <Prepare live={data} onChange={reload} />}
       </Card>
@@ -92,14 +94,14 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
 
       {live.heavy.length > 0 && (
         <section className="live-block">
-          <h3>Programmes gourmands</h3>
+          <h3>À fermer avant le live</h3>
           <ul className="heavy">
             {live.heavy.map((h) => (
               <li key={h.name}>
                 <label className="check">
                   <input type="checkbox" checked={isChecked(h.name, h.checked)} onChange={() => toggle(h.name, h.checked)} />
                   <b>{h.name.replace(/\.exe$/i, '')}</b>
-                  <span className="muted small mono">{h.count > 1 ? `${h.count} fenêtres · ` : ''}CPU {h.cpuPercent.toFixed(1)} % · {Math.round(h.ramMb)} Mo</span>
+                  <span className="muted small mono">{h.count > 1 ? `${h.count} fenêtres · ` : ''}processeur {h.cpuPercent.toFixed(0)} % · mémoire {Math.round(h.ramMb)} Mo</span>
                 </label>
               </li>
             ))}
@@ -109,7 +111,7 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
               onClick={() => close.run(async () => { const r = await send<{ closed: number }>('POST', '/api/live/close', { names: selected.map((h) => h.name) }); return r }, 'Programmes fermés.')}>
               Fermer la sélection ({selected.length})
             </button>
-            <span className="muted small">Fermés sans enregistrer : pense à sauvegarder ton travail.</span>
+            <span className="muted small">Enregistre ton travail avant.</span>
           </div>
           {close.msg && <p className={`small ${close.msg.ok ? 'muted' : 'accent-text-warn'}`}>{close.msg.text}</p>}
         </section>
@@ -119,13 +121,16 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
         <h3>Titre et catégorie</h3>
         {!live.twitch.connected ? (
           <div className="live-connect">
-            <p className="small">Pour changer le titre d’ici, connecte ton compte Twitch. Une seule fois : ajoute d’abord cette adresse dans ton appli sur <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener noreferrer">dev.twitch.tv</a> (Gérer › URL de redirection OAuth › Ajouter, puis Enregistrer). Si Twitch t’envoie sur une page « localhost a refusé la connexion », c’est que cette adresse exacte manque :</p>
-            <div className="row-buttons">
-              <code className="mono small copyable">{twitchRedirect()}</code>
-              <button type="button" className="button button-sm" onClick={() => navigator.clipboard?.writeText(twitchRedirect())}>Copier</button>
-            </div>
+            <p className="small">Connecte ton compte pour changer le titre et le jeu d’ici.</p>
             <button type="button" className="button button-primary button-sm" disabled={login.busy || !isLive} onClick={connectTwitch}>Se connecter avec Twitch</button>
             {login.msg && !login.msg.ok && <p className="accent-text-warn small">{login.msg.text}</p>}
+            <HowTo title="« localhost a refusé la connexion » ?">
+              <p>Il manque une adresse dans ton application Twitch. Ouvre-la sur <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener noreferrer">dev.twitch.tv</a>, clique sur <b>Gérer</b>, ajoute cette URL de redirection et enregistre.</p>
+              <div className="row-buttons">
+                <code className="mono small copyable">{twitchRedirect()}</code>
+                <button type="button" className="button button-sm" onClick={() => navigator.clipboard?.writeText(twitchRedirect())}>Copier</button>
+              </div>
+            </HowTo>
           </div>
         ) : (
           <>
@@ -155,7 +160,7 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
           )}
         </div>
         {save.msg && <p className={`small ${save.msg.ok ? 'muted' : 'accent-text-warn'}`}>{save.msg.text}</p>}
-        {!isLive && <p className="muted small">Démo : dans l’application, ce bouton règle Twitch, lance OBS et annonce le live sur Discord.</p>}
+        {!isLive && <p className="muted small">Démo : ce bouton marche dans l’application.</p>}
         {go.msg && <p className={`small ${go.msg.ok ? 'muted' : 'accent-text-warn'}`}>{go.msg.text}</p>}
       </form>
     </div>
@@ -173,10 +178,10 @@ function LiveNow({ live }: { live: LiveOverview }) {
       <p className="live-title"><span className="status-dot" aria-hidden /><b>{live.title || 'En direct'}</b> <span className="muted">· {live.game} · depuis {live.start ? since(live.start) : '—'}</span></p>
       <div className="live-tiles">
         <div><span className="stat-label">Spectateurs</span><b>{n?.viewers ?? 0}</b><Sparkline values={recent.map((x) => x.viewers)} max={Math.max(10, ...recent.map((x) => x.viewers))} height={28} /></div>
-        <div><span className="stat-label">CPU du PC</span><b>{Math.round(n?.cpu ?? 0)} %</b><Sparkline values={recent.map((x) => x.cpu)} height={28} /></div>
-        {st && <div><span className="stat-label">Images perdues</span><b className={dropped >= 1 ? 'accent-text-warn' : ''}>{dropped.toFixed(1)} %</b><span className="muted small">{st.droppedFrames} / {st.totalFrames}</span></div>}
+        <div><span className="stat-label">Processeur</span><b>{Math.round(n?.cpu ?? 0)} %</b><Sparkline values={recent.map((x) => x.cpu)} height={28} /></div>
+        {st && <div><span className="stat-label">Images perdues <Help term="droppedFrames" /></span><b className={dropped >= 1 ? 'accent-text-warn' : ''}>{dropped.toFixed(1)} %</b><span className="muted small">{st.droppedFrames} / {st.totalFrames}</span></div>}
         {st && <div><span className="stat-label">OBS</span><b>{Math.round(st.fps)} FPS</b><span className="muted small">{n?.kbps ? `${Math.round(n.kbps)} kb/s` : ''}{st.reconnecting ? ' · reconnexion…' : ''}</span></div>}
-        {n?.gameFps != null && <div><span className="stat-label">{n.game ?? 'Jeu'}</span><b>{Math.round(n.gameFps)} FPS</b>{n.gpuTemp != null && <span className="muted small">GPU {Math.round(n.gpuTemp)} °C</span>}</div>}
+        {n?.gameFps != null && <div><span className="stat-label">{n.game ?? 'Jeu'}</span><b>{Math.round(n.gameFps)} FPS</b>{n.gpuTemp != null && <span className="muted small">carte graphique {Math.round(n.gpuTemp)} °C</span>}</div>}
       </div>
       {live.source === 'obs' && isLive && (
         <div className="row-buttons">
@@ -198,10 +203,10 @@ function Reports({ reports }: { reports: LiveReport[] }) {
       <p className="live-title"><b>{last.title || 'Live'}</b> <span className="muted">· {last.game} · {duration(last.minutes)}</span></p>
       <p className={`notice small accent-${last.level}`}><StatusDot status={last.level} label={last.verdict} /></p>
       <div className="live-tiles">
-        <div><span className="stat-label">Pic</span><b>{last.peakViewers}</b><span className="muted small">{last.avgViewers} en moyenne</span></div>
-        {last.hasObs && <div><span className="stat-label">Images perdues</span><b>{last.droppedPct.toFixed(1)} %</b><span className="muted small">rendu {last.renderPct.toFixed(1)} % · encodeur {last.encodePct.toFixed(1)} %</span></div>}
-        <div><span className="stat-label">CPU</span><b>{Math.round(last.cpuAvg)} %</b><span className="muted small">max {Math.round(last.cpuMax)} %</span></div>
-        {last.gameFpsAvg != null && <div><span className="stat-label">Jeu</span><b>{Math.round(last.gameFpsAvg)} FPS</b>{last.gpuTempMax != null && <span className="muted small">GPU {Math.round(last.gpuTempMax)} °C max</span>}</div>}
+        <div><span className="stat-label">Record</span><b>{last.peakViewers}</b><span className="muted small">{last.avgViewers} en moyenne</span></div>
+        {last.hasObs && <div><span className="stat-label">Images perdues <Help term="droppedFrames" /></span><b>{last.droppedPct.toFixed(1)} %</b><span className="muted small">{last.droppedPct < 1 ? 'invisible pour le public' : 'le live a pu saccader'}</span></div>}
+        <div><span className="stat-label">Processeur</span><b>{Math.round(last.cpuAvg)} %</b><span className="muted small">max {Math.round(last.cpuMax)} %</span></div>
+        {last.gameFpsAvg != null && <div><span className="stat-label">Jeu</span><b>{Math.round(last.gameFpsAvg)} FPS</b>{last.gpuTempMax != null && <span className="muted small">carte graphique {Math.round(last.gpuTempMax)} °C max</span>}</div>}
       </div>
       {s.length > 2 && (
         <div className="mt">
@@ -271,25 +276,31 @@ function LiveSettingsForm({ s, onSaved }: { s: LiveSettings; onSaved: () => void
   return (
     <form className="backup-form live-settings" onSubmit={submit}>
       <fieldset>
-        <legend>OBS Studio</legend>
-        <p className="muted small">Dans OBS : Outils › Paramètres du serveur WebSocket › Activer, puis « Afficher les informations de connexion » pour le mot de passe.</p>
+        <legend>OBS Studio <Help term="obs" /></legend>
+        <HowTo title="Où trouver ce mot de passe ?">
+          <ol>
+            <li>Dans OBS, ouvre <b>Outils</b>, puis <b>Paramètres du serveur WebSocket</b>.</li>
+            <li>Coche <b>Activer le serveur WebSocket</b>.</li>
+            <li>Clique sur <b>Afficher les informations de connexion</b> et copie le mot de passe.</li>
+          </ol>
+        </HowTo>
         <div className="form-row">
           <label>Adresse<input className="input" value={obsAddr} onChange={(e) => setObsAddr(e.target.value)} placeholder="localhost:4455" /></label>
           <label>Mot de passe{s.obsPassword && <span> · enregistré</span>}<input className="input" type="password" value={obsPassword} onChange={(e) => setObsPassword(e.target.value)} autoComplete="off" /></label>
         </div>
       </fieldset>
       <fieldset>
-        <legend>Annonce « en live » sur Discord</legend>
-        <label className="check"><input type="checkbox" checked={announce} onChange={(e) => setAnnounce(e.target.checked)} /> Annoncer chaque live dès qu’il démarre</label>
-        <label>Webhook du salon (#alerte-live){s.announceHint && <span> · actuel : {s.announceHint}</span>}<input className="input" value={announceWebhook} onChange={(e) => setAnnounceWebhook(e.target.value)} placeholder="https://discord.com/api/webhooks/…" autoComplete="off" /></label>
+        <legend>Annonce sur Discord <Help term="webhook" /></legend>
+        <label className="check"><input type="checkbox" checked={announce} onChange={(e) => setAnnounce(e.target.checked)} /> Prévenir mon serveur quand je lance un live</label>
+        <label>Lien du salon d’annonces{s.announceHint && <span> · actuel : {s.announceHint}</span>}<input className="input" value={announceWebhook} onChange={(e) => setAnnounceWebhook(e.target.value)} placeholder="https://discord.com/api/webhooks/…" autoComplete="off" /></label>
         <label>Message<textarea className="input" rows={3} value={announceText} onChange={(e) => setAnnounceText(e.target.value)} /></label>
-        <span className="muted small">{'{chaine}'}, {'{titre}'}, {'{jeu}'} et {'{lien}'} sont remplacés. Ajoute @everyone si tu veux notifier tout le serveur.</span>
+        <span className="muted small">Hune remplace {'{chaine}'}, {'{titre}'}, {'{jeu}'} et {'{lien}'} tout seul.</span>
       </fieldset>
       <fieldset>
         <legend>Rapport après le live</legend>
-        <label className="check"><input type="checkbox" checked={recap} onChange={(e) => setRecap(e.target.checked)} /> Envoyer le rapport sur Discord</label>
-        <label>Webhook du salon (#recap-live){s.recapHint && <span> · actuel : {s.recapHint}</span>}<input className="input" value={recapWebhook} onChange={(e) => setRecapWebhook(e.target.value)} placeholder="https://discord.com/api/webhooks/…" autoComplete="off" /></label>
-        <span className="muted small">Dans Discord : paramètres du salon › Intégrations › Webhooks › Nouveau webhook › Copier l’URL.</span>
+        <label className="check"><input type="checkbox" checked={recap} onChange={(e) => setRecap(e.target.checked)} /> L’envoyer sur Discord</label>
+        <label>Lien du salon des rapports{s.recapHint && <span> · actuel : {s.recapHint}</span>}<input className="input" value={recapWebhook} onChange={(e) => setRecapWebhook(e.target.value)} placeholder="https://discord.com/api/webhooks/…" autoComplete="off" /></label>
+        <DiscordHowTo />
       </fieldset>
       <div className="row-buttons">
         <button type="submit" className="button button-primary button-sm" disabled={save.busy}>Enregistrer</button>

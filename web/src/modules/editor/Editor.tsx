@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { HowTo } from '../../components/Help'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { exportVideo, isLive, mediaUrl } from '../../core/api'
@@ -191,7 +192,7 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
   return (
     <div className="editor">
       <div className="editor-top">
-        <button type="button" className="button button-sm" onClick={onClose}>← Retour aux vidéos</button>
+        <button type="button" className="button button-sm" data-opens="back" onClick={onClose}>← Retour aux vidéos</button>
         <h2 className="editor-title">{media.title}</h2>
       </div>
 
@@ -202,13 +203,13 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
               <video ref={video} src={src ?? undefined} controls preload="metadata"
                 onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || media.duration || 0)}
                 onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-                onError={() => setLoadError('Le navigateur ne sait pas lire ce fichier. Les .mp4 marchent toujours ; pour OBS, choisis « mp4 » ou « mkv » comme format d’enregistrement.')} />
+                onError={() => setLoadError('Vidéo illisible ici. Dans OBS, choisis le format « mp4 ».')} />
             ) : (
               <div className="editor-placeholder" ref={placeholder}>
                 <pre aria-hidden>{String.raw`   ┌──────────┐
    │  ▶  ▮▮   │
    └──────────┘`}</pre>
-                <p className="muted small">{isLive ? (loadError || (streaming ? 'Connexion à Twitch… (la première fois, Hune installe yt-dlp)' : 'Chargement de la vidéo…')) : 'Démo : la vidéo s’affiche ici dans l’application. Tu peux quand même essayer la découpe avec la barre ci-dessous.'}</p>
+                <p className="muted small">{isLive ? (loadError || (streaming ? 'Connexion à Twitch… (un peu plus long la première fois)' : 'Chargement de la vidéo…')) : 'Démo : essaie la découpe avec la barre ci-dessous.'}</p>
               </div>
             )}
             <TextOverlay key={src || hlsUrl ? 'video' : 'placeholder'} target={src || hlsUrl ? video : placeholder} texts={texts} time={time} selected={selected} replay={replay} captions={captions} captionStyle={capStyle} format={fmt.format} crop={manual ? fmt.crop : null} editable={!drawing}
@@ -241,14 +242,15 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
               <button type="button" className="button button-primary button-sm" disabled={mark === null} onClick={setEnd} title="Raccourci : O">Fin ici</button>
               {mark !== null && <span className="muted small">début posé à <b className="mono">{fmtTime(mark)}</b> · <button type="button" className="linkbtn" onClick={() => setMark(null)}>annuler</button></span>}
             </div>
-            <p className="muted small">Place-toi au début d’un passage à garder, clique « Début ici » (touche I), va à la fin, clique « Fin ici » (touche O). J et L reculent ou avancent de 5 s.</p>
+            <p className="muted small">Clique « Début ici » puis « Fin ici » autour de chaque passage à garder.</p>
+            <HowTo title="Raccourcis clavier"><p>I : début · O : fin · J : reculer de 5 s · L : avancer de 5 s</p></HowTo>
           </div>
         </Card>
 
         <div className="stack">
           <Card title={`Morceaux gardés · ${fmtTime(sum)}`} action={segments.length > 1 && <button type="button" className="button button-sm" onClick={() => setSegments(sorted)}>Remettre dans l’ordre</button>}>
             {segments.length === 0 ? (
-              <p className="empty muted">Aucun morceau pour l’instant. Ils s’enchaîneront dans l’ordre de cette liste.</p>
+              <p className="empty muted">Rien de gardé pour l’instant.</p>
             ) : (
               <ol className="items editor-segs">
                 {segments.map((s, i) => (
@@ -266,7 +268,7 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
             )}
             {segments.length > 0 && <div className="trans">
               <span className="text-label muted small">Entre les morceaux</span>
-              {segments.length < 2 ? <p className="muted small">Ajoute un deuxième morceau pour choisir une transition.</p> : <div className="trans-grid">
+              {segments.length < 2 ? <p className="muted small">À partir de deux morceaux.</p> : <div className="trans-grid">
                 {TRANSITIONS.map((t) => (
                   <button key={t.id} type="button" className={`trans-opt${trans.kind === t.id ? ' is-on' : ''}`} aria-pressed={trans.kind === t.id} onClick={() => setTrans({ ...trans, kind: t.id })}>
                     <span className={`trans-demo tr-${t.id}`} aria-hidden><i /><b /></span>
@@ -314,7 +316,7 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
                     return <button key={r.id} type="button" className={on ? 'is-on' : ''} aria-pressed={on} title={r.hint} onClick={() => { setFmt({ ...fmt, reframe: r.id }); setDrawing(r.id === 'facecam' || r.id === 'manual') }}>{r.label}</button>
                   })}
                 </div>
-                <span className="muted small">{[...REFRAMES, ...LANDSCAPE_FRAMES].find((r) => r.id === reframe)?.hint}. L’aperçu montre le cadre sur la vidéo.</span>
+                <span className="muted small">{(isFramed(fmt.format) ? REFRAMES : LANDSCAPE_FRAMES).find((r) => r.id === reframe)?.hint}</span>
                 {(reframe === 'facecam' || manual) && (
                   <button type="button" className={`button button-sm${drawing ? ' button-primary' : ''}`} onClick={() => setDrawing((d) => !d)}>
                     {drawing ? 'C’est bon, cadre placé' : manual ? 'Déplacer ou agrandir le cadre' : 'Redessiner le cadre de ma caméra'}
@@ -327,9 +329,9 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
                   {data.music.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                 </select>
               </label>
-              {data.music.length === 0 && <p className="muted small">Mets des .mp3 dans {data.dirs.musicDir || 'ton dossier Musique'} pour les voir ici (attention aux droits si tu publies).</p>}
-              <label className="check small" title="Un petit réseau de neurones (RNNoise) garde ta voix et enlève le bruit de fond, puis égalise le volume">
-                <input type="checkbox" checked={fmt.voice} onChange={(e) => setFmt({ ...fmt, voice: e.target.checked })} /> Isoler ma voix (IA anti-bruit : clavier, ventilo, souffle)
+              {data.music.length === 0 && <p className="muted small">Mets des .mp3 dans {data.dirs.musicDir || 'ton dossier Musique'} pour les voir ici.</p>}
+              <label className="check small" title="Garde ta voix, enlève le bruit de fond et égalise le volume">
+                <input type="checkbox" checked={fmt.voice} onChange={(e) => setFmt({ ...fmt, voice: e.target.checked })} /> Enlever le bruit de fond (clavier, ventilo)
               </label>
               <label>Son de la vidéo · {Math.round(videoVolume * 100)} %
                 <input type="range" min={0} max={1.5} step={0.05} value={videoVolume} onChange={(e) => setVideoVolume(Number(e.target.value))} />
@@ -349,8 +351,8 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
               {job?.state === 'done' && <p className="small">C’est prêt : <b>{job.title}.mp4</b> dans <code className="mono">{data.dirs.outputDir}</code>.</p>}
               {job?.state === 'error' && <p className="accent-text-warn small">Échec : {job.error}</p>}
               {exp.msg && !exp.msg.ok && <p className="accent-text-warn small">{exp.msg.text}</p>}
-              {streaming && <p className="muted small">La VOD n’est pas téléchargée : Hune récupère sur Twitch seulement les passages choisis, en qualité d’origine.</p>}
-              {!isLive && <p className="muted small">Démo : dans l’application, Hune assemble les morceaux avec ffmpeg et range le .mp4 dans ton dossier Vidéos\Hune.</p>}
+              {streaming && <p className="muted small">Seuls les passages gardés seront téléchargés, en qualité d’origine.</p>}
+              {!isLive && <p className="muted small">Démo : ce bouton marche dans l’application.</p>}
             </form>
           </Card>
         </div>

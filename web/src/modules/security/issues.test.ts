@@ -15,7 +15,7 @@ describe('findIssues', () => {
     r.protection.realTime = false
     const texts = findIssues(r).map((i) => i.text)
     expect(texts).toContain('Pare-feu désactivé (Public)')
-    expect(texts).toContain('Protection en temps réel désactivée')
+    expect(texts).toContain('La protection permanente est coupée')
   })
   it('signale le bureau à distance actif', () => {
     const r = pc()
@@ -32,7 +32,7 @@ describe('findIssues : antivirus', () => {
     r.protection.threatsActive = 1
     r.protection.antivirus.push('360 Total Security')
     const texts = findIssues(r).map((i) => i.text)
-    expect(texts).toContain('1 menace(s) active(s) non traitée(s) par l’antivirus')
+    expect(texts).toContain('1 menace(s) trouvée(s) et pas encore supprimée(s)')
     expect(texts.some((t) => t.startsWith('Plusieurs antivirus'))).toBe(true)
   })
 })

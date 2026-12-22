@@ -2,21 +2,22 @@
 import type { ReactNode } from 'react'
 import type { Route } from '../App'
 import { isLive, logout, needsLogin } from '../core/api'
-import { IconBroom, IconGear, IconGamepad, IconGrid, IconHome, IconLock, IconMoon, IconScissors, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from './icons'
+import { IconBroom, IconGear, IconGamepad, IconGrid, IconHome, IconLock, IconMoon, IconScissors, IconSearch, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from './icons'
 import { useTheme } from './theme'
 import { InstallButton } from './InstallButton'
 import { UpdateButton } from './UpdateButton'
 import { logoUrl } from './logo'
+import { openSearch, shortcutLabel } from '../modules/search/openSearch'
 
 // sub : quelques mots pour comprendre le module sans l'ouvrir
 const items: { route: Route; label: string; sub: string; icon: ReactNode; soon?: boolean }[] = [
   { route: 'overview', label: 'Vue d’ensemble', sub: 'Ton résumé du jour', icon: <IconGrid /> },
-  { route: 'security', label: 'Security', sub: 'Connexions, antivirus', icon: <IconShield /> },
-  { route: 'home', label: 'Network', sub: 'PC, disques, sauvegardes', icon: <IconServer /> },
+  { route: 'security', label: 'Security', sub: 'Ton PC est-il protégé ?', icon: <IconShield /> },
+  { route: 'home', label: 'Network', sub: 'Vitesse, sauvegardes', icon: <IconServer /> },
   { route: 'care', label: 'Mon PC', sub: 'Nettoyer, accélérer', icon: <IconBroom /> },
-  { route: 'stream', label: 'Studio', sub: 'Twitch, planning, live', icon: <IconTwitch /> },
-  { route: 'gaming', label: 'Gaming', sub: 'Steam, temps de jeu', icon: <IconGamepad /> },
-  { route: 'editor', label: 'Editor', sub: 'Découper tes VOD', icon: <IconScissors /> },
+  { route: 'stream', label: 'Studio', sub: 'Tes lives Twitch', icon: <IconTwitch /> },
+  { route: 'gaming', label: 'Gaming', sub: 'Tes jeux, tes tutos', icon: <IconGamepad /> },
+  { route: 'editor', label: 'Editor', sub: 'Monter tes vidéos', icon: <IconScissors /> },
 ]
 
 export function Sidebar({ current }: { current: Route }) {
@@ -27,6 +28,11 @@ export function Sidebar({ current }: { current: Route }) {
         <img className="brand-mark" src={logoUrl} alt="" />
         <span>Hune</span>
       </a>
+      <button type="button" className="side-search" onClick={openSearch} aria-label="Rechercher" aria-haspopup="dialog">
+        <IconSearch />
+        <span>Rechercher</span>
+        <span className="kbd">{shortcutLabel}</span>
+      </button>
       <nav aria-label="Modules">
         <p className="side-title">Modules</p>
         <ul>
@@ -75,7 +81,7 @@ export function Sidebar({ current }: { current: Route }) {
           )}
           <p className="side-mode">
             <span className={`status-dot ${isLive ? '' : 'is-demo'}`} aria-hidden />
-            {isLive ? 'Connecté à l’agent' : 'Démo · données fictives'}
+            {isLive ? 'Hune veille sur ce PC' : 'Démo · données fictives'}
           </p>
         </div>
       </div>

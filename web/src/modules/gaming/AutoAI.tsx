@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Help } from '../../components/Help'
 import { getAIStatus, isLive, pullModel } from '../../core/api'
 import type { OllamaStatus } from '../../core/types'
 
@@ -34,23 +35,23 @@ export function AutoAI({ initial }: { initial: OllamaStatus }) {
       <div className="auto-ai">
         <p className="small">Téléchargement de <b>{st.pulling}</b>… {st.progress.toFixed(0)} %</p>
         <div className="meter" role="progressbar" aria-valuenow={Math.round(st.progress)} aria-valuemin={0} aria-valuemax={100}><div className="meter-fill fill-ok" style={{ width: `${st.progress}%` }} /></div>
-        <p className="muted small">Environ 4,7 Go : tu peux continuer à utiliser l’outil pendant ce temps.</p>
+        <p className="muted small">Tu peux continuer à utiliser Hune pendant ce temps.</p>
       </div>
     )
   }
   return (
     <div className="auto-ai">
-      {st.running && st.model && <p className="small"><span className="status-dot" aria-hidden />Ollama est détecté, avec le modèle <b>{st.model}</b> choisi tout seul. Rien d’autre à régler.</p>}
+      {st.running && st.model && <p className="small"><span className="status-dot" aria-hidden />Ton IA est prête, rien à régler. <span className="muted">({st.model})</span></p>}
       {st.running && !st.model && (
         <>
-          <p className="small">Ollama est lancé, mais il n’a encore aucun modèle.</p>
-          <button type="button" className="button button-primary button-sm" onClick={download} disabled={!isLive}>Télécharger {RECOMMENDED} (4,7 Go, conseillé)</button>
+          <p className="small">Dernière étape : télécharge le cerveau de l’IA.</p>
+          <button type="button" className="button button-primary button-sm" onClick={download} disabled={!isLive}>Télécharger (4,7 Go)</button>
         </>
       )}
       {!st.running && (
         <>
-          <p className="small">Ollama n’est pas lancé sur ce PC. Installe-le depuis <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">ollama.com</a> (gratuit) : il sera détecté tout seul, et tu pourras télécharger un modèle d’ici en un clic.</p>
-          <button type="button" className="button button-sm" onClick={recheck} disabled={!isLive}>J’ai installé Ollama, revérifier</button>
+          <p className="small">Installe <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">Ollama</a> (gratuit), Hune s’occupe du reste. <Help term="localAi" /></p>
+          <button type="button" className="button button-sm" onClick={recheck} disabled={!isLive}>C’est installé</button>
         </>
       )}
       {(err || st.error) && <p className="accent-text-warn small">{err || st.error}</p>}

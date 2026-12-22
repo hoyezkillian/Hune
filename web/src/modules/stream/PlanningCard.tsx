@@ -30,9 +30,9 @@ export function PlanningCard({ plans, schedule, onChange }: { plans: StreamPlan[
   }
 
   return (
-    <Card title="Planning des lives" flush action={isLive && <button type="button" className="button button-sm" onClick={() => setAdding((a) => !a)}>{adding ? 'Annuler' : '+ Prévoir'}</button>}>
+    <Card anchor="planning" title="Planning des lives" flush action={isLive && <button type="button" className="button button-sm" data-opens="plan-form" onClick={() => setAdding((a) => !a)}>{adding ? 'Annuler' : '+ Prévoir'}</button>}>
       {adding && (
-        <form className="stack-form bordered" onSubmit={submit}>
+        <form data-anchor="plan-form" className="stack-form bordered" onSubmit={submit}>
           <label>Titre<input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={140} required /></label>
           <div className="form-row">
             <label>Début<input className="input" type="datetime-local" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} required /></label>
@@ -43,7 +43,7 @@ export function PlanningCard({ plans, schedule, onChange }: { plans: StreamPlan[
           <button type="submit" className="button button-primary button-sm" disabled={busy}>Ajouter</button>
         </form>
       )}
-      {rows.length === 0 ? <p className="empty muted">Rien de prévu. Ajoute un live, ou publie ton planning sur Twitch : il apparaîtra ici.</p> : (
+      {rows.length === 0 ? <p className="empty muted">Rien de prévu. Ajoute ton prochain live.</p> : (
         <ul className="items">
           {rows.map((r) => (
             <li key={r.key} className={r.canceled ? 'is-dim' : ''}>

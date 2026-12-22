@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { DiscordHowTo, Help } from '../../components/Help'
 import { Markdown } from '../../components/Markdown'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
@@ -20,19 +21,20 @@ export function BriefCard() {
   return (
     <Card
       title="Brief du matin"
+      anchor="brief"
       className="brief mb"
       action={
         <>
           {brief && <span className="muted mono">{at}</span>}
           {isLive && <button type="button" className="button button-sm" disabled={make.busy || data.busy} onClick={() => make.run(() => send('POST', '/api/brief', { discord: false }))}>{make.busy ? 'Préparation…' : 'Actualiser'}</button>}
-          {isLive && <button type="button" className="button button-sm" onClick={() => setShowSettings((s) => !s)}>Réglages</button>}
+          {isLive && <button type="button" className="button button-sm" data-opens="brief-setup" onClick={() => setShowSettings((s) => !s)}>Réglages</button>}
         </>
       }
     >
       {showSettings && <BriefSettingsForm s={settings} onSaved={() => { setShowSettings(false); reload() }} />}
       {make.msg && !make.msg.ok && <p className="notice accent-text-warn small">{make.msg.text}</p>}
       {!brief ? (
-        <p className="empty muted">Ton premier brief arrive à {settings.hour} h : sécurité, PC, live du jour et jeux, en un coup d’œil. Ou clique sur « Actualiser » pour le faire tout de suite.</p>
+        <p className="empty muted">Ton premier résumé arrive à {settings.hour} h. Pressé ? Clique sur « Actualiser ».</p>
       ) : (
         <BriefBody brief={brief} showList={showList} setShowList={setShowList} aiReady={settings.aiReady} />
       )}
@@ -60,8 +62,8 @@ function BriefBody({ brief, showList, setShowList, aiReady }: { brief: Brief; sh
           {showList && list}
         </>
       ) : list}
-      {brief.aiError && <p className="muted small">L’IA n’a pas pu écrire le brief ({brief.aiError}) : voici la version simple.</p>}
-      {!aiReady && !brief.aiText && <p className="muted small">Installe <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">Ollama</a> (gratuit) : l’outil le trouve tout seul et ton brief sera rédigé chaque matin. Réglages dans <a href="#/gaming">HUNE Gaming</a>.</p>}
+      {brief.aiError && <p className="muted small">L’IA n’a pas répondu, voici la version simple. ({brief.aiError})</p>}
+      {!aiReady && !brief.aiText && <p className="muted small">Envie d’un vrai texte ? Installe <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">Ollama</a>, une IA gratuite. <Help term="localAi" /></p>}
       {brief.model && <p className="muted small">écrit par {brief.model}</p>}
     </>
   )
@@ -80,7 +82,7 @@ function BriefSettingsForm({ s, onSaved }: { s: BriefSettings; onSaved: () => vo
   }
 
   return (
-    <form className="backup-form brief-settings" onSubmit={submit}>
+    <form data-anchor="brief-setup" className="backup-form brief-settings" onSubmit={submit}>
       <label>Heure du brief
         <select className="input" value={hour} onChange={(e) => setHour(Number(e.target.value))}>
           {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{h} h</option>)}
@@ -88,11 +90,11 @@ function BriefSettingsForm({ s, onSaved }: { s: BriefSettings; onSaved: () => vo
       </label>
       <label className="check"><input type="checkbox" checked={discord} onChange={(e) => setDiscord(e.target.checked)} /> L’envoyer aussi dans Discord</label>
       {discord && (
-        <label>Webhook du salon Discord (par exemple #recap-live){s.discordHint && <span> · actuel : {s.discordHint}</span>}
+        <label><span>Lien du salon Discord <Help term="webhook" /></span>{s.discordHint && <span> · actuel : {s.discordHint}</span>}
           <input className="input" value={webhook} onChange={(e) => setWebhook(e.target.value)} placeholder="https://discord.com/api/webhooks/…" autoComplete="off" />
-          <span className="muted small">Dans Discord : paramètres du salon › Intégrations › Webhooks › Nouveau webhook › Copier l’URL.</span>
         </label>
       )}
+      {discord && <DiscordHowTo />}
       {s.discordError && <p className="accent-text-warn small">Dernier envoi Discord : {s.discordError}</p>}
       <div className="row-buttons">
         <button type="submit" className="button button-primary button-sm" disabled={save.busy}>Enregistrer</button>

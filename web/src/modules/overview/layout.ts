@@ -22,7 +22,7 @@ export const catalog: WidgetInfo[] = [
   { id: 'start', name: 'Par où commencer', hint: 'Les modules de l’outil et ce que tu peux y faire.', size: 'full', byDefault: true },
   { id: 'brief', name: 'Brief du matin', hint: 'Le résumé de ta journée : sécurité, PC, live et jeux.', size: 'full', byDefault: true },
   { id: 'machines', name: 'Machines', hint: 'Processeur et mémoire de chaque machine, en direct.', size: 'full', byDefault: true },
-  { id: 'risk', name: 'Score de sécurité', hint: 'Le niveau de risque de chaque machine, de 0 à 100.', size: 'half', byDefault: true },
+  { id: 'risk', name: 'Score de risque', hint: 'Le niveau de risque de chaque machine, de 0 à 100.', size: 'half', byDefault: true },
   { id: 'disks', name: 'Espace disque', hint: 'Ce qu’il reste sur chaque disque.', size: 'half', byDefault: true },
   { id: 'alerts', name: 'Alertes récentes', hint: 'Les derniers événements de sécurité.', size: 'half', byDefault: true },
   { id: 'todo', name: 'À traiter', hint: 'Ce qui demande ton attention, tous modules confondus.', size: 'half', byDefault: true },

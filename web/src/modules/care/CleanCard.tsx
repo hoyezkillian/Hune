@@ -68,7 +68,7 @@ export function CleanCard({ data, reload }: { data: CareOverview | null; reload:
     </li>
   )
 
-  if (!data || !scan) return <Card title="Nettoyer mon PC"><p className="empty muted">Un instant…</p></Card>
+  if (!data || !scan) return <Card title="Nettoyer mon PC" anchor="clean"><p className="empty muted">Un instant…</p></Card>
 
   const sel = selected(scan, picked)
   const withTemp = temp && scan.temp.files > 0
@@ -85,7 +85,7 @@ export function CleanCard({ data, reload }: { data: CareOverview | null; reload:
   }
 
   return (
-    <Card title="Nettoyer mon PC" flush>
+    <Card title="Nettoyer mon PC" anchor="clean" flush>
       <div className="care-ask">
         <p>
           {running ? `${scan.step}…` : scan.state === 'idle' ? 'Hune cherche ce qui prend de la place pour rien. Tu choisis ensuite quoi supprimer.' :

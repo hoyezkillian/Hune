@@ -95,7 +95,7 @@ export function ResearchPanel({ game, goals, notes, aiReady, onTutorial }: { gam
 
   const count = Object.keys(picked).length
   return (
-    <Card title={`Recherche & tutos · ${game.name}`}>
+    <Card anchor="research" title={`Bloqué sur ${game.name} ?`}>
       <form className="search-row" onSubmit={search}>
         <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={game.appId === 1245620 ? 'ex. comment vaincre facilement Malenia' : 'boss, quête, build, succès…'} maxLength={300} aria-label="Recherche" />
         <button type="submit" className="button button-primary button-sm" disabled={busy !== null || !query.trim()}>{busy === 'search' ? 'Recherche…' : 'Chercher'}</button>
@@ -114,9 +114,9 @@ export function ResearchPanel({ game, goals, notes, aiReady, onTutorial }: { gam
           {group('Guides Steam les mieux notés', res.guides, 'Aucun guide ici.', res.links.guides)}
           <div className="generate-row">
             <button type="button" className="button button-primary" disabled={busy !== null || !aiReady} onClick={generate}>
-              {busy === 'ai' ? 'Ton IA écrit le tuto…' : count > 0 ? `Générer un tuto avec ${count} source${count > 1 ? 's' : ''} en plus` : 'Générer un tuto'}
+              {busy === 'ai' ? 'Ton IA écrit le tuto…' : count > 0 ? `Écris-moi un tuto avec ${count > 1 ? `ces ${count} sources` : 'cette source'}` : 'Écris-moi un tuto'}
             </button>
-            <span className="muted small">{aiReady ? `L’IA reçoit ta question, tes ${notes} note${notes > 1 ? 's' : ''} et ${goals.length} objectif${goals.length > 1 ? 's' : ''} sur ce jeu, et les titres et descriptions des sources cochées.` : 'Installe Ollama (gratuit, ollama.com) : il est détecté tout seul. Ou règle une autre IA dans les réglages.'}</span>
+            <span className="muted small">{aiReady ? `L’IA tient compte de tes ${notes} note${notes > 1 ? 's' : ''} et ${goals.length} objectif${goals.length > 1 ? 's' : ''}.` : 'Il faut d’abord une IA : ouvre « Réglages » en haut de la page.'}</span>
           </div>
         </>
       )}

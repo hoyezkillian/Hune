@@ -8,7 +8,7 @@ export function CustomizePanel({ layout, onChange, onDone }: { layout: Placed[];
   const hidden = catalog.filter((c) => !layout.some((p) => p.id === c.id))
 
   return (
-    <section className="card customize" aria-labelledby="customize-title">
+    <section data-anchor="customize" className="card customize" aria-labelledby="customize-title">
       <header className="card-head">
         <h2 id="customize-title">Personnaliser la vue d’ensemble</h2>
         <div className="card-action">
@@ -17,7 +17,7 @@ export function CustomizePanel({ layout, onChange, onDone }: { layout: Placed[];
         </div>
       </header>
       <div className="card-body">
-        <p className="muted small customize-help">Coche ce que tu veux voir, range avec les flèches, choisis « large » pour prendre toute la ligne. Ton choix est gardé dans ce navigateur.</p>
+        <p className="muted small customize-help">Coche ce que tu veux voir et range avec les flèches.</p>
         <ul className="customize-list">
           {shown.map((w, i) => (
             <li key={w.id} className="is-on">

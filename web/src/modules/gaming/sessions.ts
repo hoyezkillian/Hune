@@ -33,6 +33,16 @@ export function weekStats(list: GameSession[], now: Date): SessionStats {
   return st
 }
 
+/** Une partie en mots simples : fluidité si les images par seconde sont connues, sinon charge du PC. */
+export function comfort(s: GameSession) {
+  const fps = s.fpsNow ?? s.fpsAvg
+  const parts: string[] = []
+  if (fps !== null) parts.push(`${fps >= 55 ? 'Fluide' : fps >= 30 ? 'Correct' : 'Saccadé'} · ${Math.round(fps)} images/s`)
+  else parts.push(`Processeur à ${Math.round(s.cpuAvg)} %`)
+  if (s.gpuTempMax !== null && s.gpuTempMax >= 85) parts.push(`carte graphique chaude (${Math.round(s.gpuTempMax)} °C)`)
+  return parts.join(' · ')
+}
+
 /** 75 → "1 h 15", 40 → "40 min" */
 export function duration(minutes: number) {
   const h = Math.floor(minutes / 60)

@@ -14,6 +14,7 @@ import { EditorPage } from './modules/editor/EditorPage'
 import { SetupPage } from './modules/setup/SetupPage'
 import { SettingsPage } from './modules/settings/SettingsPage'
 import { WelcomeDialog } from './modules/setup/WelcomeDialog'
+import { SearchDialog } from './modules/search/SearchDialog'
 import { TitleBar } from './components/TitleBar'
 import { Splash } from './components/Splash'
 
@@ -89,7 +90,7 @@ function Dashboard() {
       <TitleBar page={pageLabel[route]} />
       <a className="skip-link" href="#contenu">Aller au contenu</a>
       <Sidebar current={route} />
-      <main id="contenu" className="app-main" key={route}>
+      <main id="contenu" className="app-main" key={route} data-route={route}>
         <div className="app-inner">
           {route === 'overview' && <OverviewPage />}
           {route === 'security' && <SecurityPage />}
@@ -102,6 +103,7 @@ function Dashboard() {
           {route === 'settings' && <SettingsPage />}
         </div>
       </main>
+      <SearchDialog />
       {isLive && route !== 'setup' && <WelcomeDialog />}
     </div>
   )

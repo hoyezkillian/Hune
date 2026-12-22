@@ -19,7 +19,7 @@ function Thumb({ src, label }: { src: string; label: string }) {
 }
 
 function MediaList({ items, kind }: { items: (TwitchVideo | TwitchClip)[]; kind: 'vod' | 'clip' }) {
-  if (items.length === 0) return <p className="empty muted">{kind === 'vod' ? 'Aucune rediffusion : active « Enregistrer les anciennes diffusions » dans les paramètres de ta chaîne.' : 'Aucun clip ces 30 derniers jours.'}</p>
+  if (items.length === 0) return <p className="empty muted">{kind === 'vod' ? 'Aucune rediffusion. Active « Enregistrer les anciennes diffusions » sur Twitch.' : 'Aucun clip ces 30 derniers jours.'}</p>
   return (
     <ul className="media">
       {items.map((v) => (
@@ -49,7 +49,7 @@ export function StreamPage() {
         <AsciiBackdrop art={streamArt} />
         <PageHero path="stream" title="HUNE Studio" />
         <AgentError error={error} />
-        {!error && <p className="empty">Connexion à l’agent…</p>}
+        {!error && <p className="empty">Chargement…</p>}
       </>
     )
   }
@@ -61,13 +61,13 @@ export function StreamPage() {
       <PageHero
         path={`stream/${tw.channel || 'twitch'}`}
         title="HUNE Studio"
-        intro="Ta chaîne Twitch : stats, planning des lives, idées, et le Mode Live pour lancer ton stream en un clic."
+        intro="Prépare, lance et suis tes lives."
         lede={tw.user ? tw.user.displayName : undefined}
         aside={
           <>
             {live ? <span className="pill"><span className="status-dot" aria-hidden />en direct · {live.viewerCount}</span> : tw.configured && <span className="pill">hors ligne</span>}
             {!isLive && <DemoBadge />}
-            {isLive && tw.configured && <button type="button" className="button button-sm" onClick={() => setShowSettings((s) => !s)}>Réglages</button>}
+            {isLive && tw.configured && <button type="button" className="button button-sm" data-opens="twitch-setup" onClick={() => setShowSettings((s) => !s)}>Réglages</button>}
           </>
         }
       />
@@ -75,16 +75,17 @@ export function StreamPage() {
       {tw.error && <p className="notice accent-text-warn small">Twitch : {tw.error}</p>}
 
       {(!tw.configured || showSettings) && (
-        <div className="mb">
+        // « twitch-needed » : où mènent les recherches du Mode Live tant que la chaîne n'est pas branchée
+        <div className="mb" {...(!tw.configured && { 'data-anchor': 'twitch-needed' })}>
           <TwitchSetup channel={tw.channel} clientHint={tw.clientHint} compact={tw.configured} onSaved={() => { setShowSettings(false); setTimeout(reload, 2500) }} />
         </div>
       )}
 
       <Boxes>
         <Stat label="Lives · 30 j" value={tw.stats.streams30d} sub={`${tw.stats.hours30d} h de live`} />
-        <Stat label="Vues des VOD · 30 j" value={tw.stats.views30d} sub={`${tw.vods.length} rediffusions en ligne`} />
-        <Stat label="Viewers moyens" value={tw.stats.avgViewers30d || '—'} sub="lives suivis par l’agent" />
-        <Stat label="Pic de viewers" value={tw.stats.peakViewers30d || '—'} sub="sur 30 jours" />
+        <Stat label="Vues des rediffusions · 30 j" value={tw.stats.views30d} sub={`${tw.vods.length} en ligne`} />
+        <Stat label="Spectateurs en moyenne" value={tw.stats.avgViewers30d || '—'} sub="sur 30 jours" />
+        <Stat label="Record de spectateurs" value={tw.stats.peakViewers30d || '—'} sub="sur 30 jours" />
       </Boxes>
 
       {tw.authError && <p className="notice accent-text-warn small mt">Connexion du compte Twitch : {tw.authError}</p>}
@@ -117,7 +118,7 @@ export function StreamPage() {
       </div>
 
       <div className="grid-2 mt">
-        <Card title="Rediffusions" flush action={<a className="button button-sm" href="#/editor">Découper dans Editor</a>}>
+        <Card anchor="vods" title="Rediffusions" help="vod" flush action={<a className="button button-sm" href="#/editor">Découper dans Editor</a>}>
           <MediaList items={tw.vods.slice(0, 8)} kind="vod" />
         </Card>
         <Card title="Clips les plus vus · 30 j" flush>
@@ -125,11 +126,11 @@ export function StreamPage() {
         </Card>
       </div>
 
-      <Card title="Historique des sessions" className="mt" flush action={<span className="mono muted">suivi toutes les 2 min</span>}>
-        {tw.sessions.length === 0 ? <p className="empty muted">L’agent note chaque live pendant qu’il tourne (audience moyenne et pic). Laisse-le ouvert pendant ton prochain stream.</p> : (
+      <Card title="Tes lives passés" className="mt" flush>
+        {tw.sessions.length === 0 ? <p className="empty muted">Laisse Hune ouvert pendant ton prochain live : il apparaîtra ici.</p> : (
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Date</th><th>Titre</th><th>Jeu</th><th>Durée</th><th>Moyenne</th><th>Pic</th></tr></thead>
+              <thead><tr><th>Date</th><th>Titre</th><th>Jeu</th><th>Durée</th><th>Moyenne</th><th>Record</th></tr></thead>
               <tbody>
                 {tw.sessions.map((s) => (
                   <tr key={s.id}>

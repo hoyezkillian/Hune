@@ -34,7 +34,7 @@ export function SlowCard({ onClean }: { onClean: () => void }) {
   }
 
   return (
-    <Card title="Pourquoi mon PC rame ?" flush>
+    <Card title="Pourquoi mon PC rame ?" anchor="slow" flush>
       <div className="care-ask">
         <p>{diag ? <StatusDot status={diag.level} label={<b>{diag.headline}</b>} /> : 'Hune regarde ce qui ralentit ton PC et te dit quoi faire.'}</p>
         <button type="button" className={`button ${diag ? 'button-sm' : 'button-primary'}`} disabled={busy} onClick={check}>

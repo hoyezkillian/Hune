@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Help } from '../../components/Help'
 import { reloadWhenAgentIsBack, requestElevation } from '../../core/api'
 
 // Bouton « Relancer en admin » : l'agent se relance lui-même en administrateur
@@ -8,12 +9,12 @@ import { reloadWhenAgentIsBack, requestElevation } from '../../core/api'
 type Step = 'idle' | 'asking' | 'restarting' | 'cancelled' | 'unsupported' | 'demo' | 'error'
 
 const messages: Record<Exclude<Step, 'idle'>, string> = {
-  asking: 'Accepte la demande de Windows (fenêtre « Contrôle de compte d’utilisateur »)…',
-  restarting: 'Redémarrage en administrateur… la page va se recharger toute seule.',
-  cancelled: 'Relance annulée : Windows n’a pas reçu ton accord.',
-  unsupported: 'Relance automatique impossible ici : clic droit sur le .exe › Exécuter en tant qu’administrateur.',
-  demo: 'Disponible dans l’application (.exe) : ici, ce sont des données de démonstration.',
-  error: 'L’agent n’a pas pu se relancer. Essaie le clic droit sur le .exe › Exécuter en tant qu’administrateur.',
+  asking: 'Clique sur « Oui » dans la fenêtre de Windows…',
+  restarting: 'Hune redémarre, la page revient toute seule…',
+  cancelled: 'Annulé : rien n’a changé.',
+  unsupported: 'Fais-le à la main : clic droit sur Hune.exe › Exécuter en tant qu’administrateur.',
+  demo: 'Disponible dans l’application. Ici, c’est la démo.',
+  error: 'Ça n’a pas marché. Essaie : clic droit sur Hune.exe › Exécuter en tant qu’administrateur.',
 }
 
 export function ElevateButton() {
@@ -33,9 +34,12 @@ export function ElevateButton() {
   const busy = step === 'asking' || step === 'restarting'
   return (
     <div className="elevate">
-      <button type="button" className="button button-primary button-sm" onClick={onClick} disabled={busy}>
-        Relancer en admin
-      </button>
+      <span className="row-buttons">
+        <button type="button" className="button button-primary button-sm" onClick={onClick} disabled={busy}>
+          Relancer en admin
+        </button>
+        <Help term="admin" />
+      </span>
       {step !== 'idle' && <p className="muted small" role="status">{messages[step]}</p>}
     </div>
   )

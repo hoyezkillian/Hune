@@ -29,7 +29,7 @@ function Slots({ used, total }: { used: number; total: number }) {
 export function HardwareCard({ hw }: { hw: Hardware | undefined }) {
   if (!hw || hw.cpu.model === '') {
     return (
-      <Card title="Composants" className="mt">
+      <Card anchor="hardware" title="Composants" className="mt">
         <p className="empty">Lecture des composants…</p>
       </Card>
     )
@@ -39,7 +39,7 @@ export function HardwareCard({ hw }: { hw: Hardware | undefined }) {
   const ramDetail = first ? join(first.type, first.speedMhz ? `${first.speedMhz} MHz` : '') : ''
 
   return (
-    <Card title="Composants" action={<span className="mono muted">{hw.os.arch}</span>} className="mt">
+    <Card anchor="hardware" title="Composants" action={<span className="mono muted">{hw.os.arch}</span>} className="mt">
       <div className="spec-grid">
         <ul className="spec">
           <Row label="processeur" value={hw.cpu.model} sub={`${hw.cpu.cores} cœurs · ${hw.cpu.threads} threads${hw.cpu.baseMhz ? ` · ${(hw.cpu.baseMhz / 1000).toFixed(2)} GHz` : ''}`} />
@@ -55,7 +55,7 @@ export function HardwareCard({ hw }: { hw: Hardware | undefined }) {
         <div className="stack">
           <div>
             <p className="spec-title">Barrettes de RAM <Slots used={mods.length} total={hw.memory.slotsTotal} /></p>
-            {mods.length === 0 ? <p className="muted small">Non disponible (sous Linux, il faut les droits administrateur).</p> : (
+            {mods.length === 0 ? <p className="muted small">Non disponible sur ce système.</p> : (
               <div className="table-wrap">
                 <table className="compact">
                   <thead><tr><th>Emplacement</th><th>Fabricant</th><th>Réf.</th><th>Taille</th><th>Vitesse</th></tr></thead>

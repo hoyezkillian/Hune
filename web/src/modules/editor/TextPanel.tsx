@@ -18,7 +18,7 @@ export function TextPanel({ texts, segments, selected, now, onSelect, onChange, 
   return (
     <div className="text-panel">
       {texts.length === 0 && !t && (
-        <p className="empty muted">Un titre, une réaction, le nom de ta chaîne… Place la vidéo au bon moment, puis « Ajouter un texte » : il s’affiche sur l’aperçu.</p>
+        <p className="empty muted">Mets la vidéo au bon moment, puis ajoute un texte.</p>
       )}
       {texts.length > 0 && (
         <ul className="items text-list">
@@ -63,7 +63,7 @@ export function TextPanel({ texts, segments, selected, now, onSelect, onChange, 
             </div>
           </Field>
 
-          <p className="muted small text-tip">Sur l’aperçu : glisse le texte où tu veux, tire le petit carré blanc pour l’agrandir.</p>
+          <p className="muted small text-tip">Sur la vidéo : glisse le texte, tire le carré blanc pour l’agrandir.</p>
 
           <Field label="Taille">
             <div className="text-size-row">

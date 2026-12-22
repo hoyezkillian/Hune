@@ -57,14 +57,14 @@ export function OverviewPage() {
       <PageHero
         path="overview"
         title="Vue d’ensemble"
-        intro="Tout ce qui compte sur une seule page. Choisis toi-même ce que tu veux y voir."
+        intro="Tout ce qui compte, sur une seule page."
         aside={
           <>
             <span className={`pill ${problems ? 'is-critical' : ''}`}>
               <StatusDot status={problems ? 'critical' : 'ok'} />
               {problems ? `${problems} point${problems > 1 ? 's' : ''} à vérifier` : 'Tout va bien'}
             </span>
-            <button type="button" className={`button button-sm ${editing ? 'button-primary' : ''}`} aria-expanded={editing} onClick={() => setEditing((e) => !e)}>
+            <button type="button" className={`button button-sm ${editing ? 'button-primary' : ''}`} aria-expanded={editing} data-opens="customize" onClick={() => setEditing((e) => !e)}>
               <IconPencil /> {editing ? 'Terminé' : 'Personnaliser'}
             </button>
           </>

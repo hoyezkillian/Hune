@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AgentError } from '../../components/AgentStatus'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
+import { Fold, Help } from '../../components/Help'
 import { Boxes, Card, PageHero, Stat, StatusDot } from '../../components/ui'
 import { useSecurity, useSystem } from '../../core/api'
 import { formatUptime, timeAgo } from '../../core/format'
@@ -15,8 +16,8 @@ import { lockArt } from './lockArt'
 
 const filters: { value: Status | 'all'; label: string }[] = [
   { value: 'all', label: 'Tous' },
-  { value: 'critical', label: 'Critiques' },
-  { value: 'warning', label: 'Avertissements' },
+  { value: 'critical', label: 'Urgent' },
+  { value: 'warning', label: 'À surveiller' },
   { value: 'ok', label: 'Info' },
 ]
 
@@ -39,7 +40,7 @@ export function SecurityPage() {
       <PageHero
         path={`securite${r ? `/${r.machineId}` : ''}`}
         title="HUNE Security"
-        intro="Qui se connecte à ta machine, quels ports sont ouverts, et si ton antivirus et ton pare-feu font leur travail."
+        intro="Ton PC est-il bien protégé ?"
         aside={
           ids.length > 1 ? (
             <div className="segmented" role="group" aria-label="Machine">
@@ -86,16 +87,16 @@ function Report({ r, machines, filter, setFilter }: {
   return (
     <>
       <Boxes>
-        <Stat label="Échecs de connexion" value={ev.available ? failed : '—'} status={!ev.available ? undefined : failed ? 'warning' : 'ok'} sub={ev.available ? `dernières ${ev.hours} h` : 'nécessite le mode admin'} />
-        <Stat label="Connexions actives" value={r.connections.length} sub={`${internet} vers Internet`} />
-        <Stat label="Ports exposés au réseau" value={exposed.length} status={exposed.length > 12 ? 'warning' : undefined} sub={`${r.listening.length} ports en écoute au total`} />
-        <Stat label="Score de risque" value={<>{risk.score}<span className="muted small"> /100</span></>} status={riskStatus(risk)} sub={`${riskLabel[risk.level]} · ${issues.length} point${issues.length > 1 ? 's' : ''} à vérifier`} />
+        <Stat label="Mots de passe ratés" help="failedLogins" value={ev.available ? failed : '—'} status={!ev.available ? undefined : failed ? 'warning' : 'ok'} sub={ev.available ? `dernières ${ev.hours} h` : 'visible en mode admin'} />
+        <Stat label="Connexions en cours" help="connections" value={r.connections.length} sub={`${internet} vers Internet`} />
+        <Stat label="Ports ouverts" help="ports" value={exposed.length} status={exposed.length > 12 ? 'warning' : undefined} sub="visibles depuis le réseau" />
+        <Stat label="Score de risque" help="risk" value={<>{risk.score}<span className="muted small"> /100</span></>} status={riskStatus(risk)} sub={`${riskLabel[risk.level]} · ${issues.length} point${issues.length > 1 ? 's' : ''} à vérifier`} />
       </Boxes>
 
       {issues.length > 0 && (
         <Card title="À vérifier" flush className="mb">
           <ul className="items">
-            {issues.map((i) => <li key={i.text} className={`accent-${i.level}`}><b>{i.text}</b></li>)}
+            {issues.map((i) => <li key={i.text} className={`accent-${i.level}`}><b>{i.text}</b>{i.fix && <span className="muted small">{i.fix}</span>}</li>)}
           </ul>
         </Card>
       )}
@@ -104,7 +105,8 @@ function Report({ r, machines, filter, setFilter }: {
         <div className="stack">
           <DetectionCard r={r} />
           <Card
-            title={`Journal de sécurité${ev.available ? ` · ${ev.hours} h` : ''}`}
+            anchor="journal" title={`Ce qui s’est passé${ev.available ? ` · ${ev.hours} h` : ''}`}
+            help="journal"
             flush
             action={ev.available && (
               <div className="segmented" role="group" aria-label="Filtrer par gravité">
@@ -126,7 +128,7 @@ function Report({ r, machines, filter, setFilter }: {
         </div>
 
         <div className="stack">
-          <Card title="Protection" flush>
+          <Card anchor="protection" title="Protection" flush>
             <ul className="items">
               {r.protection.antivirus.length > 0 && (
                 <li><div className="item-top"><b>Antivirus</b><span className="muted small">{r.protection.antivirus.join(', ')}</span></div></li>
@@ -134,19 +136,19 @@ function Report({ r, machines, filter, setFilter }: {
               {r.protection.antivirusLeftovers?.length > 0 && (
                 <li>
                   <div className="item-top"><span>Restes de désinstallation</span><span className="muted small">{r.protection.antivirusLeftovers.join(', ')}</span></div>
-                  <div className="muted small">Encore inscrit auprès de Windows, mais le programme n’existe plus : rien ne tourne.</div>
+                  <div className="muted small">Déjà désinstallé, sans danger.</div>
                 </li>
               )}
               {r.protection.antivirus.some((a) => /defender/i.test(a)) && (
                 <>
                   <li><div className="item-top">{yesNo(r.protection.defenderEnabled, 'Microsoft Defender actif', 'Microsoft Defender inactif')}</div></li>
-                  <li><div className="item-top">{yesNo(r.protection.realTime, 'Protection en temps réel', 'Temps réel désactivé')}</div></li>
+                  <li><div className="item-top">{yesNo(r.protection.realTime, 'Protection permanente active', 'Protection permanente coupée')}</div></li>
                   <li>
-                    <div className="item-top"><span>Définitions</span><span className="mono muted small">{r.protection.signatureVersion || '—'}</span></div>
+                    <div className="item-top"><span>Liste des virus <Help term="definitions" /></span><span className="mono muted small">{r.protection.signatureVersion || '—'}</span></div>
                     <div className="muted small">
                       {r.protection.signatureUpdated ? `mises à jour ${timeAgo(r.protection.signatureUpdated)}` : 'date inconnue'}
                       {r.protection.quickScanAgeDays >= 0 && ` · analyse rapide il y a ${r.protection.quickScanAgeDays} j`}
-                      {r.protection.threatsDetected >= 0 && ` · ${r.protection.threatsDetected} détection(s) dans l’historique`}
+                      {r.protection.threatsDetected >= 0 && ` · ${r.protection.threatsDetected} menace(s) trouvée(s) au total`}
                       {r.protection.threatsActive > 0 && `, dont ${r.protection.threatsActive} active(s)`}
                     </div>
                   </li>
@@ -154,7 +156,7 @@ function Report({ r, machines, filter, setFilter }: {
               )}
               {r.protection.firewallAvailable ? (
                 <li>
-                  <div className="item-top"><span>Pare-feu</span><span className="muted small">{fwOn}/{r.protection.firewall.length} actifs</span></div>
+                  <div className="item-top"><span>Pare-feu <Help term="firewall" /></span><span className="muted small">{fwOn}/{r.protection.firewall.length} actifs</span></div>
                   <div className="fw-list">
                     {r.protection.firewall.map((f) => <StatusDot key={f.profile} status={f.enabled ? 'ok' : 'critical'} label={<span className="small">{f.profile}</span>} />)}
                   </div>
@@ -164,25 +166,6 @@ function Report({ r, machines, filter, setFilter }: {
           </Card>
 
           <AlertsCard />
-
-          <Card title="Services de sécurité" action={r.services.available && <span className="mono muted">{r.services.running} actifs / {r.services.total}</span>} flush>
-            {r.services.items.length === 0 ? <p className="empty muted">Aucun service suivi.</p> : (
-              <ul className="items">
-                {r.services.items.map((s) => {
-                  const okState = s.expected === '' || (s.expected === 'running' ? s.state === 'running' : s.state !== 'running')
-                  return (
-                    <li key={s.name}>
-                      <div className="item-top">
-                        <StatusDot status={s.state === 'failed' ? 'critical' : okState ? 'ok' : 'warning'} label={<b>{s.displayName || s.name}</b>} />
-                        <span className="muted small">{stateLabel(s.state)}</span>
-                      </div>
-                      <div className="muted small mono">{s.name}{s.startMode && ` · ${s.startMode}`}</div>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </Card>
 
           <Card title="Machines surveillées" flush>
             <ul className="items">
@@ -200,44 +183,64 @@ function Report({ r, machines, filter, setFilter }: {
         </div>
       </div>
 
-      <div className="grid-2 mt">
-        <Card title="Connexions actives" action={<span className="mono muted">{r.connections.length} · {internet} Internet</span>} flush>
-          {groups.length === 0 ? <p className="empty muted">Aucune connexion vers une autre machine.</p> : (
+      <HistoryCard machineId={r.machineId} />
+
+      <Fold id="security" title="Détails techniques" hint="Programmes connectés, ports ouverts, services.">
+        <div className="grid-2">
+          <Card anchor="connections" title="Programmes connectés" help="connections" action={<span className="mono muted">{r.connections.length} · {internet} Internet</span>} flush>
+            {groups.length === 0 ? <p className="empty muted">Aucune connexion vers une autre machine.</p> : (
+              <div className="table-wrap">
+                <table className="compact pad">
+                  <thead><tr><th>Programme</th><th>Nombre</th><th>Vers</th></tr></thead>
+                  <tbody>
+                    {groups.slice(0, 25).map((g) => (
+                      <tr key={g.process}>
+                        <td><b>{g.process}</b></td>
+                        <td className="mono">{g.total}{g.internet < g.total && <span className="muted"> ({g.total - g.internet} local)</span>}</td>
+                        <td className="mono muted small">{g.remotes.slice(0, 2).join(', ')}{g.remotes.length > 2 && ` +${g.remotes.length - 2}`}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+          <Card anchor="ports" title="Ports ouverts" help="ports" action={<span className="mono muted">{exposed.length} visibles du réseau</span>} flush>
             <div className="table-wrap">
               <table className="compact pad">
-                <thead><tr><th>Programme</th><th>Conn.</th><th>Destinations</th></tr></thead>
+                <thead><tr><th>Port</th><th>Programme</th><th>Accès</th></tr></thead>
                 <tbody>
-                  {groups.slice(0, 25).map((g) => (
-                    <tr key={g.process}>
-                      <td><b>{g.process}</b></td>
-                      <td className="mono">{g.total}{g.internet < g.total && <span className="muted"> ({g.total - g.internet} local)</span>}</td>
-                      <td className="mono muted small">{g.remotes.slice(0, 2).join(', ')}{g.remotes.length > 2 && ` +${g.remotes.length - 2}`}</td>
+                  {r.listening.map((l) => (
+                    <tr key={`${l.port}-${l.pid}`}>
+                      <td className="mono">{l.port}</td>
+                      <td>{l.process}</td>
+                      <td>{l.exposed ? <span className="tag tag-warn">réseau</span> : <span className="tag">ce PC</span>}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+          </Card>
+        </div>
+        <Card title="Services suivis" help="services" className="mt" action={r.services.available && <span className="mono muted">{r.services.running} actifs / {r.services.total}</span>} flush>
+          {r.services.items.length === 0 ? <p className="empty muted">Aucun service suivi.</p> : (
+            <ul className="items">
+              {r.services.items.map((s) => {
+                const okState = s.expected === '' || (s.expected === 'running' ? s.state === 'running' : s.state !== 'running')
+                return (
+                  <li key={s.name}>
+                    <div className="item-top">
+                      <StatusDot status={s.state === 'failed' ? 'critical' : okState ? 'ok' : 'warning'} label={<b>{s.displayName || s.name}</b>} />
+                      <span className="muted small">{stateLabel(s.state)}</span>
+                    </div>
+                    <div className="muted small mono">{s.name}{s.startMode && ` · ${s.startMode}`}</div>
+                  </li>
+                )
+              })}
+            </ul>
           )}
         </Card>
-        <Card title="Ports en écoute" action={<span className="mono muted">{exposed.length} exposés</span>} flush>
-          <div className="table-wrap">
-            <table className="compact pad">
-              <thead><tr><th>Port</th><th>Programme</th><th>Accès</th></tr></thead>
-              <tbody>
-                {r.listening.map((l) => (
-                  <tr key={`${l.port}-${l.pid}`}>
-                    <td className="mono">{l.port}</td>
-                    <td>{l.process}</td>
-                    <td>{l.exposed ? <span className="tag tag-warn">réseau</span> : <span className="tag">local</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      </div>
-
-      <HistoryCard machineId={r.machineId} />
+      </Fold>
     </>
   )
 }

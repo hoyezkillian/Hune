@@ -235,7 +235,7 @@ export const securityReports: Record<string, SecurityReport> = {
       risk: {
         score: 34, level: 'medium',
         factors: [
-          { points: 20, text: '1 tentative(s) de force brute' },
+          { points: 20, text: '1 attaque(s) par essais de mots de passe' },
           { points: 8, text: '1 connexion(s) inhabituelle(s)' },
           { points: 6, text: 'Ports sensibles ouverts au réseau : SSH' },
         ],
@@ -283,7 +283,7 @@ export const securityReports: Record<string, SecurityReport> = {
         { name: 'RemoteRegistry', displayName: 'Registre à distance', state: 'stopped', startMode: 'disabled', important: true, expected: 'stopped' },
       ],
     },
-    events: { available: false, reason: 'Le journal de sécurité de Windows n’est lisible qu’en administrateur : clique sur « Relancer en admin » (ou clic droit sur le .exe › Exécuter en tant qu’administrateur).', hours: 24, items: [] },
+    events: { available: false, reason: 'Windows réserve ces informations à l’administrateur : clique sur « Relancer en admin » dans HUNE Security.', hours: 24, items: [] },
     detection: {
       risk: { score: 8, level: 'low', factors: [{ points: 5, text: '1 nouveau(x) port(s) ouvert(s) au réseau' }, { points: 3, text: 'Ports sensibles ouverts au réseau : partage Windows (SMB)' }] },
       attackers: [],

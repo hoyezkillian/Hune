@@ -1,29 +1,28 @@
 import { useState } from 'react'
 import { Card } from '../../components/ui'
 import type { FPSStatus, GameSession, SessionStats } from '../../core/types'
-import { duration, when } from './sessions'
+import { comfort, duration, when } from './sessions'
 
 const days = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim']
 
-/** Charge du PC pendant la partie, en une ligne. */
-function load(s: GameSession) {
+/** Toutes les mesures d'une partie, pour qui veut le détail. */
+function details(s: GameSession) {
   const parts: string[] = []
-  if (s.fpsNow !== null) parts.push(`${Math.round(s.fpsNow)} FPS`)
-  else if (s.fpsAvg !== null) parts.push(`${Math.round(s.fpsAvg)} FPS moy.`)
-  if (s.fpsLow !== null) parts.push(`1 % low ${Math.round(s.fpsLow)}`)
-  parts.push(`CPU ${Math.round(s.cpuAvg)} % (max ${Math.round(s.cpuMax)})`)
-  if (s.gpuAvg !== null) parts.push(`GPU ${Math.round(s.gpuAvg)} %`)
+  if (s.fpsAvg !== null) parts.push(`${Math.round(s.fpsAvg)} images/s en moyenne`)
+  if (s.fpsLow !== null) parts.push(`${Math.round(s.fpsLow)} dans les pires moments`)
+  parts.push(`processeur ${Math.round(s.cpuAvg)} % (max ${Math.round(s.cpuMax)})`)
+  if (s.gpuAvg !== null) parts.push(`carte graphique ${Math.round(s.gpuAvg)} %`)
   if (s.gpuTempMax !== null) parts.push(`${Math.round(s.gpuTempMax)} °C max`)
-  parts.push(`RAM ${Math.round(s.ramMax)} %`)
+  parts.push(`mémoire ${Math.round(s.ramMax)} %`)
   return parts.join(' · ')
 }
 
 /** Parties détectées toutes seules par l'agent, avec la charge du PC pendant le jeu. */
 /** Pourquoi les FPS manquent, quand une partie tourne. */
 const fpsHint: Partial<Record<FPSStatus['state'], string>> = {
-  installing: 'Installation de PresentMon pour mesurer les FPS…',
-  needs_admin: 'Pour les FPS, relance Hune en admin (bouton sur la page HUNE Security).',
-  no_process: 'FPS : le programme du jeu est introuvable (jeu lancé hors du dossier Steam ?).',
+  installing: 'Préparation de la mesure des images par seconde…',
+  needs_admin: 'Pour savoir si ton jeu est fluide, relance Hune en admin (page HUNE Security).',
+  no_process: 'Images par seconde indisponibles pour ce jeu.',
 }
 
 export function SessionsCard({ sessions, current, stats, fps, onSelect }: {
@@ -42,17 +41,18 @@ export function SessionsCard({ sessions, current, stats, fps, onSelect }: {
 
   return (
     <Card
-      title="Sessions de jeu"
+      anchor="sessions" title="Tes parties"
+      help="fps"
       className="mt"
       action={<span className="muted small">cette semaine : <b>{duration(stats.weekMinutes)}</b> · {stats.weekSessions} partie{stats.weekSessions > 1 ? 's' : ''}</span>}
     >
       {current && (
         <button type="button" className="session-now rowbtn" onClick={() => onSelect(current.appId)}>
           <span><span className="status-dot" aria-hidden /><b>En jeu : {current.name}</b> <span className="muted">depuis {duration(current.minutes)}</span></span>
-          <span className="muted small mono">{load(current)}</span>
+          <span className="muted small">{comfort(current)}</span>
         </button>
       )}
-      {current && (fpsHint[fps.state] || fps.state === 'error') && <p className="muted small">{fpsHint[fps.state] ?? `FPS indisponibles : ${fps.message}`}</p>}
+      {current && (fpsHint[fps.state] || fps.state === 'error') && <p className="muted small">{fpsHint[fps.state] ?? `Images par seconde indisponibles : ${fps.message}`}</p>}
       <div className="session-week">
         <div className="week-bars" role="img" aria-label={`Temps de jeu par jour : ${stats.daysMinutes.map((m, i) => `${days[i]} ${duration(m)}`).join(', ')}`}>
           {stats.daysMinutes.map((m, i) => (
@@ -65,7 +65,7 @@ export function SessionsCard({ sessions, current, stats, fps, onSelect }: {
         {stats.topGame && <p className="muted small">Le plus joué cette semaine : <b>{stats.topGame}</b></p>}
       </div>
       {past.length === 0 ? (
-        <p className="empty muted">Lance un jeu : la partie apparaît ici toute seule, avec sa durée et la charge de ton PC pendant que tu joues. Rien à régler.</p>
+        <p className="empty muted">Lance un jeu : ta partie apparaît ici toute seule.</p>
       ) : (
         <>
           <ul className="items session-list">
@@ -75,7 +75,7 @@ export function SessionsCard({ sessions, current, stats, fps, onSelect }: {
                   <span><b>{s.name}</b> <span className="muted small">· {when(s.start, now)}</span></span>
                   <span className="mono small">{duration(s.minutes)}</span>
                 </button>
-                <span className="muted small mono">{load(s)}</span>
+                <details className="session-detail muted small"><summary>{comfort(s)}</summary>{details(s)}</details>
               </li>
             ))}
           </ul>

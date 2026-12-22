@@ -357,7 +357,15 @@ export interface Game {
   playtime2WeeksMinutes: number
   lastPlayed: string | null
   headerUrl: string
+  /** Durée d'une partie, 0 = inconnue (agent/internal/gaming/tonight.go) */
+  typicalMinutes: number
+  typicalFrom: '' | 'sessions' | 'genre'
+  /** Logiciel acheté sur Steam (Wallpaper Engine…) */
+  notAGame: boolean
 }
+export interface Deal { appId: number; name: string; headerUrl: string; finalCents: number; originalCents: number; percent: number; endsAt: string | null }
+/** Promos de la liste de souhaits (GET /api/gaming/deals). 'empty' = liste vide ou cachée par le profil */
+export interface Deals { state: 'loading' | 'ok' | 'no_account' | 'empty' | 'error'; wishlist: number; items: Deal[]; error: string; updatedAt: string | null }
 export interface Goal { id: string; appId: number; title: string; targetHours: number; done: boolean; doneAt: string | null; createdAt: string }
 export interface GameNote { id: string; appId: number; kind: 'note'; title: string; content: string; updatedAt: string }
 export interface ResearchSource {

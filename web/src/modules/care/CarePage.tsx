@@ -8,7 +8,7 @@ import { broomArt } from './broomArt'
 
 export function CarePage() {
   const { data, error, reload } = useCare()
-  const showClean = () => document.getElementById('nettoyer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const showClean = () => document.querySelector('[data-anchor="clean"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   return (
     <>
       <AsciiBackdrop art={broomArt} />
@@ -16,7 +16,7 @@ export function CarePage() {
       <AgentError error={error} />
       <div className="stack">
         <SlowCard onClean={showClean} />
-        <div id="nettoyer"><CleanCard data={data} reload={reload} /></div>
+        <CleanCard data={data} reload={reload} />
       </div>
     </>
   )
