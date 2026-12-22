@@ -1,5 +1,5 @@
 // Barre latérale de l'outil (inspirée d'Hermes), aux couleurs du portfolio.
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { Route } from '../App'
 import { isLive, logout, needsLogin } from '../core/api'
 import { moduleGroups, overviewItem, visibleGroups } from '../core/modules'
@@ -25,39 +25,42 @@ function NavItem({ id, label, sub, icon, current }: { id: Route; label: string; 
   )
 }
 
-const FAMILY_KEY = 'hune-menu-family'
+const FAMILIES_KEY = 'hune-menu-families'
+
+function savedFamilies(): string[] {
+  try {
+    const data: unknown = JSON.parse(localStorage.getItem(FAMILIES_KEY) ?? '')
+    if (Array.isArray(data)) return data.filter((t): t is string => typeof t === 'string')
+  } catch { /* rien d'enregistré, ou illisible */ }
+  return [moduleGroups[0].title]
+}
 
 /**
- * La famille dépliée du menu : une seule à la fois. Changer de page ouvre la famille du
- * module affiché ; ailleurs (vue d'ensemble, réglages), la dernière ouverte le reste.
+ * Les familles dépliées du menu. Chacune s'ouvre et se ferme sans toucher aux autres, et le
+ * choix est gardé. Changer de page ouvre aussi la famille du module affiché.
  */
-function useOpenFamily(current: Route): [string, (title: string) => void] {
-  const familyOf = (route: Route) => moduleGroups.find((g) => g.modules.some((m) => m.id === route))?.title
-  const [open, setOpen] = useState(() => {
-    try {
-      return familyOf(current) ?? localStorage.getItem(FAMILY_KEY) ?? moduleGroups[0].title
-    } catch {
-      return familyOf(current) ?? moduleGroups[0].title
-    }
-  })
-  const [route, setRoute] = useState(current)
-  const change = (title: string) => {
-    setOpen(title)
-    try { localStorage.setItem(FAMILY_KEY, title) } catch { /* navigation privée */ }
+function useOpenFamilies(current: Route): [string[], (title: string) => void] {
+  const withCurrent = (list: string[]) => {
+    const family = moduleGroups.find((g) => g.modules.some((m) => m.id === current))?.title
+    return family && !list.includes(family) ? [...list, family] : list
   }
+  const [open, setOpen] = useState(() => withCurrent(savedFamilies()))
+  const [route, setRoute] = useState(current)
   if (route !== current) {
     setRoute(current)
-    const family = familyOf(current)
-    if (family && family !== open) change(family)
+    setOpen(withCurrent(open))
   }
-  return [open, (title) => change(title === open ? '' : title)]
+  useEffect(() => {
+    try { localStorage.setItem(FAMILIES_KEY, JSON.stringify(open)) } catch { /* navigation privée */ }
+  }, [open])
+  return [open, (title) => setOpen(open.includes(title) ? open.filter((t) => t !== title) : [...open, title])]
 }
 
 export function Sidebar({ current }: { current: Route }) {
   const [theme, toggle] = useTheme()
   const { hidden } = usePrefs()
   const groups = visibleGroups(hidden)
-  const [open, toggleFamily] = useOpenFamily(current)
+  const [open, toggleFamily] = useOpenFamilies(current)
   return (
     <aside className="sidebar">
       <a className="side-brand" href={isLive ? '#/overview' : '#/'}>
@@ -72,7 +75,7 @@ export function Sidebar({ current }: { current: Route }) {
       <nav aria-label="Modules">
         <ul><NavItem {...overviewItem} current={current} /></ul>
         {groups.map((g) => {
-          const isOpen = open === g.title
+          const isOpen = open.includes(g.title)
           return (
             <div key={g.title} className={`side-family ${isOpen ? 'is-open' : ''}`} role="group" aria-label={g.title}>
               <button type="button" aria-expanded={isOpen} onClick={() => toggleFamily(g.title)}>
