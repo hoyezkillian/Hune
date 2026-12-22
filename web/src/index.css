@@ -1212,8 +1212,22 @@ select.input { font-family: var(--sans); }
 .tabs button:focus-visible { outline-offset: -3px; }
 .tab-panel > .mt:first-child, .tab-panel > .recent-games:first-child { margin-top: 0; }
 
-/* Menu rangé par familles */
-.sidebar nav > div { margin-top: 12px; }
+/* Menu rangé par familles : une seule dépliée, l'autre montre ses icônes (cliquables aussi) */
+.side-family { margin-top: 8px; padding: 4px; border: 1px solid var(--rule); border-radius: 12px; }
+.side-family > button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: none; color: var(--fg); font: 600 14px var(--sans); text-align: left; cursor: pointer; }
+.side-family > button:hover { background: var(--panel-2); }
+.side-family > button svg { width: 16px; height: 16px; color: var(--dim); transition: transform .15s; }
+.side-family.is-open > button svg { transform: rotate(180deg); }
+/* Rangée d'icônes : les noms restent là pour les lecteurs d'écran, et au survol */
+.side-family:not(.is-open) .nav-text, .side-bottom .side-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 761px) {
+  .side-family:not(.is-open) ul { display: flex; gap: 6px; padding: 2px 4px 6px; }
+  .sidebar .side-family:not(.is-open) a { position: relative; width: auto; padding: 2px; }
+  .sidebar .side-family:not(.is-open) a[aria-current="page"] { background: none; box-shadow: none; }
+  .side-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .side-bottom .side-link { position: relative; width: auto; padding: 2px; }
+  .side-bottom .side-mode { width: 100%; }
+}
 .module-card { grid-column: 1 / -1; }
 .module-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px 24px; }
 .module-choice { display: grid; align-content: start; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -1221,5 +1235,4 @@ select.input { font-family: var(--sans); }
 .module-choice .check { align-items: flex-start; cursor: pointer; }
 .module-choice .check > span { display: grid; }
 .start-group + .start-group { margin-top: 16px; }
-@media (min-width: 761px) and (max-height: 820px) { .sidebar nav > div { margin-top: 6px; } .sidebar .side-title { margin-block: 2px; } }
-@media (max-width: 760px) { .sidebar nav { display: flex; gap: 2px; } .sidebar nav > div { margin: 0; } .tabs button { padding-inline: 10px; font-size: 14px; } }
+@media (max-width: 760px) { .sidebar nav { display: flex; gap: 2px; } .side-family { margin: 0; padding: 0; border: 0; } .side-family > button { display: none; } .tabs button { padding-inline: 10px; font-size: 14px; } }

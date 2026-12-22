@@ -16,6 +16,7 @@ export const IconGithub = () => <svg {...base}><path d="M9 19c-4 1.5-4-2-6-2.5M1
 export const IconPencil = () => <svg {...base}><path d="M4 20h4L19 9l-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></svg>
 export const IconArrowUp = () => <svg {...base}><path d="M12 19V5M6 11l6-6 6 6" /></svg>
 export const IconArrowDown = () => <svg {...base}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+export const IconChevron = () => <svg {...base}><path d="m6 9 6 6 6-6" /></svg>
 export const IconDisk = () => <svg {...base}><ellipse cx="12" cy="6" rx="8" ry="3" /><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6" /><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></svg>
 export const IconBolt = () => <svg {...base}><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" /></svg>
 export const IconArchive = () => <svg {...base}><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10h14V9M10 13h4" /></svg>
