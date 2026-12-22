@@ -25,6 +25,7 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
   const [editing, setEditing] = useState('')
   const [item, setItem] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
+  const [missing, setMissing] = useState<string[]>([])
   const show = useAction(reload)
   const place = useAction(reload)
   // Sans choix, on travaille sur la scène affichée.
@@ -35,7 +36,8 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
   return (
     <>
       <p className="scenes-help">Clique sur une scène pour la montrer à tes spectateurs. « Modifier » la prépare sans l’afficher.</p>
-      {fresh && <StarterPack onDone={reload} />}
+      {fresh && <StarterPack onDone={(missing) => { setMissing(missing); reload() }} />}
+      {missing.length > 0 && <p className="notice small">Tes scènes sont prêtes, mais il manque quelque chose. {missing.join(' · ')} <button type="button" className="linkbtn" onClick={() => setMissing([])}>OK</button></p>}
       <ul className="scene-strip">
         {obs.scenes.map((s) => (
           <SceneTile key={s.name} scene={s} current={s.name === obs.current} streaming={obs.streaming} editing={s.name === scene?.name} ratio={obs.width / obs.height || 16 / 9} busy={show.busy}
@@ -139,15 +141,13 @@ function NewScene({ onDone }: { onDone: (name: string) => void }) {
   )
 }
 
-function StarterPack({ onDone }: { onDone: () => void }) {
-  const [warnings, setWarnings] = useState<string[]>([])
-  const act = useAction(onDone)
+function StarterPack({ onDone }: { onDone: (missing: string[]) => void }) {
+  const act = useAction()
   return (
     <div className="scene-starter">
       <div><b>Tes scènes sont vides</b><p className="muted small">Hune peut en préparer cinq : Ça commence, En jeu, Discussion, Pause et Fin. Tu changes ensuite ce que tu veux.</p></div>
-      <button type="button" className="button button-primary button-sm" disabled={act.busy || !isLive} onClick={() => act.run(async () => { setWarnings((await sendObs<Created>('POST', '/scenes', { template: 'pack' })).warnings) })}>{act.busy ? 'Création…' : 'Créer mes scènes'}</button>
+      <button type="button" className="button button-primary button-sm" disabled={act.busy || !isLive} onClick={() => act.run(async () => { onDone((await sendObs<Created>('POST', '/scenes', { template: 'pack' })).warnings) })}>{act.busy ? 'Création…' : 'Créer mes scènes'}</button>
       {act.msg && !act.msg.ok && <p className="accent-text-warn small">{act.msg.text}</p>}
-      {warnings.length > 0 && <p className="accent-text-warn small">{warnings.join(' · ')}</p>}
     </div>
   )
 }

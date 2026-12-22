@@ -11,7 +11,10 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net"
+	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -501,7 +504,7 @@ func (o *OBS) Detail(ctx context.Context, source string) (SourceDetail, error) {
 	d.Kind = k.kind
 	d.Text, _ = s.Settings["text"].(string)
 	d.URL, _ = s.Settings["url"].(string)
-	if k.prop == "" {
+	if k.prop == "" || (k.obs == "v4l2_input" && o.noLinuxWebcam()) {
 		return d, nil
 	}
 	var v struct {
@@ -545,6 +548,19 @@ func (o *OBS) Detail(ctx context.Context, source string) (SourceDetail, error) {
 		slices.SortStableFunc(d.Choices, func(a, b Choice) int { return virtual(a.Label) - virtual(b.Label) })
 	}
 	return d, nil
+}
+
+// noLinuxWebcam : sous Linux, demander la liste des webcams fait planter OBS quand il n'y en a
+// aucune (défaut de son module v4l2, vu avec OBS 30). On vérifie donc avant, si OBS est sur ce PC.
+func (o *OBS) noLinuxWebcam() bool {
+	o.mu.Lock()
+	host, _, _ := net.SplitHostPort(o.addr)
+	o.mu.Unlock()
+	if runtime.GOOS != "linux" || (host != "localhost" && host != "127.0.0.1" && host != "::1") {
+		return false
+	}
+	found, _ := filepath.Glob("/dev/video*")
+	return len(found) == 0
 }
 
 func virtual(name string) int {
@@ -687,7 +703,10 @@ type Added struct {
 	NeedsChoice bool   `json:"needsChoice"` // caché tant qu'on n'a pas choisi quoi montrer
 }
 
-var errNoChoice = errors.New("rien à montrer")
+var (
+	errNoChoice = errors.New("rien à montrer")
+	errNoWebcam = errors.New("aucune webcam trouvée : branche-la, puis réessaie")
+)
 
 // Add ajoute un élément. Il est créé caché, puis montré une fois réglé : pendant un live,
 // personne ne doit voir passer le mauvais écran.
@@ -699,6 +718,9 @@ func (o *OBS) Add(ctx context.Context, scene string, n NewItem) (Added, error) {
 	kind := kinds[n.Kind]
 	if kind == "" {
 		return Added{}, errors.New("cet OBS ne sait pas ajouter ça")
+	}
+	if baseKind(kind) == "v4l2_input" && o.noLinuxWebcam() {
+		return Added{}, errNoWebcam
 	}
 	cw, ch, err := o.canvas(ctx)
 	if err != nil {
@@ -782,7 +804,7 @@ func (o *OBS) Add(ctx context.Context, scene string, n NewItem) (Added, error) {
 				err = map[string]error{
 					"screen": errors.New("aucun écran trouvé par OBS"),
 					"window": errors.New("aucune fenêtre ouverte à montrer"),
-					"webcam": errors.New("aucune webcam trouvée : branche-la, puis réessaie"),
+					"webcam": errNoWebcam,
 				}[n.Kind]
 			}
 			return Added{}, err
