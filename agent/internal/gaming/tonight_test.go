@@ -11,13 +11,13 @@ import (
 
 // Réponses au format réel de Steam : prix en texte, jeu à venir sans prix, jeu retiré.
 const storeJSON = `{"response":{"store_items":[
-	{"item_type":0,"id":1145350,"success":1,"type":0,"name":"Hades II","assets":{"asset_url_format":"steam/apps/1145350/${FILENAME}?t=1","header":"abc/header.jpg"},
+	{"item_type":0,"id":1145350,"appid":1145350,"success":1,"type":0,"name":"Hades II","assets":{"asset_url_format":"steam/apps/1145350/${FILENAME}?t=1","header":"abc/header.jpg"},
 	 "tags":[{"tagid":122,"weight":300},{"tagid":1716,"weight":900},{"tagid":1773,"weight":800}],
 	 "best_purchase_option":{"final_price_in_cents":"2249","original_price_in_cents":"2999","discount_pct":25,"active_discounts":[{"discount_end_date":1800000000}]}},
-	{"id":367520,"success":1,"type":0,"name":"Hollow Knight","best_purchase_option":{"final_price_in_cents":740,"original_price_in_cents":1480,"discount_pct":50}},
-	{"id":431960,"success":1,"type":6,"name":"Wallpaper Engine","tags":[{"tagid":87,"weight":10}],"best_purchase_option":{"final_price_in_cents":"399"}},
-	{"id":999,"success":1,"name":"À venir"},
-	{"id":5,"success":0}
+	{"id":367520,"appid":367520,"success":1,"type":0,"name":"Hollow Knight","best_purchase_option":{"final_price_in_cents":740,"original_price_in_cents":1480,"discount_pct":50}},
+	{"id":431960,"appid":431960,"success":1,"type":6,"name":"Wallpaper Engine","tags":[{"tagid":87,"weight":10}],"best_purchase_option":{"final_price_in_cents":"399"}},
+	{"id":999,"appid":999,"success":1,"name":"À venir"},
+	{"id":0,"appid":5,"success":15}
 ]}}`
 
 func fakeSteamWeb(t *testing.T, wishlist *string, itemCalls *int) *Web {
@@ -92,6 +92,9 @@ func TestEnrich(t *testing.T) {
 	got := m.enrich(context.Background(), lib)
 	if got[0].TypicalMinutes != 30 || got[0].TypicalFrom != "genre" || got[0].NotAGame {
 		t.Fatalf("roguelike : parties courtes : %+v", got[0])
+	}
+	if got[0].HeaderURL != storeAssets+"steam/apps/1145350/abc/header.jpg?t=1" {
+		t.Fatalf("bannière : %s", got[0].HeaderURL)
 	}
 	if !got[1].NotAGame || got[2].NotAGame || got[2].TypicalMinutes != 0 {
 		t.Fatalf("logiciel et jeu sans étiquette : %+v", got[1:3])
