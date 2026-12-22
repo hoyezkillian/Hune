@@ -39,6 +39,7 @@ const places: Command[] = [
   { id: 'brief', title: 'Lire mon brief du matin', sub: 'Vue d’ensemble', words: 'resume journee jour actualiser nouvelles', icon: 'grid', route: 'overview', anchors: ['brief'] },
   { id: 'brief-setup', title: 'Changer l’heure du brief du matin', sub: 'Vue d’ensemble', words: 'regler reglages horaire discord', icon: 'grid', route: 'overview', anchors: ['brief-setup', 'brief'] },
   // Security
+  { id: 'scam', title: 'Vérifier si un message est une arnaque', sub: 'Security', words: 'lien louche sms mail email phishing hameconnage escroquerie faux colis verifier spam', icon: 'shield', route: 'security', anchors: ['scam'] },
   { id: 'detection', title: 'Voir si quelqu’un essaie d’entrer sur mon PC', sub: 'Security', words: 'pirate pirater hack hacker intrus intrusion attaque suspect detection risque score danger connexion mot passe', icon: 'shield', route: 'security', anchors: ['detection'] },
   { id: 'protection', title: 'Vérifier mon antivirus et mon pare-feu', sub: 'Security', words: 'virus defender protection firewall protege malware', icon: 'shield', route: 'security', anchors: ['protection'] },
   { id: 'journal', title: 'Voir les dernières connexions à mon PC', sub: 'Security', words: 'journal evenements session ouverture echec windows admin administrateur logs', icon: 'shield', route: 'security', anchors: ['journal'] },

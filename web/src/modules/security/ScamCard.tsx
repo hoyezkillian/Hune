@@ -73,7 +73,7 @@ export function ScamCard({ className }: { className?: string }) {
   }
 
   return (
-    <Card title="C’est une arnaque ?" className={className}>
+    <Card anchor="scam" title="C’est une arnaque ?" className={className}>
       <form className="scam-form" onSubmit={submit}>
         <label className="small muted" htmlFor="scam-text">Colle ici un SMS, un e-mail ou un lien qui te paraît louche. N’ouvre pas le lien, copie-le.</label>
         <textarea
