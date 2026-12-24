@@ -44,6 +44,7 @@ jobs:
       - run: go test -v ./internal/actions
         env:
           HUNE_SYSTEM_TESTS: '1'
+      - run: go test ./internal/live
       - run: go vet ./internal/care
       - run: go test -v ./internal/care
         env:

@@ -8,7 +8,14 @@ const item = (id: number, name: string, kind: ObsKind, rect: ObsRect | null = fu
   ({ id, name, kind, visible: true, rect, ratio: rect ? (rect.w / rect.h) * (16 / 9) : 0, shared })
 
 const texts: Record<string, string> = { Texte: 'Ça commence bientôt', 'Texte 2': 'Je reviens tout de suite' }
-const picked: Record<string, string | number> = { Écran: 'left', Jeu: '', Webcam: 'cam' }
+const colors: Record<string, string> = {}
+const picked: Record<string, string | number> = { Écran: 'left', Jeu: '', Webcam: 'cam', Micro: 'usb', 'Son du PC': 'default' }
+
+const devices = {
+  mic: [['default', 'Par défaut', 'celui choisi dans Windows'], ['usb', 'Blue Yeti', ''], ['cam', 'Logitech C920', '']],
+  desktop: [['default', 'Par défaut', 'celui choisi dans Windows'], ['headset', 'Casque HyperX', ''], ['speakers', 'Enceintes Realtek', '']],
+  media: [],
+}
 
 const choices: Partial<Record<ObsKind, Omit<ObsChoice, 'current'>[]>> = {
   screen: [
@@ -27,7 +34,7 @@ const choices: Partial<Record<ObsKind, Omit<ObsChoice, 'current'>[]>> = {
 }
 
 let state: ObsState = {
-  connected: true, error: '', streaming: false, width: 1920, height: 1080, current: 'En jeu',
+  connected: true, error: '', running: true, streaming: false, width: 1920, height: 1080, current: 'En jeu',
   scenes: [
     { name: 'Ça commence', items: [item(2, 'Texte', 'text', line), item(1, 'Fond', 'color')] },
     { name: 'En jeu', items: [item(2, 'Webcam', 'webcam', cam, ['Discussion']), item(1, 'Jeu', 'game')] },
@@ -48,7 +55,7 @@ const update = (next: Partial<ObsState>) => { state = { ...state, ...next }; lis
 const editItems = (scene: string, f: (items: ObsItem[]) => ObsItem[]) =>
   update({ scenes: state.scenes.map((s) => (s.name === scene ? { ...s, items: f(s.items) } : s)) })
 
-type Body = { scene: string; id: number; name: string; kind: ObsKind; text?: string; muted?: boolean; volume?: number } & ObsItemChange
+type Body = { device?: string | number; scene: string; id: number; name: string; kind: ObsKind; text?: string; muted?: boolean; volume?: number } & ObsItemChange
 
 function apply(method: string, path: string, b: Body): unknown {
   const url = new URL(path, 'http://demo')
@@ -56,7 +63,7 @@ function apply(method: string, path: string, b: Body): unknown {
   switch (`${method} ${url.pathname}`) {
     case 'POST /switch': update({ current: b.scene }); return
     case 'PUT /transition': update({ transition: b.name }); return
-    case 'PUT /sound': update({ sounds: state.sounds.map((s) => (s.name === b.name ? { ...s, muted: b.muted ?? s.muted, volume: b.volume ?? s.volume } : s)) }); return
+    case 'PUT /sound': if (b.device !== undefined) picked[b.name] = b.device; update({ sounds: state.sounds.map((s) => (s.name === b.name ? { ...s, muted: b.muted ?? s.muted, volume: b.volume ?? s.volume } : s)) }); return
     case 'PUT /items':
       editItems(scene, (items) => {
         const i = items.findIndex((x) => x.id === b.id)
@@ -64,11 +71,18 @@ function apply(method: string, path: string, b: Body): unknown {
         const it = { ...items[i], visible: b.visible ?? items[i].visible, rect: b.rect ?? items[i].rect }
         if (b.choice !== undefined) picked[it.name] = b.choice
         if (b.text !== undefined) texts[it.name] = b.text
+        if (b.color !== undefined) colors[it.name] = b.color
         const rest = items.filter((x) => x.id !== b.id)
         rest.splice(Math.max(0, Math.min(rest.length, i - (b.move ?? 0))), 0, it)
         return rest
       })
       return
+    case 'DELETE /scenes': {
+      const i = state.scenes.findIndex((s) => s.name === scene)
+      const scenes = state.scenes.filter((s) => s.name !== scene)
+      if (i >= 0 && scenes.length > 0) update({ scenes, current: state.current === scene ? scenes[Math.min(i, scenes.length - 1)].name : state.current })
+      return
+    }
     case 'DELETE /items': editItems(scene, (items) => items.filter((x) => x.id !== Number(url.searchParams.get('id')))); return
     case 'POST /items': {
       const names: Partial<Record<ObsKind, string>> = { screen: 'Écran', game: 'Jeu', window: 'Fenêtre', webcam: 'Webcam', text: 'Texte' }
@@ -94,8 +108,10 @@ export const demoObs = {
 }
 
 export function demoSource(name: string): ObsSource {
+  const sound = state.sounds.find((s) => s.name === name)
+  if (sound) return { kind: sound.kind === 'media' ? '' : sound.kind, text: '', color: '', url: '', choices: devices[sound.kind].map(([value, label, detail]) => ({ value, label, detail, screen: null, current: picked[name] === value })) }
   const kind = state.scenes.flatMap((s) => s.items).find((i) => i.name === name)?.kind ?? ''
-  return { kind, text: texts[name] ?? '', url: '', choices: (kind && choices[kind] ? choices[kind] : []).map((c) => ({ ...c, current: picked[name] === c.value })) }
+  return { kind, text: texts[name] ?? '', color: colors[name] ?? '#ffffff', url: '', choices: (kind && choices[kind] ? choices[kind] : []).map((c) => ({ ...c, current: picked[name] === c.value })) }
 }
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -122,7 +138,7 @@ export function demoShot(scene: string): string {
     if (i.kind === 'text') {
       const t = texts[i.name] ?? ''
       const size = Math.min(r.h * 90 * 0.8, (r.w * 160) / Math.max(1, t.length * 0.54))
-      return `<text x="${(r.x + r.w / 2) * 160}" y="${(r.y + r.h / 2) * 90 + size * 0.35}" font-family="Inter, Segoe UI, sans-serif" font-weight="700" font-size="${size}" fill="#fff" text-anchor="middle">${escape(t)}</text>`
+      return `<text x="${(r.x + r.w / 2) * 160}" y="${(r.y + r.h / 2) * 90 + size * 0.35}" font-family="Inter, Segoe UI, sans-serif" font-weight="700" font-size="${size}" fill="${colors[i.name] ?? '#fff'}" text-anchor="middle">${escape(t)}</text>`
     }
     return `<svg x="${r.x * 160}" y="${r.y * 90}" width="${r.w * 160}" height="${r.h * 90}" viewBox="0 0 160 90" preserveAspectRatio="none">${draw(i)}</svg>`
   }).join('')

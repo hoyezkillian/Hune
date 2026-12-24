@@ -92,6 +92,8 @@ type Module struct {
 	cur        *current
 	obsStats   *OBSStats
 	obsErr     string
+	obsRun     bool // OBS ouvert, lu à obsRunAt
+	obsRunAt   time.Time
 	discordErr string
 	reports    []Report
 }

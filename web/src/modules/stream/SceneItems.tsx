@@ -1,11 +1,11 @@
 // Ce que montre la scène, du premier plan vers le fond : montrer, cacher, choisir l'écran, placer, ajouter.
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { IconArrowDown, IconArrowUp } from '../../components/icons'
 import { useAction } from '../../components/useAction'
 import { obsSource, sendObs } from '../../core/api'
 import type { ObsChoice, ObsItem, ObsItemChange, ObsKind, ObsRect, ObsScene, ObsSource } from '../../core/types'
-import { IconEye, KindIcon } from './sceneIcons'
-import { addHelp, kindLabels, places, screenMap } from './scenes'
+import { IconCross, IconEye, KindIcon } from './sceneIcons'
+import { addHelp, kindLabels, textColors, places, screenMap } from './scenes'
 
 const choiceTitle: Partial<Record<ObsKind, string>> = { screen: 'Quel écran montrer ?', game: 'Quel jeu ?', window: 'Quelle fenêtre ?', webcam: 'Quelle caméra ?' }
 
@@ -14,13 +14,15 @@ export function SceneItems({ scene, selected, onSelect, onChange }: {
 }) {
   const act = useAction(onChange)
   const change = (id: number, c: ObsItemChange) => act.run(() => sendObs('PUT', '/items', { scene: scene.name, id, ...c }))
+  const { gone, remove, undo } = useRemoval(onChange)
+  const items = scene.items.filter((i) => !gone || gone.scene !== scene.name || gone.id !== i.id)
 
   return (
     <div className="scene-side">
       <h3>Dans cette scène</h3>
-      {scene.items.length === 0 && <p className="muted small">Cette scène est vide. Ajoute ce que tes spectateurs doivent voir.</p>}
+      {items.length === 0 && <p className="muted small">Cette scène est vide. Ajoute ce que tes spectateurs doivent voir.</p>}
       <ul className="scene-items">
-        {scene.items.map((it, n) => {
+        {items.map((it, n) => {
           const open = selected === it.id
           return (
             <li key={it.id} className={`${open ? 'is-open' : ''}${it.visible ? '' : ' is-hidden'}`}>
@@ -29,26 +31,66 @@ export function SceneItems({ scene, selected, onSelect, onChange }: {
                   <KindIcon kind={it.kind} /><span>{it.name}</span>
                 </button>
                 <button type="button" className="icon-button" disabled={n === 0 || act.busy} title="Mettre devant" aria-label={`Mettre ${it.name} devant`} onClick={() => change(it.id, { move: 1 })}><IconArrowUp /></button>
-                <button type="button" className="icon-button" disabled={n === scene.items.length - 1 || act.busy} title="Mettre derrière" aria-label={`Mettre ${it.name} derrière`} onClick={() => change(it.id, { move: -1 })}><IconArrowDown /></button>
+                <button type="button" className="icon-button" disabled={n === items.length - 1 || act.busy} title="Mettre derrière" aria-label={`Mettre ${it.name} derrière`} onClick={() => change(it.id, { move: -1 })}><IconArrowDown /></button>
                 <button type="button" className="icon-button" disabled={act.busy} title={it.visible ? 'Cacher' : 'Montrer'} aria-label={`${it.visible ? 'Cacher' : 'Montrer'} ${it.name}`} aria-pressed={it.visible} onClick={() => change(it.id, { visible: !it.visible })}><IconEye off={!it.visible} /></button>
+                <button type="button" className="icon-button" disabled={act.busy} title="Retirer de la scène" aria-label={`Retirer ${it.name} de la scène`} onClick={() => { if (open) onSelect(null); act.run(() => remove(scene.name, it)) }}><IconCross /></button>
               </div>
-              {open && <ItemEditor key={it.name} scene={scene.name} item={it} busy={act.busy} change={(c) => change(it.id, c)}
-                remove={() => act.run(() => sendObs('DELETE', `/items?scene=${encodeURIComponent(scene.name)}&id=${it.id}`)).then((ok) => { if (ok) onSelect(null) })} />}
+              {open && <ItemEditor key={it.name} item={it} busy={act.busy} change={(c) => change(it.id, c)} />}
             </li>
           )
         })}
       </ul>
+      {gone && <p className="scene-undo small" role="status"><span>« {gone.name} » retiré.</span> <button type="button" className="linkbtn" disabled={act.busy} onClick={() => act.run(undo)}>Annuler</button></p>}
       {act.msg && !act.msg.ok && <p className="accent-text-warn small">{act.msg.text}</p>}
     </div>
   )
 }
 
-function ItemEditor({ scene, item, busy, change, remove }: {
-  scene: string; item: ObsItem; busy: boolean; change: (c: ObsItemChange) => Promise<boolean>; remove: () => void
-}) {
+interface Removed { scene: string; id: number; name: string; visible: boolean }
+
+/**
+ * Retirer en un clic, avec un droit à l'erreur : l'élément est caché tout de suite,
+ * et vraiment supprimé d'OBS 6 secondes plus tard si on n'a pas annulé.
+ */
+function useRemoval(onChange: () => void) {
+  const [gone, setGone] = useState<Removed | null>(null)
+  const waiting = useRef<{ item: Removed; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const reload = useRef(onChange)
+  useEffect(() => { reload.current = onChange })
+
+  const commit = async () => {
+    const w = waiting.current
+    if (!w) return
+    clearTimeout(w.timer)
+    waiting.current = null
+    await sendObs('DELETE', `/items?scene=${encodeURIComponent(w.item.scene)}&id=${w.item.id}`).catch(() => {}) // déjà parti d'OBS
+  }
+  useEffect(() => () => { void commit() }, []) // page quittée : on termine
+
+  return {
+    gone,
+    remove: async (scene: string, it: ObsItem) => {
+      await commit()
+      if (it.visible) await sendObs('PUT', '/items', { scene, id: it.id, visible: false })
+      const item = { scene, id: it.id, name: it.name, visible: it.visible }
+      const timer = setTimeout(() => { commit().then(() => { setGone((g) => (g === item ? null : g)); reload.current() }) }, 6000)
+      waiting.current = { item, timer }
+      setGone(item)
+    },
+    undo: async () => {
+      const w = waiting.current
+      if (!w) return
+      clearTimeout(w.timer)
+      waiting.current = null
+      if (w.item.visible) await sendObs('PUT', '/items', { scene: w.item.scene, id: w.item.id, visible: true })
+      setGone(null)
+    },
+  }
+}
+
+function ItemEditor({ item, busy, change }: { item: ObsItem; busy: boolean; change: (c: ObsItemChange) => Promise<boolean> }) {
   const [src, setSrc] = useState<ObsSource | null>(null)
   const [version, setVersion] = useState(0)
-  const [armed, setArmed] = useState(false)
   const hasSource = !['scene', 'group'].includes(item.kind)
 
   useEffect(() => {
@@ -83,6 +125,7 @@ function ItemEditor({ scene, item, busy, change, remove }: {
         </div>
       )}
       {src && item.kind === 'text' && <FieldForm key={`t${src.text}`} label="Texte" value={src.text} busy={busy} onSave={async (text) => { if (await change({ text })) setVersion((v) => v + 1) }} />}
+      {src && item.kind === 'text' && <ColorPicker value={src.color} busy={busy} onPick={async (color) => { if (await change({ color })) setVersion((v) => v + 1) }} />}
       {src && item.kind === 'web' && <FieldForm key={`u${src.url}`} label="Adresse de la page" value={src.url} busy={busy} onSave={async (url) => { if (await change({ url })) setVersion((v) => v + 1) }} />}
       {item.kind !== 'audio' && item.kind !== 'color' && (
         <div>
@@ -97,9 +140,6 @@ function ItemEditor({ scene, item, busy, change, remove }: {
           {item.rect === null && <p className="muted small">Cet élément est tourné dans OBS : choisir une place le remet droit.</p>}
         </div>
       )}
-      <button type="button" className={`button button-sm${armed ? ' is-armed' : ''}`} disabled={busy} onClick={() => (armed ? remove() : setArmed(true))} onBlur={() => setArmed(false)}>
-        {armed ? `Oui, retirer de « ${scene} »` : 'Retirer de la scène'}
-      </button>
     </div>
   )
 }
@@ -118,6 +158,27 @@ function ScreenPicker({ choices, busy, onPick }: { choices: ObsChoice[]; busy: b
           </button>
         )
       })}
+    </div>
+  )
+}
+
+/** Quelques couleurs prêtes, ou n'importe laquelle avec la palette du système */
+function ColorPicker({ value, busy, onPick }: { value: string; busy: boolean; onPick: (c: string) => void }) {
+  const [draft, setDraft] = useState<string | null>(null) // la palette envoie une valeur à chaque mouvement
+  const latest = useRef(onPick)
+  useEffect(() => { latest.current = onPick })
+  useEffect(() => {
+    if (draft === null) return
+    const id = setTimeout(() => { latest.current(draft); setDraft(null) }, 300)
+    return () => clearTimeout(id)
+  }, [draft])
+  return (
+    <div>
+      <p className="stat-label">Couleur</p>
+      <div className="chip-row">
+        {textColors.map((c) => <button key={c.value} type="button" className={`color-dot${value === c.value ? ' is-on' : ''}`} style={{ background: c.value }} title={c.label} aria-label={c.label} aria-pressed={value === c.value} disabled={busy} onClick={() => onPick(c.value)} />)}
+        <label className="color-more small"><input type="color" value={draft ?? value} onChange={(e) => setDraft(e.target.value)} />Autre</label>
+      </div>
     </div>
   )
 }

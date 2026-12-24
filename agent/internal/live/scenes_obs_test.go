@@ -131,8 +131,18 @@ func TestScenesWithRealOBS(t *testing.T) {
 	if state().Current != screen {
 		t.Fatal("la scène affichée n'a pas changé")
 	}
-	if o.RemoveScene(ctx, screen) == nil {
-		t.Fatal("la scène affichée ne doit pas être supprimée")
+	red := "#e5735f"
+	must(o.Change(ctx, screen, a.ID, ItemChange{Color: &red}))
+	if d, err := o.Detail(ctx, a.Name); err != nil || d.Color != red {
+		t.Fatalf("couleur du texte : %q %v", d.Color, err)
+	}
+	for _, s := range state().Sounds {
+		d, err := o.Detail(ctx, s.Name)
+		must(err)
+		t.Logf("%s : %+v", s.Name, d)
+		if len(d.Choices) > 0 {
+			must(o.Choose(ctx, s.Name, d.Choices[len(d.Choices)-1].Value))
+		}
 	}
 	if dir := os.Getenv("HUNE_TEST_SHOTS"); dir != "" {
 		for _, s := range []string{soon, screen} {
@@ -143,8 +153,12 @@ func TestScenesWithRealOBS(t *testing.T) {
 			_ = os.WriteFile(filepath.Join(dir, s+".jpg"), b, 0o600)
 		}
 	}
+	must(o.RemoveScene(ctx, screen)) // affichée, hors live : OBS passe d'abord à une autre
+	if c := state().Current; c == screen || c == "" {
+		t.Fatalf("scène affichée après suppression : %q", c)
+	}
 	must(o.Request(ctx, "SetCurrentProgramScene", map[string]any{"sceneName": first}, nil))
-	for _, s := range []string{soon, again, screen} {
+	for _, s := range []string{soon, again} {
 		must(o.RemoveScene(ctx, s))
 	}
 }

@@ -1,12 +1,12 @@
 // Les scènes d'OBS sans ouvrir OBS : un clic pour changer ce que voient les spectateurs,
 // l'image de la scène à arranger à la souris, l'écran à montrer et le son.
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
-import { isLive, send, sendObs, useObs } from '../../core/api'
-import type { ObsScene, ObsSound, ObsState } from '../../core/types'
+import { isLive, obsSource, send, sendObs, useObs } from '../../core/api'
+import type { ObsChoice, ObsScene, ObsSound, ObsState } from '../../core/types'
 import { AddItem, SceneItems } from './SceneItems'
-import { IconMic, IconSpeaker } from './sceneIcons'
+import { IconCross, IconMic, IconSpeaker } from './sceneIcons'
 import { templates } from './scenes'
 import { SceneStage } from './SceneStage'
 import { useShot } from './useShots'
@@ -16,7 +16,7 @@ export function ScenesPanel() {
   if (!data) return null
   return (
     <Card anchor="obs-scenes" title="Scènes OBS" className="mt scenes-panel" action={data.connected && <span className="muted">{data.streaming ? 'en direct' : 'OBS branché'}</span>}>
-      {data.connected ? <Scenes obs={data} reload={reload} /> : <ConnectObs error={data.error} onDone={reload} />}
+      {data.connected ? <Scenes obs={data} reload={reload} /> : <ConnectObs error={data.error} running={data.running} onDone={reload} />}
     </Card>
   )
 }
@@ -28,9 +28,15 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
   const [missing, setMissing] = useState<string[]>([])
   const show = useAction(reload)
   const place = useAction(reload)
+  const del = useAction()
   // Sans choix, on travaille sur la scène affichée.
   const scene = obs.scenes.find((s) => s.name === editing) ?? obs.scenes.find((s) => s.name === obs.current) ?? obs.scenes[0]
   const edit = (name: string) => { setEditing(name); setItem(null) }
+  const removeScene = (name: string) => del.run(async () => {
+    await sendObs('DELETE', `/scenes?scene=${encodeURIComponent(name)}`)
+    if (scene?.name === name) edit('')
+    reload()
+  })
   const fresh = obs.scenes.every((s) => s.items.length === 0) // OBS tout neuf
 
   return (
@@ -41,16 +47,18 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
       <ul className="scene-strip">
         {obs.scenes.map((s) => (
           <SceneTile key={s.name} scene={s} current={s.name === obs.current} streaming={obs.streaming} editing={s.name === scene?.name} ratio={obs.width / obs.height || 16 / 9} busy={show.busy}
-            onShow={() => { edit(s.name); if (s.name !== obs.current) show.run(() => sendObs('POST', '/switch', { scene: s.name })) }} onEdit={() => edit(s.name)} />
+            onShow={() => { edit(s.name); if (s.name !== obs.current) show.run(() => sendObs('POST', '/switch', { scene: s.name })) }} onEdit={() => edit(s.name)}
+            locked={whyKept(s, obs)} removing={del.busy} onRemove={() => removeScene(s.name)} />
         ))}
         <li><button type="button" className="scene-new" aria-expanded={adding} onClick={() => setAdding((a) => !a)}>{adding ? 'Annuler' : '+ Nouvelle scène'}</button></li>
       </ul>
       {show.msg && !show.msg.ok && <p className="accent-text-warn small">{show.msg.text}</p>}
+      {del.msg && !del.msg.ok && <p className="accent-text-warn small">{del.msg.text}</p>}
       {adding && <NewScene onDone={(name) => { setAdding(false); edit(name); reload() }} />}
 
       {scene && (
         <section className="scene-work">
-          <SceneHead key={scene.name} scene={scene} obs={obs} onRenamed={(n) => { edit(n); reload() }} onRemoved={() => { edit(''); reload() }} />
+          <SceneHead key={scene.name} scene={scene} obs={obs} onRenamed={(n) => { edit(n); reload() }} removing={del.busy} onRemove={() => removeScene(scene.name)} />
           <div className="scene-grid">
             <div>
               <SceneStage scene={scene} ratio={obs.width / obs.height || 16 / 9} selected={item} onSelect={setItem}
@@ -69,9 +77,18 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
   )
 }
 
-function SceneTile({ scene, current, streaming, editing, ratio, busy, onShow, onEdit }: {
+/** Pourquoi une scène ne peut pas être supprimée maintenant ('' : elle peut l'être) */
+function whyKept(scene: ObsScene, obs: ObsState) {
+  if (obs.scenes.length < 2) return 'OBS garde toujours au moins une scène'
+  if (obs.streaming && scene.name === obs.current) return 'Tes spectateurs la voient : montre d’abord une autre scène'
+  return ''
+}
+
+function SceneTile({ scene, current, streaming, editing, ratio, busy, onShow, onEdit, locked, removing, onRemove }: {
   scene: ObsScene; current: boolean; streaming: boolean; editing: boolean; ratio: number; busy: boolean; onShow: () => void; onEdit: () => void
+  locked: string; removing: boolean; onRemove: () => void
 }) {
+  const [asking, setAsking] = useState(false)
   const image = useShot(scene.name, 320, current ? 3_000 : 15_000, scene)
   return (
     <li className={`scene-tile${current ? ' is-current' : ''}${editing ? ' is-editing' : ''}`}>
@@ -79,16 +96,23 @@ function SceneTile({ scene, current, streaming, editing, ratio, busy, onShow, on
         {image && <img src={image} alt="" draggable={false} />}
         {current && <span className="scene-badge">{streaming && <span className="status-dot" aria-hidden />}{streaming ? 'en direct' : 'affichée'}</span>}
       </button>
+      {asking ? (
+        <div className="scene-ask" style={{ aspectRatio: ratio }}>
+          <span>Supprimer cette scène ?</span>
+          <div><button type="button" className="button button-sm is-armed" autoFocus disabled={removing} onClick={onRemove}>Supprimer</button><button type="button" className="button button-sm" onClick={() => setAsking(false)}>Non</button></div>
+        </div>
+      ) : <button type="button" className="scene-cross" disabled={!!locked} title={locked || 'Supprimer la scène'} aria-label={`Supprimer la scène ${scene.name}`} onClick={() => setAsking(true)}><IconCross /></button>}
       <div className="scene-tile-foot"><b title={scene.name}>{scene.name}</b><button type="button" className="linkbtn small muted" onClick={onEdit}>Modifier</button></div>
     </li>
   )
 }
 
-function SceneHead({ scene, obs, onRenamed, onRemoved }: { scene: ObsScene; obs: ObsState; onRenamed: (name: string) => void; onRemoved: () => void }) {
+function SceneHead({ scene, obs, onRenamed, removing, onRemove }: { scene: ObsScene; obs: ObsState; onRenamed: (name: string) => void; removing: boolean; onRemove: () => void }) {
   const [name, setName] = useState<string | null>(null)
   const [armed, setArmed] = useState(false)
   const act = useAction()
   const current = scene.name === obs.current
+  const locked = whyKept(scene, obs)
 
   function rename(e: FormEvent) {
     e.preventDefault()
@@ -104,10 +128,8 @@ function SceneHead({ scene, obs, onRenamed, onRemoved }: { scene: ObsScene; obs:
           <span className="muted small">{current ? (obs.streaming ? 'tes spectateurs la voient en ce moment' : 'affichée dans OBS') : 'pas affichée : tu peux la préparer tranquillement'}</span>
           <div className="row-buttons">
             <button type="button" className="button button-sm" onClick={() => setName(scene.name)}>Renommer</button>
-            {!current && obs.scenes.length > 1 && (
-              <button type="button" className={`button button-sm${armed ? ' is-armed' : ''}`} disabled={act.busy} onBlur={() => setArmed(false)}
-                onClick={() => (armed ? act.run(async () => { await sendObs('DELETE', `/scenes?scene=${encodeURIComponent(scene.name)}`); onRemoved() }) : setArmed(true))}>{armed ? 'Oui, supprimer' : 'Supprimer'}</button>
-            )}
+            <button type="button" className={`button button-sm${armed ? ' is-armed' : ''}`} disabled={!!locked || removing} title={locked || undefined} onBlur={() => setArmed(false)}
+              onClick={() => (armed ? onRemove() : setArmed(true))}>{armed ? 'Oui, supprimer' : 'Supprimer'}</button>
           </div>
         </>
       ) : (
@@ -170,7 +192,30 @@ function Sounds({ obs, onChange }: { obs: ObsState; onChange: () => void }) {
   )
 }
 
-function SoundRow({ sound, run }: { sound: ObsSound; run: (c: { muted?: boolean; volume?: number }) => Promise<unknown> }) {
+const deviceTitle = { mic: 'Quel micro ?', desktop: 'Quelle sortie tes spectateurs entendent ?', media: '' }
+
+/** Micro, casque ou enceintes : la liste est relue à chaque ouverture, pour voir un casque qu'on vient de brancher */
+function DevicePicker({ sound, onPick }: { sound: ObsSound; onPick: (value: string | number) => Promise<unknown> }) {
+  const [choices, setChoices] = useState<ObsChoice[]>([])
+  const load = () => obsSource(sound.name).then((s) => setChoices(s.choices)).catch(() => {})
+  useEffect(() => {
+    let cancelled = false
+    obsSource(sound.name).then((s) => { if (!cancelled) setChoices(s.choices) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [sound.name])
+  if (choices.length === 0) return null
+  const current = choices.findIndex((c) => c.current)
+  return (
+    <label className="sound-device"><span className="muted small">{deviceTitle[sound.kind]}</span>
+    <select className="input" value={current} onFocus={load}
+      onChange={(e) => { const c = choices[Number(e.target.value)]; setChoices(choices.map((x) => ({ ...x, current: x === c }))); onPick(c.value).finally(load) }}>
+      {current < 0 && <option value={-1}>Débranché</option>}
+      {choices.map((c, i) => <option key={String(c.value)} value={i}>{c.label}{c.detail && ` (${c.detail})`}</option>)}
+    </select></label>
+  )
+}
+
+function SoundRow({ sound, run }: { sound: ObsSound; run: (c: { muted?: boolean; volume?: number; device?: string | number }) => Promise<unknown> }) {
   const [draft, setDraft] = useState<number | null>(null) // pendant qu'on tire le curseur
   const commit = () => { if (draft !== null) run({ volume: draft }).finally(() => setDraft(null)) }
   const Icon = sound.kind === 'mic' ? IconMic : IconSpeaker
@@ -181,23 +226,27 @@ function SoundRow({ sound, run }: { sound: ObsSound; run: (c: { muted?: boolean;
       <span className="sound-name">{sound.name}</span>
       <input type="range" min={0} max={100} value={volume} aria-label={`Volume ${sound.name}`} onChange={(e) => setDraft(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
       <span className="mono small muted">{sound.muted ? 'coupé' : `${volume} %`}</span>
+      {sound.kind !== 'media' && <DevicePicker sound={sound} onPick={(device) => run({ device })} />}
     </li>
   )
 }
 
-function ConnectObs({ error, onDone }: { error: string; onDone: () => void }) {
+function ConnectObs({ error, running, onDone }: { error: string; running: boolean; onDone: () => void }) {
   const [addr, setAddr] = useState('localhost:4455')
   const [password, setPassword] = useState('')
   const auto = useAction(onDone)
   const manual = useAction(onDone)
   const [message, setMessage] = useState('')
-  const connect = () => { setMessage(''); auto.run(async () => { setMessage((await sendObs<{ message: string }>('POST', '/connect')).message) }) }
+  const [doing, setDoing] = useState('')
+  const go = (what: 'connect' | 'launch') => { setMessage(''); setDoing(what); auto.run(async () => { setMessage((await sendObs<{ message: string }>('POST', `/${what}`)).message) }) }
   return (
     <div className="scene-connect">
       <p>Change de scène, choisis l’écran à montrer et place ta webcam d’ici, sans ouvrir OBS.</p>
-      <div className="row-buttons"><button type="button" className="button button-primary" disabled={auto.busy} onClick={connect}>{auto.busy ? 'Branchement…' : 'Brancher OBS'}</button></div>
+      <div className="row-buttons"><button type="button" className="button button-primary" disabled={auto.busy} onClick={() => go('connect')}>{auto.busy && doing === 'connect' ? 'Branchement…' : 'Brancher OBS'}</button>
+        {!running && <button type="button" className="button" disabled={auto.busy} onClick={() => go('launch')}>{auto.busy && doing === 'launch' ? 'Ouverture…' : 'Lancer OBS'}</button>}
+      </div>
       <p className="muted small">Hune lit le mot de passe d’OBS sur ce PC et active la liaison s’il le faut.</p>
-      {message ? <p className="small">{message}</p> : auto.msg && !auto.msg.ok ? <p className="accent-text-warn small">{auto.msg.text}</p> : error && <p className="muted small">État : {error}</p>}
+      {message ? <p className="small">{message}</p> : auto.msg && !auto.msg.ok ? <p className="accent-text-warn small">{auto.msg.text}</p> : error && <p className="muted small">{running ? `État : ${error}` : 'OBS est fermé sur ce PC.'}</p>}
       <details>
         <summary className="muted small">Brancher à la main (OBS sur un autre PC)</summary>
         <form className="scene-manual" onSubmit={(e) => { e.preventDefault(); manual.run(() => send('PUT', '/api/live/settings', { obsAddr: addr, ...(password ? { obsPassword: password } : {}) }), 'Enregistré : la liaison se fait dans quelques secondes.') }}>

@@ -18,6 +18,8 @@ import (
 	"github.com/shirou/gopsutil/v4/process"
 )
 
+var errNoOBS = errors.New("OBS introuvable sur ce PC : installe-le depuis obsproject.com, puis réessaie")
+
 func obsConfigPath() string {
 	dir, err := os.UserConfigDir()
 	if err != nil {

@@ -17,6 +17,18 @@ export const addHelp: Partial<Record<ObsKind, string>> = {
   web: 'alertes, chat, widget Twitch',
 }
 
+/** Couleurs proposées pour un texte */
+export const textColors = [
+  { value: '#ffffff', label: 'Blanc' },
+  { value: '#000000', label: 'Noir' },
+  { value: '#ffd400', label: 'Jaune' },
+  { value: '#ff4d4d', label: 'Rouge' },
+  { value: '#ff7ac6', label: 'Rose' },
+  { value: '#a970ff', label: 'Violet' },
+  { value: '#4da3ff', label: 'Bleu' },
+  { value: '#5ee07a', label: 'Vert' },
+]
+
 export const templates = [
   { id: 'game', label: 'Jeu + webcam', help: 'le jeu, et toi dans un coin' },
   { id: 'screen', label: 'Écran + webcam', help: 'ton écran principal, et toi dans un coin' },

@@ -127,3 +127,33 @@ func TestVolumeCurve(t *testing.T) {
 		t.Error("au plus 100 %")
 	}
 }
+
+func TestTextColor(t *testing.T) {
+	n, ok := obsColor("#e5735f")
+	if !ok || n != 0xFF5F73E5 {
+		t.Fatalf("%x", n)
+	}
+	if got := readColor(float64(n)); got != "#e5735f" {
+		t.Fatal(got)
+	}
+	if readColor(nil) != "#ffffff" {
+		t.Fatal("blanc par défaut")
+	}
+	if _, ok := obsColor("red"); ok {
+		t.Fatal("couleur invalide acceptée")
+	}
+}
+
+func TestChoiceKind(t *testing.T) {
+	for kind, want := range map[string]sourceKind{
+		"wasapi_input_capture":          {"mic", "wasapi_input_capture", "device_id"},
+		"wasapi_output_capture":         {"desktop", "wasapi_output_capture", "device_id"},
+		"wasapi_process_output_capture": {"window", "wasapi_process_output_capture", "window"},
+		"monitor_capture":               {"screen", "monitor_capture", "monitor_id"},
+		"ffmpeg_source":                 {"media", "ffmpeg_source", ""},
+	} {
+		if got := choiceKind(kind); got != want {
+			t.Errorf("%s : %+v", kind, got)
+		}
+	}
+}

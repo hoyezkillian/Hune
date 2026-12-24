@@ -53,6 +53,7 @@ type Sound struct {
 type OBSState struct {
 	Connected   bool     `json:"connected"`
 	Error       string   `json:"error"`
+	Running     bool     `json:"running"` // OBS est ouvert sur ce PC (lu seulement quand il n'est pas branché)
 	Streaming   bool     `json:"streaming"`
 	Width       int      `json:"width"`
 	Height      int      `json:"height"`
@@ -103,6 +104,21 @@ func findKind(obsKind string) sourceKind {
 		if k.obs == b {
 			return k
 		}
+	}
+	return sourceKind{}
+}
+
+// choiceKind : comme findKind, avec les sons dont on choisit l'appareil (micro, casque, enceintes).
+func choiceKind(obsKind string) sourceKind {
+	if k := findKind(obsKind); k.kind != "" {
+		return k
+	}
+	b := baseKind(obsKind)
+	switch kind := soundKind(obsKind); {
+	case b == "wasapi_process_output_capture": // le son d'un seul logiciel
+		return sourceKind{"window", b, "window"}
+	case b != "sck_audio_capture" && (kind == "mic" || kind == "desktop"):
+		return sourceKind{kind, b, "device_id"}
 	}
 	return sourceKind{}
 }
@@ -488,6 +504,7 @@ type SourceDetail struct {
 	Kind    string   `json:"kind"`
 	Choices []Choice `json:"choices"`
 	Text    string   `json:"text"`
+	Color   string   `json:"color"` // couleur du texte, #rrggbb
 	URL     string   `json:"url"`
 }
 
@@ -500,8 +517,11 @@ func (o *OBS) Detail(ctx context.Context, source string) (SourceDetail, error) {
 	if err := o.Request(ctx, "GetInputSettings", map[string]any{"inputName": source}, &s); err != nil {
 		return d, err
 	}
-	k := findKind(s.Kind)
+	k := choiceKind(s.Kind)
 	d.Kind = k.kind
+	if k.kind == "text" {
+		d.Color = readColor(s.Settings[colorProps(s.Kind)[0]])
+	}
 	d.Text, _ = s.Settings["text"].(string)
 	d.URL, _ = s.Settings["url"].(string)
 	if k.prop == "" || (k.obs == "v4l2_input" && o.noLinuxWebcam()) {
@@ -518,6 +538,10 @@ func (o *OBS) Detail(ctx context.Context, source string) (SourceDetail, error) {
 		return d, err
 	}
 	current := s.Settings[k.prop]
+	device := k.kind == "mic" || k.kind == "desktop"
+	if device && current == nil {
+		current = "default"
+	}
 	if k.kind == "game" {
 		auto := s.Settings["capture_mode"] != "window"
 		d.Choices = append(d.Choices, Choice{Value: "", Label: "Détection automatique", Detail: "le jeu en plein écran", Current: auto})
@@ -533,6 +557,12 @@ func (o *OBS) Detail(ctx context.Context, source string) (SourceDetail, error) {
 			continue
 		}
 		c := Choice{Value: it.Value, Label: it.Name, Current: current != nil && it.Value == current}
+		if device && it.Value == "default" {
+			c.Label, c.Detail = "Par défaut", "celui choisi dans Windows"
+			if runtime.GOOS != "windows" {
+				c.Detail = "celui du système"
+			}
+		}
 		switch k.kind {
 		case "screen":
 			c.Screen, c.Detail = parseScreen(it.Name)
@@ -554,13 +584,18 @@ func (o *OBS) Detail(ctx context.Context, source string) (SourceDetail, error) {
 // aucune (défaut de son module v4l2, vu avec OBS 30). On vérifie donc avant, si OBS est sur ce PC.
 func (o *OBS) noLinuxWebcam() bool {
 	o.mu.Lock()
-	host, _, _ := net.SplitHostPort(o.addr)
+	addr := o.addr
 	o.mu.Unlock()
-	if runtime.GOOS != "linux" || (host != "localhost" && host != "127.0.0.1" && host != "::1") {
+	if runtime.GOOS != "linux" || !onThisPC(addr) {
 		return false
 	}
 	found, _ := filepath.Glob("/dev/video*")
 	return len(found) == 0
+}
+
+func onThisPC(addr string) bool {
+	host, _, _ := net.SplitHostPort(addr)
+	return host == "localhost" || host == "127.0.0.1" || host == "::1"
 }
 
 func virtual(name string) int {
@@ -656,7 +691,7 @@ func (o *OBS) Choose(ctx context.Context, source string, value any) error {
 	if err := o.Request(ctx, "GetInputSettings", map[string]any{"inputName": source}, &s); err != nil {
 		return err
 	}
-	k := findKind(s.Kind)
+	k := choiceKind(s.Kind)
 	if k.prop == "" {
 		return errors.New("rien à choisir pour cet élément")
 	}
@@ -842,6 +877,46 @@ func textSettings(kind, text string) map[string]any {
 	return map[string]any{"text": text, "align": "center", "font": map[string]any{"face": face, "style": "Bold", "size": 160, "flags": 1}}
 }
 
+// colorProps : réglages qui portent la couleur d'un texte (le texte de Linux et macOS en a deux, haut et bas).
+func colorProps(obsKind string) []string {
+	if baseKind(obsKind) == "text_ft2_source" {
+		return []string{"color1", "color2"}
+	}
+	return []string{"color"}
+}
+
+var colorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+// OBS range les couleurs à l'envers (bleu, vert, rouge), avec l'opacité devant.
+func obsColor(hex string) (uint32, bool) {
+	if !colorRe.MatchString(hex) {
+		return 0, false
+	}
+	n, _ := strconv.ParseUint(hex[1:], 16, 32)
+	return 0xFF000000 | uint32(n&0xFF)<<16 | uint32(n&0xFF00) | uint32(n>>16), true
+}
+
+func readColor(v any) string {
+	f, ok := v.(float64)
+	if !ok {
+		return "#ffffff" // réglage jamais touché : blanc
+	}
+	n := uint32(int64(f))
+	return fmt.Sprintf("#%02x%02x%02x", n&0xFF, n>>8&0xFF, n>>16&0xFF)
+}
+
+func (o *OBS) setTextColor(ctx context.Context, source, obsKind, hex string) error {
+	c, ok := obsColor(hex)
+	if !ok {
+		return errors.New("couleur invalide")
+	}
+	settings := map[string]any{}
+	for _, p := range colorProps(obsKind) {
+		settings[p] = c
+	}
+	return o.set(ctx, source, settings)
+}
+
 func numbered(name string, i int) string {
 	if i < 2 {
 		return name
@@ -905,17 +980,37 @@ func (o *OBS) CreateScene(ctx context.Context, tpl, name string) (created string
 	return created, warnings, nil
 }
 
-// RemoveScene supprime une scène, sauf celle que voient les spectateurs.
+// RemoveScene supprime une scène. Si elle est affichée, Hune passe d'abord à sa voisine ;
+// pendant un live, c'est refusé : les spectateurs ne doivent pas voir une scène non choisie.
 func (o *OBS) RemoveScene(ctx context.Context, scene string) error {
 	names, current, err := o.sceneNames(ctx)
 	if err != nil {
 		return err
 	}
+	i := slices.Index(names, scene)
+	if i < 0 {
+		return errors.New("cette scène n’existe plus dans OBS")
+	}
 	if len(names) < 2 {
 		return errors.New("OBS garde toujours au moins une scène")
 	}
 	if scene == current {
-		return errors.New("cette scène est affichée : affiches-en une autre avant de la supprimer")
+		var stream struct {
+			Active bool `json:"outputActive"`
+		}
+		if err := o.Request(ctx, "GetStreamStatus", nil, &stream); err != nil {
+			return err
+		}
+		if stream.Active {
+			return errors.New("tes spectateurs voient cette scène : montres-en une autre, puis supprime-la")
+		}
+		next := i + 1
+		if next == len(names) {
+			next = i - 1
+		}
+		if err := o.Request(ctx, "SetCurrentProgramScene", map[string]any{"sceneName": names[next]}, nil); err != nil {
+			return err
+		}
 	}
 	return o.Request(ctx, "RemoveScene", map[string]any{"sceneName": scene}, nil)
 }
@@ -927,6 +1022,7 @@ type ItemChange struct {
 	Move    int     `json:"move"` // +1 : vers l'avant, -1 : vers le fond
 	Choice  any     `json:"choice"`
 	Text    *string `json:"text"`
+	Color   *string `json:"color"` // #rrggbb
 	URL     *string `json:"url"`
 }
 
@@ -954,6 +1050,14 @@ func (o *OBS) Change(ctx context.Context, scene string, id int, c ItemChange) er
 			return errors.New("texte invalide")
 		}
 		if err := o.set(ctx, source, map[string]any{"text": *c.Text}); err != nil {
+			return err
+		}
+	}
+	if c.Color != nil {
+		if kind != "text" {
+			return errors.New("seul un texte a une couleur")
+		}
+		if err := o.setTextColor(ctx, source, items[i].InputKind, *c.Color); err != nil {
 			return err
 		}
 	}

@@ -1,6 +1,7 @@
 package live
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
 )
@@ -42,6 +44,34 @@ func (m *Module) saveImage(data string) (string, error) {
 	return file, nil
 }
 
+// plugLocal lit les réglages d'OBS sur ce PC et les garde.
+func (m *Module) plugLocal(running bool) error {
+	addr, password, err := localOBS(obsConfigPath(), running)
+	if err != nil {
+		return err
+	}
+	m.mu.Lock()
+	m.s.OBSAddr, m.s.OBSPassword = addr, password
+	err = m.saveLocked()
+	m.obsStats, m.obsErr = nil, ""
+	m.mu.Unlock()
+	if err != nil {
+		return errors.New("impossible d’enregistrer les réglages")
+	}
+	m.obs.Configure(addr, password)
+	return nil
+}
+
+// running : OBS est-il ouvert ? Lire tous les programmes coûte un peu, la réponse sert 4 s.
+func (m *Module) running(ctx context.Context) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if time.Since(m.obsRunAt) > 4*time.Second {
+		m.obsRun, m.obsRunAt = obsRunning(ctx), time.Now()
+	}
+	return m.obsRun
+}
+
 func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 	fail := func(w http.ResponseWriter, err error) { httpx.Error(w, http.StatusBadGateway, err.Error()) }
 	done := func(w http.ResponseWriter, err error) {
@@ -61,7 +91,7 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 		m.mu.Unlock()
 		st := OBSState{Scenes: []Scene{}, Sounds: []Sound{}, Transitions: []string{}, Kinds: []string{}}
 		if offline != "" { // Run réessaie toutes les 5 s : inutile d'attendre OBS ici
-			st.Error = offline
+			st.Error, st.Running = offline, m.running(r.Context())
 			httpx.JSON(w, st)
 			return
 		}
@@ -92,23 +122,12 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 	})
 	add("POST /api/live/obs/connect", func(w http.ResponseWriter, r *http.Request) {
 		running := obsRunning(r.Context())
-		addr, password, err := localOBS(obsConfigPath(), running)
-		if err != nil {
+		if err := m.plugLocal(running); err != nil {
 			fail(w, err)
 			return
 		}
-		m.mu.Lock()
-		m.s.OBSAddr, m.s.OBSPassword = addr, password
-		err = m.saveLocked()
-		m.obsStats, m.obsErr = nil, ""
-		m.mu.Unlock()
-		if err != nil {
-			httpx.Error(w, http.StatusInternalServerError, "impossible d'enregistrer")
-			return
-		}
-		m.obs.Configure(addr, password)
 		if !running {
-			httpx.JSON(w, map[string]string{"message": "C’est réglé. Ouvre OBS : tes scènes apparaîtront ici."})
+			httpx.JSON(w, map[string]string{"message": "C’est réglé. Lance OBS : tes scènes apparaîtront ici."})
 			return
 		}
 		if err := m.obs.Request(r.Context(), "GetVersion", nil, nil); err != nil {
@@ -116,6 +135,31 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		httpx.JSON(w, map[string]string{"message": "OBS est branché."})
+	})
+	// Lancer OBS, en activant au passage la liaison : c'est le bon moment, il est fermé.
+	add("POST /api/live/obs/launch", func(w http.ResponseWriter, r *http.Request) {
+		if obsRunning(r.Context()) {
+			fail(w, errors.New("OBS est déjà ouvert : clique sur « Brancher OBS »"))
+			return
+		}
+		m.mu.Lock()
+		addr := m.s.OBSAddr
+		m.mu.Unlock()
+		// La liaison échoue au tout premier lancement d'OBS : ses réglages n'existent pas encore.
+		// Un OBS branché à la main sur un autre PC garde son adresse.
+		plugged := addr != "" && !onThisPC(addr) || m.plugLocal(false) == nil
+		if err := launchOBS(); err != nil {
+			fail(w, err)
+			return
+		}
+		m.mu.Lock()
+		m.obsRunAt = time.Time{}
+		m.mu.Unlock()
+		msg := "OBS s’ouvre : tes scènes arrivent dans quelques secondes."
+		if !plugged {
+			msg = "OBS s’ouvre. Si tes scènes n’apparaissent pas, ferme-le puis clique sur « Brancher OBS »."
+		}
+		httpx.JSON(w, map[string]string{"message": msg})
 	})
 	add("POST /api/live/obs/switch", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
@@ -240,6 +284,7 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 			Name   string   `json:"name"`
 			Muted  *bool    `json:"muted"`
 			Volume *float64 `json:"volume"`
+			Device any      `json:"device"` // micro, casque, enceintes
 		}
 		if !httpx.Decode(w, r, 4096, &in) {
 			return
@@ -250,6 +295,9 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 		}
 		if err == nil && in.Muted != nil {
 			err = m.obs.Request(r.Context(), "SetInputMute", map[string]any{"inputName": in.Name, "inputMuted": *in.Muted}, nil)
+		}
+		if err == nil && in.Device != nil {
+			err = m.obs.Choose(r.Context(), in.Name, in.Device)
 		}
 		done(w, err)
 	})

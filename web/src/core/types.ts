@@ -677,6 +677,8 @@ export interface ObsSound { name: string; kind: 'mic' | 'desktop' | 'media'; mut
 export interface ObsState {
   connected: boolean
   error: string
+  /** OBS est ouvert sur ce PC (utile seulement quand il n'est pas branché) */
+  running: boolean
   streaming: boolean
   width: number
   height: number
@@ -688,6 +690,6 @@ export interface ObsState {
   kinds: ObsKind[]
 }
 export interface ObsChoice { value: string | number; label: string; detail: string; current: boolean; screen: ObsRect | null }
-export interface ObsSource { kind: ObsKind | ''; choices: ObsChoice[]; text: string; url: string }
+export interface ObsSource { kind: ObsKind | 'mic' | 'desktop' | ''; choices: ObsChoice[]; text: string; color: string; url: string }
 /** Ce qui change sur un élément d'une scène (absent = inchangé) */
-export interface ObsItemChange { visible?: boolean; rect?: ObsRect; move?: 1 | -1; choice?: string | number; text?: string; url?: string }
+export interface ObsItemChange { visible?: boolean; rect?: ObsRect; move?: 1 | -1; choice?: string | number; text?: string; color?: string; url?: string }
