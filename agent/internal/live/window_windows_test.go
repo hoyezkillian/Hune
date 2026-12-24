@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -68,6 +69,8 @@ func TestRealWindow(t *testing.T) {
 	t.Cleanup(func() {
 		if t.Failed() {
 			t.Logf("fenêtres d’OBS : %+v", findOBS())
+			out, _ := exec.Command("powershell", "-NoProfile", "-Command", "Get-Date -f HH:mm:ss.fff; Get-CimInstance Win32_Process -Filter \"Name like 'obs%'\" | Format-List Name,ProcessId,ParentProcessId,CommandLine,ThreadCount,HandleCount; Get-Process obs* | Format-List Name,Id,HasExited,Responding,CPU").CombinedOutput()
+			t.Logf("%s", out)
 		}
 	})
 	launch(`{}`, "hidden")
