@@ -315,7 +315,7 @@ export interface ActionsState {
   protected: string[]
 }
 
-/** Réglages des alertes Discord (GET /api/settings/alerts), miroir de agent/internal/alerts */
+/** Réglages des alertes (GET /api/settings/alerts), miroir de agent/internal/alerts */
 export interface AlertSettings {
   discordConfigured: boolean
   /** fin de l'adresse du webhook, pour reconnaître le salon (l'adresse complète ne quitte jamais l'agent) */
@@ -325,6 +325,10 @@ export interface AlertSettings {
   minSeverity: 'critical' | 'warning'
   lastError: string
   lastSent: string | null
+  /** notifications sur le téléphone (ntfy) */
+  phoneConfigured: boolean
+  phoneLastError: string
+  phoneLastSent: string | null
 }
 
 // ── HUNE Studio (GET /api/twitch, agent/internal/twitch/module.go) ──

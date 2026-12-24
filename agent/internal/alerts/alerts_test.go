@@ -38,11 +38,11 @@ func TestUpdateKeepsSecretPrivate(t *testing.T) {
 		t.Fatal(err)
 	}
 	bad := "https://evil.example/api/webhooks/123"
-	if err := n.Update(&bad, ""); err != ErrInvalidWebhook {
+	if err := n.Update(Change{DiscordWebhook: &bad}); err != ErrInvalidWebhook {
 		t.Fatalf("adresse hors Discord acceptée : %v", err)
 	}
 	hook := "https://discord.com/api/webhooks/123456/secret-token-abcd"
-	if err := n.Update(&hook, "warning"); err != nil {
+	if err := n.Update(Change{DiscordWebhook: &hook, MinSeverity: "warning"}); err != nil {
 		t.Fatal(err)
 	}
 	p := n.Public()

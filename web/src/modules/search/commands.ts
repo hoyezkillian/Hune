@@ -56,7 +56,8 @@ const places: Command[] = [
   { id: 'history', title: 'Voir l’historique des alertes', sub: 'Security', words: 'historique evenements passe semaine mois anciennes', icon: 'shield', route: 'security', anchors: ['history'] },
   { id: 'connections', title: 'Voir quels programmes utilisent Internet', sub: 'Security', words: 'connexions actives reseau applications logiciels ip', icon: 'shield', route: 'security', anchors: ['connections'] },
   { id: 'ports', title: 'Voir les portes ouvertes sur mon PC (ports)', sub: 'Security', words: 'port ecoute expose ouvert reseau', icon: 'shield', route: 'security', anchors: ['ports'] },
-  { id: 'discord-alerts', title: 'Recevoir les alertes sur Discord', sub: 'Security', words: 'notification notifications prevenir message webhook avertir telephone', icon: 'shield', route: 'security', anchors: ['discord-alerts'] },
+  { id: 'phone-alerts', title: 'Recevoir les alertes sur mon téléphone', sub: 'Security', words: 'notification notifications prevenir avertir message portable mobile iphone android ntfy qr code relier', icon: 'shield', route: 'security', anchors: ['alerts'] },
+  { id: 'discord-alerts', title: 'Recevoir les alertes sur Discord', sub: 'Security', words: 'notification prevenir message webhook avertir salon', icon: 'shield', route: 'security', anchors: ['alerts'] },
   // Mon PC
   { id: 'slow', title: 'Trouver pourquoi mon PC rame', sub: 'Mon PC', words: 'ramer lent lente lenteur ralentit ralenti lag bug bloque accelerer rapide redemarrer fermer programme', icon: 'broom', route: 'care', anchors: ['slow'] },
   { id: 'bin', title: 'Récupérer un fichier supprimé', sub: 'Mon PC', words: 'corbeille ouvrir voir recuperer restaurer retrouver efface erreur annuler', icon: 'broom', route: 'care', anchors: ['bin', 'clean'] },

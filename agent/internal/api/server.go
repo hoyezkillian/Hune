@@ -37,8 +37,10 @@ type HistorySource interface {
 // AlertSettings : réglages des alertes (package alerts).
 type AlertSettings interface {
 	Public() alerts.Public
-	Update(webhook *string, minSeverity string) error
+	Update(alerts.Change) error
 	Test(ctx context.Context) error
+	Phone() (alerts.PhoneLink, error)
+	TestPhone(ctx context.Context) error
 }
 
 type Source interface {
@@ -177,10 +179,7 @@ func NewHandler(src Source, cfg Config) http.Handler {
 			writeJSON(w, cfg.Alerts.Public())
 		}))
 		mux.Handle("PUT /api/settings/alerts", guard(func(w http.ResponseWriter, r *http.Request) {
-			var body struct {
-				DiscordWebhook *string `json:"discordWebhook"` // absent = inchangé, "" = supprimer
-				MinSeverity    string  `json:"minSeverity"`
-			}
+			var body alerts.Change
 			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&body); err != nil {
 				http.Error(w, `{"error":"invalid json"}`, http.StatusBadRequest)
 				return
@@ -189,7 +188,7 @@ func NewHandler(src Source, cfg Config) http.Handler {
 				http.Error(w, `{"error":"webhook is set by HUNE_DISCORD_WEBHOOK"}`, http.StatusConflict)
 				return
 			}
-			if err := cfg.Alerts.Update(body.DiscordWebhook, body.MinSeverity); err != nil {
+			if err := cfg.Alerts.Update(body); err != nil {
 				if errors.Is(err, alerts.ErrInvalidWebhook) {
 					http.Error(w, `{"error":"invalid webhook"}`, http.StatusBadRequest)
 					return
@@ -199,15 +198,28 @@ func NewHandler(src Source, cfg Config) http.Handler {
 			}
 			writeJSON(w, cfg.Alerts.Public())
 		}))
-		mux.Handle("POST /api/settings/alerts/test", guard(func(w http.ResponseWriter, r *http.Request) {
-			if err := cfg.Alerts.Test(r.Context()); err != nil {
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusBadGateway)
-				_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		// Le code secret du téléphone : demandé seulement quand on affiche le QR code.
+		mux.Handle("GET /api/settings/alerts/phone", guard(func(w http.ResponseWriter, r *http.Request) {
+			link, err := cfg.Alerts.Phone()
+			if err != nil {
+				http.Error(w, `{"error":"phone not configured"}`, http.StatusNotFound)
 				return
 			}
-			w.WriteHeader(http.StatusNoContent)
+			writeJSON(w, link)
 		}))
+		test := func(send func(context.Context) error) http.HandlerFunc {
+			return func(w http.ResponseWriter, r *http.Request) {
+				if err := send(r.Context()); err != nil {
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusBadGateway)
+					_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+					return
+				}
+				w.WriteHeader(http.StatusNoContent)
+			}
+		}
+		mux.Handle("POST /api/settings/alerts/test", guard(test(cfg.Alerts.Test)))
+		mux.Handle("POST /api/settings/alerts/phone/test", guard(test(cfg.Alerts.TestPhone)))
 	}
 
 	for _, m := range cfg.Modules {

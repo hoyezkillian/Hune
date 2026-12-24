@@ -43,7 +43,8 @@ Les cartes marquées **démo** (services, événements, sauvegardes) seront bran
 | `GET /api/hardware` | oui | fiche des composants (WMI sous Windows) |
 | `GET /api/security` | oui | rapport de sécurité : connexions, ports, protection, services, journal, détection et score de risque |
 | `GET /api/history?days=7` | oui | événements gardés en base SQLite (1 à 90 jours) |
-| `GET` / `PUT /api/settings/alerts` | oui | réglages des alertes Discord (le webhook n'est jamais renvoyé en entier) |
+| `GET` / `PUT /api/settings/alerts` | oui | réglages des alertes, téléphone et Discord (le webhook n'est jamais renvoyé en entier) |
+| `GET /api/settings/alerts/phone` | oui | code secret pour relier un téléphone (ntfy) |
 | `POST /api/settings/alerts/test` | oui | envoie un message d'essai sur Discord |
 | `POST /api/elevate` | oui | relance l'agent en administrateur (Windows, fenêtre UAC) |
 | `GET /api/home` | oui | HUNE Network : programmes gourmands, seuils d'alerte, sauvegardes |
