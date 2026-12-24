@@ -6,6 +6,7 @@ import type { PhoneKind } from '../../core/types'
 import { AlertLevel } from '../security/AlertLevel'
 import { useAlertSettings } from '../security/useAlertSettings'
 import { phoneUrl, qrPath } from './link'
+import { PhoneHelp } from './PhoneHelp'
 
 // Relier le téléphone (appli ntfy, sans compte) et choisir ce qu'il reçoit. Placée dans
 // Réglages (choix du propriétaire) et dans l'assistant de premier lancement.
@@ -44,7 +45,7 @@ export function PhoneCard() {
     const err = await testPhone()
     setS((await getAlertSettings()) ?? s)
     if (err) throw new Error(err)
-    return 'Notification envoyée : regarde ton téléphone.'
+    return 'Verrouille ton téléphone : la notification arrive dans une dizaine de secondes.'
   })
   const remove = () => run(async () => {
     setS(await saveAlertSettings({ phone: false }))
@@ -85,6 +86,7 @@ export function PhoneCard() {
               ))}
             </fieldset>
             {s.phoneLastError && <p className="small accent-text-warn">Dernier envoi raté : {s.phoneLastError}</p>}
+            <PhoneHelp />
             <div className="row-buttons">
               <button type="button" className="button button-primary button-sm" onClick={test} disabled={busy}>Tester</button>
               <button type="button" className="button button-sm" onClick={() => (topic ? setTopic(null) : run(async () => { await show(); return '' }))} disabled={busy}>{topic ? 'Cacher le code' : 'Afficher le code'}</button>

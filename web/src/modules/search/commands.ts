@@ -56,7 +56,7 @@ const places: Command[] = [
   { id: 'history', title: 'Voir l’historique des alertes', sub: 'Security', words: 'historique evenements passe semaine mois anciennes', icon: 'shield', route: 'security', anchors: ['history'] },
   { id: 'connections', title: 'Voir quels programmes utilisent Internet', sub: 'Security', words: 'connexions actives reseau applications logiciels ip', icon: 'shield', route: 'security', anchors: ['connections'] },
   { id: 'ports', title: 'Voir les portes ouvertes sur mon PC (ports)', sub: 'Security', words: 'port ecoute expose ouvert reseau', icon: 'shield', route: 'security', anchors: ['ports'] },
-  { id: 'phone-alerts', title: 'Recevoir les alertes sur mon téléphone', sub: 'Réglages', words: 'notification notifications prevenir avertir message portable mobile iphone android ntfy qr code relier', icon: 'gear', route: 'settings', anchors: ['phone'] },
+  { id: 'phone-alerts', title: 'Recevoir les alertes sur mon téléphone', sub: 'Réglages', words: 'notification notifications prevenir avertir message portable mobile iphone android ntfy qr code relier affiche pas recois marche tester', icon: 'gear', route: 'settings', anchors: ['phone'] },
   { id: 'phone-twitch', title: 'Recevoir mon chat et mes lives Twitch sur mon téléphone', sub: 'Réglages', words: 'notification notifications tchat message viewer spectateur stream direct clip video envoyee youtube tiktok portable mobile', icon: 'gear', route: 'settings', anchors: ['phone'] },
   { id: 'discord-alerts', title: 'Recevoir les alertes sur Discord', sub: 'Security', words: 'notification prevenir message webhook avertir salon', icon: 'shield', route: 'security', anchors: ['alerts'] },
   // Mon PC

@@ -113,7 +113,7 @@ func TestRealNtfy(t *testing.T) {
 	}
 	n.Notify(context.Background(), []security.Event{{Severity: "critical", Message: "Pare-feu désactivé", Time: time.Now()}})
 	link, _ := n.Phone()
-	res, err := http.Get(url + "/" + link.Topic + "/json?poll=1")
+	res, err := http.Get(url + "/" + link.Topic + "/json?poll=1&sched=1")
 	if err != nil {
 		t.Fatal(err)
 	}

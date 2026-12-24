@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/security"
 )
@@ -73,8 +74,9 @@ type push struct {
 	Title    string   `json:"title"`
 	Message  string   `json:"message"`
 	Tags     []string `json:"tags,omitempty"`  // noms d'emojis, affichés devant le titre
-	Priority int      `json:"priority"`        // 3 = normale, 4 = haute
+	Priority int      `json:"priority"`        // 3 = son et vibration, 4 = aussi un bandeau à l’écran
 	Click    string   `json:"click,omitempty"` // page ouverte quand on touche la notification
+	Delay    string   `json:"delay,omitempty"` // envoi différé par ntfy, 10 s au moins
 }
 
 // Message : une notification du téléphone envoyée par un autre module.
@@ -96,7 +98,7 @@ func (n *Notifier) SendPhone(ctx context.Context, kind string, m Message) {
 	if !n.PhoneOn(kind) {
 		return
 	}
-	n.record(&n.phone, n.sendPhone(ctx, push{Topic: n.topic(), Title: m.Title, Message: m.Text, Tags: []string{m.Tag}, Priority: 3, Click: m.Link}))
+	n.record(&n.phone, n.sendPhone(ctx, push{Topic: n.topic(), Title: m.Title, Message: m.Text, Tags: []string{m.Tag}, Priority: 4, Click: m.Link}))
 }
 
 // buildPush réunit les événements d'un même relevé en une seule notification :
@@ -135,13 +137,17 @@ func (n *Notifier) Phone() (PhoneLink, error) {
 	return PhoneLink{Topic: t}, nil
 }
 
-// TestPhone envoie une notification d'essai.
+// TestDelay : le temps de verrouiller le téléphone. Sur Android, ntfy n'affiche rien pour un
+// abonnement dont la page est ouverte, et c'est justement là que mène « Relier ce téléphone ».
+const TestDelay = 10 * time.Second
+
+// TestPhone demande à ntfy une notification d'essai, qui part après TestDelay.
 func (n *Notifier) TestPhone(ctx context.Context) error {
 	t := n.topic()
 	if t == "" {
 		return ErrPhoneOff
 	}
-	err := n.sendPhone(ctx, push{Topic: t, Title: "Hune est relié à ce téléphone", Priority: 4, Tags: []string{"white_check_mark"},
+	err := n.sendPhone(ctx, push{Topic: t, Delay: TestDelay.String(), Title: "Hune est relié à ce téléphone", Priority: 4, Tags: []string{"white_check_mark"},
 		Message: "Les alertes de " + n.machine + " arriveront ici."})
 	n.record(&n.phone, err)
 	return err
