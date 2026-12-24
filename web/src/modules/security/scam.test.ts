@@ -76,6 +76,8 @@ describe('sample messages', () => {
     const r = analyze('https://githb.com/hoyezkillian')
     expect(r.verdict).toBe('danger')
     expect(r.signals[0].why).toContain('github.com')
+    const old = analyze('https://githb.com', [facts('https://githb.com', { domain: 'githb.com', created: '2012-01-01T00:00:00Z' })])
+    expect(old.signals.some((s) => s.text.includes('existe depuis'))).toBe(false)
   })
 })
 

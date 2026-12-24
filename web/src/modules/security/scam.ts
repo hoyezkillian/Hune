@@ -364,7 +364,6 @@ export function analyze(text: string, facts: LinkFacts[] = [], now = Date.now())
     const age = f?.created ? (now - new Date(f.created).getTime()) / DAY : null
     if (age !== null && age < 30) add(45, `${f!.domain} existe depuis ${age < 1 ? 'aujourd’hui' : age < 2 ? 'hier' : `${Math.floor(age)} jours`}`, 'Les faux sites sont créés juste avant d’être envoyés.')
     else if (age !== null && age < 180) add(18, `${f!.domain} est un site récent (moins de 6 mois)`, 'Ce n’est pas une preuve, mais les faux sites durent rarement longtemps.')
-    else if (age !== null && age >= 730) add(0, `${f!.domain} existe depuis ${Math.floor(age / 365)} ans`)
 
     if (/^[\d.]+$/.test(host) || host.startsWith('[')) {
       add(45, 'Le lien mène à une suite de chiffres, pas à un nom de site', 'Un vrai site a un nom que tu peux reconnaître.')
@@ -386,6 +385,8 @@ export function analyze(text: string, facts: LinkFacts[] = [], now = Date.now())
       add(25, 'L’adresse contient des caractères spéciaux cachés', 'Ils peuvent servir à copier le nom d’un vrai site.')
     }
 
+    // Un vieux site qui imite une marque reste un piège : son âge ne doit pas rassurer.
+    if (!fake && age !== null && age >= 730) add(0, `${f!.domain} existe depuis ${Math.floor(age / 365)} ans`)
     if (/\.(exe|msi|scr|bat|cmd|apk|dmg|iso|vbs|js|ps1)$/i.test(u.pathname)) add(35, 'Le lien télécharge un programme', 'N’installe rien qui vient d’un message que tu n’attendais pas.')
     if ([...openHosts, ...freeHosting].some((h) => under(host, h))) add(15, `La page est hébergée gratuitement sur ${domain}`, 'N’importe qui peut y créer une page en quelques minutes.')
     if (riskyTlds.has(host.split('.').at(-1)!)) add(12, `L’adresse finit par « .${host.split('.').at(-1)} »`, 'Cette fin d’adresse est souvent utilisée par des sites jetables.')
