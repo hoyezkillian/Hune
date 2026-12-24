@@ -1,5 +1,5 @@
 // HUNE Editor de la démo : trois VOD (une déjà téléchargée), un enregistrement OBS et un export.
-import type { EditorOverview, PublishStatus } from './types'
+import type { ClipsOverview, EditorOverview, PublishStatus } from './types'
 
 const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
 
@@ -21,4 +21,18 @@ export const editorOverview: EditorOverview = {
 export const publishStatus: PublishStatus = {
   youtube: { clientId: '', hasSecret: false, connected: true, account: 'Keywoz', redirectUri: 'http://127.0.0.1:8484/api/editor/youtube/callback' },
   tiktok: { clientId: '', hasSecret: false, connected: false, account: '', redirectUri: 'http://localhost:8484/api/editor/tiktok/callback/' },
+}
+
+export const clipsOverview: ClipsOverview = {
+  heard: true, onAir: false, checked: 2,
+  lives: [
+    { source: 'vod/2301.mp4', title: 'Malenia sans invocation, ce soir on la couche', thumbnailUrl: '', startedAt: ago(26), durationSeconds: 3 * 3600 + 21 * 60, clips: [
+      { id: '9001', start: 9725, end: 9778, peak: 9750, kind: 'hype', messages: 38, ratio: 7 },
+      { id: '9002', start: 4310, end: 4352, peak: 4335, kind: 'laugh', messages: 21, ratio: 4 },
+      { id: '9003', start: 6980, end: 7018, peak: 7005, kind: 'clip', messages: 9, ratio: 2 },
+    ] },
+    { source: 'twitch/2298', title: 'Terraria : on attaque le Mur de chair', thumbnailUrl: '', startedAt: ago(74), durationSeconds: 2 * 3600 + 5 * 60, clips: [
+      { id: '9004', start: 5120, end: 5165, peak: 5145, kind: 'surprise', messages: 14, ratio: 5 },
+    ] },
+  ],
 }

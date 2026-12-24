@@ -836,6 +836,21 @@ select.input { font-family: var(--sans); }
 .linkbtn { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .editor-segs li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .editor-segs .row-buttons .button { min-width: 34px; padding: 0 8px; justify-content: center; }
+.seg-adjust { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.seg-adjust > span { display: inline-flex; align-items: center; gap: 6px; }
+/* Clips proposés après un live */
+.clip-live-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; }
+.clip-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
+.clip-list li { display: grid; gap: 4px; align-content: start; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 8px; }
+.clip-list li > b { font-weight: 600; }
+.clip-list .row-buttons { margin-top: 8px; }
+.clip-older { margin-top: 14px; font-size: 13.5px; }
+.clip-older .clip-live { margin-top: 14px; }
+.clip-foot { display: grid; gap: 8px; margin-top: 12px; }
+.clip-foot p { margin: 0; }
+.view-toggle { justify-self: start; font-size: 13px; }
+.clip-older summary { width: fit-content; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.clip-older summary:hover, .clip-older[open] summary { color: var(--fg); }
 .editor-export select.input { font-family: var(--sans); }
 /* Textes : aperçu sur le lecteur */
 .text-overlay { position: absolute; pointer-events: none; overflow: hidden; }

@@ -3,17 +3,21 @@ import { HowTo } from '../../components/Help'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { exportVideo, isLive, mediaUrl } from '../../core/api'
-import type { EditorCaption, EditorCaptionStyle, EditorOverview, EditorRect, EditorSegment, EditorText } from '../../core/types'
+import type { ClipIdea, EditorCaption, EditorCaptionStyle, EditorOverview, EditorRect, EditorSegment, EditorText } from '../../core/types'
 import { FrameGuide } from './FrameGuide'
 import { CaptionPanel } from './CaptionPanel'
 import { DEFAULT_CAPTION_STYLE } from './captions'
 import { loadFonts, newText } from './fonts'
 import { TextOverlay } from './TextOverlay'
 import { TextPanel } from './TextPanel'
-import { addSegment, defaultName, fmtTime, FORMATS, montageLength, isFramed, move, REFRAMES, sorted, SPEEDS, TRANSITIONS } from './segments'
+import { addSegment, adjust, clipName, clipView, defaultName, fmtTime, FORMATS, montageLength, isFramed, move, openedKey, REFRAMES, sorted, SPEEDS, TRANSITIONS } from './segments'
 
 /** La vidéo ouverte : id du fichier côté agent, titre, durée connue (VOD) */
-export interface Opened { id: string; title: string; duration?: number }
+export interface Opened {
+  id: string; title: string; duration?: number
+  /** Clip proposé : l'éditeur s'ouvre dessus, déjà découpé et en vertical */
+  clip?: ClipIdea
+}
 
 // Les morceaux posés sont gardés sur ce PC : on peut fermer l'éditeur et revenir plus tard.
 const storeKey = (id: string) => `hune-editor-${id}`
@@ -60,7 +64,17 @@ const LANDSCAPE_FRAMES = [
   { id: 'manual', label: 'À la main', hint: 'tu places et agrandis le cadre toi-même (zoom)' },
 ] as const
 interface FormatPref { format: string; reframe: string; cam: EditorRect; crop: EditorRect | null; voice: boolean }
+const clipFormatKey = 'hune-editor-format-clip' // les clips restent en 9:16 sans changer le format des autres vidéos
 const defaultFormat: FormatPref = { format: 'landscape', reframe: 'auto', cam: { x: 0.7, y: 0.62, w: 0.28, h: 0.34 }, crop: null, voice: false }
+
+function loadFormat(clip: boolean): FormatPref {
+  const isObj = (v: unknown) => !!v && typeof v === 'object'
+  const usual: FormatPref = { ...defaultFormat, ...loadJSON<Partial<FormatPref>>(formatKey, {}, isObj) }
+  if (!clip) return usual
+  // Premier clip : vertical, avec le cadre de caméra déjà dessiné ; un cadre « à la main » serait à la mauvaise forme.
+  const first: FormatPref = { ...usual, format: 'vertical', reframe: usual.reframe === 'manual' ? 'auto' : usual.reframe, crop: null }
+  return { ...first, ...loadJSON<Partial<FormatPref>>(clipFormatKey, {}, isObj) }
+}
 
 // Le choix de transition est une préférence : il sert pour toutes les vidéos.
 const transKey = 'hune-editor-transition'
@@ -74,28 +88,34 @@ function loadTrans(): TransPref {
 }
 
 export function Editor({ media, data, onClose, onExported }: { media: Opened; data: EditorOverview; onClose: () => void; onExported: () => void }) {
+  const clip = media.clip
+  const key = openedKey(media)
   const video = useRef<HTMLVideoElement>(null)
   const [src, setSrc] = useState<string | null>(null)
   const [loadError, setLoadError] = useState('')
-  const [time, setTime] = useState(0)
+  const [time, setTime] = useState(clip?.start ?? 0)
   const [duration, setDuration] = useState(media.duration ?? (isLive ? 0 : 3 * 3600))
   const [mark, setMark] = useState<number | null>(null)
-  const [segments, setSegments] = useState<EditorSegment[]>(() => loadSegments(media.id))
+  const [segments, setSegments] = useState<EditorSegment[]>(() => {
+    const kept = loadSegments(key)
+    return kept.length === 0 && clip ? [{ start: clip.start, end: clip.end }] : kept
+  })
   const [music, setMusic] = useState('')
   const [videoVolume, setVideoVolume] = useState(1)
   const [musicVolume, setMusicVolume] = useState(0.3)
-  const [name, setName] = useState(defaultName(media.title))
+  const [name, setName] = useState(clip ? clipName(media.title, clip.start) : defaultName(media.title))
   const [jobId, setJobId] = useState<string | null>(null)
-  const [texts, setTexts] = useState<EditorText[]>(() => loadTexts(media.id))
+  const [texts, setTexts] = useState<EditorText[]>(() => loadTexts(key))
   const [selected, setSelected] = useState<number | null>(null)
   const [replay, setReplay] = useState(0)
   const [trans, setTrans] = useState<TransPref>(loadTrans)
-  const [captions, setCaptions] = useState<EditorCaption[]>(() => loadJSON(capKey(media.id), [], Array.isArray))
+  const [captions, setCaptions] = useState<EditorCaption[]>(() => loadJSON(capKey(key), [], Array.isArray))
   const [capStyle, setCapStyle] = useState<EditorCaptionStyle>(() => ({ ...DEFAULT_CAPTION_STYLE, ...loadJSON(capStyleKey, {}, (v) => !!v && typeof v === 'object') }))
-  useEffect(() => save(capKey(media.id), captions), [media.id, captions])
+  useEffect(() => save(capKey(key), captions), [key, captions])
   useEffect(() => save(capStyleKey, capStyle), [capStyle])
-  const [fmt, setFmt] = useState<FormatPref>(() => ({ ...defaultFormat, ...loadJSON(formatKey, {}, (v) => !!v && typeof v === 'object') }))
-  useEffect(() => save(formatKey, fmt), [fmt])
+  const [fmt, setFmt] = useState<FormatPref>(() => loadFormat(!!clip))
+  useEffect(() => save(clip ? clipFormatKey : formatKey, fmt), [clip, fmt])
+  const [whole, setWhole] = useState(false) // clip : revoir la barre de toute la vidéo
   const [drawing, setDrawing] = useState(false)
   const onCrop = useCallback((crop: EditorRect) => setFmt((f) => ({ ...f, crop })), [])
   // Cadre appliqué : à la main dans tous les formats ; les autres cadrages ne valent que hors 16:9.
@@ -139,11 +159,11 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
   }, [hlsUrl])
 
   useEffect(() => {
-    try { localStorage.setItem(storeKey(media.id), JSON.stringify(segments)) } catch { /* stockage plein ou bloqué */ }
-  }, [media.id, segments])
+    try { localStorage.setItem(storeKey(key), JSON.stringify(segments)) } catch { /* stockage plein ou bloqué */ }
+  }, [key, segments])
   useEffect(() => {
-    try { localStorage.setItem(textKey(media.id), JSON.stringify(texts)) } catch { /* stockage plein ou bloqué */ }
-  }, [media.id, texts])
+    try { localStorage.setItem(textKey(key), JSON.stringify(texts)) } catch { /* stockage plein ou bloqué */ }
+  }, [key, texts])
 
   const seek = (t: number) => {
     const x = Math.max(0, Math.min(duration || t, t))
@@ -180,7 +200,11 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
   }
   const job = jobId ? data.jobs.find((j) => j.id === jobId) : undefined
   const sum = montageLength(segments, trans.kind, trans.dur)
-  const pct = (t: number) => `${duration ? (t / duration) * 100 : 0}%`
+  // Barre de temps : toute la vidéo, ou seulement les minutes autour du clip (40 s sur 3 h seraient invisibles).
+  const view = clip && !whole ? clipView(clip, duration) : { from: 0, to: duration }
+  const width = view.to - view.from
+  const pct = (t: number) => `${width > 0 ? ((t - view.from) / width) * 100 : 0}%`
+  const pctLen = (d: number) => `${width > 0 ? (d / width) * 100 : 0}%`
 
   function runExport() {
     exp.run(async () => {
@@ -201,7 +225,10 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
           <div className="editor-player">
             {src || hlsUrl ? (
               <video ref={video} src={src ?? undefined} controls preload="metadata"
-                onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || media.duration || 0)}
+                onLoadedMetadata={(e) => {
+                  setDuration(e.currentTarget.duration || media.duration || 0)
+                  if (clip) e.currentTarget.currentTime = segments[0]?.start ?? clip.start
+                }}
                 onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
                 onError={() => setLoadError('Vidéo illisible ici. Dans OBS, choisis le format « mp4 ».')} />
             ) : (
@@ -220,20 +247,22 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
           {loadError && (src || hlsUrl) && <p className="accent-text-warn small editor-pad">{loadError}</p>}
 
           <div className="editor-pad">
-            <div className="timeline" role="slider" tabIndex={0} aria-label="Position dans la vidéo" aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(time)} aria-valuetext={fmtTime(time)}
-              onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); seek(((e.clientX - r.left) / r.width) * duration) }}
+            <div className="timeline" role="slider" tabIndex={0} aria-label="Position dans la vidéo" aria-valuemin={Math.round(view.from)} aria-valuemax={Math.round(view.to)} aria-valuenow={Math.round(time)} aria-valuetext={fmtTime(time)}
+              onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); seek(view.from + ((e.clientX - r.left) / r.width) * width) }}
               onKeyDown={(e) => { if (e.key === 'ArrowLeft') seek(now() - 5); if (e.key === 'ArrowRight') seek(now() + 5) }}>
               {segments.map((s, i) => (
-                <span key={i} className="timeline-seg" style={{ left: pct(s.start), width: pct(s.end - s.start) }} title={`Morceau ${i + 1}`}>{i + 1}</span>
+                <span key={i} className="timeline-seg" style={{ left: pct(s.start), width: pctLen(s.end - s.start) }} title={`Morceau ${i + 1}`}>{i + 1}</span>
               ))}
               {texts.map((t, i) => !t.always && (
-                <span key={`t${i}`} className={`timeline-text${i === selected ? ' is-selected' : ''}`} style={{ left: pct(t.start), width: pct(t.end - t.start) }} title={`Texte : ${t.text}`} />
+                <span key={`t${i}`} className={`timeline-text${i === selected ? ' is-selected' : ''}`} style={{ left: pct(t.start), width: pctLen(t.end - t.start) }} title={`Texte : ${t.text}`} />
               ))}
-              {mark !== null && <span className="timeline-mark" style={{ left: pct(Math.min(mark, time)), width: pct(Math.abs(time - mark)) }} />}
+              {mark !== null && <span className="timeline-mark" style={{ left: pct(Math.min(mark, time)), width: pctLen(Math.abs(time - mark)) }} />}
               <span className="timeline-head" style={{ left: pct(time) }} />
             </div>
-            <div className="timeline-scale muted small mono"><span>0:00</span><span>{fmtTime(time)}</span><span>{fmtTime(duration)}</span></div>
-            {!src && !hlsUrl && <input type="range" className="editor-scrub" min={0} max={duration} step={1} value={time} onChange={(e) => seek(Number(e.target.value))} aria-label="Avancer dans la vidéo (démo)" />}
+            <div className="timeline-scale muted small mono"><span>{fmtTime(view.from)}</span><span>{fmtTime(time)}</span><span>{fmtTime(view.to)}</span></div>
+            {!src && !hlsUrl && <input type="range" className="editor-scrub" min={view.from} max={view.to} step={1} value={time} onChange={(e) => seek(Number(e.target.value))} aria-label="Avancer dans la vidéo (démo)" />}
+
+            {clip && <button type="button" className="linkbtn view-toggle" onClick={() => setWhole((w) => !w)}>{whole ? 'Revenir autour du clip' : 'Voir toute la vidéo'}</button>}
 
             <div className="row-buttons editor-tools">
               <button type="button" className="button button-sm" onClick={() => seek(now() - 5)} title="Raccourci : J">−5 s</button>
@@ -242,7 +271,7 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
               <button type="button" className="button button-primary button-sm" disabled={mark === null} onClick={setEnd} title="Raccourci : O">Fin ici</button>
               {mark !== null && <span className="muted small">début posé à <b className="mono">{fmtTime(mark)}</b> · <button type="button" className="linkbtn" onClick={() => setMark(null)}>annuler</button></span>}
             </div>
-            <p className="muted small">Clique « Début ici » puis « Fin ici » autour de chaque passage à garder.</p>
+            <p className="muted small">{clip ? 'Le clip est déjà découpé. Regarde-le avec ▶, ajuste-le si besoin, puis fabrique la vidéo.' : 'Clique « Début ici » puis « Fin ici » autour de chaque passage à garder.'}</p>
             <HowTo title="Raccourcis clavier"><p>I : début · O : fin · J : reculer de 5 s · L : avancer de 5 s</p></HowTo>
           </div>
         </Card>
@@ -254,7 +283,7 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
             ) : (
               <ol className="items editor-segs">
                 {segments.map((s, i) => (
-                  <li key={`${s.start}-${s.end}-${i}`}>
+                  <li key={clip ? i : `${s.start}-${s.end}-${i}`}>
                     <span><b>{i + 1}.</b> <span className="mono">{fmtTime(s.start)} → {fmtTime(s.end)}</span> <span className="muted small">({fmtTime(s.end - s.start)})</span></span>
                     <span className="row-buttons">
                       <button type="button" className="button button-sm" onClick={() => play(s)} aria-label={`Revoir le morceau ${i + 1}`}>▶</button>
@@ -262,6 +291,19 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
                       <button type="button" className="button button-sm" disabled={i === segments.length - 1} onClick={() => setSegments((l) => move(l, i, 1))} aria-label="Descendre">↓</button>
                       <button type="button" className="button button-sm" onClick={() => setSegments((l) => l.filter((_, k) => k !== i))} aria-label={`Retirer le morceau ${i + 1}`}>✕</button>
                     </span>
+                    {clip && (
+                      <span className="seg-adjust muted small">
+                        {(['start', 'end'] as const).map((side) => (
+                          <span key={side}>
+                            {side === 'start' ? 'Début' : 'Fin'}
+                            {[-2, 2].map((d) => (
+                              <button key={d} type="button" className="button button-sm" aria-label={`${side === 'start' ? 'Début' : 'Fin'} ${d < 0 ? 'plus tôt' : 'plus tard'} de 2 s`}
+                                onClick={() => { const next = adjust(s, side, d, duration); setSegments((l) => l.map((x, k) => (k === i ? next : x))); seek(side === 'start' ? next.start : Math.max(next.start, next.end - 2)) }}>{d < 0 ? '−2 s' : '+2 s'}</button>
+                            ))}
+                          </span>
+                        ))}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ol>

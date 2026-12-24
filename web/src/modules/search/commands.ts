@@ -96,6 +96,7 @@ const places: Command[] = [
   { id: 'gaming-setup', title: 'Régler Steam et l’IA', sub: 'Gaming', words: 'reglages connecter brancher cle api ollama claude intelligence artificielle youtube', icon: 'gamepad', route: 'gaming', anchors: ['gaming-setup'] },
   // Editor
   { id: 'edit-vod', title: 'Découper une rediffusion Twitch', sub: 'Editor', words: 'couper montage monter clip telecharger vod live video sous titres musique texte', icon: 'scissors', route: 'editor', anchors: ['editor-vods'] },
+  { id: 'clips', title: 'Voir les clips proposés après mon live', sub: 'Editor', words: 'clip clips tiktok short shorts moments forts meilleurs best of highlights chat emballe automatique decouper live', icon: 'scissors', route: 'editor', anchors: ['clips'] },
   { id: 'recordings', title: 'Monter un enregistrement OBS', sub: 'Editor', words: 'video montage couper decouper fichier dossier sous titres musique', icon: 'scissors', route: 'editor', anchors: ['recordings'] },
   { id: 'exports', title: 'Retrouver mes vidéos fabriquées', sub: 'Editor', words: 'exports montages mp4 terminees dossier', icon: 'scissors', route: 'editor', anchors: ['exports'] },
   { id: 'publish', title: 'Publier sur YouTube ou TikTok', sub: 'Editor', words: 'envoyer poster mettre ligne short shorts video partager upload', icon: 'scissors', route: 'editor', anchors: ['publish'] },

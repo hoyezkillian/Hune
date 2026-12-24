@@ -567,6 +567,11 @@ export interface EditorOverview {
   exports: EditorMedia[]
   jobs: EditorJob[]
 }
+/** Clips proposés après un live (agent/internal/clips), en secondes de la vidéo */
+export type ClipKind = 'clip' | 'laugh' | 'hype' | 'surprise' | 'busy'
+export interface ClipIdea { id: string; start: number; end: number; peak: number; kind: ClipKind; messages: number; ratio: number }
+export interface ClipLive { source: string; title: string; thumbnailUrl: string; startedAt: string; durationSeconds: number; clips: ClipIdea[] }
+export interface ClipsOverview { lives: ClipLive[]; heard: boolean; onAir: boolean; checked: number }
 export interface EditorSegment { start: number; end: number }
 /** Un texte à l'écran ; start/end en temps de la vidéo d'origine (voir agent/internal/editor/text.go) */
 export interface EditorText {

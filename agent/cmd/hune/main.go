@@ -56,6 +56,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/autostart"
 	"github.com/hoyezkillian/hune/agent/internal/brief"
 	"github.com/hoyezkillian/hune/agent/internal/care"
+	"github.com/hoyezkillian/hune/agent/internal/clips"
 	"github.com/hoyezkillian/hune/agent/internal/console"
 	"github.com/hoyezkillian/hune/agent/internal/editor"
 	"github.com/hoyezkillian/hune/agent/internal/elevate"
@@ -234,7 +235,6 @@ func main() {
 	if err != nil {
 		log.Printf("twitch : %v", err)
 	}
-	go twitchMod.Run(ctx)
 
 	// HUNE Gaming : bibliothèque Steam, objectifs, builds, recherche de tutos et IA.
 	gamingMod, err := gaming.New(filepath.Join(dataDir, "gaming.json"), filepath.Join(dataDir, "gaming.db"))
@@ -284,6 +284,15 @@ func main() {
 	})
 	editorMod.Fonts = webui.Fonts()
 
+	// Clips proposés après un live : les moments où le chat Twitch s'emballe.
+	clipsMod, err := clips.New(filepath.Join(dataDir, "clips.db"), clipDeps(editorMod, twitchMod))
+	if err != nil {
+		log.Printf("clips : %v", err)
+	}
+	go clipsMod.Run(ctx)
+	twitchMod.OnMessage = func(c twitch.ChatMessage) { clipsMod.Record(c.Time, c.Login, c.Text) }
+	go twitchMod.Run(ctx) // après OnMessage, pour ne manquer aucun message
+
 	// Mise à jour depuis l'interface : la nouvelle version reprend le port, le jeton et les droits.
 	go func() {
 		time.Sleep(time.Minute) // l'ancienne copie (.old) doit d'abord s'être arrêtée
@@ -325,7 +334,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, shortcutsMod, editorMod, careMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod))},
+			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, shortcutsMod, editorMod, clipsMod, careMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod))},
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},

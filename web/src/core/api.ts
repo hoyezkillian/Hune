@@ -19,9 +19,9 @@ import { demoShortcuts } from './mockShortcuts'
 import type { ShortcutsOverview } from './types'
 import { modeChoices, modesOverview } from './mockModes'
 import { twitchOverview } from './mockTwitch'
-import { editorOverview, publishStatus } from './mockEditor'
+import { clipsOverview, editorOverview, publishStatus } from './mockEditor'
 import { careDiagnosis, careOverview } from './mockCare'
-import type { CareCleanResult, CareDiagnosis, CareOverview, ActionsState, LinkFacts, Mode, ModeChoices, ModeId, ModeResult, ModesOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
+import type { ClipsOverview, CareCleanResult, CareDiagnosis, CareOverview, ActionsState, LinkFacts, Mode, ModeChoices, ModeId, ModeResult, ModesOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
   interface Window {
@@ -505,6 +505,9 @@ export const runMode = (id: ModeId) => send<{ results: ModeResult[] }>('POST', `
 // ── HUNE Editor ───────────────────────────────────────────
 
 export const useEditor = () => usePolled<EditorOverview>('/api/editor', editorOverview, 2_000)
+/** Clips proposés après un live : les moments où le chat s'est emballé */
+export const useClips = () => usePolled<ClipsOverview>('/api/clips', clipsOverview, 30_000)
+export const dismissClip = (id: string, dismissed: boolean) => (isLive ? send('PUT', `/api/clips/${encodeURIComponent(id)}`, { dismissed }) : Promise.resolve())
 export const saveEditorSettings = (s: EditorSettings) => send('PUT', '/api/editor/settings', s)
 export const downloadVod = (id: string, title: string, quality = 'source') => send<EditorJob>('POST', '/api/editor/download', { id, title, quality })
 export const exportVideo = (e: EditorExport) => send<EditorJob>('POST', '/api/editor/export', e)

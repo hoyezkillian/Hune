@@ -9,8 +9,9 @@ import { PublishAccounts, PublishForm } from './Publish'
 import type { EditorJob, EditorMedia, EditorOverview, EditorVod, PublishStatus } from '../../core/types'
 import { EmptyArt } from '../overview/Widgets'
 import { editorArt } from './art'
+import { ClipsCard } from './ClipsCard'
 import { Editor, type Opened } from './Editor'
-import { estimateSize, fmtTime, QUALITIES, type Quality } from './segments'
+import { estimateSize, fmtTime, openedKey, QUALITIES, type Quality } from './segments'
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 const size = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} Go` : `${Math.round(mb)} Mo`)
@@ -44,7 +45,7 @@ export function EditorPage() {
       <>
         <AsciiBackdrop art={editorArt} speed={running.length ? 1.6 : 1} />
         {head}
-        <Editor key={opened.id} media={opened} data={data} onClose={() => setOpened(null)} onExported={reload} />
+        <Editor key={openedKey(opened)} media={opened} data={data} onClose={() => setOpened(null)} onExported={reload} />
       </>
     )
   }
@@ -55,6 +56,7 @@ export function EditorPage() {
       {head}
       <AgentError error={error} />
       {data.jobs.length > 0 && <Jobs jobs={data.jobs} onChange={reload} />}
+      <ClipsCard onOpen={setOpened} />
       <div className="grid-main mt">
         <Card anchor="editor-vods" title="Tes rediffusions Twitch" help="vod" className="editor-vods">
           <Vods data={data} onOpen={setOpened} onChange={reload} />

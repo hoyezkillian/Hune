@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { EditorText } from '../../core/types'
-import { addSegment, defaultName, estimateSize, fmtTime, montageLength, move, sorted, textShown, total } from './segments'
+import type { ClipIdea, EditorText } from '../../core/types'
+import { addSegment, adjust, clipName, clipView, clipWhy, defaultName, estimateSize, fmtTime, montageLength, move, sorted, textShown, total } from './segments'
 
 describe('éditeur', () => {
   it('compte le chevauchement des transitions', () => {
@@ -41,5 +41,24 @@ describe('éditeur', () => {
   it('propose un nom', () => {
     expect(defaultName('  Malenia ')).toBe('Malenia (montage)')
     expect(defaultName('')).toBe('Montage (montage)')
+  })
+})
+
+describe('clips proposés', () => {
+  const clip: ClipIdea = { id: '1', start: 9725, end: 9778, peak: 9750, kind: 'hype', messages: 38, ratio: 7 }
+  it('cadre la barre de temps autour du clip, sans sortir de la vidéo', () => {
+    expect(clipView(clip, 9800)).toEqual({ from: 9665, to: 9800 })
+    expect(clipView({ ...clip, start: 20, end: 60 }, 0)).toEqual({ from: 0, to: 120 })
+  })
+  it('déplace un bord sans retourner le morceau', () => {
+    expect(adjust({ start: 10, end: 20 }, 'start', -2, 100)).toEqual({ start: 8, end: 20 })
+    expect(adjust({ start: 1, end: 20 }, 'start', -2, 100).start).toBe(0)
+    expect(adjust({ start: 10, end: 11.5 }, 'end', -2, 100).end).toBe(11)
+    expect(adjust({ start: 10, end: 99 }, 'end', 2, 100).end).toBe(100)
+  })
+  it('nomme le fichier et explique le choix', () => {
+    expect(clipName('Malenia', 9725)).toBe('Clip 2-42-05 - Malenia')
+    expect(clipWhy(clip)).toBe('38 messages en 20 s, 7 fois plus que d’habitude')
+    expect(clipWhy({ ...clip, ratio: 0 })).toBe('38 messages en 20 s')
   })
 })

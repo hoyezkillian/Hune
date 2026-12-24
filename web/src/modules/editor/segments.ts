@@ -1,5 +1,5 @@
 // Logique de l'éditeur, sans React (testée dans segments.test.ts).
-import type { EditorSegment, EditorText } from '../../core/types'
+import type { ClipIdea, ClipKind, EditorSegment, EditorText } from '../../core/types'
 
 /** 3723.4 → « 1:02:03 », 65 → « 1:05 » */
 export function fmtTime(s: number): string {
@@ -104,3 +104,30 @@ export const REFRAMES = [
   { id: 'blur', label: 'Flou derrière', hint: 'toute l’image, fond flouté' },
   { id: 'center', label: 'Centre', hint: 'on garde le milieu' },
 ] as const
+
+/** Barre de temps d'un clip : une minute avant, une minute après. */
+export const clipView = (c: ClipIdea, duration: number) => ({ from: Math.max(0, c.start - 60), to: duration ? Math.min(duration, c.end + 60) : c.end + 60 })
+
+/** Avance ou recule un bord du morceau, qui garde au moins 1 s et reste dans la vidéo. */
+export function adjust(s: EditorSegment, side: 'start' | 'end', by: number, duration: number): EditorSegment {
+  if (side === 'start') return { ...s, start: round(Math.max(0, Math.min(s.end - 1, s.start + by))) }
+  return { ...s, end: round(Math.max(s.start + 1, Math.min(duration || Infinity, s.end + by))) }
+}
+
+/** « Clip 2-42-05 - Malenia… » : le moment d'abord, pour ne pas confondre deux clips d'un même live. */
+export const clipName = (title: string, start: number) => `Clip ${fmtTime(start).replaceAll(':', '-')} - ${title.trim().slice(0, 50) || 'Live'}`
+
+const KINDS: Record<ClipKind, string> = {
+  clip: 'On t’a demandé un clip',
+  laugh: 'Fou rire dans le chat',
+  hype: 'Le chat est à fond',
+  surprise: 'Le chat n’en revient pas',
+  busy: 'Le chat s’emballe',
+}
+export const clipTitle = (c: ClipIdea) => KINDS[c.kind] ?? KINDS.busy
+/** Pourquoi ce moment : « 38 messages en 20 s, 7 fois plus que d'habitude » */
+export const clipWhy = (c: ClipIdea) => `${c.messages} message${c.messages > 1 ? 's' : ''} en 20 s${c.ratio >= 2 ? `, ${c.ratio} fois plus que d’habitude` : ''}`
+
+/** Un clip garde son travail à part : l'ouvrir ne touche pas aux morceaux déjà posés sur la vidéo,
+ *  et rien n'est perdu si la rediffusion est téléchargée entre-temps. */
+export const openedKey = (o: { id: string; clip?: ClipIdea }) => (o.clip ? `clip-${o.clip.id}` : o.id)
