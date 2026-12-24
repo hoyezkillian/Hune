@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -135,4 +136,32 @@ func TestChatFollowsChannel(t *testing.T) {
 		t.Fatal(ch)
 	}
 	until("nouveau chat vide", func(v ChatView) bool { return v.Connected && v.Channel == "autre" && len(v.Messages) == 0 })
+}
+
+// Essai sur le vrai Twitch, à la demande : HUNE_TEST_TWITCH_CHAT=<chaîne> go test ./internal/twitch -run RealChat -v
+func TestRealChat(t *testing.T) {
+	channel := os.Getenv("HUNE_TEST_TWITCH_CHAT")
+	if channel == "" {
+		t.Skip("HUNE_TEST_TWITCH_CHAT absent")
+	}
+	c := newChat()
+	c.setChannel(channel)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	count, emotes := 0, 0
+	c.run(ctx, func(m ChatMessage) {
+		count++
+		for _, p := range m.Parts {
+			if p.Emote != "" {
+				emotes++
+			}
+		}
+		if m.ID == "" || m.Login == "" || time.Since(m.Time).Abs() > time.Minute {
+			t.Errorf("message mal lu : %+v", m)
+		}
+	})
+	t.Logf("%d messages, %d emotes", count, emotes)
+	if c.wait(context.Background(), 0).Channel != channel || count == 0 {
+		t.Fatal("aucun message : la chaîne est-elle en direct ?")
+	}
 }
