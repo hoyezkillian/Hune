@@ -42,11 +42,13 @@ function Choice<T extends string | number | boolean>({ label, value, options, on
 
 const onOff = [{ value: true, text: 'Oui' }, { value: false, text: 'Non' }]
 
-/** Hune se lance avec Windows : réglage gardé par Windows lui-même, donc absent hors de l'appli. */
+/** Hune se lance avec Windows : réglage gardé par Windows lui-même. Ailleurs, la ligne dit où le trouver. */
 function AutostartRow() {
-  const { data, reload } = useAutostart()
+  const { data, error: readError, reload } = useAutostart()
   const [error, setError] = useState<string | null>(null)
-  if (!data?.supported) return null
+  const label = 'Lancer Hune avec Windows'
+  if (!data) return <Row label={label} hint={readError ?? 'Lecture du réglage…'}>{null}</Row>
+  if (!data.supported) return <Row label={label} hint="Se règle dans l’application Hune, sur un PC Windows.">{null}</Row>
 
   async function change(enabled: boolean) {
     setError(null)
@@ -60,8 +62,8 @@ function AutostartRow() {
 
   return (
     <>
-      <Row label="Lancer Hune avec Windows" hint="Hune démarre sans ouvrir de fenêtre et te prévient en cas de problème. Il t’attend près de l’horloge.">
-        <Choice label="Lancer Hune avec Windows" value={data.enabled} options={onOff} onChange={change} />
+      <Row label={label} hint="Hune démarre sans ouvrir de fenêtre et te prévient en cas de problème. Il t’attend près de l’horloge.">
+        <Choice label={label} value={data.enabled} options={onOff} onChange={change} />
       </Row>
       {error && <li className="small accent-text-warn" role="alert">{error}</li>}
     </>
@@ -137,9 +139,12 @@ export function SettingsPage() {
           </div>
         </Card>
 
-        <Card anchor="startup" title="Démarrage et services">
+        <Card anchor="startup" title="Démarrage et alertes">
           <ul className="settings-list">
             <AutostartRow />
+            <Row label="Alertes sur mon téléphone" hint="Une notification si ton PC a un problème.">
+              <button type="button" className="button button-sm" onClick={() => goTo('security', ['alerts'])}>Ouvrir les alertes</button>
+            </Row>
             {isLive && (
               <Row label="Fenêtre de bienvenue" hint="La présentation des modules à l’ouverture de l’appli.">
                 <Choice label="Fenêtre de bienvenue" value={!welcomeOff} options={[{ value: true, text: 'Afficher' }, { value: false, text: 'Masquer' }]} onChange={(show) => { setWelcomeHidden(!show); setWelcomeOff(!show) }} />

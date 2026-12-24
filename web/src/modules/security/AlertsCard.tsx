@@ -14,11 +14,12 @@ type Run = (action: () => Promise<string>) => void
 
 export function AlertsCard() {
   const [s, setS] = useState<AlertSettings | null>(null)
+  const [readError, setReadError] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    getAlertSettings().then(setS).catch(() => setS(null))
+    getAlertSettings().then(setS).catch(() => setReadError(true))
   }, [])
 
   const run: Run = async (action) => {
@@ -44,7 +45,7 @@ export function AlertsCard() {
       </Card>
     )
   }
-  if (!s) return <Card anchor="alerts" title="Alertes" flush><p className="empty muted small">Lecture des réglages…</p></Card>
+  if (!s) return <Card anchor="alerts" title="Alertes" flush><p className="empty muted small">{readError ? 'Hune n’a pas pu lire ce réglage. Recharge la page.' : 'Lecture des réglages…'}</p></Card>
 
   const on = s.phoneConfigured || s.discordConfigured
   const failing = Boolean(s.phoneLastError || s.lastError)
