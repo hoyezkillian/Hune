@@ -48,7 +48,7 @@ Ce que fait le module HUNE Security :
 
 Les autres modules :
 
-- **Vue d'ensemble personnalisable** : le bouton *Personnaliser* permet de choisir ses widgets (guide « Par où commencer », brief, machines, score de sécurité, espace disque, alertes, à traiter, vérificateur d'arnaque, stream, semaine de jeu, sauvegardes, raccourcis), de les ranger et de les mettre en demi ou pleine largeur. Le choix reste dans le navigateur.
+- **Vue d'ensemble personnalisable** : le bouton *Personnaliser* permet de déplacer les blocs directement sur la page, d'en ajouter ou d'en masquer (guide « Par où commencer », brief, machines, score de sécurité, espace disque, alertes, à traiter, vérificateur d'arnaque, stream, semaine de jeu, sauvegardes, raccourcis) et de les mettre en demi ou pleine largeur. Le choix reste dans le navigateur.
 - **Menu à ta mesure** : les modules sont rangés par familles (*Ton ordinateur*, *Jeux et vidéos*) et ceux qui ne te servent pas se masquent dans *Réglages*. Security, Studio et Gaming sont découpés en onglets.
 - **Modes en un clic** (Windows) : *Jeu*, *Travail* et *Soirée* ouvrent les applis et les sites que tu as choisis et ferment les autres, comme si tu cliquais sur la croix. Un travail non enregistré n'est jamais perdu : l'appli te demande d'abord.
 - **Réglages** : page *Réglages* en bas du menu pour choisir le thème, la taille des icônes (20, 16 ou 12 px), un texte plus grand, et couper les explications du menu, les animations ou les décors ASCII.

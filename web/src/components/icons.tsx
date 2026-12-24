@@ -28,3 +28,6 @@ export const IconGear = () => <svg {...base}><circle cx="12" cy="12" r="3" /><pa
 export const IconBroom = () => <svg {...base}><path d="M20 3 12.5 11M9 9.5l5.5 5.5M9 9.5C6 10 4 12.5 3 18c4 2 7 2.5 9 2 1.5-1.5 2.5-3 2.5-5M7 15.5 5.5 18.8M10.5 16.5 9 20.2" /></svg>
 export const IconBriefcase = () => <svg {...base}><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M3 12.5h18M12 11.5v2" /></svg>
 export const IconScissors = () => <svg {...base}><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M8.1 8.1 20 20M8.1 15.9 20 4" /></svg>
+export const IconGrip = () => <svg {...base} strokeWidth={2.6}><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" /></svg>
+export const IconClose = () => <svg {...base}><path d="M6 6l12 12M18 6 6 18" /></svg>
+export const IconPlus = () => <svg {...base}><path d="M12 5v14M5 12h14" /></svg>

@@ -11,7 +11,7 @@ export type WidgetSize = 'half' | 'full'
 export interface WidgetInfo {
   id: WidgetId
   name: string
-  /** Une phrase simple, affichée dans le panneau « Personnaliser » */
+  /** Une phrase simple, affichée au survol, dans la barre « Personnaliser » */
   hint: string
   size: WidgetSize
   /** Affiché tant que l'utilisateur n'a rien changé */
@@ -99,4 +99,64 @@ export function moveWidget(layout: Placed[], id: WidgetId, delta: -1 | 1): Place
 
 export function resizeWidget(layout: Placed[], id: WidgetId, size: WidgetSize): Placed[] {
   return layout.map((w) => (w.id === id ? { ...w, size } : w))
+}
+
+/** Pose un widget à une place précise (l'ajoute s'il était masqué). */
+export function placeWidget(layout: Placed[], widget: Placed, index: number): Placed[] {
+  const rest = layout.filter((w) => w.id !== widget.id)
+  rest.splice(index, 0, widget)
+  return rest
+}
+
+export interface Slot { id: WidgetId; row: number; col: number; span: number }
+
+/** Range les blocs comme la grille CSS « row dense » : chacun prend la première place libre. */
+export function packWidgets(layout: Placed[], cols: number): Slot[] {
+  const taken: boolean[][] = []
+  return layout.map(({ id, size }) => {
+    const span = size === 'full' ? cols : 1
+    for (let row = 0; ; row++) {
+      const cells = (taken[row] ??= Array<boolean>(cols).fill(false))
+      for (let col = 0; col + span <= cols; col++) {
+        if (cells.slice(col, col + span).some(Boolean)) continue
+        cells.fill(true, col, col + span)
+        return { id, row, col, span }
+      }
+    }
+  })
+}
+
+/** Mesures de la grille en mode édition, où tous les blocs ont la même hauteur (en pixels). */
+export interface GridSize { cols: number; colWidth: number; rowHeight: number; gap: number }
+
+const gapTo = (v: number, start: number, end: number) => Math.max(start - v, 0, v - end)
+
+/**
+ * Où va le bloc tenu par la souris ? On essaie toutes les places et on garde celle où le bloc
+ * tomberait le plus près du pointeur (x, y : depuis le coin de la grille). À égalité, le plus petit
+ * changement gagne : la page ne clignote pas entre deux rangements équivalents.
+ */
+export function dropWidget(layout: Placed[], widget: Placed, x: number, y: number, grid: GridSize): Placed[] {
+  const current = layout.findIndex((w) => w.id === widget.id)
+  const count = layout.length - (current < 0 ? 0 : 1)
+  const from = current < 0 ? count : current
+  let best = layout
+  let bestScore = Infinity
+  let bestShift = Infinity
+  for (let i = 0; i <= count; i++) {
+    const next = placeWidget(layout, widget, i)
+    const slot = packWidgets(next, grid.cols)[i]
+    const left = slot.col * (grid.colWidth + grid.gap)
+    const top = slot.row * (grid.rowHeight + grid.gap)
+    const width = slot.span * grid.colWidth + (slot.span - 1) * grid.gap
+    // La hauteur compte plus que le côté : le bloc suit d'abord la rangée visée.
+    const score = gapTo(x, left, left + width) + 4 * gapTo(y, top, top + grid.rowHeight)
+    const shift = Math.abs(i - from)
+    if (score < bestScore || (score === bestScore && shift < bestShift)) {
+      best = next
+      bestScore = score
+      bestShift = shift
+    }
+  }
+  return best
 }
