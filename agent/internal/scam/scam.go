@@ -54,10 +54,13 @@ type Module struct {
 	short   *http.Client // ne suit pas les redirections : on veut lire l'adresse, pas y aller
 	dnsURL  string
 	rdapURL string
+	ai      LocalAI
 }
 
-func New() *Module {
+// New crée le module. ai peut être nil : pas de relecture par l'IA.
+func New(ai LocalAI) *Module {
 	return &Module{
+		ai:     ai,
 		client: &http.Client{Timeout: 8 * time.Second},
 		short: &http.Client{Timeout: 6 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
@@ -85,6 +88,15 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		}
 		wg.Wait()
 		httpx.JSON(w, out)
+	})
+	add("POST /api/scam/read", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Text string `json:"text"`
+		}
+		if !httpx.Decode(w, r, 64<<10, &in) {
+			return
+		}
+		httpx.JSON(w, m.read(r.Context(), in.Text))
 	})
 }
 

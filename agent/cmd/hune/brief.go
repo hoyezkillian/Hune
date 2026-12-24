@@ -8,6 +8,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/gaming"
 	"github.com/hoyezkillian/hune/agent/internal/history"
 	"github.com/hoyezkillian/hune/agent/internal/home"
+	"github.com/hoyezkillian/hune/agent/internal/scam"
 	"github.com/hoyezkillian/hune/agent/internal/security"
 	"github.com/hoyezkillian/hune/agent/internal/system"
 	"github.com/hoyezkillian/hune/agent/internal/twitch"
@@ -153,5 +154,14 @@ func briefAI(g *gaming.Module) brief.AI {
 	return func() (brief.Writer, string, bool) {
 		a, model, ok := g.AI()
 		return a, model, ok
+	}
+}
+
+// localAI : la même IA, mais seulement si elle tourne sur ce PC (Ollama, LM Studio…).
+// Sert au vérificateur d'arnaque, dont le message collé ne doit pas partir sur Internet.
+func localAI(g *gaming.Module) scam.LocalAI {
+	return func() (scam.Writer, bool) {
+		a, _, ok := g.AI()
+		return a, ok && a.OnThisPC()
 	}
 }

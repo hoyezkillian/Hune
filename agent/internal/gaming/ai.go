@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -39,6 +41,16 @@ func (a AISettings) Ready() bool {
 		return a.BaseURL != "" && a.Model != ""
 	}
 	return false
+}
+
+// OnThisPC : l'IA tourne sur cette machine, rien ne part sur Internet.
+func (a AISettings) OnThisPC() bool {
+	u, err := url.Parse(a.BaseURL)
+	if a.Kind != "openai" || err != nil {
+		return false
+	}
+	ip := net.ParseIP(u.Hostname())
+	return u.Hostname() == "localhost" || (ip != nil && ip.IsLoopback())
 }
 
 // Generate envoie la consigne et la demande, et renvoie le texte produit.

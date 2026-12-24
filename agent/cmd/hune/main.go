@@ -312,7 +312,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, editorMod, careMod, updateMod, scam.New()},
+			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, editorMod, careMod, updateMod, scam.New(localAI(gamingMod))},
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},

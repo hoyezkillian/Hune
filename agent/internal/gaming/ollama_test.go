@@ -76,3 +76,17 @@ func TestAutomaticAIWithoutOllama(t *testing.T) {
 		t.Fatal("pas d'IA attendue")
 	}
 }
+
+func TestOnThisPC(t *testing.T) {
+	for base, want := range map[string]bool{
+		"http://localhost:11434/v1": true, "http://127.0.0.1:1234/v1": true, "http://[::1]:1234": true,
+		"https://api.openai.com/v1": false, "http://localhost.evil.com": false, "": false,
+	} {
+		if got := (AISettings{Kind: "openai", BaseURL: base}).OnThisPC(); got != want {
+			t.Errorf("%q: got %v", base, got)
+		}
+	}
+	if (AISettings{Kind: "anthropic", BaseURL: "http://localhost"}).OnThisPC() {
+		t.Error("Claude is never local")
+	}
+}

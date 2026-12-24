@@ -332,6 +332,9 @@ export async function send<T = void>(method: 'POST' | 'PUT' | 'DELETE', path: st
 /** Vérificateur d'arnaque : ce que l'agent apprend en ligne sur ces liens (5 au plus) */
 export const checkLinks = (urls: string[]) => send<LinkFacts[]>('POST', '/api/scam/links', { urls })
 
+/** Fait relire un message par l'IA installée sur ce PC. available : false s'il n'y en a pas. */
+export const askLocalAi = (text: string) => send<{ available: boolean; suspicious: boolean; reason: string }>('POST', '/api/scam/read', { text })
+
 /**
  * Hook générique : lit `path` toutes les `intervalMs` (0 = une seule fois).
  * En démo, renvoie `demo`. reload() relit tout de suite (après une modification).

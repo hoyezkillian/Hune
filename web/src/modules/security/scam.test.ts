@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { LinkFacts } from '../../core/types'
-import { analyze, extract, impersonates, registrable } from './scam'
+import { analyze, extract, impersonates, registrable, withAiDoubt } from './scam'
+import { fakeLinks, honest, honestLinks, scams, tooCautious } from './scamSamples'
 
 const facts = (url: string, over: Partial<LinkFacts> = {}): LinkFacts => ({ url, final: '', domain: '', created: null, blocked: false, missing: false, checked: true, ...over })
 const verdict = (t: string) => analyze(t).verdict
+const flagged = (t: string) => ['danger', 'warning'].includes(verdict(t))
 
 describe('extract', () => {
   it('finds links with or without http and drops trailing punctuation', () => {
@@ -44,7 +46,7 @@ describe('analyze: scams', () => {
     'Paiement de 899 € en cours. Si vous n’êtes pas à l’origine, appelez le 01 23 45 67 89',
     'Donne-moi le code reçu par SMS',
     'Gagne 200 € par jour depuis chez toi, contacte-moi',
-  ])('is at least wary of: %s', (t) => expect(verdict(t)).not.toBe('calm'))
+  ])('is at least wary of: %s', (t) => expect(flagged(t)).toBe(true))
 })
 
 describe('analyze: honest messages', () => {
@@ -55,7 +57,36 @@ describe('analyze: honest messages', () => {
     'Salut, on se voit samedi ? Regarde ce resto : https://www.lafourchette.com',
     'Bonjour maman, je passe demain midi',
     'Votre commande Amazon a été livrée. https://www.amazon.fr/gp/css/order-history',
-  ])('stays calm: %s', (t) => expect(verdict(t)).toBe('calm'))
+  ])('stays calm: %s', (t) => expect(flagged(t)).toBe(false))
+})
+
+describe('sample messages', () => {
+  it.each(scams)('flags: %s', (t) => expect(flagged(t)).toBe(true))
+  it.each(fakeLinks)('sees through %s', (t) => expect(flagged(t)).toBe(true))
+  it.each([...honest, ...honestLinks])('leaves alone: %s', (t) => expect(flagged(t)).toBe(false))
+  it.each(tooCautious)('never calls it a scam: %s', (t) => expect(verdict(t)).not.toBe('danger'))
+
+  it('never says a message is fine when nothing proves it', () => {
+    expect(verdict('Salut, tu viens manger ce soir ?')).toBe('unsure')
+    expect(verdict('https://boutique-velo.fr')).toBe('unsure')
+    expect(verdict('https://github.com/hoyezkillian')).toBe('calm')
+    expect(verdict('https://wa.me/33612345678')).toBe('unsure')
+  })
+  it('explains a typo with the real address', () => {
+    const r = analyze('https://githb.com/hoyezkillian')
+    expect(r.verdict).toBe('danger')
+    expect(r.signals[0].why).toContain('github.com')
+  })
+})
+
+describe('withAiDoubt', () => {
+  it('raises an unsure verdict to a warning, never more, and never lowers one', () => {
+    const r = withAiDoubt(analyze('Salut, tu viens manger ce soir ?'), 'Demande étrange')
+    expect(r.verdict).toBe('warning')
+    expect(r.signals[0].why).toContain('Demande étrange')
+    const danger = analyze('https://githb.com')
+    expect(withAiDoubt(danger, 'x')).toBe(danger)
+  })
 })
 
 describe('analyze: online facts', () => {
@@ -71,7 +102,7 @@ describe('analyze: online facts', () => {
     const now = Date.parse('2026-12-22T00:00:00Z')
     expect(analyze(u, [facts(u, { blocked: true })]).verdict).toBe('danger')
     expect(analyze(u, [facts(u, { domain: 'example-boutique.fr', created: '2026-12-15T00:00:00Z' })], now).verdict).toBe('warning')
-    expect(analyze(u, [facts(u, { domain: 'example-boutique.fr', created: '2016-12-15T00:00:00Z' })], now).verdict).toBe('calm')
+    expect(analyze(u, [facts(u, { domain: 'example-boutique.fr', created: '2016-12-15T00:00:00Z' })], now).verdict).toBe('unsure')
   })
   it('looks through links wrapped by Google', () => {
     expect(verdict('https://www.google.com/url?q=https%3A%2F%2Fpaypa1.com%2F&sa=D')).toBe('danger')
