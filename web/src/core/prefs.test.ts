@@ -10,7 +10,8 @@ describe('parsePrefs', () => {
 
   it('keeps valid values and replaces invalid ones', () => {
     expect(parsePrefs(JSON.stringify({ icons: 12, text: 'large', menuHints: false, motion: 'no', ascii: false })))
-      .toEqual({ icons: 12, text: 'large', menuHints: false, motion: true, ascii: false, hidden: [] })
+      .toEqual({ icons: 12, text: 'large', menuHints: false, motion: true, ascii: false, menu: true, hidden: [] })
+    expect(parsePrefs(JSON.stringify({ text: 'small', menu: false }))).toEqual({ ...defaultPrefs, text: 'small', menu: false })
     expect(parsePrefs(JSON.stringify({ icons: 18, text: 'huge' }))).toEqual(defaultPrefs)
   })
 

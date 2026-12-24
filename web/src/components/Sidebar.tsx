@@ -3,8 +3,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Route } from '../App'
 import { isLive, logout, needsLogin } from '../core/api'
 import { moduleGroups, overviewItem, visibleGroups } from '../core/modules'
-import { usePrefs } from '../core/prefs'
-import { IconChevron, IconGear, IconHome, IconLock, IconMoon, IconSearch, IconSliders, IconSun } from './icons'
+import { setPrefs, usePrefs } from '../core/prefs'
+import { IconChevron, IconGear, IconHome, IconLock, IconMenuHide, IconMenuShow, IconMoon, IconSearch, IconSliders, IconSun } from './icons'
 import { useTheme } from './theme'
 import { InstallButton } from './InstallButton'
 import { UpdateButton } from './UpdateButton'
@@ -56,6 +56,17 @@ function useOpenFamilies(current: Route): [string[], (title: string) => void] {
   return [open, (title) => setOpen(open.includes(title) ? open.filter((t) => t !== title) : [...open, title])]
 }
 
+/** Range ou réaffiche le menu ; le clavier passe sur la flèche qui fait l'inverse. */
+function toggleMenu(menu: boolean) {
+  setPrefs({ menu })
+  requestAnimationFrame(() => document.getElementById(menu ? 'menu-hide' : 'menu-show')?.focus({ preventScroll: true }))
+}
+
+/** La flèche qui reste à l'écran quand le menu est rangé (cachée par index.css sinon) */
+export const MenuShowButton = () => (
+  <button id="menu-show" type="button" className="icon-button menu-toggle menu-show" aria-label="Afficher le menu" title="Afficher le menu" onClick={() => toggleMenu(true)}><IconMenuShow /></button>
+)
+
 export function Sidebar({ current }: { current: Route }) {
   const [theme, toggle] = useTheme()
   const { hidden } = usePrefs()
@@ -63,10 +74,13 @@ export function Sidebar({ current }: { current: Route }) {
   const [open, toggleFamily] = useOpenFamilies(current)
   return (
     <aside className="sidebar">
-      <a className="side-brand" href={isLive ? '#/overview' : '#/'}>
-        <img className="brand-mark" src={logoUrl} alt="" />
-        <span>Hune</span>
-      </a>
+      <div className="side-top">
+        <a className="side-brand" href={isLive ? '#/overview' : '#/'}>
+          <img className="brand-mark" src={logoUrl} alt="" />
+          <span>Hune</span>
+        </a>
+        <button id="menu-hide" type="button" className="icon-button menu-toggle" aria-label="Cacher le menu" title="Cacher le menu" onClick={() => toggleMenu(false)}><IconMenuHide /></button>
+      </div>
       <button type="button" className="side-search" onClick={openSearch} aria-label="Rechercher" aria-haspopup="dialog">
         <IconSearch />
         <span>Rechercher</span>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { actionCommands, staticCommands, suggestedIds } from './commands'
 import { search, tokenize, typos } from './match'
 
-const all = [...staticCommands, ...actionCommands({ dark: true, largeText: false, motion: true, ascii: true, hints: true })]
+const all = [...staticCommands, ...actionCommands({ dark: true, text: 'normal', menu: true, motion: true, ascii: true, hints: true })]
 const first = (q: string) => search(q, all)[0]?.id
 const ids = (q: string) => search(q, all).map((c) => c.id)
 
@@ -20,6 +20,8 @@ describe('search', () => {
     ['changer le titre', 'live-title'],
     ['thème clair', 'do-theme'],
     ['écrire plus gros', 'do-text'],
+    ['texte plus petit', 'do-text-small'],
+    ['cacher le menu', 'do-menu'],
     ['carte graphique', 'hardware'],
     ['tiktok', 'publish'],
     ['connecter twitch', 'twitch-setup'],

@@ -3,9 +3,10 @@
 // ce qu'on veut FAIRE, et dans `words` les mots que quelqu'un taperait sans connaître le
 // vocabulaire de l'outil (« rame », « lent »…). Accents, pluriels et fautes sont gérés par match.ts.
 import type { Route } from '../../App'
+import type { Prefs } from '../../core/prefs'
 
 export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt'
-export type ActionName = 'theme' | 'text' | 'motion' | 'ascii' | 'hints'
+export type ActionName = 'theme' | 'text' | 'text-small' | 'menu' | 'motion' | 'ascii' | 'hints'
 
 export interface Command {
   id: string
@@ -93,10 +94,12 @@ const places: Command[] = [
 ]
 
 /** Actions faites sur place ; le titre dit ce qui va se passer, selon l'état actuel. */
-export function actionCommands(s: { dark: boolean; largeText: boolean; motion: boolean; ascii: boolean; hints: boolean }): Command[] {
+export function actionCommands(s: { dark: boolean; text: Prefs['text']; menu: boolean; motion: boolean; ascii: boolean; hints: boolean }): Command[] {
   return [
     { id: 'do-theme', title: s.dark ? 'Passer en thème clair' : 'Passer en thème sombre', sub: 'Tout de suite', words: 'theme couleur couleurs sombre clair noir blanc nuit jour mode fond', icon: 'theme', action: 'theme' },
-    { id: 'do-text', title: s.largeText ? 'Remettre le texte en taille normale' : 'Agrandir le texte', sub: 'Tout de suite', words: 'taille police gros grand petit lire lisible zoom ecriture agrandir reduire', icon: 'gear', action: 'text' },
+    { id: 'do-text', title: s.text === 'large' ? 'Remettre le texte en taille normale' : 'Agrandir le texte', sub: 'Tout de suite', words: 'taille police gros grand lire lisible zoom ecriture agrandir', icon: 'gear', action: 'text' },
+    { id: 'do-text-small', title: s.text === 'small' ? 'Remettre le texte en taille normale' : 'Réduire le texte', sub: 'Tout de suite', words: 'taille police petit petite zoom ecriture diminuer', icon: 'gear', action: 'text-small' },
+    { id: 'do-menu', title: s.menu ? 'Cacher le menu de gauche' : 'Afficher le menu de gauche', sub: 'Tout de suite', words: 'ranger masquer fermer ouvrir replier glisser barre laterale place fleche plein ecran', icon: 'gear', action: 'menu' },
     { id: 'do-motion', title: s.motion ? 'Couper les animations' : 'Remettre les animations', sub: 'Tout de suite', words: 'animation mouvement bouge clignote arreter', icon: 'gear', action: 'motion' },
     { id: 'do-ascii', title: s.ascii ? 'Cacher les dessins en haut des pages' : 'Afficher les dessins en haut des pages', sub: 'Tout de suite', words: 'decor decors ascii fond', icon: 'gear', action: 'ascii' },
     { id: 'do-hints', title: s.hints ? 'Cacher les explications du menu' : 'Afficher les explications du menu', sub: 'Tout de suite', words: 'aide texte barre gauche', icon: 'gear', action: 'hints' },

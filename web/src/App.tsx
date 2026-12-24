@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { LandingHeader } from './components/LandingHeader'
-import { Sidebar } from './components/Sidebar'
+import { MenuShowButton, Sidebar } from './components/Sidebar'
 import { hasSession, isLive, needsLogin } from './core/api'
 import { LoginPage } from './modules/login/LoginPage'
 import { CarePage } from './modules/care/CarePage'
@@ -91,6 +91,7 @@ function Dashboard() {
       <TitleBar page={pageLabel[route]} />
       <a className="skip-link" href="#contenu">Aller au contenu</a>
       <Sidebar current={route} />
+      <MenuShowButton />
       <main id="contenu" className="app-main" key={route} data-route={route}>
         <div className="app-inner">
           {route === 'overview' && <OverviewPage />}

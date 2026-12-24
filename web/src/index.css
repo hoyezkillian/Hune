@@ -736,7 +736,10 @@ select.input { font-family: var(--sans); }
 :root[data-icons="12"] .side-link svg { padding: 6px; border-radius: 7px; }
 :root[data-icons="12"] .side-mode .status-dot { margin: 0 9.5px; }
 :root[data-icons="16"] .side-mode .status-dot { margin: 0 11.5px; }
-:root[data-text="large"] .app-inner { zoom: 1.12; }
+:root[data-text="small"] { --text-zoom: .9; }
+:root[data-text="large"] { --text-zoom: 1.12; }
+/* Sur le contenu du menu, pas sur le menu : sa hauteur reste celle de l'écran */
+.app-inner, .sidebar > * { zoom: var(--text-zoom, 1); }
 :root[data-hints="off"] .nav-sub { display: none; }
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation: none !important; transition: none !important; }
 :root[data-ascii="off"] .ascii-backdrop { display: none; }
@@ -1237,3 +1240,20 @@ select.input { font-family: var(--sans); }
 .module-choice .check > span { display: grid; }
 .start-group + .start-group { margin-top: 16px; }
 @media (max-width: 760px) { .sidebar nav { display: flex; gap: 2px; } .side-family { margin: 0; padding: 0; border: 0; } .side-family > button { display: none; } .tabs button { padding-inline: 10px; font-size: 14px; } }
+
+/* Menu qu'on range : il glisse vers la gauche, la page prend la place, une flèche reste */
+.side-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.menu-toggle { flex: none; }
+.menu-toggle svg { width: 16px; height: 16px; }
+.menu-show { display: none; }
+@media (min-width: 761px) {
+  .app { --side: calc(256px * var(--text-zoom, 1)); grid-template-columns: var(--side) minmax(0, 1fr); transition: grid-template-columns .25s ease; }
+  .side-top .side-brand { padding-bottom: 2px; }
+  .sidebar { justify-self: end; width: var(--side); }
+  :root[data-menu="off"] .app { grid-template-columns: 0 minmax(0, 1fr); }
+  :root[data-menu="off"] .sidebar { visibility: hidden; transition: visibility .25s; }
+  :root[data-menu="off"] .menu-show { position: fixed; top: calc(env(titlebar-area-height, 0px) + 14px); left: 12px; z-index: 20; display: grid; border-color: var(--rule); background: var(--panel); }
+  /* la largeur du menu revient à la page */
+  :root[data-menu="off"] .app-inner { width: min(100% - 112px, 1296px); }
+}
+@media (max-width: 760px) { .side-top { flex: none; } .side-top .menu-toggle { display: none; } }
