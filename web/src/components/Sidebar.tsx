@@ -1,5 +1,5 @@
 // Barre latérale de l'outil (inspirée d'Hermes), aux couleurs du portfolio.
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode, type SyntheticEvent } from 'react'
 import type { Route } from '../App'
 import { isLive, logout, needsLogin } from '../core/api'
 import { moduleGroups, overviewItem, visibleGroups } from '../core/modules'
@@ -12,9 +12,10 @@ import { logoUrl } from './logo'
 import { openSearch, shortcutLabel } from '../modules/search/openSearch'
 
 function NavItem({ id, label, sub, icon, current }: { id: Route; label: string; sub: string; icon: ReactNode; current: Route }) {
+  const { menu } = usePrefs()
   return (
     <li>
-      <a href={`#/${id}`} aria-current={current === id ? 'page' : undefined} title={`${label} : ${sub}`}>
+      <a href={`#/${id}`} aria-current={current === id ? 'page' : undefined} title={menu ? `${label} : ${sub}` : undefined}>
         <span className="nav-icon">{icon}</span>
         <span className="nav-text">
           <span className="nav-label">{label}</span>
@@ -56,30 +57,36 @@ function useOpenFamilies(current: Route): [string[], (title: string) => void] {
   return [open, (title) => setOpen(open.includes(title) ? open.filter((t) => t !== title) : [...open, title])]
 }
 
-/** Range ou réaffiche le menu ; le clavier passe sur la flèche qui fait l'inverse. */
-function toggleMenu(menu: boolean) {
-  setPrefs({ menu })
-  requestAnimationFrame(() => document.getElementById(menu ? 'menu-hide' : 'menu-show')?.focus({ preventScroll: true }))
+/** Menu réduit à ses icônes : le nom de celle qu'on survole (ou qu'on atteint au clavier) s'affiche à côté. */
+function useIconNames(rail: boolean) {
+  const [tip, setTip] = useState<{ text: string; top: number } | null>(null)
+  const show = (e: SyntheticEvent) => {
+    const el = (e.target as HTMLElement).closest('a, button')
+    const text = el && (el.getAttribute('aria-label') ?? (el.querySelector('.nav-label') ?? el.querySelector('span'))?.textContent)
+    if (!rail || !el || !text) return setTip(null)
+    const r = el.getBoundingClientRect()
+    setTip({ text, top: r.top + r.height / 2 })
+  }
+  const hide = () => setTip(null)
+  return { tip: rail ? tip : null, on: { onMouseOver: show, onFocus: show, onMouseLeave: hide, onBlur: hide, onClick: hide, onScroll: hide } }
 }
-
-/** La flèche qui reste à l'écran quand le menu est rangé (cachée par index.css sinon) */
-export const MenuShowButton = () => (
-  <button id="menu-show" type="button" className="icon-button menu-toggle menu-show" aria-label="Afficher le menu" title="Afficher le menu" onClick={() => toggleMenu(true)}><IconMenuShow /></button>
-)
 
 export function Sidebar({ current }: { current: Route }) {
   const [theme, toggle] = useTheme()
-  const { hidden } = usePrefs()
+  const { hidden, menu } = usePrefs()
+  const { tip, on } = useIconNames(!menu)
   const groups = visibleGroups(hidden)
   const [open, toggleFamily] = useOpenFamilies(current)
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" {...on}>
       <div className="side-top">
         <a className="side-brand" href={isLive ? '#/overview' : '#/'}>
           <img className="brand-mark" src={logoUrl} alt="" />
           <span>Hune</span>
         </a>
-        <button id="menu-hide" type="button" className="icon-button menu-toggle" aria-label="Cacher le menu" title="Cacher le menu" onClick={() => toggleMenu(false)}><IconMenuHide /></button>
+        <button type="button" className="icon-button menu-toggle" aria-label={menu ? 'Réduire le menu' : 'Agrandir le menu'} aria-expanded={menu} onClick={() => setPrefs({ menu: !menu })}>
+          {menu ? <IconMenuHide /> : <IconMenuShow />}
+        </button>
       </div>
       <button type="button" className="side-search" onClick={openSearch} aria-label="Rechercher" aria-haspopup="dialog">
         <IconSearch />
@@ -106,26 +113,26 @@ export function Sidebar({ current }: { current: Route }) {
         <UpdateButton />
         <div className="side-bottom">
           {!isLive && (
-            <a className="side-link" href="#/" title="Accueil">
+            <a className="side-link" href="#/">
               <IconHome />
               <span>Accueil</span>
             </a>
           )}
           <InstallButton />
-          <a className="side-link" href="#/setup" title="Premier lancement" aria-current={current === 'setup' ? 'page' : undefined}>
+          <a className="side-link" href="#/setup" aria-current={current === 'setup' ? 'page' : undefined}>
             <IconSliders />
             <span>Premier lancement</span>
           </a>
-          <a className="side-link" href="#/settings" title="Réglages" aria-current={current === 'settings' ? 'page' : undefined}>
+          <a className="side-link" href="#/settings" aria-current={current === 'settings' ? 'page' : undefined}>
             <IconGear />
             <span>Réglages</span>
           </a>
-          <button className="side-link" type="button" title={theme === 'dark' ? 'Thème clair' : 'Thème sombre'} onClick={toggle}>
+          <button className="side-link" type="button" onClick={toggle}>
             {theme === 'dark' ? <IconSun /> : <IconMoon />}
             <span>{theme === 'dark' ? 'Thème clair' : 'Thème sombre'}</span>
           </button>
           {needsLogin && (
-            <button className="side-link" type="button" title="Se déconnecter" onClick={logout}>
+            <button className="side-link" type="button" onClick={logout}>
               <IconLock />
               <span>Se déconnecter</span>
             </button>
@@ -136,6 +143,7 @@ export function Sidebar({ current }: { current: Route }) {
           </p>
         </div>
       </div>
+      {tip && <span className="menu-tip" style={{ top: tip.top }} aria-hidden>{tip.text}</span>}
     </aside>
   )
 }

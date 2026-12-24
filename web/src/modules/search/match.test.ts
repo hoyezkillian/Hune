@@ -22,7 +22,7 @@ describe('search', () => {
     ['thème clair', 'do-theme'],
     ['écrire plus gros', 'do-text'],
     ['texte plus petit', 'do-text-small'],
-    ['cacher le menu', 'do-menu'],
+    ['réduire le menu', 'do-menu'],
     ['carte graphique', 'hardware'],
     ['tiktok', 'publish'],
     ['connecter twitch', 'twitch-setup'],

@@ -19,7 +19,7 @@ export interface Prefs {
   motion: boolean
   /** Décors ASCII en haut des pages */
   ascii: boolean
-  /** Menu de gauche affiché ; sinon il est rangé et une flèche le fait revenir */
+  /** Menu de gauche en entier ; sinon une bande étroite avec les icônes seules */
   menu: boolean
   /** Modules retirés du menu ; leurs pages restent accessibles par la recherche */
   hidden: ModuleId[]

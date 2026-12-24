@@ -28,7 +28,6 @@ export function InstallButton() {
   return (
     <button
       className="side-link"
-      title="Installer l’appli"
       type="button"
       onClick={async () => {
         await prompt.prompt()

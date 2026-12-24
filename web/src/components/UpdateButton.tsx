@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { applyUpdate, checkUpdateNow, isLive, useUpdate } from '../core/api'
+import { setPrefs } from '../core/prefs'
 import type { UpdateInfo } from '../core/types'
+import { IconDownload } from './icons'
 
 // Bas de la barre latérale, juste au-dessus du trait : la version de Hune, toujours
 // visible, et le bouton « Mettre à jour » quand une release plus récente existe sur GitHub.
@@ -43,6 +45,7 @@ export function UpdateButton() {
   }
 
   async function onClick() {
+    setPrefs({ menu: true }) // menu réduit : l'ouvrir pour voir l'avancement
     setState({ busy: true, error: '' })
     try {
       await applyUpdate(info.current)
@@ -54,7 +57,8 @@ export function UpdateButton() {
   return (
     <div className="side-update">
       <button type="button" className="button button-primary button-sm" onClick={onClick} disabled={state.busy}>
-        {state.busy ? 'Installation…' : `Mettre à jour (${data.latest})`}
+        <IconDownload />
+        <span>{state.busy ? 'Installation…' : `Mettre à jour (${data.latest})`}</span>
       </button>
       <p className="muted small" role="status">
         {state.busy ? 'Téléchargement puis redémarrage : la page se recharge toute seule.' : state.error || `Version actuelle : ${data.current}`}
