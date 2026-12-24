@@ -630,6 +630,10 @@ select.input { font-family: var(--sans); }
 .auto-ai { display: grid; gap: 8px; justify-items: start; }
 .auto-ai p { margin: 0; }
 .auto-ai .meter { width: 100%; max-width: 360px; }
+.ai-privacy { display: grid; gap: 6px; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 10px; }
+.ai-privacy p { margin: 0; }
+.ai-privacy ul { display: grid; gap: 4px; margin: 0; padding-left: 18px; }
+.settings-grid .segmented { justify-self: start; flex-wrap: wrap; border-radius: 18px; }
 
 /* ================= Accessibilité grand public (déc. 2026) ================= */
 

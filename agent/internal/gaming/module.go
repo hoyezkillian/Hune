@@ -32,16 +32,17 @@ type Settings struct {
 
 // PublicSettings : ce que la page a le droit de voir.
 type PublicSettings struct {
-	SteamKey    bool         `json:"steamKey"`
-	SteamID     string       `json:"steamId"`
-	YouTubeKey  bool         `json:"youtubeKey"`
-	AIKind      string       `json:"aiKind"`
-	AIBaseURL   string       `json:"aiBaseUrl"`
-	AIModel     string       `json:"aiModel"`
-	AIKeySet    bool         `json:"aiKeySet"`
-	AIReady     bool         `json:"aiReady"`
-	AIModelUsed string       `json:"aiModelUsed"` // modèle réellement utilisé (en automatique : celui d'Ollama)
-	Ollama      OllamaStatus `json:"ollama"`
+	SteamKey    bool             `json:"steamKey"`
+	SteamID     string           `json:"steamId"`
+	YouTubeKey  bool             `json:"youtubeKey"`
+	AIKind      string           `json:"aiKind"`
+	AIBaseURL   string           `json:"aiBaseUrl"`
+	AIModel     string           `json:"aiModel"`
+	AIKeySet    bool             `json:"aiKeySet"`
+	AIReady     bool             `json:"aiReady"`
+	AIModelUsed string           `json:"aiModelUsed"` // modèle réellement utilisé (en automatique : celui d'Ollama)
+	Ollama      OllamaStatus     `json:"ollama"`
+	ClaudeCode  ClaudeCodeStatus `json:"claudeCode"`
 }
 
 type Stats struct {
@@ -84,18 +85,19 @@ type Module struct {
 	store *Store
 	web   *Web
 
-	mu      sync.Mutex
-	s       Settings
-	steam   SteamInfo
-	library []Game
-	lastErr string
-	updated *time.Time
-	wake    chan struct{}
-	current *Session    // partie en cours (sessions.go)
-	fps     *fpsMonitor // FPS des parties (fps.go)
-	ollama  *ollama     // IA automatique (ollama.go)
-	deals   Deals       // promos de la liste de souhaits (tonight.go)
-	dealsMu sync.Mutex
+	mu         sync.Mutex
+	s          Settings
+	steam      SteamInfo
+	library    []Game
+	lastErr    string
+	updated    *time.Time
+	wake       chan struct{}
+	current    *Session    // partie en cours (sessions.go)
+	fps        *fpsMonitor // FPS des parties (fps.go)
+	ollama     *ollama
+	claudeCode claudeCode // Claude Code de ce PC (claudecode.go)
+	deals      Deals      // promos de la liste de souhaits (tonight.go)
+	dealsMu    sync.Mutex
 }
 
 func New(settingsPath, dbPath string) (*Module, error) {
@@ -270,10 +272,8 @@ func (m *Module) fillAI(ctx context.Context, p *PublicSettings) {
 	p.Ollama = m.ollama.Status(ctx)
 	eff := m.effectiveAI(ctx)
 	p.AIReady = eff.Ready()
-	p.AIModelUsed = eff.Model
-	if p.AIModelUsed == "" && eff.Kind == "anthropic" {
-		p.AIModelUsed = DefaultClaudeModel
-	}
+	p.AIModelUsed = eff.UsedModel()
+	p.ClaudeCode = m.claudeCode.Status(ctx)
 }
 
 func (m *Module) Overview(ctx context.Context) Overview {
@@ -537,10 +537,16 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		}
 		if in.AI != nil {
 			switch in.AI.Kind {
-			case "", "anthropic", "openai", "off":
+			case "", "anthropic", "mistral", "groq", "openai", "off":
+			case claudeCodeKind:
+				if !claudeCodeAllowed() {
+					m.mu.Unlock()
+					httpx.Error(w, http.StatusForbidden, "Claude Code n'est pas activé dans Hune sur ce PC")
+					return
+				}
 			default:
 				m.mu.Unlock()
-				httpx.Error(w, http.StatusBadRequest, "type d'IA : automatique, anthropic, openai ou off")
+				httpx.Error(w, http.StatusBadRequest, "type d'IA inconnu")
 				return
 			}
 			base := strings.TrimSpace(in.AI.BaseURL)
@@ -549,7 +555,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 				httpx.Error(w, http.StatusBadRequest, "adresse de l'IA : elle commence par http:// ou https://")
 				return
 			}
-			if in.AI.Kind != s.AI.Kind { // changement de service : l'ancienne clé ne sert plus
+			if !s.AI.keepsKey(in.AI.Kind, base) { // changement de service : l'ancienne clé ne sert plus
 				s.AI.APIKey = ""
 			}
 			s.AI.Kind, s.AI.BaseURL, s.AI.Model = in.AI.Kind, base, strings.TrimSpace(in.AI.Model)
@@ -663,11 +669,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			httpx.Error(w, http.StatusBadGateway, err.Error())
 			return
 		}
-		model := ai.Model
-		if model == "" && ai.Kind == "anthropic" {
-			model = DefaultClaudeModel
-		}
-		t, err := m.store.AddTutorial(r.Context(), Tutorial{AppID: in.AppID, Question: in.Question, Content: text, Sources: in.Sources, Model: model})
+		t, err := m.store.AddTutorial(r.Context(), Tutorial{AppID: in.AppID, Question: in.Question, Content: text, Sources: in.Sources, Model: ai.UsedModel()})
 		if err != nil {
 			httpx.Error(w, http.StatusInternalServerError, err.Error())
 			return

@@ -131,8 +131,11 @@ func (m *Module) Make(ctx context.Context, send bool) (Brief, error) {
 	f := m.gather(ctx)
 	b := Build(f)
 	if w, model, ok := m.ai(); ok {
+		if l, ok := w.(interface{ OnThisPC() bool }); ok && !l.OnThisPC() {
+			f = f.forOnlineAI()
+		}
 		facts, _ := json.Marshal(f)
-		prompt := fmt.Sprintf("Date : %s\nPoints relevés :\n%s\n\nDonnées brutes :\n%s", f.Now.Format("Monday 2 January 2006, 15:04"), b.plain(), facts)
+		prompt := fmt.Sprintf("Date : %s\nPoints relevés :\n%s\n\nDonnées brutes :\n%s", f.Now.Format("Monday 2 January 2006, 15:04"), Build(f).plain(), facts)
 		if txt, err := w.Generate(ctx, system, prompt); err != nil {
 			b.AIError = err.Error()
 		} else {

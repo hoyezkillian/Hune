@@ -73,3 +73,10 @@ type GamingFacts struct {
 	LastFPS          *float64 // FPS moyens de la dernière partie
 	Goals            []string // objectifs en cours du jeu du moment
 }
+
+// forOnlineAI : ce qui part vers une IA en ligne. L'adresse IP qui a le plus échoué à se
+// connecter reste sur le PC : l'IA n'en a pas besoin pour écrire.
+func (f Facts) forOnlineAI() Facts {
+	f.Security.TopSource, f.Security.TopFailures = "", 0
+	return f
+}

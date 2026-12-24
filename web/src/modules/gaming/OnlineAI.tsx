@@ -1,0 +1,57 @@
+import { HowTo } from '../../components/Help'
+import type { AiKind, ClaudeCodeStatus } from '../../core/types'
+import { freeAIs, isFreeAI, recipient, type FreeAI } from './aiPrivacy'
+
+/** Choix d'une IA en ligne gratuite, avec les étapes pour obtenir sa clé. */
+export function FreeAIChoice({ kind, onPick }: { kind: FreeAI; onPick: (k: FreeAI) => void }) {
+  const ai = freeAIs[kind]
+  return (
+    <>
+      <div className="segmented" role="group" aria-label="IA gratuite">
+        {(Object.keys(freeAIs) as FreeAI[]).map((k) => (
+          <button key={k} type="button" className={kind === k ? 'is-active' : ''} aria-pressed={kind === k} onClick={() => onPick(k)}>{freeAIs[k].name}</button>
+        ))}
+      </div>
+      <p className="muted small">{ai.pitch}</p>
+      <HowTo title="Où trouver ma clé ?">
+        <ol>
+          <li>Ouvre <a href={ai.keyUrl} target="_blank" rel="noopener noreferrer">{ai.keySite}</a> et crée un compte.</li>
+          <li>Crée une nouvelle clé et nomme-la <b>Hune</b>.</li>
+          <li>Copie-la tout de suite : elle ne s’affiche qu’une fois.</li>
+        </ol>
+      </HowTo>
+    </>
+  )
+}
+
+/** Le Claude Code de ce PC : visible seulement si on l'a activé soi-même (HUNE_CLAUDE_CODE=1). */
+export function MyClaude({ st }: { st: ClaudeCodeStatus }) {
+  if (!st.installed) return <p className="small">Claude Code n’est pas installé sur ce PC. <a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener noreferrer">Voir comment l’installer</a></p>
+  if (!st.loggedIn) return <p className="small">Dernière étape : ouvre Claude Code, tape <b>/login</b> et connecte-toi.</p>
+  return (
+    <p className="small">
+      {st.auth === 'claude.ai'
+        ? 'Claude est prêt, sans clé. Chaque demande compte dans les limites de ton abonnement.'
+        : 'Claude est prêt, mais pas avec ton abonnement : les demandes peuvent être facturées.'}
+    </p>
+  )
+}
+
+/** Toujours visible : ce qui part, et chez qui. À tenir à jour avec TutorialPrompt et le brief (agent). */
+export function AIPrivacy({ kind, baseUrl }: { kind: AiKind; baseUrl: string }) {
+  if (kind === 'off') return null
+  const to = recipient(kind, baseUrl)
+  if (!to) return <p className="muted small">Rien ne part sur Internet : l’IA tourne sur ton PC.</p>
+  return (
+    <div className="ai-privacy small">
+      <p><b>Ce qui est envoyé à {to}</b></p>
+      <ul>
+        <li>Quand tu demandes un tuto : ta question, le jeu, ton temps de jeu, tes notes et objectifs sur ce jeu, et les sources cochées.</li>
+        <li>Chaque matin, pour le brief : ton pseudo ou le nom du PC, l’état du PC, des sauvegardes et de la sécurité, tes lives et tes parties.</li>
+      </ul>
+      <p className="muted">Jamais tes fichiers, tes mots de passe, une adresse IP ou les messages du vérificateur d’arnaque.</p>
+      {isFreeAI(kind) && <p className="muted">{freeAIs[kind].data}</p>}
+      {kind === 'claude-code' && <p className="muted">Ton réglage de confidentialité se trouve dans ton compte Claude.</p>}
+    </div>
+  )
+}

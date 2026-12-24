@@ -426,9 +426,11 @@ export interface Tutorial { id: string; appId: number; question: string; content
 export interface SearchResult { query: string; game: string; notes: ResearchSource[]; youtube: ResearchSource[]; guides: ResearchSource[]; links: { youtube: string; guides?: string }; warnings: string[] }
 export interface Achievement { apiName: string; name: string; description: string; achieved: boolean; unlockedAt: string | null; iconUrl: string }
 /** '' = automatique (Ollama s'il tourne sur ce PC), 'off' = aucune IA */
-export type AiKind = '' | 'anthropic' | 'openai' | 'off'
+export type AiKind = '' | 'anthropic' | 'claude-code' | 'mistral' | 'groq' | 'openai' | 'off'
+/** Claude Code de ce PC, visible seulement si HUNE_CLAUDE_CODE=1 (usage personnel) */
+export interface ClaudeCodeStatus { allowed: boolean; installed: boolean; loggedIn: boolean; auth: string }
 export interface OllamaStatus { running: boolean; models: string[]; model: string; pulling: string; progress: number; error: string }
-export interface GamingSettings { steamKey: boolean; steamId: string; youtubeKey: boolean; aiKind: AiKind; aiBaseUrl: string; aiModel: string; aiKeySet: boolean; aiReady: boolean; aiModelUsed: string; ollama: OllamaStatus }
+export interface GamingSettings { steamKey: boolean; steamId: string; youtubeKey: boolean; aiKind: AiKind; aiBaseUrl: string; aiModel: string; aiKeySet: boolean; aiReady: boolean; aiModelUsed: string; ollama: OllamaStatus; claudeCode: ClaudeCodeStatus }
 
 /** Partie détectée toute seule (agent/internal/gaming/sessions.go) */
 export interface GameSession {

@@ -68,7 +68,9 @@ func (a *fakeAI) Generate(_ context.Context, _, prompt string) (string, error) {
 
 func TestMakeUsesAIAndKeepsListWhenItFails(t *testing.T) {
 	ai := &fakeAI{text: "**Grosse journée !**\n- live à 20 h"}
-	gather := func(context.Context) Facts { return Facts{Now: now, Gaming: GamingFacts{WeekMinutes: 60, TopGame: "Hades II"}} }
+	gather := func(context.Context) Facts {
+		return Facts{Now: now, Gaming: GamingFacts{WeekMinutes: 60, TopGame: "Hades II"}}
+	}
 	m := New(filepath.Join(t.TempDir(), "brief.json"), gather, func() (Writer, string, bool) { return ai, "claude-opus-5-5", true })
 	b, err := m.Make(context.Background(), false)
 	if err != nil || b.AIText != "**Grosse journée !**\n- live à 20 h" || b.Model != "claude-opus-5-5" {
@@ -109,5 +111,24 @@ func TestSettingsRejectNonDiscordWebhook(t *testing.T) {
 	}
 	if p := m.public(); p.Hour != 7 || !p.Discord || p.DiscordHint != "…ijkl" {
 		t.Fatalf("%+v", p)
+	}
+}
+
+type onlineFakeAI struct{ fakeAI }
+
+func (*onlineFakeAI) OnThisPC() bool { return false }
+
+func TestOnlineAINeverGetsIPAddresses(t *testing.T) {
+	ai := &onlineFakeAI{fakeAI{text: "ok"}}
+	gather := func(context.Context) Facts {
+		return Facts{Now: now, Security: SecurityFacts{Failed24h: 12, TopSource: "203.0.113.7", TopFailures: 9}}
+	}
+	m := New(filepath.Join(t.TempDir(), "brief.json"), gather, func() (Writer, string, bool) { return ai, "x", true })
+	b, _ := m.Make(context.Background(), false)
+	if strings.Contains(ai.got, "203.0.113.7") || !strings.Contains(ai.got, "12 échecs") {
+		t.Fatalf("envoyé à l'IA en ligne : %s", ai.got)
+	}
+	if !strings.Contains(b.plain(), "203.0.113.7") {
+		t.Fatal("la liste affichée dans Hune garde l'adresse")
 	}
 }

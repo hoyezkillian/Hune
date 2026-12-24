@@ -52,7 +52,8 @@ export const gamingOverview: GamingOverview = {
     steamId: '76561198000000001', profile: null, source: 'local',
   },
   settings: { steamKey: false, steamId: '', youtubeKey: false, aiKind: '', aiBaseUrl: '', aiModel: '', aiKeySet: false, aiReady: true, aiModelUsed: 'qwen2.5:7b',
-    ollama: { running: true, models: ['qwen2.5:7b'], model: 'qwen2.5:7b', pulling: '', progress: 0, error: '' } },
+    ollama: { running: true, models: ['qwen2.5:7b'], model: 'qwen2.5:7b', pulling: '', progress: 0, error: '' },
+    claudeCode: { allowed: false, installed: false, loggedIn: false, auth: '' } },
   library: [
     game(1245620, 'ELDEN RING', 186, 20, true, 9, 105, 'sessions'),
     game(1145350, 'Hades II', 54, 70, true, 4, 55, 'sessions'),
