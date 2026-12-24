@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Bouton Hune</title>
+  <style>
+    body { margin: 12px; background: #2d2d2d; color: #d8d8d8; font: 12px "Segoe UI", Arial, sans-serif; }
+    label { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; }
+    select { height: 28px; border: 0; border-radius: 4px; background: #3d3d3d; color: #fff; font: inherit; }
+    p { margin: 10px 0 0 98px; color: #a8a8a8; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <label>Cette touche <select id="action"><option value="">Choisis une action</option></select></label>
+  <p id="help">Lecture de tes actions…</p>
+  <script src="choose.js"></script>
+</body>
+</html>

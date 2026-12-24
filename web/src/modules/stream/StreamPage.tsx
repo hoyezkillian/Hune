@@ -11,6 +11,7 @@ import { IdeasCard } from './IdeasCard'
 import { LivePanel } from './LivePanel'
 import { PlanningCard } from './PlanningCard'
 import { ScenesPanel } from './ScenesPanel'
+import { ShortcutsPanel } from './ShortcutsPanel'
 import { TwitchSetup } from './TwitchSetup'
 
 const hours = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.round((s % 3600) / 60)).padStart(2, '0')}` : `${Math.round(s / 60)} min`)
@@ -93,6 +94,9 @@ export function StreamPage() {
           },
           {
             id: 'scenes', label: 'Scènes OBS', content: <ScenesPanel />,
+          },
+          {
+            id: 'shortcuts', label: 'Raccourcis', content: <ShortcutsPanel />,
           },
           {
             id: 'prepare', label: 'Préparer', content: <>

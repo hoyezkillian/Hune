@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "com.khoyez.hune",
+  "Name": "Hune",
+  "Version": "1.0.0.0",
+  "Author": "Killian Hoyez",
+  "Description": "Change de scène OBS, coupe ton micro ou lance ton live avec Hune.",
+  "URL": "https://github.com/hoyezkillian/hune",
+  "Category": "Hune",
+  "CategoryIcon": "imgs/category",
+  "Icon": "imgs/plugin",
+  "CodePath": "plugin.mjs",
+  "Nodejs": {
+    "Version": "24"
+  },
+  "SDKVersion": 3,
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Actions": [
+    {
+      "UUID": "com.khoyez.hune.action",
+      "Name": "Bouton Hune",
+      "Tooltip": "Scène, micro, live, enregistrement ou mode : à toi de choisir",
+      "Icon": "imgs/action",
+      "PropertyInspectorPath": "choose.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/key"
+        }
+      ]
+    }
+  ]
+}

@@ -15,6 +15,8 @@ import { briefOverview } from './mockBrief'
 import { liveOverview } from './mockLive'
 import { demoObs, demoShot, demoSource } from './mockObs'
 import type { ObsSource, ObsState } from './types'
+import { demoShortcuts } from './mockShortcuts'
+import type { ShortcutsOverview } from './types'
 import { modeChoices, modesOverview } from './mockModes'
 import { twitchOverview } from './mockTwitch'
 import { editorOverview, publishStatus } from './mockEditor'
@@ -426,6 +428,21 @@ export const obsShot = async (scene: string, width: number) =>
   isLive ? (await fetchJSON<{ image: string }>(`/api/live/obs/shot?scene=${encodeURIComponent(scene)}&w=${width}`)).image : demoShot(scene)
 export const obsSource = async (name: string): Promise<ObsSource> =>
   isLive ? fetchJSON<ObsSource>(`/api/live/obs/source?name=${encodeURIComponent(name)}`) : demoSource(name)
+
+// ── Raccourcis clavier et Stream Deck ─────────────────────
+
+/** En démo, on peut choisir des touches pour essayer : rien n'est enregistré. */
+export function useShortcuts() {
+  const live = usePolled<ShortcutsOverview>('/api/shortcuts', demoShortcuts.state, 2_000)
+  const demo = useSyncExternalStore(demoShortcuts.subscribe, () => demoShortcuts.state)
+  return isLive ? live : { ...live, data: demo }
+}
+/** keys : action → touches, '' pour retirer un raccourci */
+export const saveShortcuts = async (keys: Record<string, string>) => (isLive ? send('PUT', '/api/shortcuts', { keys }) : demoShortcuts.save(keys))
+/** Rend les touches au clavier pendant qu'on en choisit de nouvelles */
+export const pauseShortcuts = async (on: boolean) => { if (isLive) await send('POST', '/api/shortcuts/pause', { on }) }
+export const installDeckPlugin = () => send('POST', '/api/shortcuts/deck')
+
 export const searchCategories = (q: string) =>
   isLive ? fetchJSON<TwitchCategory[]>(`/api/twitch/categories?q=${encodeURIComponent(q)}`) : Promise.resolve(q ? [{ id: '1245620', name: 'ELDEN RING', boxArtUrl: '' }] : [])
 

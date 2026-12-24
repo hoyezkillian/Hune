@@ -310,6 +310,36 @@ func siteURL(raw string) (full, host string, err error) {
 	return u.String(), strings.TrimPrefix(u.Hostname(), "www."), nil
 }
 
+var (
+	ErrNotSet = errors.New("choisis d'abord les applis de ce mode")
+	ErrBusy   = errors.New("un mode est déjà en train de se lancer")
+)
+
+// Start lance un mode, depuis la page ou depuis un raccourci.
+func (m *Module) Start(ctx context.Context, id string) ([]Result, error) {
+	md := m.mode(id)
+	if m.desk == nil || !md.Configured {
+		return nil, ErrNotSet
+	}
+	if !m.run.TryLock() {
+		return nil, ErrBusy
+	}
+	defer m.run.Unlock()
+	// WithoutCancel : si le mode ferme le navigateur qui affiche Hune, il va quand même au bout.
+	res, err := m.apply(context.WithoutCancel(ctx), md)
+	if err != nil {
+		log.Printf("modes : %v", err)
+		return nil, errors.New("impossible de lire les programmes ouverts")
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.data.Last = &Last{Mode: id, At: time.Now().UTC()}
+	if err := m.saveLocked(); err != nil {
+		log.Printf("modes.json : %v", err)
+	}
+	return res, nil
+}
+
 func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 	add("GET /api/modes", func(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, m.Overview())
@@ -363,29 +393,18 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			httpx.Error(w, http.StatusNotFound, "mode inconnu")
 			return
 		}
-		md := m.mode(id)
-		if !md.Configured {
-			httpx.Error(w, http.StatusBadRequest, "choisis d'abord les applis de ce mode")
+		res, err := m.Start(r.Context(), id)
+		switch {
+		case errors.Is(err, ErrNotSet):
+			httpx.Error(w, http.StatusBadRequest, err.Error())
+			return
+		case errors.Is(err, ErrBusy):
+			httpx.Error(w, http.StatusConflict, err.Error())
+			return
+		case err != nil:
+			httpx.Error(w, http.StatusBadGateway, err.Error())
 			return
 		}
-		if !m.run.TryLock() {
-			httpx.Error(w, http.StatusConflict, "un mode est déjà en train de se lancer")
-			return
-		}
-		defer m.run.Unlock()
-		// WithoutCancel : si le mode ferme le navigateur qui affiche Hune, il va quand même au bout.
-		res, err := m.apply(context.WithoutCancel(r.Context()), md)
-		if err != nil {
-			log.Printf("modes : %v", err)
-			httpx.Error(w, http.StatusBadGateway, "impossible de lire les programmes ouverts")
-			return
-		}
-		m.mu.Lock()
-		m.data.Last = &Last{Mode: id, At: time.Now().UTC()}
-		if err := m.saveLocked(); err != nil {
-			log.Printf("modes.json : %v", err)
-		}
-		m.mu.Unlock()
 		httpx.JSON(w, map[string]any{"results": res})
 	}))
 }

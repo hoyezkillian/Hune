@@ -1,0 +1,40 @@
+// Raccourcis de la démo : les touches se choisissent pour de vrai, mais ne font rien.
+import type { ShortcutAction, ShortcutGroup, ShortcutsOverview } from './types'
+
+const action = (group: ShortcutGroup, id: string, label: string, keys = '', more: Partial<ShortcutAction> = {}): ShortcutAction =>
+  ({ id: `${group}:${id}`, group, label, keys, on: false, mic: false, error: '', missing: false, ...more })
+
+let state: ShortcutsOverview = {
+  keyboard: true,
+  actions: [
+    action('scene', 'Ça commence', 'Ça commence', 'Ctrl+Shift+1'),
+    action('scene', 'En jeu', 'En jeu', 'Ctrl+Shift+2', { on: true }),
+    action('scene', 'Mon écran', 'Mon écran'),
+    action('scene', 'Discussion', 'Discussion'),
+    action('scene', 'Pause', 'Pause', 'F13'),
+    action('sound', 'Micro', 'Micro', 'Ctrl+Alt+M', { mic: true }),
+    action('sound', 'Son du PC', 'Son du PC'),
+    action('live', 'stream', 'Live'),
+    action('live', 'record', 'Enregistrement'),
+    action('live', 'replay', 'Garder le moment', 'F9'),
+    action('mode', 'game', 'Mode Jeu'),
+    action('mode', 'work', 'Mode Travail'),
+  ],
+  last: { at: new Date(Date.now() - 4 * 60_000).toISOString(), label: 'Micro', text: 'son coupé', ok: true },
+  deck: { app: true, connected: false, outdated: false },
+}
+
+const listeners = new Set<() => void>()
+
+export const demoShortcuts = {
+  get state() { return state },
+  subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } },
+  save(keys: Record<string, string>) {
+    for (const [id, k] of Object.entries(keys)) {
+      const other = k && state.actions.find((a) => a.keys === k && a.id !== id)
+      if (other) throw new Error(`ces touches servent déjà à « ${other.label} »`)
+    }
+    state = { ...state, actions: state.actions.map((a) => (a.id in keys ? { ...a, keys: keys[a.id] } : a)) }
+    listeners.forEach((l) => l())
+  },
+}

@@ -65,6 +65,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/modes"
 	"github.com/hoyezkillian/hune/agent/internal/scam"
 	"github.com/hoyezkillian/hune/agent/internal/security"
+	"github.com/hoyezkillian/hune/agent/internal/shortcuts"
 	"github.com/hoyezkillian/hune/agent/internal/system"
 	"github.com/hoyezkillian/hune/agent/internal/tray"
 	"github.com/hoyezkillian/hune/agent/internal/twitch"
@@ -258,6 +259,12 @@ func main() {
 	// Modes en un clic : Jeu, Travail, Soirée (ouvrir et fermer des applis).
 	modesMod := modes.New(filepath.Join(dataDir, "modes.json"), launcher.OpenBrowser)
 
+	// Raccourcis clavier et Stream Deck : les actions viennent du Mode Live et des modes.
+	shortcutsMod := shortcuts.New(filepath.Join(dataDir, "shortcuts.json"), filepath.Join(dataDir, "deck.json"), localURL(addr),
+		liveShortcuts{liveMod}, modeShortcuts{modesMod})
+	liveMod.OnSceneRenamed = func(from, to string) { shortcutsMod.Rename("scene:"+from, "scene:"+to) }
+	go shortcutsMod.Run(ctx)
+
 	// Mon PC : nettoyage du disque et « Pourquoi mon PC rame ? ».
 	careMod := care.New(careDeps(collector, homeMod, gamingMod))
 
@@ -312,7 +319,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, editorMod, careMod, updateMod, scam.New(localAI(gamingMod))},
+			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, shortcutsMod, editorMod, careMod, updateMod, scam.New(localAI(gamingMod))},
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},

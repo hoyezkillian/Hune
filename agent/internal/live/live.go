@@ -96,6 +96,10 @@ type Module struct {
 	obsRunAt   time.Time
 	discordErr string
 	reports    []Report
+	quick      quickState
+
+	// OnSceneRenamed est appelé quand une scène change de nom depuis Hune (raccourcis). Optionnel.
+	OnSceneRenamed func(from, to string)
 }
 
 func New(path string, deps Deps) *Module {

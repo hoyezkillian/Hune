@@ -78,6 +78,8 @@ const places: Command[] = [
   { id: 'obs-audio', title: 'Choisir mon micro ou mon casque pour le live', sub: 'Studio, Scènes OBS', words: 'sortie audio son enceintes peripherique casque micro obs', icon: 'twitch', route: 'stream', anchors: ['obs-sound', 'obs-scenes'] },
   { id: 'obs-screen', title: 'Choisir l’écran à montrer en live', sub: 'Studio, Scènes OBS', words: 'ecran ecrans moniteur partager capture fenetre obs scene', icon: 'twitch', route: 'stream', anchors: ['obs-scenes'] },
   { id: 'obs-mute', title: 'Couper mon micro en live', sub: 'Studio, Scènes OBS', words: 'son volume muet mute audio micro obs', icon: 'twitch', route: 'stream', anchors: ['obs-sound', 'obs-scenes'] },
+  { id: 'shortcuts', title: 'Choisir mes raccourcis clavier', sub: 'Studio, Raccourcis', words: 'raccourci touche touches clavier hotkey hotkeys personnaliser custom scene micro jeu', icon: 'twitch', route: 'stream', anchors: ['shortcuts'] },
+  { id: 'stream-deck', title: 'Brancher un Stream Deck', sub: 'Studio, Raccourcis', words: 'streamdeck elgato boutons touches plugin boitier macro pad connecter', icon: 'twitch', route: 'stream', anchors: ['stream-deck'] },
   { id: 'plan-form', title: 'Prévoir un live', sub: 'Studio', words: 'planning planifier programmer calendrier agenda date horaire ajouter stream', icon: 'twitch', route: 'stream', anchors: ['plan-form', 'planning'] },
   { id: 'ideas', title: 'Noter une idée de stream', sub: 'Studio', words: 'idees noter ajouter live', icon: 'twitch', route: 'stream', anchors: ['ideas'] },
   { id: 'vods', title: 'Revoir mes anciens lives', sub: 'Studio', words: 'rediffusions vod replay videos clips passes', icon: 'twitch', route: 'stream', anchors: ['vods'] },

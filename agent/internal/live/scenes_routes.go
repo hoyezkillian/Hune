@@ -211,7 +211,11 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 			httpx.Error(w, http.StatusBadRequest, "donne un nom à la scène (60 caractères au plus)")
 			return
 		}
-		done(w, m.obs.Request(r.Context(), "SetSceneName", map[string]any{"sceneName": in.Scene, "newSceneName": name}, nil))
+		err := m.obs.Request(r.Context(), "SetSceneName", map[string]any{"sceneName": in.Scene, "newSceneName": name}, nil)
+		if err == nil && m.OnSceneRenamed != nil {
+			m.OnSceneRenamed(in.Scene, name)
+		}
+		done(w, err)
 	})
 	add("DELETE /api/live/obs/scenes", func(w http.ResponseWriter, r *http.Request) {
 		done(w, m.obs.RemoveScene(r.Context(), r.URL.Query().Get("scene")))

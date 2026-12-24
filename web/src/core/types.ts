@@ -693,3 +693,30 @@ export interface ObsChoice { value: string | number; label: string; detail: stri
 export interface ObsSource { kind: ObsKind | 'mic' | 'desktop' | ''; choices: ObsChoice[]; text: string; color: string; url: string }
 /** Ce qui change sur un élément d'une scène (absent = inchangé) */
 export interface ObsItemChange { visible?: boolean; rect?: ObsRect; move?: 1 | -1; choice?: string | number; text?: string; color?: string; url?: string }
+
+// ── Raccourcis clavier et Stream Deck ─────────────────────
+
+export type ShortcutGroup = 'scene' | 'sound' | 'live' | 'mode'
+
+export interface ShortcutAction {
+  id: string
+  group: ShortcutGroup
+  label: string
+  /** Scène affichée, son coupé, live ou enregistrement en cours */
+  on: boolean
+  mic: boolean
+  /** « Ctrl+Shift+1 », '' sans raccourci */
+  keys: string
+  /** Pourquoi Windows refuse ces touches */
+  error: string
+  /** Introuvable pour l'instant : OBS fermé ou scène supprimée */
+  missing: boolean
+}
+
+export interface ShortcutsOverview {
+  /** Raccourcis clavier possibles sur cette machine (Windows) */
+  keyboard: boolean
+  actions: ShortcutAction[]
+  last: { at: string; label: string; text: string; ok: boolean } | null
+  deck: { app: boolean; connected: boolean; outdated: boolean }
+}

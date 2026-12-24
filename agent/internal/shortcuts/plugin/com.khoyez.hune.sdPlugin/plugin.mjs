@@ -1,0 +1,84 @@
+// Plugin Stream Deck de Hune. Lancé par le logiciel d'Elgato (Node.js), qui lui parle par WebSocket :
+// https://docs.elgato.com/streamdeck/sdk/references/websocket/plugin
+// Il ne fait que relayer : la liste des actions et leur état viennent de Hune, sur ce PC.
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { draw } from './draw.mjs'
+
+const VERSION = '1.0.0.0' // la même que dans manifest.json
+const arg = (name) => process.argv[process.argv.indexOf(name) + 1]
+const configFile = join(process.env.HUNE_DATA_DIR || join(process.env.APPDATA ?? '', 'hune'), 'deck.json')
+
+const deck = new WebSocket(`ws://127.0.0.1:${arg('-port')}`)
+const keys = new Map() // touche affichée → { action, drawn }
+let state = null // dernière réponse de Hune, null s'il est fermé
+let panel = null // réglages d'une touche ouverts dans le logiciel
+
+const send = (event, context, payload) => deck.send(JSON.stringify({ event, context, payload }))
+
+async function hune(path, body) {
+  const { url, key } = JSON.parse(await readFile(configFile, 'utf8'))
+  const res = await fetch(url + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'X-Hune-Deck': key, 'X-Hune-Deck-Version': VERSION, ...(body && { 'Content-Type': 'application/json' }) },
+    body: body && JSON.stringify(body),
+    signal: AbortSignal.timeout(body ? 35_000 : 6_000), // un mode met parfois du temps à fermer ses applis
+  })
+  if (!res.ok) throw new Error(`Hune : ${res.status}`)
+  return res.json()
+}
+
+/** Une scène renommée dans Hune garde sa touche. */
+const follow = (id) => (state?.actions.some((a) => a.id === id) ? id : state?.renamed[id] ?? id)
+
+function show(context, key) {
+  const action = state?.actions.find((a) => a.id === follow(key.action))
+  const svg = draw(action ?? null, !key.action ? 'À choisir' : !state ? 'Hune fermé' : /^(scene|sound|live):/.test(key.action) ? 'Pas trouvé' : 'À régler')
+  if (svg === key.drawn) return
+  key.drawn = svg
+  send('setImage', context, { image: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, target: 0 })
+}
+
+const list = () => ({ open: state !== null, actions: state?.actions ?? [], renamed: state?.renamed ?? {} })
+
+async function refresh() {
+  const before = JSON.stringify(state)
+  state = await hune('/api/deck').catch(() => null)
+  for (const [context, key] of keys) show(context, key)
+  if (panel && JSON.stringify(state) !== before) send('sendToPropertyInspector', panel, list())
+}
+
+async function press(context, id) {
+  if (!id) return send('showAlert', context)
+  try {
+    await hune('/api/deck/press', { action: follow(id) })
+    await refresh()
+  } catch {
+    send('showAlert', context)
+  }
+}
+
+deck.onopen = () => {
+  deck.send(JSON.stringify({ event: arg('-registerEvent'), uuid: arg('-pluginUUID') }))
+  const loop = () => refresh().finally(() => setTimeout(loop, state && keys.size ? 1_000 : 3_000))
+  loop()
+}
+deck.onclose = () => process.exit()
+deck.onmessage = ({ data }) => {
+  const { event, context, payload } = JSON.parse(data)
+  switch (event) {
+    case 'willAppear':
+    case 'didReceiveSettings': {
+      const key = { action: payload.settings.action ?? '', drawn: '' }
+      keys.set(context, key)
+      show(context, key)
+      refresh() // sans attendre le prochain tour : la page du Stream Deck vient de changer
+      break
+    }
+    case 'willDisappear': keys.delete(context); break
+    case 'keyDown': press(context, payload.settings.action); break
+    case 'propertyInspectorDidAppear': panel = context; break
+    case 'propertyInspectorDidDisappear': if (panel === context) panel = null; break
+    case 'sendToPlugin': panel = context; send('sendToPropertyInspector', context, list()); break
+  }
+}
