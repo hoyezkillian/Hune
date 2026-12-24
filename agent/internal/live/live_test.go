@@ -113,6 +113,7 @@ func TestAnnounceMessage(t *testing.T) {
 
 // Faux OBS : vérifie le mot de passe et répond aux requêtes.
 func fakeOBS(t *testing.T, password string, streaming *bool) *httptest.Server {
+	cam := false // caméra virtuelle
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c, err := websocket.Accept(w, r, &websocket.AcceptOptions{Subprotocols: []string{"obswebsocket.json"}})
 		if err != nil {
@@ -153,6 +154,10 @@ func fakeOBS(t *testing.T, password string, streaming *bool) *httptest.Server {
 				data = map[string]any{"cpuUsage": 7.5, "activeFps": 60, "renderSkippedFrames": 0, "renderTotalFrames": 3600}
 			case "StartStream":
 				*streaming = true
+			case "GetVirtualCamStatus":
+				data = map[string]any{"outputActive": cam}
+			case "StartVirtualCam", "StopVirtualCam":
+				cam = req.Type == "StartVirtualCam"
 			}
 			send(7, map[string]any{"requestType": req.Type, "requestId": req.ID, "requestStatus": map[string]any{"result": true, "code": 100}, "responseData": data})
 		}

@@ -74,6 +74,7 @@ const places: Command[] = [
   { id: 'live-setup', title: 'Connecter OBS', sub: 'Studio, Scènes OBS', words: 'brancher regler reglages websocket lier', icon: 'twitch', route: 'stream', anchors: ['obs-scenes'] },
   { id: 'live-announce', title: 'Annoncer mes lives sur Discord', sub: 'Studio, Mode Live', words: 'annonce alerte webhook prevenir message rapport reglages', icon: 'twitch', route: 'stream', anchors: ['live-setup', 'live', 'twitch-needed'] },
   { id: 'obs-scenes', title: 'Changer de scène OBS', sub: 'Studio, Scènes OBS', words: 'scenes scene afficher montrer pause discussion webcam camera placer source texte image overlay', icon: 'twitch', route: 'stream', anchors: ['obs-scenes'] },
+  { id: 'obs-video', title: 'Voir OBS en vidéo fluide', sub: 'Studio, Scènes OBS', words: 'apercu retour ecran lent saccade lag qualite floue net camera virtuelle obs', icon: 'twitch', route: 'stream', anchors: ['obs-scenes'] },
   { id: 'obs-launch', title: 'Lancer OBS', sub: 'Studio, Scènes OBS', words: 'ouvrir demarrer obs logiciel', icon: 'twitch', route: 'stream', anchors: ['obs-scenes'] },
   { id: 'obs-audio', title: 'Choisir mon micro ou mon casque pour le live', sub: 'Studio, Scènes OBS', words: 'sortie audio son enceintes peripherique casque micro obs', icon: 'twitch', route: 'stream', anchors: ['obs-sound', 'obs-scenes'] },
   { id: 'obs-screen', title: 'Choisir l’écran à montrer en live', sub: 'Studio, Scènes OBS', words: 'ecran ecrans moniteur partager capture fenetre obs scene', icon: 'twitch', route: 'stream', anchors: ['obs-scenes'] },

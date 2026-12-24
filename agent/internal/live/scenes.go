@@ -55,6 +55,7 @@ type OBSState struct {
 	Error       string   `json:"error"`
 	Running     bool     `json:"running"` // OBS est ouvert sur ce PC (lu seulement quand il n'est pas branché)
 	Streaming   bool     `json:"streaming"`
+	Video       bool     `json:"video"` // la page peut lire la caméra virtuelle d'OBS (video.go)
 	Width       int      `json:"width"`
 	Height      int      `json:"height"`
 	Current     string   `json:"current"`
@@ -477,7 +478,7 @@ func (o *OBS) Shot(ctx context.Context, scene string, width int) (string, error)
 		Data string `json:"imageData"`
 	}
 	err := o.Request(ctx, "GetSourceScreenshot", map[string]any{
-		"sourceName": scene, "imageFormat": "jpg", "imageWidth": min(1280, max(160, width)), "imageCompressionQuality": 70,
+		"sourceName": scene, "imageFormat": "jpg", "imageWidth": min(1280, max(160, width)), "imageCompressionQuality": 82,
 	}, &v)
 	return v.Data, err
 }

@@ -9,6 +9,7 @@ import { AddItem, SceneItems } from './SceneItems'
 import { IconCross, IconMic, IconSpeaker } from './sceneIcons'
 import { templates } from './scenes'
 import { SceneStage } from './SceneStage'
+import { useObsVideo } from './useObsVideo'
 import { useShot } from './useShots'
 
 export function ScenesPanel() {
@@ -31,6 +32,9 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
   const del = useAction()
   // Sans choix, on travaille sur la scène affichée.
   const scene = obs.scenes.find((s) => s.name === editing) ?? obs.scenes.find((s) => s.name === obs.current) ?? obs.scenes[0]
+  // La caméra virtuelle montre la scène affichée : pour une autre, les images prises une à une suffisent.
+  const live = scene?.name === obs.current
+  const video = useObsVideo(obs.video && live, obs.streaming)
   const edit = (name: string) => { setEditing(name); setItem(null) }
   const removeScene = (name: string) => del.run(async () => {
     await sendObs('DELETE', `/scenes?scene=${encodeURIComponent(name)}`)
@@ -61,11 +65,18 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
           <SceneHead key={scene.name} scene={scene} obs={obs} onRenamed={(n) => { edit(n); reload() }} removing={del.busy} onRemove={() => removeScene(scene.name)} />
           <div className="scene-grid">
             <div>
-              <SceneStage streaming={obs.streaming} scene={scene} ratio={obs.width / obs.height || 16 / 9} selected={item} onSelect={setItem}
+              <SceneStage streaming={obs.streaming} video={live ? video : null} scene={scene} ratio={obs.width / obs.height || 16 / 9} selected={item} onSelect={setItem}
                 onPlace={(id, rect) => place.run(() => sendObs('PUT', '/items', { scene: scene.name, id, rect })).then(() => new Promise((r) => setTimeout(r, 250)))} />
               {place.msg && !place.msg.ok
                 ? <p className="accent-text-warn small">{place.msg.text}</p>
-                : <p className="muted small stage-tip">Glisse un élément pour le déplacer, tire un coin pour l’agrandir.{isLive && <> <button type="button" className="linkbtn" title="Ouvre une fenêtre d’OBS avec cette scène" onClick={() => place.run(() => sendObs('POST', '/projector', { scene: scene.name }))}>Ouvrir l’aperçu en grand</button></>}</p>}
+                : <p className="muted small stage-tip">Glisse un élément pour le déplacer, tire un coin pour l’agrandir.{isLive && <> <button type="button" className="linkbtn" title="Ouvre une fenêtre d’OBS avec cette scène" onClick={() => place.run(() => sendObs('POST', '/projector', { scene: scene.name }))}>Ouvrir l’aperçu en grand</button></>}{video.on && <> · <button type="button" className="linkbtn" onClick={video.turnOff}>Couper la vidéo fluide</button></>}</p>}
+              {video.offered && (
+                <div className="video-offer">
+                  <button type="button" className="button button-primary button-sm" onClick={video.turnOn}>Passer en vidéo fluide</button>
+                  <p className="muted small">Même image que dans OBS. Ton navigateur va demander l’accès à la caméra : clique sur « Autoriser ». Hune ne garde que la vidéo d’OBS ; ta webcam peut s’allumer une seconde, la première fois.</p>
+                </div>
+              )}
+              {video.error && <p className="accent-text-warn small">{video.error}</p>}
               <AddItem scene={scene.name} kinds={obs.kinds} onAdded={(id) => { setItem(id); reload() }} />
             </div>
             <SceneItems scene={scene} selected={item} onSelect={setItem} onChange={reload} />

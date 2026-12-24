@@ -83,6 +83,7 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 		w.WriteHeader(http.StatusNoContent)
 	}
 
+	m.videoRoutes(add)
 	add("GET /api/live/obs", func(w http.ResponseWriter, r *http.Request) {
 		m.mu.Lock()
 		offline := m.obsErr
@@ -102,6 +103,7 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 			httpx.JSON(w, st)
 			return
 		}
+		full.Video = m.hasVideo(r.Context())
 		httpx.JSON(w, full)
 	})
 	add("GET /api/live/obs/shot", func(w http.ResponseWriter, r *http.Request) {

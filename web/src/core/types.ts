@@ -680,6 +680,8 @@ export interface ObsState {
   /** OBS est ouvert sur ce PC (utile seulement quand il n'est pas branché) */
   running: boolean
   streaming: boolean
+  /** La page peut lire la vraie vidéo d'OBS (sa caméra virtuelle) */
+  video: boolean
   width: number
   height: number
   current: string

@@ -3,7 +3,7 @@ import { isLive, obsFrame, obsShot } from '../../core/api'
 import { afterFrame, firstPace } from './pace'
 
 // Page cachée ou autre onglet de HUNE Studio : OBS n'a pas à fabriquer d'images pour rien.
-const onScreen = () => !document.hidden && !!document.querySelector('.scenes-panel')?.getClientRects().length
+export const onScreen = () => !document.hidden && !!document.querySelector('.scenes-panel')?.getClientRects().length
 
 /**
  * Aperçu d'une scène, redemandé dès que le précédent est arrivé (au plus toutes les `everyMs`).
@@ -34,14 +34,15 @@ export function useShot(scene: string, width: number, everyMs: number, version: 
 
 /**
  * Aperçu animé d'une scène, dessiné dans un canvas sans repasser par React à chaque image.
+ * `paused` : la vraie vidéo d'OBS est affichée à la place.
  * Le rythme et la taille s'adaptent au PC (pace.ts). En pause dès qu'on ne le voit plus.
  */
-export function useLiveView(scene: string, streaming: boolean) {
+export function useLiveView(scene: string, streaming: boolean, paused: boolean) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     const el = canvas.current
-    if (!el) return
+    if (!el || paused) return
     const stop = new AbortController()
     let timer: ReturnType<typeof setTimeout>
     let pace = firstPace
@@ -76,6 +77,6 @@ export function useLiveView(scene: string, streaming: boolean) {
     }
     next()
     return () => { stop.abort(); clearTimeout(timer); seen.disconnect() }
-  }, [scene, streaming])
+  }, [scene, streaming, paused])
   return { canvas, busy }
 }

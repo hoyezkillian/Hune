@@ -3,14 +3,18 @@ import { useState, type PointerEvent } from 'react'
 import { isLive } from '../../core/api'
 import type { ObsRect, ObsScene } from '../../core/types'
 import { kindLabels, moveRect, resizeRect, type Corner } from './scenes'
+import type { ObsVideo } from './useObsVideo'
 import { useLiveView, useShot } from './useShots'
 
-function LiveView({ scene, streaming }: { scene: string; streaming: boolean }) {
-  const { canvas, busy } = useLiveView(scene, streaming)
+/** La vraie vidéo d'OBS pour la scène affichée ; des images prises une à une pour une scène qu'on prépare */
+function LiveView({ scene, streaming, video }: { scene: string; streaming: boolean; video: ObsVideo | null }) {
+  const playing = !!video?.playing
+  const { canvas, busy } = useLiveView(scene, streaming, playing)
   return (
     <>
-      <canvas ref={canvas} role="img" aria-label={`Aperçu de la scène ${scene}`} />
-      {busy && <span className="stage-note">Aperçu ralenti pour protéger ton live</span>}
+      <canvas ref={canvas} role="img" aria-label={`Aperçu de la scène ${scene}`} hidden={playing} />
+      {video && <video ref={video.attach} muted playsInline aria-label={`Vidéo de la scène ${scene}`} hidden={!playing} />}
+      {busy && !playing && <span className="stage-note">Aperçu ralenti pour protéger ton live</span>}
     </>
   )
 }
@@ -21,8 +25,8 @@ function DemoView({ scene }: { scene: ObsScene }) {
   return image ? <img src={image} alt={`Aperçu de la scène ${scene.name}`} draggable={false} /> : null
 }
 
-export function SceneStage({ scene, ratio, streaming, selected, onSelect, onPlace }: {
-  scene: ObsScene; ratio: number; streaming: boolean; selected: number | null
+export function SceneStage({ scene, ratio, streaming, video, selected, onSelect, onPlace }: {
+  scene: ObsScene; ratio: number; streaming: boolean; video: ObsVideo | null; selected: number | null
   onSelect: (id: number | null) => void; onPlace: (id: number, rect: ObsRect) => Promise<unknown>
 }) {
   // Pendant le geste, le cadre suit la souris ; OBS reçoit la place au relâchement.
@@ -57,7 +61,7 @@ export function SceneStage({ scene, ratio, streaming, selected, onSelect, onPlac
 
   return (
     <div className="stage" style={{ aspectRatio: ratio }} onPointerDown={() => onSelect(null)}>
-      {isLive ? <LiveView key={scene.name} scene={scene.name} streaming={streaming} /> : <DemoView scene={scene} />}
+      {isLive ? <LiveView scene={scene.name} streaming={streaming} video={video} /> : <DemoView scene={scene} />}
       {/* du fond vers le premier plan ; l'élément choisi passe au-dessus pour rester attrapable */}
       {scene.items.filter((i) => i.visible && i.rect && i.kind !== 'color').reverse().map((i) => {
         const r = draft?.id === i.id ? draft.rect : (i.rect as ObsRect)

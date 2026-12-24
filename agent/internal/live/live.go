@@ -99,6 +99,7 @@ type Module struct {
 	discordErr string
 	reports    []Report
 	quick      quickState
+	video      videoState
 
 	// OnSceneRenamed est appelé quand une scène change de nom depuis Hune (raccourcis). Optionnel.
 	OnSceneRenamed func(from, to string)
@@ -138,6 +139,11 @@ func (m *Module) Run(ctx context.Context) {
 	defer t.Stop()
 	defer m.obs.Close()
 	defer m.view.Close()
+	defer func() { // ctx est déjà fini quand Hune se ferme
+		bye, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		m.stopVideo(bye)
+	}()
 	tick := 0
 	for {
 		select {
@@ -147,6 +153,7 @@ func (m *Module) Run(ctx context.Context) {
 		}
 		tick++
 		m.step(ctx, tick)
+		m.checkVideo(ctx)
 	}
 }
 

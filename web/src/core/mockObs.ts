@@ -34,7 +34,7 @@ const choices: Partial<Record<ObsKind, Omit<ObsChoice, 'current'>[]>> = {
 }
 
 let state: ObsState = {
-  connected: true, error: '', running: true, streaming: false, width: 1920, height: 1080, current: 'En jeu',
+  connected: true, error: '', running: true, streaming: false, video: false, width: 1920, height: 1080, current: 'En jeu',
   scenes: [
     { name: 'Ça commence', items: [item(2, 'Texte', 'text', line), item(1, 'Fond', 'color')] },
     { name: 'En jeu', items: [item(2, 'Webcam', 'webcam', cam, ['Discussion']), item(1, 'Jeu', 'game')] },

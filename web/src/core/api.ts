@@ -432,6 +432,8 @@ export async function obsFrame(scene: string, width: number, signal: AbortSignal
   if (!res.ok) throw new Error(`Hune a répondu une erreur (${res.status})`)
   return { image: await res.blob(), busy: res.headers.get('X-Obs-Busy') === '1' }
 }
+/** Allume la caméra virtuelle d'OBS. À rappeler tant qu'on la regarde : sinon Hune l'éteint. */
+export const watchObsVideo = () => send<{ busy: boolean }>('POST', '/api/live/obs/video')
 export const obsSource = async (name: string): Promise<ObsSource> =>
   isLive ? fetchJSON<ObsSource>(`/api/live/obs/source?name=${encodeURIComponent(name)}`) : demoSource(name)
 
