@@ -294,7 +294,7 @@ function groupByMachine(events: SecurityEvent[]) {
 export const getAlertSettings = () => (isLive ? fetchJSON<AlertSettings>('/api/settings/alerts') : Promise.resolve(null))
 
 /** discordWebhook : undefined = inchangé, '' = supprimer ; phone : true = relier, false = couper */
-export async function saveAlertSettings(change: { discordWebhook?: string; phone?: boolean; minSeverity?: AlertSettings['minSeverity'] }) {
+export async function saveAlertSettings(change: { discordWebhook?: string; phone?: boolean; phoneKinds?: Partial<AlertSettings['phoneKinds']>; minSeverity?: AlertSettings['minSeverity'] }) {
   const res = await fetch(`${API_URL}/api/settings/alerts`, {
     method: 'PUT',
     headers: { ...auth(), 'Content-Type': 'application/json' },

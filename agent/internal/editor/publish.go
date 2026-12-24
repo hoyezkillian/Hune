@@ -440,6 +440,14 @@ func (pb *Publisher) tiktokUpload(ctx context.Context, token, file string, progr
 }
 
 // upload lance l'envoi en tâche de fond.
+// UploadResult : comment s'est fini un envoi.
+type UploadResult struct {
+	Platform string // "YouTube" ou "TikTok"
+	Name     string // nom de la vidéo
+	Link     string // YouTube seulement
+	OK       bool
+}
+
 func (m *Module) upload(platform string, in UploadInput) (*Job, error) {
 	if platform != "youtube" && platform != "tiktok" {
 		return nil, errors.New("plateforme inconnue")
@@ -465,7 +473,7 @@ func (m *Module) upload(platform string, in UploadInput) (*Job, error) {
 	}
 	label := map[string]string{"youtube": "YouTube", "tiktok": "TikTok"}[platform]
 	name := strings.TrimSuffix(strings.TrimPrefix(in.ID, "out/"), ".mp4")
-	return m.startJob("upload", label+" · "+name, platform+":"+in.ID, func(ctx context.Context, j *Job) error {
+	send := func(ctx context.Context, j *Job) error {
 		token, err := m.pub.access(ctx, platform)
 		if err != nil {
 			return err
@@ -483,6 +491,16 @@ func (m *Module) upload(platform string, in UploadInput) (*Job, error) {
 			return nil
 		}
 		return m.pub.tiktokUpload(ctx, token, file, progress)
+	}
+	return m.startJob("upload", label+" · "+name, platform+":"+in.ID, func(ctx context.Context, j *Job) error {
+		err := send(ctx, j)
+		if m.OnUpload != nil && ctx.Err() == nil {
+			m.mu.Lock()
+			link := j.Link
+			m.mu.Unlock()
+			m.OnUpload(UploadResult{Platform: label, Name: name, Link: link, OK: err == nil})
+		}
+		return err
 	}), nil
 }
 

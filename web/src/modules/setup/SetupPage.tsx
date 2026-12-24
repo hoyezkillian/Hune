@@ -4,6 +4,7 @@ import { Help } from '../../components/Help'
 import { Card, PageHero } from '../../components/ui'
 import { getAlertSettings, isLive, useGaming, useSecurity, useSystem, useTwitch } from '../../core/api'
 import { GamingSettingsCard } from '../gaming/GamingSettingsCard'
+import { PhoneCard } from '../phone/PhoneCard'
 import { AlertsCard } from '../security/AlertsCard'
 import { ElevateButton } from '../security/ElevateButton'
 import { TwitchSetup } from '../stream/TwitchSetup'
@@ -134,6 +135,7 @@ function StepContent({ step, status, twitch, gaming }: {
       return (
         <>
           <Explain>Un message sur ton téléphone si ton PC a un problème : connexion suspecte, disque plein, sauvegarde ratée.</Explain>
+          <PhoneCard />
           <AlertsCard />
         </>
       )

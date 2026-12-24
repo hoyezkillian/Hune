@@ -123,6 +123,8 @@ func TestPublishYouTubeAndTikTok(t *testing.T) {
 	if _, err := m.upload("youtube", UploadInput{ID: "out/clip.mp4", Title: "", Privacy: "private"}); err == nil {
 		t.Fatal("titre vide accepté")
 	}
+	results := make(chan UploadResult, 4)
+	m.OnUpload = func(r UploadResult) { results <- r }
 	j, err := m.upload("youtube", UploadInput{ID: "out/clip.mp4", Title: "Malenia", Privacy: "private"})
 	if err != nil {
 		t.Fatal(err)
@@ -130,6 +132,9 @@ func TestPublishYouTubeAndTikTok(t *testing.T) {
 	wait(j)
 	if j.Link != "https://youtu.be/abc123" {
 		t.Fatalf("lien : %q", j.Link)
+	}
+	if r := <-results; r != (UploadResult{Platform: "YouTube", Name: "clip", Link: j.Link, OK: true}) {
+		t.Fatalf("fin d'envoi : %+v", r)
 	}
 	j, err = m.upload("tiktok", UploadInput{ID: "out/clip.mp4"})
 	if err != nil {

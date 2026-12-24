@@ -14,12 +14,35 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 
 	"github.com/hoyezkillian/hune/agent/internal/security"
 )
 
 const ntfyServer = "https://ntfy.sh"
+
+// Types de notifications du téléphone, chacun avec son interrupteur.
+const (
+	KindSecurity = "security" // alertes de Security et Network
+	KindLive     = "live"     // le live Twitch démarre
+	KindUpload   = "upload"   // vidéo envoyée sur YouTube ou TikTok, ou envoi raté
+	KindChat     = "chat"     // messages du chat Twitch (chatdigest.go)
+)
+
+// defaultKinds : le chat est coupé tant qu'on ne le demande pas, car des pseudos et des
+// messages écrits par d'autres personnes passeraient par ntfy.
+var defaultKinds = map[string]bool{KindSecurity: true, KindLive: true, KindUpload: true, KindChat: false}
+
+func (s Settings) kinds() map[string]bool {
+	out := maps.Clone(defaultKinds)
+	for k, on := range s.PhoneKinds {
+		if _, known := defaultKinds[k]; known {
+			out[k] = on
+		}
+	}
+	return out
+}
 
 var ErrPhoneOff = errors.New("aucun téléphone relié")
 
@@ -49,8 +72,31 @@ type push struct {
 	Topic    string   `json:"topic"`
 	Title    string   `json:"title"`
 	Message  string   `json:"message"`
-	Tags     []string `json:"tags,omitempty"` // noms d'emojis, affichés devant le titre
-	Priority int      `json:"priority"`       // 3 = normale, 4 = haute
+	Tags     []string `json:"tags,omitempty"`  // noms d'emojis, affichés devant le titre
+	Priority int      `json:"priority"`        // 3 = normale, 4 = haute
+	Click    string   `json:"click,omitempty"` // page ouverte quand on touche la notification
+}
+
+// Message : une notification du téléphone envoyée par un autre module.
+type Message struct {
+	Title, Text, Link string
+	Tag               string // nom d'emoji ntfy
+}
+
+// PhoneOn dit si ce type de notification doit partir.
+func (n *Notifier) PhoneOn(kind string) bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.s.PhoneTopic != "" && n.s.kinds()[kind]
+}
+
+// SendPhone envoie une notification si ce type est activé, sinon ne fait rien.
+// Attend la réponse de ntfy (10 s au plus) : à lancer dans une goroutine.
+func (n *Notifier) SendPhone(ctx context.Context, kind string, m Message) {
+	if !n.PhoneOn(kind) {
+		return
+	}
+	n.record(&n.phone, n.sendPhone(ctx, push{Topic: n.topic(), Title: m.Title, Message: m.Text, Tags: []string{m.Tag}, Priority: 3, Click: m.Link}))
 }
 
 // buildPush réunit les événements d'un même relevé en une seule notification :

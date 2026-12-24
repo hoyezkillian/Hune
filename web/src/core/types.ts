@@ -315,6 +315,9 @@ export interface ActionsState {
   protected: string[]
 }
 
+/** Types de notifications du téléphone, miroir de defaultKinds (agent/internal/alerts/phone.go) */
+export type PhoneKind = 'security' | 'live' | 'upload' | 'chat'
+
 /** Réglages des alertes (GET /api/settings/alerts), miroir de agent/internal/alerts */
 export interface AlertSettings {
   discordConfigured: boolean
@@ -329,6 +332,7 @@ export interface AlertSettings {
   phoneConfigured: boolean
   phoneLastError: string
   phoneLastSent: string | null
+  phoneKinds: Record<PhoneKind, boolean>
 }
 
 // ── HUNE Studio (GET /api/twitch, agent/internal/twitch/module.go) ──

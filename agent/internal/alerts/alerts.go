@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/hoyezkillian/hune/agent/internal/env"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -33,7 +34,9 @@ const MaxAge = 15 * time.Minute
 type Settings struct {
 	DiscordWebhook string `json:"discordWebhook,omitempty"`
 	PhoneTopic     string `json:"phoneTopic,omitempty"` // sujet ntfy secret ; "" = téléphone coupé
-	MinSeverity    string `json:"minSeverity"`          // "critical" ou "warning"
+	// PhoneKinds : types de notifications changés par l'utilisateur ; les autres suivent defaultKinds.
+	PhoneKinds  map[string]bool `json:"phoneKinds,omitempty"`
+	MinSeverity string          `json:"minSeverity"` // "critical" ou "warning"
 }
 
 // Public : réglages renvoyés à l'interface, sans le secret.
@@ -45,16 +48,18 @@ type Public struct {
 	LastError         string     `json:"lastError"` // dernier échec d'envoi, "" si tout va bien
 	LastSent          *time.Time `json:"lastSent"`  // dernier envoi réussi
 	// Notifications sur le téléphone. Le code secret n'est donné que par Phone().
-	PhoneConfigured bool       `json:"phoneConfigured"`
-	PhoneLastError  string     `json:"phoneLastError"`
-	PhoneLastSent   *time.Time `json:"phoneLastSent"`
+	PhoneConfigured bool            `json:"phoneConfigured"`
+	PhoneLastError  string          `json:"phoneLastError"`
+	PhoneLastSent   *time.Time      `json:"phoneLastSent"`
+	PhoneKinds      map[string]bool `json:"phoneKinds"` // tous les types, avec leur état
 }
 
 // Change : ce qu'une requête veut modifier. Un champ absent ne change rien.
 type Change struct {
-	DiscordWebhook *string `json:"discordWebhook"` // "" = supprimer
-	Phone          *bool   `json:"phone"`          // true = créer le code du téléphone, false = l'oublier
-	MinSeverity    string  `json:"minSeverity"`
+	DiscordWebhook *string         `json:"discordWebhook"` // "" = supprimer
+	Phone          *bool           `json:"phone"`          // true = créer le code du téléphone, false = l'oublier
+	PhoneKinds     map[string]bool `json:"phoneKinds"`     // seulement les types à changer
+	MinSeverity    string          `json:"minSeverity"`
 }
 
 // status : résultat du dernier envoi vers une destination.
@@ -113,7 +118,7 @@ func (n *Notifier) Public() Public {
 	defer n.mu.Unlock()
 	hook := n.webhook()
 	p := Public{DiscordConfigured: hook != "", FromEnv: n.envHook != "", MinSeverity: n.s.MinSeverity, LastError: n.discord.err, LastSent: n.discord.sent,
-		PhoneConfigured: n.s.PhoneTopic != "", PhoneLastError: n.phone.err, PhoneLastSent: n.phone.sent}
+		PhoneConfigured: n.s.PhoneTopic != "", PhoneLastError: n.phone.err, PhoneLastSent: n.phone.sent, PhoneKinds: n.s.kinds()}
 	if hook != "" {
 		p.DiscordHint = "…" + hook[max(0, len(hook)-4):]
 	}
@@ -149,6 +154,19 @@ func (n *Notifier) Update(c Change) error {
 			s.PhoneTopic = newTopic()
 		}
 	}
+	if len(c.PhoneKinds) > 0 {
+		kinds := maps.Clone(s.PhoneKinds) // une copie : si l'écriture échoue, rien n'a changé
+		if kinds == nil {
+			kinds = map[string]bool{}
+		}
+		for k, on := range c.PhoneKinds {
+			if _, known := defaultKinds[k]; !known {
+				return errors.New("unknown phone notification kind")
+			}
+			kinds[k] = on
+		}
+		s.PhoneKinds = kinds
+	}
 	switch c.MinSeverity {
 	case "critical", "warning":
 		s.MinSeverity = c.MinSeverity
@@ -183,6 +201,9 @@ var (
 func (n *Notifier) Notify(ctx context.Context, events []security.Event) {
 	n.mu.Lock()
 	hook, topic, min := n.webhook(), n.s.PhoneTopic, n.s.MinSeverity
+	if !n.s.kinds()[KindSecurity] {
+		topic = ""
+	}
 	n.mu.Unlock()
 	if hook == "" && topic == "" {
 		return

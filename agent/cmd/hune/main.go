@@ -260,7 +260,6 @@ func main() {
 
 	// Mode Live : préparation, OBS, annonce Discord, suivi et rapport après chaque live.
 	liveMod := live.New(filepath.Join(dataDir, "live.json"), liveDeps(collector, sec, homeMod, twitchMod, gamingMod))
-	go liveMod.Run(ctx)
 
 	// Modes en un clic : Jeu, Travail, Soirée (ouvrir et fermer des applis).
 	modesMod := modes.New(filepath.Join(dataDir, "modes.json"), launcher.OpenBrowser)
@@ -290,7 +289,16 @@ func main() {
 		log.Printf("clips : %v", err)
 	}
 	go clipsMod.Run(ctx)
-	twitchMod.OnMessage = func(c twitch.ChatMessage) { clipsMod.Record(c.Time, c.Login, c.Text) }
+
+	// Notifications du téléphone : live qui démarre, vidéo envoyée, messages du chat.
+	liveMod.OnStart = phoneLive(ctx, notifier, twitchMod)
+	editorMod.OnUpload = phoneUpload(ctx, notifier)
+	go liveMod.Run(ctx) // après OnStart
+	toPhone := phoneChat(ctx, notifier)
+	twitchMod.OnMessage = func(c twitch.ChatMessage) {
+		clipsMod.Record(c.Time, c.Login, c.Text)
+		toPhone(c)
+	}
 	go twitchMod.Run(ctx) // après OnMessage, pour ne manquer aucun message
 
 	// Mise à jour depuis l'interface : la nouvelle version reprend le port, le jeton et les droits.

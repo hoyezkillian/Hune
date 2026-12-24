@@ -42,7 +42,7 @@ Ce que fait le module HUNE Security :
 - connexions, ports ouverts, pare-feu, antivirus, services importants et journal de sécurité (Windows et Linux) ;
 - détection des attaques : échecs de connexion par adresse, force brute, connexions suspectes, nouveaux ports, avec un **score de risque** sur 100 ;
 - **historique** des événements sur 90 jours (fichier `history.db` sur ta machine) ;
-- **alertes sur le téléphone** : dans la carte « Alertes » de la page HUNE Security, clique sur *Relier mon téléphone* et scanne le QR code (appli gratuite ntfy, sans compte) ;
+- **alertes sur le téléphone** : dans *Réglages*, carte « Connecte ton téléphone à Hune », clique sur *Connecter mon téléphone* et scanne le QR code (appli gratuite ntfy, sans compte) ;
 - **alertes Discord** (facultatif) : colle l'adresse d'un webhook de ton salon dans la carte « Alertes » de la page HUNE Security, puis clique sur *Tester* ;
 - **« C'est une arnaque ? »** : colle un SMS, un e-mail ou un lien louche et Hune dit s'il est risqué, pourquoi, et quoi faire. Le message reste sur ta machine ; seuls le nom du site et les liens raccourcis sont vérifiés en ligne (destination réelle, âge du site, liste de sites dangereux), sans jamais ouvrir le site ;
 - sous Windows, le bouton **Relancer en admin** débloque le journal de sécurité (Windows te demande de confirmer).

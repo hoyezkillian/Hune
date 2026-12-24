@@ -78,6 +78,7 @@ type current struct {
 	Game      string
 	Samples   []Sample
 	Announced bool
+	Notified  bool // OnStart appelé
 	UsedOBS   bool
 	lastLive  time.Time
 }
@@ -103,6 +104,9 @@ type Module struct {
 
 	// OnSceneRenamed est appelé quand une scène change de nom depuis Hune (raccourcis). Optionnel.
 	OnSceneRenamed func(from, to string)
+	// OnStart est appelé une fois par live, quand il est visible sur Twitch (ou après 3 min
+	// d'OBS). Pas pour un live déjà bien entamé que Hune découvre en démarrant.
+	OnStart func(channel, title, game string)
 }
 
 func New(path string, deps Deps) *Module {
@@ -166,6 +170,9 @@ func struggling(before, after *OBSStats) bool {
 	return over(after.RenderSkipped-before.RenderSkipped, after.RenderTotal-before.RenderTotal) ||
 		over(after.EncodeSkipped-before.EncodeSkipped, after.EncodeTotal-before.EncodeTotal)
 }
+
+// lateStart : au-delà, un live qu'on découvre n'est plus un live qui commence.
+const lateStart = 15 * time.Minute
 
 func (m *Module) step(ctx context.Context, tick int) {
 	m.mu.Lock()
@@ -249,9 +256,17 @@ func (m *Module) step(ctx context.Context, tick int) {
 	if announce {
 		c.Announced = true
 	}
+	started := !c.Notified && (twLive || now.Sub(c.Start) > 3*time.Minute)
+	if started {
+		c.Notified = true
+	}
 	s := m.s
 	m.mu.Unlock()
 
+	if started && m.OnStart != nil && (st == nil || st.DurationMs < lateStart.Milliseconds()) {
+		ch, _, _, _ := m.deps.Twitch.ChannelInfo()
+		m.OnStart(ch, c.Title, c.Game)
+	}
 	if !twLive && tick%4 == 0 { // OBS diffuse mais Twitch ne l'a pas encore vu : on relit plus souvent
 		m.deps.Twitch.Wake()
 	}

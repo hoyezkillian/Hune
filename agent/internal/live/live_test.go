@@ -220,9 +220,20 @@ func TestLiveIsFollowedFromOBSAndReportedAtTheEnd(t *testing.T) {
 	if rec.Code != 200 || !streaming || tw.set != "Malenia no hit" {
 		t.Fatalf("lancement : %d %s", rec.Code, rec.Body)
 	}
+	var starts []string
+	m.OnStart = func(channel, title, game string) { starts = append(starts, channel+"/"+title+"/"+game) }
+	m.step(t.Context(), 0)
+	if len(starts) != 0 { // OBS vient de partir : Twitch ne montre encore rien
+		t.Fatalf("prévenu trop tôt : %v", starts)
+	}
+	tw.live = true
 	for i := 0; i < 15; i++ {
 		m.step(t.Context(), i)
 	}
+	if len(starts) != 1 || starts[0] != "keywoz/Malenia/ELDEN RING" {
+		t.Fatalf("un seul avis de début par live : %v", starts)
+	}
+	tw.live = false
 	ov := m.Overview(t.Context())
 	if !ov.Active || ov.Source != "obs" || ov.Now == nil || ov.Now.Viewers != 12 || !ov.OBS.Connected {
 		b, _ := json.Marshal(ov)

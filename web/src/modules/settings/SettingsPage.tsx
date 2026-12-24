@@ -9,6 +9,7 @@ import { moduleGroups } from '../../core/modules'
 import { defaultPrefs, setPrefs, usePrefs, type IconSize } from '../../core/prefs'
 import { defaultLayout, saveLayout } from '../overview/layout'
 import { setWelcomeHidden, welcomeHidden } from '../setup/steps'
+import { PhoneCard } from '../phone/PhoneCard'
 import { settingsArt } from './art'
 import { useState } from 'react'
 
@@ -79,9 +80,11 @@ export function SettingsPage() {
   return (
     <>
       <AsciiBackdrop art={settingsArt} />
-      <PageHero path="settings" title="Réglages" intro="Adapte l’affichage à tes goûts." />
+      <PageHero path="settings" title="Réglages" intro="Ton téléphone, l’affichage et le démarrage." />
 
       <div className="grid-2 settings">
+        <PhoneCard />
+
         <Card title="Apparence">
           <ul className="settings-list">
             <Row label="Thème" hint="Fond sombre ou crème.">
@@ -139,12 +142,9 @@ export function SettingsPage() {
           </div>
         </Card>
 
-        <Card anchor="startup" title="Démarrage et alertes">
+        <Card anchor="startup" title="Démarrage et services">
           <ul className="settings-list">
             <AutostartRow />
-            <Row label="Alertes sur mon téléphone" hint="Une notification si ton PC a un problème.">
-              <button type="button" className="button button-sm" onClick={() => goTo('security', ['alerts'])}>Ouvrir les alertes</button>
-            </Row>
             {isLive && (
               <Row label="Fenêtre de bienvenue" hint="La présentation des modules à l’ouverture de l’appli.">
                 <Choice label="Fenêtre de bienvenue" value={!welcomeOff} options={[{ value: true, text: 'Afficher' }, { value: false, text: 'Masquer' }]} onChange={(show) => { setWelcomeHidden(!show); setWelcomeOff(!show) }} />

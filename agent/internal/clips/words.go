@@ -12,6 +12,9 @@ import (
 var bots = map[string]bool{"nightbot": true, "streamelements": true, "streamlabs": true, "moobot": true, "fossabot": true,
 	"wizebot": true, "sery_bot": true, "soundalerts": true, "botrixofficial": true, "kofistreambot": true, "own3d": true}
 
+// IsBot : ce compte est un robot de chat connu.
+func IsBot(login string) bool { return bots[strings.ToLower(login)] }
+
 var (
 	laughRe    = regexp.MustCompile(`^(m+d+r+|p+t+d+r+|l+o+l+|lmf?ao+|x+d+|h?(ah|eh){2,}a?|(ha|he|hi){2,}h?|je?suismort|😂+|🤣+|:joy:)$`)
 	hypeRe     = regexp.MustCompile(`^(gg+|w+o+w+|le+t'?s+|go{2,}|hy+pe+|bravo+|incroyable|insane|[ée]norme|masterclass|clean|propre|🔥+|👏+)$`)
@@ -25,7 +28,7 @@ type mood struct{ laugh, hype, surprise, clip bool }
 // read classe un message. ok = false s'il ne compte pas (robot, commande, bonjour).
 func read(user, text string) (md mood, ok bool) {
 	words := strings.Fields(strings.ToLower(text))
-	if len(words) == 0 || bots[strings.ToLower(user)] {
+	if len(words) == 0 || IsBot(user) {
 		return md, false
 	}
 	first := strings.Trim(words[0], ".,!;:")

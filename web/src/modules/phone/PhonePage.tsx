@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { logoUrl } from '../../components/logo'
 import { ntfyLink, phoneKind } from './link'
 
-// Page ouverte sur le téléphone par le QR code de la carte « Alertes » (site public).
+// Page ouverte sur le téléphone par le QR code de la carte du téléphone, dans Réglages (site public).
 // Elle ne parle à aucun serveur : elle guide seulement vers l'appli ntfy.
 
 const android = 'https://play.google.com/store/apps/details?id=io.heckel.ntfy'

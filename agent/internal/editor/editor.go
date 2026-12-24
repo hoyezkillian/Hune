@@ -95,6 +95,9 @@ type Overview struct {
 type Module struct {
 	Fonts fs.FS // les polices des textes (web/dist/fonts, embarquées dans le binaire)
 
+	// OnUpload est appelé à la fin d'un envoi sur YouTube ou TikTok, sauf s'il est annulé.
+	OnUpload func(UploadResult)
+
 	path     string // editor.json
 	vodDir   string // VOD téléchargées
 	toolsDir string
