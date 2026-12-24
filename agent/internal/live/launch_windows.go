@@ -6,26 +6,53 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
 
-// launchOBS ouvre OBS par son raccourci du menu Démarrer, confié à l'Explorateur : OBS démarre
-// ainsi sans les droits administrateur, même si Hune les a. Sans raccourci (version Steam…),
-// on lance obs64.exe depuis son dossier, car il y cherche ses fichiers de langue.
-func launchOBS() error {
-	if link := obsShortcut(); link != "" {
-		// explorer.exe rend la main avec un code d'erreur même quand tout va bien : on n'attend pas.
-		return start(exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"), link))
-	}
+// launchOBS ouvre OBS, caché près de l'horloge si hidden. Le résultat dit s'il l'est vraiment.
+// On lance obs64.exe depuis son dossier, car il y cherche ses fichiers de langue. S'il est rangé
+// ailleurs, son raccourci du menu Démarrer l'ouvre avec sa fenêtre : un raccourci confié à
+// l'Explorateur ne prend pas d'option.
+func launchOBS(hidden bool) (bool, error) {
 	for _, exe := range obsPrograms() {
 		if _, err := os.Stat(exe); err == nil {
-			cmd := exec.Command(exe)
-			cmd.Dir = filepath.Dir(exe)
-			return start(cmd)
+			return hidden, startOBS(exe, hidden)
 		}
 	}
-	return errNoOBS
+	if link := obsShortcut(); link != "" {
+		// explorer.exe rend la main avec un code d'erreur même quand tout va bien : on n'attend pas.
+		return false, start(exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"), link))
+	}
+	return false, errNoOBS
+}
+
+// startOBS donne l'Explorateur comme parent à OBS : il reçoit alors les droits habituels, même si
+// Hune est administrateur. Un OBS administrateur ne pourrait plus être piloté par un Hune normal.
+func startOBS(exe string, hidden bool) error {
+	var args []string
+	if hidden {
+		args = []string{"--minimize-to-tray"}
+	}
+	command := func() *exec.Cmd {
+		cmd := exec.Command(exe, args...)
+		cmd.Dir = filepath.Dir(exe)
+		return cmd
+	}
+	var pid uint32
+	if _, err := windows.GetWindowThreadProcessId(windows.GetShellWindow(), &pid); err == nil && pid != 0 {
+		if shell, err := windows.OpenProcess(windows.PROCESS_CREATE_PROCESS|windows.PROCESS_DUP_HANDLE, false, pid); err == nil {
+			defer windows.CloseHandle(shell)
+			cmd := command()
+			cmd.SysProcAttr = &syscall.SysProcAttr{ParentProcess: syscall.Handle(shell)}
+			if start(cmd) == nil {
+				return nil
+			}
+		}
+	}
+	return start(command())
 }
 
 func start(cmd *exec.Cmd) error {

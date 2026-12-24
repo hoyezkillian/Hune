@@ -3,7 +3,7 @@ import { Chart } from '../../components/Chart'
 import { DiscordHowTo, Help, HowTo } from '../../components/Help'
 import { Card, Sparkline, StatusDot } from '../../components/ui'
 import { useAction } from '../../components/useAction'
-import { isLive, searchCategories, send, useLive } from '../../core/api'
+import { isLive, launchObs, searchCategories, send, useLive } from '../../core/api'
 import type { LiveOverview, LiveReport, LiveSettings, TwitchCategory } from '../../core/types'
 import { ChatCard } from './Chat'
 import { twitchRedirect } from './twitchRedirect'
@@ -42,12 +42,15 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
   const [category, setCategory] = useState<TwitchCategory | null>(null)
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<TwitchCategory[]>([])
-  const [startObs, setStartObs] = useState(live.obs.connected)
+  const [wantObs, setWantObs] = useState(true)
+  const startObs = wantObs && live.obs.connected // OBS peut arriver après l'ouverture de la page
   const close = useAction(onChange)
   const go = useAction(onChange)
   const save = useAction()
   const [savedTitle, setSavedTitle] = useState(live.twitch.title)
   const login = useAction()
+  const obs = useAction(onChange)
+  const [obsText, setObsText] = useState('')
 
   useEffect(() => {
     const q = query.trim()
@@ -64,10 +67,10 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
     e.preventDefault()
     go.run(async () => {
       const r = await send<{ warnings: string[] }>('POST', '/api/live/start', {
-        title: title !== live.twitch.title ? title : '', gameId: category?.id ?? '', startObs: startObs && live.obs.connected,
+        title: title !== live.twitch.title ? title : '', gameId: category?.id ?? '', startObs,
       })
       if (r.warnings.length) throw new Error(r.warnings.join(' · '))
-    }, startObs && live.obs.connected ? 'C’est parti : le stream démarre dans OBS.' : 'Titre et catégorie envoyés à Twitch.')
+    }, startObs ? 'C’est parti : le stream démarre dans OBS.' : 'Titre et catégorie envoyés à Twitch.')
   }
 
   // Enregistrer : titre et catégorie envoyés à Twitch tout de suite, sans lancer le live.
@@ -93,6 +96,13 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
       <ul className="items live-checks">
         {live.checks.map((c) => <li key={c.text} className={`accent-${c.level}`}><StatusDot status={c.level} label={c.text} /></li>)}
       </ul>
+      {isLive && !live.obs.connected && (
+        <div className="live-obs">
+          <button type="button" className="button button-sm" disabled={obs.busy} onClick={() => obs.run(async () => setObsText(await launchObs()))}>{obs.busy ? 'Ouverture…' : 'Lancer OBS'}</button>
+          <span className="muted small">{obsText || 'Il reste caché près de l’horloge : tu fais tout d’ici.'}</span>
+          {obs.msg && !obs.msg.ok && <p className="accent-text-warn small">{obs.msg.text}</p>}
+        </div>
+      )}
 
       {live.heavy.length > 0 && (
         <section className="live-block">
@@ -149,7 +159,7 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
             )}
           </>
         )}
-        {live.obs.connected && <label className="check"><input type="checkbox" checked={startObs} onChange={(e) => setStartObs(e.target.checked)} /> Lancer le stream dans OBS</label>}
+        {live.obs.connected && <label className="check"><input type="checkbox" checked={startObs} onChange={(e) => setWantObs(e.target.checked)} /> Lancer le stream dans OBS</label>}
         <div className="live-actions">
           <button type="submit" className="button button-primary live-go" disabled={go.busy || !isLive || (!startObs && !live.twitch.connected)}>
             <span className="status-dot" aria-hidden />Lancer le live

@@ -73,6 +73,25 @@ func (m *Module) running(ctx context.Context) bool {
 	return m.obsRun
 }
 
+// canQuit : fermer OBS couperait un live ou un enregistrement en cours.
+func (m *Module) canQuit(ctx context.Context) error {
+	for request, why := range map[string]string{
+		"GetStreamStatus": "tu es en live : arrête-le avant de fermer OBS",
+		"GetRecordStatus": "OBS enregistre : arrête l’enregistrement avant de le fermer",
+	} {
+		var v struct {
+			Active bool `json:"outputActive"`
+		}
+		if err := m.obs.Request(ctx, request, nil, &v); err != nil {
+			return err // sans réponse, on ne sait pas : on ne ferme pas
+		}
+		if v.Active {
+			return errors.New(why)
+		}
+	}
+	return nil
+}
+
 func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 	fail := func(w http.ResponseWriter, err error) { httpx.Error(w, http.StatusBadGateway, err.Error()) }
 	done := func(w http.ResponseWriter, err error) {
@@ -90,6 +109,7 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 		if m.s.OBSAddr == "" {
 			offline = "OBS n’est pas branché"
 		}
+		here := onThisPC(m.s.OBSAddr)
 		m.mu.Unlock()
 		st := OBSState{Scenes: []Scene{}, Sounds: []Sound{}, Transitions: []string{}, Kinds: []string{}}
 		if offline != "" { // Run réessaie toutes les 5 s : inutile d'attendre OBS ici
@@ -104,6 +124,9 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		full.Video = m.hasVideo(r.Context())
+		if here {
+			full.Window = obsWindow()
+		}
 		httpx.JSON(w, full)
 	})
 	add("GET /api/live/obs/shot", func(w http.ResponseWriter, r *http.Request) {
@@ -175,6 +198,12 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 	})
 	// Lancer OBS, en activant au passage la liaison : c'est le bon moment, il est fermé.
 	add("POST /api/live/obs/launch", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Show bool `json:"show"` // avec sa fenêtre ; sinon caché près de l'horloge
+		}
+		if !httpx.Decode(w, r, 1024, &in) {
+			return
+		}
 		if obsRunning(r.Context()) {
 			fail(w, errors.New("OBS est déjà ouvert : clique sur « Brancher OBS »"))
 			return
@@ -182,10 +211,12 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 		m.mu.Lock()
 		addr := m.s.OBSAddr
 		m.mu.Unlock()
-		// La liaison échoue au tout premier lancement d'OBS : ses réglages n'existent pas encore.
+		// La liaison échoue au tout premier lancement d'OBS : ses réglages n'existent pas encore,
+		// et il pose ses questions de départ. Il s'ouvre alors avec sa fenêtre.
 		// Un OBS branché à la main sur un autre PC garde son adresse.
 		plugged := addr != "" && !onThisPC(addr) || m.plugLocal(false) == nil
-		if err := launchOBS(); err != nil {
+		hidden, err := launchOBS(plugged && !in.Show)
+		if err != nil {
 			fail(w, err)
 			return
 		}
@@ -193,10 +224,33 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 		m.obsRunAt = time.Time{}
 		m.mu.Unlock()
 		msg := "OBS s’ouvre : tes scènes arrivent dans quelques secondes."
-		if !plugged {
-			msg = "OBS s’ouvre. Si tes scènes n’apparaissent pas, ferme-le puis clique sur « Brancher OBS »."
+		switch {
+		case !plugged:
+			msg = "OBS s’ouvre. Si tes scènes n’apparaissent pas, ferme-le puis clique sur « Lancer OBS »."
+		case hidden:
+			msg = "OBS démarre, caché près de l’horloge : tes scènes arrivent dans quelques secondes."
 		}
 		httpx.JSON(w, map[string]string{"message": msg})
+	})
+	// Montrer ou cacher la fenêtre d'OBS. Le live continue dans les deux cas.
+	add("POST /api/live/obs/window", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Show bool `json:"show"`
+		}
+		if httpx.Decode(w, r, 1024, &in) {
+			done(w, showOBS(in.Show))
+		}
+	})
+	add("POST /api/live/obs/quit", func(w http.ResponseWriter, r *http.Request) {
+		if err := m.canQuit(r.Context()); err != nil {
+			fail(w, err)
+			return
+		}
+		m.stopVideo(r.Context())
+		done(w, closeOBS())
+		m.mu.Lock()
+		m.obsRunAt = time.Time{}
+		m.mu.Unlock()
 	})
 	add("POST /api/live/obs/switch", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {

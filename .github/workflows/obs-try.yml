@@ -1,0 +1,49 @@
+name: Essai OBS réel
+on:
+  push:
+    branches: [claude/project-thread-mxq2s6]
+permissions:
+  contents: read
+jobs:
+  obs:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        obs: ['33.0.3', '30.2.3']
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: agent/go.mod
+          cache-dependency-path: agent/go.sum
+      - name: OBS
+        env:
+          V: ${{ matrix.obs }}
+        run: |
+          $rel = Invoke-RestMethod "https://api.github.com/repos/obsproject/obs-studio/releases/tags/$env:V"
+          $rel.assets.name
+          $a = $rel.assets | Where-Object { $_.name -match 'Windows.*\.zip$' -and $_.name -notmatch 'PDB|arm64' } | Select-Object -First 1
+          Invoke-WebRequest $a.browser_download_url -OutFile obs.zip
+          $d = "$env:ProgramFiles\obs-studio"
+          Expand-Archive obs.zip $d
+          if (-not (Test-Path "$d\bin")) { Get-ChildItem $d -Directory | Select-Object -First 1 | Get-ChildItem | Move-Item -Destination $d }
+          $c = "$env:APPDATA\obs-studio"
+          New-Item -ItemType Directory -Force "$c\plugin_config\obs-websocket" | Out-Null
+          $ini = "[General]`nFirstRun=true`nLastVersion=536870912`nEnableAutoUpdates=false`n[BasicWindow]`nSysTrayEnabled=true`n"
+          [IO.File]::WriteAllText("$c\global.ini", $ini)
+          [IO.File]::WriteAllText("$c\user.ini", $ini)
+          [IO.File]::WriteAllText("$c\plugin_config\obs-websocket\config.json", '{"alerts_enabled":false,"auth_required":false,"first_load":false,"server_enabled":false,"server_password":"","server_port":4455}')
+          Get-Process explorer -ErrorAction SilentlyContinue | Format-Table Id,SessionId
+      - run: go test -v ./internal/live -run 'RealWindow|OBSTitle' -timeout 8m
+        working-directory: agent
+        env:
+          HUNE_TEST_REAL_OBS: '1'
+      - if: always()
+        run: |
+          Get-Process | Where-Object MainWindowTitle | Format-Table Name,MainWindowTitle
+          Get-ChildItem "$env:APPDATA\obs-studio\logs" -ErrorAction SilentlyContinue | ForEach-Object { $_.Name; Get-Content $_ -Tail 60 }

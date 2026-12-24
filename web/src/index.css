@@ -1282,6 +1282,10 @@ select.input { font-family: var(--sans); }
 .scene-transition .input { width: auto; font-family: var(--sans); }
 .scene-connect { display: grid; gap: 10px; justify-items: start; }
 .scene-connect p { margin: 0; }
+.obs-window { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.obs-window p { margin: 0; }
+.live-obs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.live-obs p { flex-basis: 100%; margin: 0; }
 .scene-manual { display: grid; gap: 10px; max-width: 460px; margin-top: 10px; }
 .scene-manual label { display: grid; gap: 5px; }
 .scene-manual .button { justify-self: start; }
