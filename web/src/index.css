@@ -656,21 +656,47 @@ select.input { font-family: var(--sans); }
 /* Vue d'ensemble : grille de widgets (demi ou pleine largeur). « dense » bouche les trous. */
 .widgets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 16px; }
 .widget { display: grid; min-width: 0; }
-.widget:empty { display: none; }
+.widget-body { display: contents; }
+.widget:not(:has(> .widget-body > *)) { display: none; }
 .widget-full { grid-column: 1 / -1; }
-.widget > .card, .widget > .mb { margin: 0; }
+.widget-body > .card, .widget-body > .mb { margin: 0; }
 .widget-machines .machines { margin: 0; }
 
-/* Panneau « Personnaliser » */
-.customize { margin-bottom: 16px; border-color: color-mix(in srgb, var(--fg) 30%, var(--rule)); }
 .customize-help { margin: 0 0 10px; }
-.customize-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.customize-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 10px; }
-.customize-list > li:not(.is-on) { border-style: dashed; opacity: .75; }
-.customize-list .check { align-items: flex-start; cursor: pointer; }
-.customize-list .check input { margin-top: 4px; }
-.customize-list .check > span { display: grid; }
-.customize-tools { display: flex; align-items: center; gap: 4px; }
+
+/* « Personnaliser » : la page devient un plan de travail. Tous les blocs prennent la même hauteur
+   (rangement calculé par dropWidget dans layout.ts) et se déplacent à la souris, au doigt ou au clavier. */
+.customize { display: block; background: var(--panel); margin-bottom: 16px; padding: 12px 14px; border-color: color-mix(in srgb, var(--fg) 30%, var(--rule)); box-shadow: 0 10px 30px color-mix(in srgb, var(--bg) 80%, transparent); }
+/* Reste sous les yeux quand on descend dans la page */
+.app-inner > .card.customize { position: sticky; top: calc(12px + env(titlebar-area-height, 0px)); z-index: 5; }
+.customize-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.customize-top h2 { font-size: 15px; }
+.customize-top p { margin: 2px 0 0; }
+.customize-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.customize-tray { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.widget-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px 0 9px; border: 1px dashed var(--dim); border-radius: 999px; background: var(--panel-2); color: var(--fg); font: 500 13px var(--sans); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.widget-chip:hover { border-style: solid; }
+.widget-chip.is-dragged { opacity: .35; }
+.widget-chip svg { flex: none; width: 14px; height: 14px; color: var(--dim); }
+
+.widgets.is-editing { grid-auto-rows: 136px; }
+.is-editing .widget, .widget-ghost.widget { display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); cursor: grab; user-select: none; -webkit-user-select: none; }
+.is-editing .widget:hover { border-color: var(--dim); }
+.is-editing .widget-body, .widget-ghost .widget-body { display: block; overflow: hidden; opacity: .7; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+.is-editing .widget-body > .card, .widget-ghost .widget-body > .card { border: 0; border-radius: 0; }
+.is-editing .widget-body > .card > .card-head, .widget-ghost .widget-body > .card > .card-head { display: none; }
+.widget-handle { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 4px 6px; border-bottom: 1px solid var(--rule); background: var(--panel-2); touch-action: none; }
+.widget-handle b { flex: 1; min-width: 0; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.widget-handle .button { min-height: 28px; padding: 0 10px; font-size: 12.5px; }
+.widget-grip { cursor: grab; }
+/* La place où le bloc tombera */
+.is-editing .widget.is-dragged { border: 2px dashed var(--dim); background: color-mix(in srgb, var(--fg) 5%, transparent); }
+.is-editing .widget.is-dragged > * { visibility: hidden; }
+.widgets-drop { display: grid; grid-column: 1 / -1; place-items: center; margin: 0; border: 2px dashed var(--rule); border-radius: var(--radius); }
+/* La copie qui suit le pointeur */
+.widget-ghost { position: fixed; top: 0; left: 0; z-index: 60; margin: 0; pointer-events: none; box-shadow: 0 18px 44px rgba(0, 0, 0, .45); }
+.widget-ghost.widget { border-color: var(--dim); }
+.is-dragging-widget, .is-dragging-widget * { cursor: grabbing !important; }
 .icon-button:disabled { opacity: .3; cursor: default; }
 .page-tools .button svg { width: 15px; height: 15px; }
 
@@ -721,6 +747,8 @@ select.input { font-family: var(--sans); }
   .sidebar nav a { padding: 4px; }
   .widgets { grid-template-columns: 1fr; }
   .widget-half { grid-column: 1 / -1; }
+  .app-inner > .card.customize { position: relative; top: 0; }
+  .widget-size { display: none; }
   .page-head h1 { font-size: 26px; }
 }
 @media (max-width: 480px) {

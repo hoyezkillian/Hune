@@ -38,7 +38,7 @@ export const pages: Command[] = [
 
 const places: Command[] = [
   // Vue d'ensemble
-  { id: 'customize', title: 'Choisir ce que j’affiche à l’accueil', sub: 'Vue d’ensemble', words: 'personnaliser widgets cartes ranger ordre masquer ajouter', icon: 'grid', route: 'overview', anchors: ['customize'] },
+  { id: 'customize', title: 'Choisir ce que j’affiche à l’accueil', sub: 'Vue d’ensemble', words: 'personnaliser widgets cartes blocs deplacer glisser ranger ordre masquer ajouter', icon: 'grid', route: 'overview', anchors: ['customize'] },
   { id: 'brief', title: 'Lire mon brief du matin', sub: 'Vue d’ensemble', words: 'resume journee jour actualiser nouvelles', icon: 'grid', route: 'overview', anchors: ['brief'] },
   { id: 'brief-setup', title: 'Changer l’heure du brief du matin', sub: 'Vue d’ensemble', words: 'regler reglages horaire discord', icon: 'grid', route: 'overview', anchors: ['brief-setup', 'brief'] },
   { id: 'menu-modules', title: 'Choisir les modules du menu', sub: 'Réglages', words: 'masquer cacher afficher enlever retirer remettre ranger organiser module menu barre gauche', icon: 'gear', route: 'settings', anchors: ['menu-modules'] },

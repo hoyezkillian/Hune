@@ -4,6 +4,7 @@ import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { Card, PageHero } from '../../components/ui'
 import { setTheme, useTheme } from '../../components/theme'
 import { isLive } from '../../core/api'
+import { goTo } from '../../core/goto'
 import { moduleGroups } from '../../core/modules'
 import { defaultPrefs, setPrefs, usePrefs, type IconSize } from '../../core/prefs'
 import { defaultLayout, saveLayout } from '../overview/layout'
@@ -103,7 +104,7 @@ export function SettingsPage() {
 
         <Card title="Vue d’ensemble" action={<a href="#/overview">Ouvrir</a>}>
           <div className="row-buttons">
-            <a className="button button-sm" href="#/overview">Personnaliser mes widgets</a>
+            <button type="button" className="button button-sm" onClick={() => goTo('overview', ['customize'])}>Personnaliser mes widgets</button>
             <button type="button" className="button button-sm" onClick={() => { saveLayout(defaultLayout()); setLayoutReset(true) }}>
               {layoutReset ? 'Widgets remis par défaut' : 'Remettre les widgets par défaut'}
             </button>

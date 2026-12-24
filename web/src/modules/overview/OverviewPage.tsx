@@ -10,10 +10,12 @@ import { ModesWidget } from '../modes/ModesWidget'
 import { ScamCard } from '../security/ScamCard'
 import { findIssues } from '../security/issues'
 import { findAttention } from './attention'
-import { CustomizePanel } from './CustomizePanel'
+import { CustomizeBar } from './CustomizeBar'
 import { GettingStarted } from './GettingStarted'
-import { loadLayout, saveLayout, toggleWidget, type Placed, type WidgetId } from './layout'
+import { catalog, loadLayout, saveLayout, toggleWidget, type Placed, type WidgetId } from './layout'
 import { networkArt } from './networkArt'
+import { useWidgetDrag } from './useWidgetDrag'
+import { WidgetHandle } from './WidgetHandle'
 import { AlertsWidget, BackupsWidget, DisksWidget, GamingWidget, LiveWidget, MachinesWidget, RiskWidget, ShortcutsWidget, TodoWidget } from './Widgets'
 
 export function OverviewPage() {
@@ -34,10 +36,21 @@ export function OverviewPage() {
   const logClosed = reportList.find((r) => !r.events.available)
 
   const [layout, setLayout] = useState<Placed[]>(loadLayout)
-  const [editing, setEditing] = useState(false)
+  // Rangement d'avant « Personnaliser », pour « Annuler ». null : la page s'affiche normalement.
+  const [before, setBefore] = useState<Placed[] | null>(null)
+  const editing = before !== null
   const change = (next: Placed[]) => {
     setLayout(next)
     saveLayout(next)
+  }
+  const { gridRef, dragging, base, startDrag, wasDragged } = useWidgetDrag({ layout, editing, preview: setLayout, commit: change })
+  // Pendant un glisser, les blocs gardent leur place dans le HTML et bougent avec la propriété CSS
+  // « order » : le navigateur ne perd ni le doigt ni la souris en route.
+  const placed = base ? [...base, ...layout.filter((w) => !base.some((b) => b.id === w.id))] : layout
+
+  const add = (id: WidgetId) => {
+    change(toggleWidget(layout, id))
+    requestAnimationFrame(() => gridRef.current?.querySelector(`[data-widget="${id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
   }
 
   const render: Record<WidgetId, () => ReactNode> = {
@@ -69,16 +82,28 @@ export function OverviewPage() {
               <StatusDot status={problems ? 'critical' : 'ok'} />
               {problems ? `${problems} point${problems > 1 ? 's' : ''} à vérifier` : 'Tout va bien'}
             </span>
-            <button type="button" className={`button button-sm ${editing ? 'button-primary' : ''}`} aria-expanded={editing} data-opens="customize" onClick={() => setEditing((e) => !e)}>
-              <IconPencil /> {editing ? 'Terminé' : 'Personnaliser'}
-            </button>
+            {!editing && (
+              <button type="button" className="button button-sm" data-opens="customize" onClick={() => setBefore(layout)}>
+                <IconPencil /> Personnaliser
+              </button>
+            )}
           </>
         }
       />
       <AgentError error={error} />
-      {editing && <CustomizePanel layout={layout} onChange={change} onDone={() => setEditing(false)} />}
+      {editing && (
+        <CustomizeBar
+          hidden={catalog.filter((c) => !(base ?? layout).some((p) => p.id === c.id))}
+          dragging={dragging}
+          onGrab={startDrag}
+          onAdd={(id) => { if (!wasDragged()) add(id) }}
+          onChange={change}
+          onCancel={() => { change(before); setBefore(null) }}
+          onDone={() => setBefore(null)}
+        />
+      )}
 
-      {layout.length === 0 ? (
+      {layout.length === 0 && !editing ? (
         <section className="card overview-empty">
           <pre aria-hidden>{String.raw`  .-----------------.
   |                 |
@@ -86,13 +111,27 @@ export function OverviewPage() {
   |                 |
   '-----------------'`}</pre>
           <p>Ta vue d’ensemble est vide. Ajoute les widgets qui t’intéressent.</p>
-          <button type="button" className="button button-primary" onClick={() => setEditing(true)}>Choisir mes widgets</button>
+          <button type="button" className="button button-primary" onClick={() => setBefore(layout)}>Choisir mes widgets</button>
         </section>
       ) : (
-        <div className="widgets">
-          {layout.map((w) => (
-            <div key={w.id} className={`widget widget-${w.size} widget-${w.id}`}>{render[w.id]()}</div>
-          ))}
+        <div ref={gridRef} className={`widgets ${editing ? 'is-editing' : ''}`}>
+          {editing && layout.length === 0 && <p className="widgets-drop muted">Glisse un bloc ici.</p>}
+          {placed.map((w) => {
+            const index = layout.findIndex((p) => p.id === w.id)
+            return (
+              <div
+                key={w.id}
+                data-widget={w.id}
+                className={`widget widget-${w.size} widget-${w.id} ${dragging === w.id ? 'is-dragged' : ''}`}
+                style={base ? { order: index, display: index < 0 ? 'none' : undefined } : undefined}
+                onPointerDown={editing ? (e) => startDrag(e, w.id) : undefined}
+              >
+                {editing && <WidgetHandle widget={w} layout={layout} onChange={change} />}
+                {/* inert : pendant le rangement, on déplace le bloc sans cliquer sur ce qu'il contient */}
+                <div className="widget-body" inert={editing}>{render[w.id]()}</div>
+              </div>
+            )
+          })}
         </div>
       )}
     </ActionsProvider>
