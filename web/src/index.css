@@ -1374,8 +1374,8 @@ select.input { font-family: var(--sans); }
 .is-bl > .mini-handle { top: 0; right: 0; cursor: nesw-resize; } .is-bl > .mini-handle::after { border-width: 2px 2px 0 0; }
 .is-tr > .mini-handle { bottom: 0; left: 0; cursor: nesw-resize; } .is-tr > .mini-handle::after { border-width: 0 0 2px 2px; }
 .is-tl > .mini-handle { right: 0; bottom: 0; cursor: nwse-resize; } .is-tl > .mini-handle::after { border-width: 0 2px 2px 0; }
-.is-bl > .mini-tools { right: auto; left: 6px; } /* la poignée est en haut à droite */
-.is-tr .scene-badge { left: 24px; max-width: calc(100% - 30px); }
+.is-bl .mini-tools { right: auto; left: 6px; } /* la poignée est en haut à droite */
+.is-tr:not(.has-chat) .scene-badge { left: 24px; max-width: calc(100% - 30px); }
 @media (hover: hover) {
   .mini-tools, .mini-handle { opacity: 0; transition: opacity .15s; }
   .mini-live:is(:hover, :focus-within) :is(.mini-tools, .mini-handle) { opacity: 1; }
@@ -1383,4 +1383,37 @@ select.input { font-family: var(--sans); }
 @media (max-width: 760px) {
   .mini-live { --gap: 10px; }
   .mini-live:is(.is-tl, .is-tr) { top: 80px; } /* sous le menu, qui reste en haut */
+  .mini-live.has-chat { min-width: min(260px, calc(100vw - 20px)); }
 }
+
+/* Chat Twitch : carte de HUNE Studio et mini-fenêtre */
+.chat { position: relative; display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.chat-card { height: 360px; }
+.chat-wait { margin: 0 0 8px; }
+.chat-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.chat ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.chat li { padding: 3px 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+/* la couleur choisie par chacun, rapprochée de celle du texte pour rester lisible sur les deux thèmes */
+.chat-name { color: color-mix(in oklab, var(--who, var(--fg)) 55%, var(--fg)); }
+.chat-colon { color: var(--dim); }
+.chat-action { font-style: italic; }
+.chat-badge { display: inline-block; margin-right: 5px; padding: 0 5px; border: 1px solid var(--rule); border-radius: 4px; color: var(--dim); font-size: 11px; line-height: 1.5; }
+.chat-emote { height: 28px; margin: -5px 1px; vertical-align: middle; }
+.chat li.is-notice { margin: 2px 0; padding: 5px 9px; border-radius: 7px; background: var(--panel-2); }
+.chat-latest { position: absolute; bottom: 8px; left: 50%; translate: -50% 0; white-space: nowrap; }
+
+.mini-live.has-chat { display: flex; flex-direction: column; max-height: calc(100vh - 2 * var(--gap) - env(titlebar-area-height, 0px)); background: var(--panel); }
+.mini-video { position: relative; flex: none; background: #000; }
+.mini-chat { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 110px; }
+.mini-chat header { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 4px 4px 4px 12px; border-bottom: 1px solid var(--rule); font-size: 13px; cursor: grab; touch-action: none; }
+.mini-chat header:active { cursor: grabbing; }
+.mini-chat header span { display: flex; }
+.mini-chat header button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--dim); cursor: pointer; }
+.mini-chat header button:hover { background: var(--panel-2); color: var(--fg); }
+.mini-chat header svg { width: 15px; height: 15px; }
+.mini-chat .chat { flex: 1; height: auto; padding: 6px 12px 8px; user-select: text; }
+.mini-chat .chat li { font-size: 13px; }
+/* Poignée : lisible sur le fond du chat, et jamais sur le titre ni sur la croix */
+.mini-live.has-chat:is(.is-tl, .is-tr) > .mini-handle::after, .mini-chat:first-child ~ .mini-handle::after { border-color: var(--dim); filter: none; }
+.is-br .mini-chat:first-child header { padding-left: 24px; }
+.is-bl .mini-chat:first-child header { flex-direction: row-reverse; padding: 4px 26px 4px 4px; }

@@ -5,6 +5,7 @@ import { Card, Sparkline, StatusDot } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { isLive, searchCategories, send, useLive } from '../../core/api'
 import type { LiveOverview, LiveReport, LiveSettings, TwitchCategory } from '../../core/types'
+import { ChatCard } from './Chat'
 import { twitchRedirect } from './twitchRedirect'
 
 const duration = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`)
@@ -29,6 +30,7 @@ export function LivePanel() {
         {data.discordError && <p className="accent-text-warn small">Discord : {data.discordError}</p>}
         {data.active ? <LiveNow live={data} /> : <Prepare live={data} onChange={reload} />}
       </Card>
+      <ChatCard />
       {data.reports.length > 0 && <Reports reports={data.reports} />}
     </>
   )

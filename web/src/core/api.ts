@@ -21,7 +21,7 @@ import { modeChoices, modesOverview } from './mockModes'
 import { twitchOverview } from './mockTwitch'
 import { clipsOverview, editorOverview, publishStatus } from './mockEditor'
 import { careDiagnosis, careOverview } from './mockCare'
-import type { ClipsOverview, CareCleanResult, CareDiagnosis, CareOverview, ActionsState, LinkFacts, Mode, ModeChoices, ModeId, ModeResult, ModesOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
+import type { ClipsOverview, CareCleanResult, CareDiagnosis, CareOverview, ActionsState, LinkFacts, TwitchChat, Mode, ModeChoices, ModeId, ModeResult, ModesOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
   interface Window {
@@ -65,9 +65,10 @@ export async function hasSession(): Promise<boolean> {
   return res.ok && ((await res.json()) as { authenticated: boolean }).authenticated
 }
 
-async function fetchJSON<T>(path: string): Promise<T> {
+async function fetchJSON<T>(path: string, signal?: AbortSignal): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     headers: auth(),
+    signal,
   })
   if (res.status === 401) {
     if (needsLogin) window.location.reload() // session expirée : retour à l'écran de connexion
@@ -407,6 +408,9 @@ export const restartComputer = () => send('POST', '/api/care/restart')
 // ── HUNE Studio (Twitch) ──────────────────────────────────
 
 export const useTwitch = (intervalMs = 30_000) => usePolled<TwitchOverview>('/api/twitch', twitchOverview, intervalMs)
+
+/** Le chat, dès qu'il a changé depuis `version` (sinon au bout de 25 s) */
+export const nextChat = (version: number, signal: AbortSignal) => fetchJSON<TwitchChat>(`/api/twitch/chat?v=${version}`, signal)
 
 /** clientSecret : undefined = inchangé */
 export const saveTwitchSettings = (s: { clientId?: string; clientSecret?: string; channel?: string }) => send('PUT', '/api/twitch/settings', s)

@@ -358,6 +358,25 @@ export interface TwitchOverview {
   stats: { streams30d: number; hours30d: number; views30d: number; avgViewers30d: number; peakViewers30d: number }
 }
 
+/** Le chat de la chaîne (GET /api/twitch/chat, agent/internal/twitch/chat.go) */
+export type ChatBadge = 'broadcaster' | 'moderator' | 'vip' | 'subscriber'
+export interface ChatMessage {
+  id: string
+  time: string
+  login: string
+  name: string
+  /** #rrggbb, ou vide */
+  color: string
+  badges: ChatBadge[]
+  /** emote : identifiant de l'image chez Twitch */
+  parts: { text: string; emote?: string }[]
+  /** annonce de Twitch (« s'abonne »…), vide pour un message */
+  notice: string
+  action: boolean
+  bits: number
+}
+export interface TwitchChat { version: number; channel: string; connected: boolean; messages: ChatMessage[] }
+
 // ── HUNE Gaming (GET /api/gaming, agent/internal/gaming/module.go) ──
 
 export interface Game {

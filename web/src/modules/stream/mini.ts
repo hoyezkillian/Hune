@@ -1,17 +1,26 @@
-// Le retour du live en petit : allumé ou non, dans quel coin et à quelle taille.
+// Le live (et son chat) en petit : allumé ou non, dans quel coin et à quelle taille.
 // Gardé dans le navigateur, partagé entre HUNE Studio (qui l'allume) et la mini-fenêtre.
 import { useSyncExternalStore } from 'react'
 
 export const corners = ['tl', 'tr', 'bl', 'br'] as const
 export type Corner = (typeof corners)[number]
-export interface Mini { on: boolean; corner: Corner; width: number }
+export interface Mini {
+  /** le retour vidéo */
+  on: boolean
+  chat: boolean
+  corner: Corner
+  width: number
+  chatHeight: number
+}
 
 export const minWidth = 200
 export const maxWidth = 720
-const defaults: Mini = { on: false, corner: 'br', width: 340 }
+const defaults: Mini = { on: false, chat: false, corner: 'br', width: 340, chatHeight: 240 }
 const KEY = 'hune-mini-live'
 
 export const clampWidth = (w: number) => Math.round(Math.max(minWidth, Math.min(maxWidth, w)))
+
+export const clampChat = (h: number) => Math.round(Math.max(110, Math.min(900, h)))
 
 /** Relit ce qui est enregistré ; une valeur inconnue reprend sa valeur par défaut. */
 export function parseMini(raw: string | null): Mini {
@@ -19,8 +28,10 @@ export function parseMini(raw: string | null): Mini {
   try { data = JSON.parse(raw ?? '') } catch { /* rien d'enregistré, ou illisible */ }
   return {
     on: data?.on === true,
+    chat: data?.chat === true,
     corner: corners.find((c) => c === data?.corner) ?? defaults.corner,
     width: typeof data?.width === 'number' ? clampWidth(data.width) : defaults.width,
+    chatHeight: typeof data?.chatHeight === 'number' ? clampChat(data.chatHeight) : defaults.chatHeight,
   }
 }
 
@@ -46,7 +57,6 @@ function read(): Mini {
 }
 
 let mini = read()
-let stageSeen = false
 const listeners = new Set<() => void>()
 const subscribe = (cb: () => void) => { listeners.add(cb); return () => { listeners.delete(cb) } }
 const notify = () => listeners.forEach((l) => l())
@@ -58,21 +68,28 @@ export function setMini(patch: Partial<Mini>) {
 }
 export const useMini = () => useSyncExternalStore(subscribe, () => mini)
 
-function setStageSeen(seen: boolean) {
-  if (seen === stageSeen) return
-  stageSeen = seen
-  notify()
+/**
+ * Suit si un élément de la page est à l'écran. `watch` se pose en `ref` autour de lui :
+ * tant qu'on le voit, la mini-fenêtre n'en montre pas une deuxième copie.
+ */
+function onScreen() {
+  let seen = false
+  const set = (next: boolean) => {
+    if (next === seen) return
+    seen = next
+    notify()
+  }
+  const watch = (el: HTMLElement | null) => {
+    if (!el) return
+    set(el.getClientRects().length > 0)
+    const observer = new IntersectionObserver(([e]) => set(e.intersectionRatio > 0.15), { threshold: [0, 0.15, 0.3] })
+    observer.observe(el)
+    return () => { observer.disconnect(); set(false) }
+  }
+  return { watch, useSeen: () => useSyncExternalStore(subscribe, () => seen) }
 }
 
-/**
- * À poser en `ref` autour du grand aperçu : tant qu'on le voit, la mini-fenêtre s'efface,
- * et OBS n'a jamais deux aperçus à fournir.
- */
-export function watchStage(el: HTMLElement | null) {
-  if (!el) return
-  setStageSeen(el.getClientRects().length > 0)
-  const observer = new IntersectionObserver(([e]) => setStageSeen(e.intersectionRatio > 0.15), { threshold: [0, 0.15, 0.3] })
-  observer.observe(el)
-  return () => { observer.disconnect(); setStageSeen(false) }
-}
-export const useStageSeen = () => useSyncExternalStore(subscribe, () => stageSeen)
+/** Le grand aperçu : OBS n'a ainsi jamais deux aperçus à fournir. */
+export const { watch: watchStage, useSeen: useStageSeen } = onScreen()
+/** Le grand chat de HUNE Studio */
+export const { watch: watchChat, useSeen: useChatSeen } = onScreen()
