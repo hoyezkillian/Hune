@@ -3,7 +3,8 @@ import { isLive, obsFrame, obsShot } from '../../core/api'
 import { afterFrame, firstPace } from './pace'
 
 // Page cachée ou autre onglet de HUNE Studio : OBS n'a pas à fabriquer d'images pour rien.
-export const onScreen = () => !document.hidden && !!document.querySelector('.scenes-panel')?.getClientRects().length
+// `el` : l'aperçu lui-même ; sans lui, on regarde si la carte des scènes est affichée.
+export const onScreen = (el: Element | null = document.querySelector('.scenes-panel')) => !document.hidden && !!el?.getClientRects().length
 
 /**
  * Aperçu d'une scène, redemandé dès que le précédent est arrivé (au plus toutes les `everyMs`).
@@ -53,7 +54,7 @@ export function useLiveView(scene: string, streaming: boolean, paused: boolean) 
 
     async function next() {
       let wait = 400
-      if (inView && onScreen() && el) {
+      if (el && inView && onScreen(el)) {
         const start = performance.now()
         try {
           const shown = Math.ceil(el.clientWidth * window.devicePixelRatio)

@@ -8,15 +8,21 @@ import type { ObsChoice, ObsScene, ObsSound, ObsState } from '../../core/types'
 import { AddItem, SceneItems } from './SceneItems'
 import { IconCross, IconMic, IconSpeaker } from './sceneIcons'
 import { templates } from './scenes'
+import { setMini, useMini, watchStage } from './mini'
 import { SceneStage } from './SceneStage'
 import { useObsVideo } from './useObsVideo'
 import { useShot } from './useShots'
 
 export function ScenesPanel() {
   const { data, reload } = useObs()
+  const mini = useMini()
   if (!data) return null
   return (
-    <Card anchor="obs-scenes" title="Scènes OBS" className="mt scenes-panel" action={data.connected && <span className="muted">{data.streaming ? 'en direct' : 'OBS branché'}</span>}>
+    <Card anchor="obs-scenes" title="Scènes OBS" className="mt scenes-panel" action={data.connected && <>
+      <span className="muted">{data.streaming ? 'en direct' : 'OBS branché'}</span>
+      <button type="button" className="button button-sm" aria-pressed={mini.on} onClick={() => setMini({ on: !mini.on })}>{mini.on ? 'Ne plus garder en petit' : 'Garder en petit'}</button>
+    </>}>
+      {data.connected && mini.on && <p className="muted small mini-hint">Change de page : ton live te suit en petit. Glisse-le dans le coin que tu veux, tire son bord pour l’agrandir.</p>}
       {data.connected ? <Scenes obs={data} reload={reload} /> : <ConnectObs error={data.error} running={data.running} onDone={reload} />}
     </Card>
   )
@@ -65,8 +71,8 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
           <SceneHead key={scene.name} scene={scene} obs={obs} onRenamed={(n) => { edit(n); reload() }} removing={del.busy} onRemove={() => removeScene(scene.name)} />
           <div className="scene-grid">
             <div>
-              <SceneStage streaming={obs.streaming} video={live ? video : null} scene={scene} ratio={obs.width / obs.height || 16 / 9} selected={item} onSelect={setItem}
-                onPlace={(id, rect) => place.run(() => sendObs('PUT', '/items', { scene: scene.name, id, rect })).then(() => new Promise((r) => setTimeout(r, 250)))} />
+              <div ref={watchStage}><SceneStage streaming={obs.streaming} video={live ? video : null} scene={scene} ratio={obs.width / obs.height || 16 / 9} selected={item} onSelect={setItem}
+                onPlace={(id, rect) => place.run(() => sendObs('PUT', '/items', { scene: scene.name, id, rect })).then(() => new Promise((r) => setTimeout(r, 250)))} /></div>
               {place.msg && !place.msg.ok
                 ? <p className="accent-text-warn small">{place.msg.text}</p>
                 : <p className="muted small stage-tip">Glisse un élément pour le déplacer, tire un coin pour l’agrandir.{isLive && <> <button type="button" className="linkbtn" title="Ouvre une fenêtre d’OBS avec cette scène" onClick={() => place.run(() => sendObs('POST', '/projector', { scene: scene.name }))}>Ouvrir l’aperçu en grand</button></>}{video.on && <> · <button type="button" className="linkbtn" onClick={video.turnOff}>Couper la vidéo fluide</button></>}</p>}

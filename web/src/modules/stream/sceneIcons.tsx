@@ -20,6 +20,7 @@ const paths: Record<ObsKind, string> = {
 
 export const KindIcon = ({ kind }: { kind: ObsKind }) => <svg {...base}><path d={paths[kind] ?? paths.other} /></svg>
 export const IconCross = () => <svg {...base}><path d="M6 6l12 12M18 6 6 18" /></svg>
+export const IconExpand = () => <svg {...base}><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg>
 export const IconEye = ({ off }: { off?: boolean }) => (
   <svg {...base}><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />{off && <path d="M4 20 20 4" />}</svg>
 )

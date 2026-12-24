@@ -15,8 +15,9 @@ export interface ObsVideo {
 
 /** Le cadre de l'aperçu est à l'écran : page ouverte, bon onglet, et pas plus haut ou plus bas. */
 function watched(v: HTMLVideoElement | null) {
-  const box = v?.parentElement?.getBoundingClientRect()
-  return onScreen() && !!box && box.bottom > 0 && box.top < window.innerHeight
+  const frame = v?.parentElement ?? null
+  const box = frame?.getBoundingClientRect()
+  return onScreen(frame) && !!box && box.bottom > 0 && box.top < window.innerHeight
 }
 
 const quality = (streaming: boolean): MediaTrackConstraints =>

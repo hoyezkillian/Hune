@@ -25,6 +25,11 @@ function DemoView({ scene }: { scene: ObsScene }) {
   return image ? <img src={image} alt={`Aperçu de la scène ${scene.name}`} draggable={false} /> : null
 }
 
+/** L'image d'une scène, sans rien à manipuler : grand aperçu et mini-fenêtre */
+export function ScenePicture({ scene, streaming, video }: { scene: ObsScene; streaming: boolean; video: ObsVideo | null }) {
+  return isLive ? <LiveView scene={scene.name} streaming={streaming} video={video} /> : <DemoView scene={scene} />
+}
+
 export function SceneStage({ scene, ratio, streaming, video, selected, onSelect, onPlace }: {
   scene: ObsScene; ratio: number; streaming: boolean; video: ObsVideo | null; selected: number | null
   onSelect: (id: number | null) => void; onPlace: (id: number, rect: ObsRect) => Promise<unknown>
@@ -61,7 +66,7 @@ export function SceneStage({ scene, ratio, streaming, video, selected, onSelect,
 
   return (
     <div className="stage" style={{ aspectRatio: ratio }} onPointerDown={() => onSelect(null)}>
-      {isLive ? <LiveView scene={scene.name} streaming={streaming} video={video} /> : <DemoView scene={scene} />}
+      <ScenePicture key={scene.name} scene={scene} streaming={streaming} video={video} />
       {/* du fond vers le premier plan ; l'élément choisi passe au-dessus pour rester attrapable */}
       {scene.items.filter((i) => i.visible && i.rect && i.kind !== 'color').reverse().map((i) => {
         const r = draft?.id === i.id ? draft.rect : (i.rect as ObsRect)

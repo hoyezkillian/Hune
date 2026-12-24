@@ -1332,3 +1332,40 @@ select.input { font-family: var(--sans); }
   .shortcuts li { padding: 8px 0; }
   .shortcut-keys { flex-wrap: wrap; max-width: 190px; }
 }
+
+/* Retour du live en petit, dans un coin de toutes les pages */
+.scenes-panel .card-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; }
+.mini-hint { margin: 0 0 12px; }
+.mini-live { --gap: 16px; position: fixed; z-index: 40; max-width: min(62vw, calc(100vw - 2 * var(--gap))); overflow: hidden; border: 1px solid var(--rule); border-radius: 10px; background: #000; box-shadow: 0 14px 38px rgba(0, 0, 0, .42); user-select: none; }
+.mini-live:is(.is-tl, .is-tr) { top: calc(var(--gap) + env(titlebar-area-height, 0px)); }
+.mini-live:is(.is-bl, .is-br) { bottom: var(--gap); }
+.mini-live:is(.is-tr, .is-br) { right: var(--gap); }
+.mini-live:is(.is-tl, .is-bl) { left: calc(var(--side, 0px) + var(--gap)); }
+.mini-picture { position: relative; cursor: grab; touch-action: none; }
+.mini-picture:active { cursor: grabbing; }
+.mini-picture :is(img, canvas, video) { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.mini-picture [hidden] { display: none; }
+.mini-live .scene-badge { top: auto; bottom: 6px; max-width: calc(100% - 12px); pointer-events: none; }
+.mini-scene { overflow: hidden; opacity: .75; text-overflow: ellipsis; white-space: nowrap; }
+.mini-live .status-dot { flex: none; margin: 0 2px; }
+.mini-tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
+.mini-tools button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 7px; background: rgba(0,0,0,.72); color: #fff; cursor: pointer; }
+.mini-tools button:hover { background: #000; }
+.mini-tools button:focus-visible { outline-color: #fff; }
+.mini-tools svg { width: 16px; height: 16px; }
+.mini-handle { position: absolute; width: 22px; height: 22px; touch-action: none; }
+.mini-handle::after { content: ""; position: absolute; inset: 5px; border: 0 solid #fff; filter: drop-shadow(0 0 1px #000); }
+.is-br > .mini-handle { top: 0; left: 0; cursor: nwse-resize; } .is-br > .mini-handle::after { border-width: 2px 0 0 2px; }
+.is-bl > .mini-handle { top: 0; right: 0; cursor: nesw-resize; } .is-bl > .mini-handle::after { border-width: 2px 2px 0 0; }
+.is-tr > .mini-handle { bottom: 0; left: 0; cursor: nesw-resize; } .is-tr > .mini-handle::after { border-width: 0 0 2px 2px; }
+.is-tl > .mini-handle { right: 0; bottom: 0; cursor: nwse-resize; } .is-tl > .mini-handle::after { border-width: 0 2px 2px 0; }
+.is-bl > .mini-tools { right: auto; left: 6px; } /* la poignée est en haut à droite */
+.is-tr .scene-badge { left: 24px; max-width: calc(100% - 30px); }
+@media (hover: hover) {
+  .mini-tools, .mini-handle { opacity: 0; transition: opacity .15s; }
+  .mini-live:is(:hover, :focus-within) :is(.mini-tools, .mini-handle) { opacity: 1; }
+}
+@media (max-width: 760px) {
+  .mini-live { --gap: 10px; }
+  .mini-live:is(.is-tl, .is-tr) { top: 80px; } /* sous le menu, qui reste en haut */
+}

@@ -11,6 +11,7 @@ import { SecurityPage } from './modules/security/SecurityPage'
 import { GamingPage } from './modules/gaming/GamingPage'
 import { StreamPage } from './modules/stream/StreamPage'
 import { EditorPage } from './modules/editor/EditorPage'
+import { MiniLive } from './modules/stream/MiniLive'
 import { ModesPage } from './modules/modes/ModesPage'
 import { SetupPage } from './modules/setup/SetupPage'
 import { SettingsPage } from './modules/settings/SettingsPage'
@@ -105,6 +106,7 @@ function Dashboard() {
           {route === 'settings' && <SettingsPage />}
         </div>
       </main>
+      <MiniLive />
       <SearchDialog />
       {isLive && route !== 'setup' && <WelcomeDialog />}
     </div>
