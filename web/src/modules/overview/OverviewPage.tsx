@@ -75,7 +75,7 @@ export function OverviewPage() {
       <PageHero
         path="overview"
         title="Vue d’ensemble"
-        intro="Tout ce qui compte, sur une seule page."
+        intro="Un coup d’œil, et tu sais où tu en es."
         aside={
           <>
             <span className={`pill ${problems ? 'is-critical' : ''}`}>
@@ -110,7 +110,7 @@ export function OverviewPage() {
   |   (  vide  )    |
   |                 |
   '-----------------'`}</pre>
-          <p>Ta vue d’ensemble est vide. Ajoute les widgets qui t’intéressent.</p>
+          <p>Cette page est à toi. Ajoute ce que tu veux voir en premier.</p>
           <button type="button" className="button button-primary" onClick={() => setBefore(layout)}>Choisir mes widgets</button>
         </section>
       ) : (

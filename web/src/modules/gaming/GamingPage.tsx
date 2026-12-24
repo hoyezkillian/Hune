@@ -69,7 +69,7 @@ export function GamingPage() {
       <PageHero
         path={`gaming/${persona?.toLowerCase() ?? 'steam'}`}
         title="HUNE Gaming"
-        intro="Une idée de jeu pour ce soir, ton temps de jeu, et un tuto quand tu bloques."
+        intro="Moins de temps à choisir, plus de temps à jouer."
         lede={persona}
         aside={isLive && <button type="button" className="button button-sm" data-opens="gaming-setup" onClick={() => setShowSettings((s) => !s)}>Réglages</button>}
       />
@@ -137,7 +137,7 @@ export function GamingPage() {
               {game && <div className="mt"><ResearchPanel key={game.appId} game={game} goals={gm.goals.filter((g) => g.appId === game.appId)} notes={gm.notes.filter((n) => n.appId === game.appId).length} aiReady={gm.settings.aiReady} onTutorial={onTutorial} /></div>}
 
               <Card title="Tes tutos" className="mt" flush action={<span className="muted small">{gm.settings.aiReady ? 'IA prête' : 'aucune IA branchée'}</span>}>
-                {tutorials.length === 0 ? <p className="empty muted">Tes tutos seront gardés ici.</p> : (
+                {tutorials.length === 0 ? <p className="empty muted">Bloqué dans un jeu ? Demande un tuto, il sera gardé ici.</p> : (
                   <ul className="items">
                     {tutorials.map((t) => {
                       const name = library.find((g) => g.appId === t.appId)?.name

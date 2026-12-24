@@ -6,30 +6,30 @@ const RELEASES = 'https://github.com/hoyezkillian/Hune/releases/latest'
 const REPO = 'https://github.com/hoyezkillian/Hune'
 
 const features: { title: string; text: string; tags: string[]; soon?: boolean }[] = [
-  { title: 'HUNE Security', text: 'Ton PC est-il protégé ? Ce message est-il une arnaque ? Hune surveille et te prévient.', tags: ['protection', 'arnaques', 'alertes'] },
-  { title: 'HUNE Network', text: 'La santé de ton PC en direct, et tes dossiers sauvegardés tout seuls.', tags: ['cpu', 'ram', 'sauvegardes', 'alertes'] },
-  { title: 'Mon PC', text: 'Ton PC rame ou il est plein ? Hune te dit pourquoi et t’aide à régler ça.', tags: ['nettoyage', 'lenteur', 'grand public'] },
-  { title: 'Modes', text: 'Jeu, Travail ou Soirée : tes applis s’ouvrent et se ferment en un clic.', tags: ['applis', 'un clic', 'windows'] },
-  { title: 'HUNE Studio', text: 'Ta chaîne Twitch, ton chat et tes scènes OBS au même endroit.', tags: ['twitch', 'obs', 'stream deck'] },
-  { title: 'Mode Live', text: 'Un clic pour lancer ton live et prévenir Discord. Un rapport à la fin.', tags: ['obs', 'discord', 'rapport'] },
-  { title: 'HUNE Gaming', text: 'Une idée de jeu pour ce soir, ton temps de jeu, et un tuto quand tu bloques.', tags: ['steam', 'fps', 'ia'] },
-  { title: 'HUNE Editor', text: 'Garde les bons moments, ajoute textes et sous-titres, publie sur YouTube et TikTok.', tags: ['montage', 'sous-titres', 'tiktok'] },
-  { title: 'Vue d’ensemble à ta façon', text: 'Choisis ce que tu veux voir en ouvrant Hune.', tags: ['widgets', 'personnalisable', 'grand public'] },
-  { title: 'Alertes sur ton téléphone', text: 'Un souci sur ton PC, un live qui démarre : tu es prévenu, même loin de l’écran.', tags: ['iphone', 'android', 'sans compte'] },
-  { title: 'Brief du matin', text: 'Chaque matin, l’essentiel de ta journée en quelques lignes.', tags: ['résumé', 'ia', 'discord'] },
+  { title: 'HUNE Security', text: 'Un SMS louche ? Une connexion suspecte ? Hune te le dit clairement, et te montre quoi faire.', tags: ['protection', 'arnaques', 'alertes'] },
+  { title: 'HUNE Network', text: 'Repère ce qui épuise ton PC. Et mets tes dossiers à l’abri, sans y penser.', tags: ['cpu', 'ram', 'sauvegardes', 'alertes'] },
+  { title: 'Mon PC', text: 'Ton PC rame ? Découvre pourquoi, avec un bouton pour agir. Et récupère de la place en quelques clics.', tags: ['nettoyage', 'lenteur', 'grand public'] },
+  { title: 'Modes', text: 'Jeu, Travail ou Soirée : un clic, et ton PC est prêt. Les bonnes applis s’ouvrent, les autres se ferment.', tags: ['applis', 'un clic', 'windows'] },
+  { title: 'HUNE Studio', text: 'Tes scènes, ton chat et ta chaîne Twitch sur un seul écran. Fini de jongler entre les fenêtres.', tags: ['twitch', 'obs', 'stream deck'] },
+  { title: 'Mode Live', text: 'Lance ton live et préviens ta communauté en un clic. À la fin, un rapport te dit comment ça s’est passé.', tags: ['obs', 'discord', 'rapport'] },
+  { title: 'HUNE Gaming', text: 'Trop de jeux, pas d’idée ? Hune choisit avec toi selon ton temps libre, et t’aide quand tu bloques.', tags: ['steam', 'fps', 'ia'] },
+  { title: 'HUNE Editor', text: 'Transforme tes lives en vidéos : bons moments, sous-titres automatiques, format vertical, envoi sur YouTube et TikTok.', tags: ['montage', 'sous-titres', 'tiktok'] },
+  { title: 'Vue d’ensemble à ta façon', text: 'Ton écran, tes règles : glisse les blocs où tu veux et garde seulement ce qui te sert.', tags: ['widgets', 'personnalisable', 'grand public'] },
+  { title: 'Alertes sur ton téléphone', text: 'Un souci sur ton PC, un live qui démarre : ton téléphone te prévient, même loin de l’écran.', tags: ['iphone', 'android', 'sans compte'] },
+  { title: 'Brief du matin', text: 'Ton PC, tes lives et tes jeux résumés en quelques lignes. Tu sais tout avant la fin du café.', tags: ['résumé', 'ia', 'discord'] },
 ]
 
 // Captures de la démo (web/public/captures), refaites à chaque grosse version.
 const shots = [
-  { src: 'captures/overview.jpg', title: 'Vue d’ensemble', text: 'L’essentiel sur une page.', href: '#/overview' },
-  { src: 'captures/security.jpg', title: 'HUNE Security', text: 'Ton PC est-il bien protégé ?', href: '#/security' },
-  { src: 'captures/home.jpg', title: 'HUNE Network', text: 'Ce qui ralentit ton PC.', href: '#/home' },
-  { src: 'captures/care.jpg', title: 'Mon PC', text: 'Pourquoi il rame, et comment l’aider.', href: '#/care' },
-  { src: 'captures/modes.jpg', title: 'Modes', text: 'Tes applis prêtes en un clic.', href: '#/modes' },
-  { src: 'captures/live.jpg', title: 'Mode Live', text: 'Tout préparer, puis lancer en un clic.', href: '#/stream' },
-  { src: 'captures/scenes.jpg', title: 'Scènes OBS', text: 'Change de scène et place ta webcam à la souris.', href: '#/stream' },
-  { src: 'captures/editor.jpg', title: 'HUNE Editor', text: 'Les bons moments de tes lives, prêts à publier.', href: '#/editor' },
-  { src: 'captures/gaming.jpg', title: 'HUNE Gaming', text: 'Tes jeux, tes objectifs, tes tutos.', href: '#/gaming' },
+  { src: 'captures/overview.jpg', title: 'Vue d’ensemble', text: 'Un coup d’œil, et tu sais tout.', href: '#/overview' },
+  { src: 'captures/security.jpg', title: 'HUNE Security', text: 'Les risques repérés, et quoi faire.', href: '#/security' },
+  { src: 'captures/home.jpg', title: 'HUNE Network', text: 'Repère ce qui épuise ton PC.', href: '#/home' },
+  { src: 'captures/care.jpg', title: 'Mon PC', text: 'Trouve ce qui le ralentit et fais de la place.', href: '#/care' },
+  { src: 'captures/modes.jpg', title: 'Modes', text: 'Un clic, et ton PC est prêt.', href: '#/modes' },
+  { src: 'captures/live.jpg', title: 'Mode Live', text: 'Tout est vérifié. Tu n’as plus qu’à lancer.', href: '#/stream' },
+  { src: 'captures/scenes.jpg', title: 'Scènes OBS', text: 'Pilote tes scènes à la souris, sans quitter Hune.', href: '#/stream' },
+  { src: 'captures/editor.jpg', title: 'HUNE Editor', text: 'De ton live à TikTok, sans logiciel de montage.', href: '#/editor' },
+  { src: 'captures/gaming.jpg', title: 'HUNE Gaming', text: 'Le bon jeu ce soir, un tuto si tu bloques.', href: '#/gaming' },
 ]
 
 const roadmap: { when: string; title: string; text: string; done?: boolean }[] = [
@@ -81,8 +81,8 @@ export function LandingPage() {
             <span>sous ton contrôle.</span>
           </h1>
           <p className="lede">
-            La sécurité de ton PC, tes jeux et tes lives, dans une seule application.
-            Tes données restent chez toi.
+            Un PC mieux protégé et bien rangé, des lives lancés en un clic, des vidéos prêtes à publier.
+            Une seule appli, sans compte à créer.
           </p>
           <div className="hero-actions">
             <a className="button button-lg button-primary" href="#/overview">Ouvrir la démo →</a>
@@ -140,10 +140,10 @@ export function LandingPage() {
         <section className="block" id="securite">
           <div className="block-top"><p className="label">Sécurité</p></div>
           <ul className="rows">
-            <li><span className="row-title">Local uniquement</span><span className="row-meta">127.0.0.1</span><p className="row-desc">L’agent n’écoute que ta propre machine : personne sur le réseau ne peut l’interroger.</p></li>
+            <li><span className="row-title">Local uniquement</span><span className="row-meta">127.0.0.1</span><p className="row-desc">Par défaut, Hune ne répond qu’à ton propre PC : personne d’autre sur le réseau ne peut l’interroger.</p></li>
             <li><span className="row-title">Jeton secret</span><span className="row-meta">bearer</span><p className="row-desc">Chaque requête de données exige un jeton aléatoire, généré au premier lancement.</p></li>
             <li><span className="row-title">Mot de passe à distance</span><span className="row-meta">bcrypt · https</span><p className="row-desc">Ouvert depuis le réseau, l’outil exige un mot de passe, en HTTPS, et bloque l’adresse après 5 essais ratés.</p></li>
-            <li><span className="row-title">Anti DNS rebinding</span><span className="row-meta">host check</span><p className="row-desc">Un site piégé ne peut pas se faire passer pour l’agent pour lire tes données.</p></li>
+            <li><span className="row-title">Anti DNS rebinding</span><span className="row-meta">host check</span><p className="row-desc">Un site piégé ne peut pas se faire passer pour Hune pour lire tes données.</p></li>
           </ul>
         </section>
 
@@ -158,7 +158,7 @@ export function LandingPage() {
 
         <section className="block cta">
           <div className="block-top"><p className="label">Essayer</p></div>
-          <h2>Envie de voir à quoi ça ressemble ?</h2>
+          <h2>Essaie Hune maintenant, sans rien installer.</h2>
           <div className="hero-actions">
             <a className="button button-lg button-primary" href="#/overview">Ouvrir la démo →</a>
             <a className="button button-lg" href={RELEASES} target="_blank" rel="noopener noreferrer">Télécharger l’app</a>

@@ -60,7 +60,7 @@ export function SetupPage() {
       <PageHero
         path="setup"
         title="Premier lancement"
-        intro="Quelques minutes, et tout est facultatif."
+        intro="Quelques minutes pour un Hune à ta mesure. Tout est facultatif."
         aside={<span className="pill mono">{p.done} / {p.total} réglées</span>}
       />
 
@@ -107,11 +107,11 @@ function StepContent({ step, status, twitch, gaming }: {
       return (
         <Card title="Ce que fait Hune">
           <ul className="setup-list">
-            <li><b>HUNE Security</b> : vérifie que ton PC est protégé.</li>
-            <li><b>HUNE Network</b> : trouve ce qui le ralentit et sauvegarde tes dossiers.</li>
-            <li><b>HUNE Studio</b> : prépare et lance tes lives Twitch.</li>
-            <li><b>HUNE Gaming</b> : suit ton temps de jeu et t’aide quand tu bloques.</li>
-            <li><b>HUNE Editor</b> : monte tes vidéos pour YouTube et TikTok.</li>
+            <li><b>HUNE Security</b> : repère les arnaques et les risques sur ton PC.</li>
+            <li><b>HUNE Network</b> : montre ce qui le fatigue et met tes dossiers à l’abri.</li>
+            <li><b>HUNE Studio</b> : toute ta régie Twitch sur un seul écran.</li>
+            <li><b>HUNE Gaming</b> : trouve le bon jeu pour ce soir et t’aide quand tu bloques.</li>
+            <li><b>HUNE Editor</b> : transforme tes lives en vidéos pour YouTube et TikTok.</li>
           </ul>
           <p className="muted small">Tes mots de passe et tes codes restent sur ton PC.</p>
         </Card>

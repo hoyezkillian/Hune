@@ -80,7 +80,7 @@ export function SettingsPage() {
   return (
     <>
       <AsciiBackdrop art={settingsArt} />
-      <PageHero path="settings" title="Réglages" intro="Ton téléphone, l’affichage et le démarrage." />
+      <PageHero path="settings" title="Réglages" intro="Mets Hune à ton goût, et relie ton téléphone." />
 
       <div className="grid-2 settings">
         <PhoneCard />

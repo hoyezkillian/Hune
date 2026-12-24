@@ -79,7 +79,7 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
               {video.offered && (
                 <div className="video-offer">
                   <button type="button" className="button button-primary button-sm" onClick={video.turnOn}>Passer en vidéo fluide</button>
-                  <p className="muted small">Même image que dans OBS. Ton navigateur va demander l’accès à la caméra : clique sur « Autoriser ». Hune ne garde que la vidéo d’OBS ; ta webcam peut s’allumer une seconde, la première fois.</p>
+                  <p className="muted small"><b>Vidéo plus fluide et de meilleure qualité, sans quitter Hune.</b> Ton navigateur va demander l’accès à la caméra : clique sur « Autoriser ». Hune ne garde que la vidéo d’OBS ; ta webcam peut s’allumer une seconde, la première fois.</p>
                 </div>
               )}
               {video.error && <p className="accent-text-warn small">{video.error}</p>}
@@ -184,7 +184,7 @@ function StarterPack({ onDone }: { onDone: (missing: string[]) => void }) {
   const act = useAction()
   return (
     <div className="scene-starter">
-      <div><b>Tes scènes sont vides</b><p className="muted small">Hune peut en préparer cinq : Ça commence, En jeu, Discussion, Pause et Fin. Tu changes ensuite ce que tu veux.</p></div>
+      <div><b>Tes scènes sont vides</b><p className="muted small">Pars avec cinq scènes toutes prêtes : Ça commence, En jeu, Discussion, Pause et Fin. Tu changes ensuite ce que tu veux.</p></div>
       <button type="button" className="button button-primary button-sm" disabled={act.busy || !isLive} onClick={() => act.run(async () => { onDone((await sendObs<Created>('POST', '/scenes', { template: 'pack' })).warnings) })}>{act.busy ? 'Création…' : 'Créer mes scènes'}</button>
       {act.msg && !act.msg.ok && <p className="accent-text-warn small">{act.msg.text}</p>}
     </div>
@@ -258,11 +258,11 @@ function ConnectObs({ error, running, onDone }: { error: string; running: boolea
   const go = (what: 'connect' | 'launch') => { setMessage(''); setDoing(what); auto.run(async () => { setMessage((await sendObs<{ message: string }>('POST', `/${what}`)).message) }) }
   return (
     <div className="scene-connect">
-      <p>Change de scène, choisis l’écran à montrer et place ta webcam d’ici, sans ouvrir OBS.</p>
+      <p>Pilote tout ton live d’ici : change de scène, montre le bon écran, place ta webcam à la souris.</p>
       <div className="row-buttons"><button type="button" className="button button-primary" disabled={auto.busy} onClick={() => go('connect')}>{auto.busy && doing === 'connect' ? 'Branchement…' : 'Brancher OBS'}</button>
         {!running && <button type="button" className="button" disabled={auto.busy} onClick={() => go('launch')}>{auto.busy && doing === 'launch' ? 'Ouverture…' : 'Lancer OBS'}</button>}
       </div>
-      <p className="muted small">Hune lit le mot de passe d’OBS sur ce PC et active la liaison s’il le faut.</p>
+      <p className="muted small">Un clic, rien à recopier : Hune lit le mot de passe d’OBS sur ce PC et active la liaison s’il le faut.</p>
       {message ? <p className="small">{message}</p> : auto.msg && !auto.msg.ok ? <p className="accent-text-warn small">{auto.msg.text}</p> : error && <p className="muted small">{running ? `État : ${error}` : 'OBS est fermé sur ce PC.'}</p>}
       <details>
         <summary className="muted small">Brancher à la main (OBS sur un autre PC)</summary>

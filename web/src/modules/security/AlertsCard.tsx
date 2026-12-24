@@ -33,7 +33,7 @@ export function AlertsCard() {
     >
       <div className="alerts-form">
         <div className="alerts-phone">
-          <p className="small">{phone ? 'Ton téléphone reçoit les alertes.' : 'Reçois les alertes sur ton téléphone.'}</p>
+          <p className="small">{phone ? 'Ton téléphone reçoit les alertes.' : 'Un problème sur ton PC ? Sois prévenu sur ton téléphone.'}</p>
           <button type="button" className="button button-sm" onClick={() => goTo('settings', ['phone'])}>{s.phoneConfigured ? 'Régler' : 'Connecter mon téléphone'}</button>
         </div>
         <details className="howto" open={s.discordConfigured || undefined}>

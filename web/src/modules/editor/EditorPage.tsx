@@ -25,7 +25,7 @@ export function EditorPage() {
 
   const head = (
     <PageHero path="editor" title="HUNE Editor" lede="découpe et montage"
-      intro="Choisis une vidéo, garde les bons moments, Hune fait le montage."
+      intro="Choisis tes meilleurs moments, Hune en fait une vidéo."
       aside={!isLive && <DemoBadge />} />
   )
   if (!data) {

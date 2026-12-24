@@ -19,15 +19,15 @@ export interface WidgetInfo {
 }
 
 export const catalog: WidgetInfo[] = [
-  { id: 'start', name: 'Par où commencer', hint: 'Les modules de l’outil et ce que tu peux y faire.', size: 'full', byDefault: true },
-  { id: 'brief', name: 'Brief du matin', hint: 'Le résumé de ta journée : sécurité, PC, live et jeux.', size: 'full', byDefault: true },
-  { id: 'modes', name: 'Modes', hint: 'Jeu, Travail ou Soirée : tes applis s’ouvrent et se ferment en un clic.', size: 'full', byDefault: true },
+  { id: 'start', name: 'Par où commencer', hint: 'Tout ce que Hune peut faire pour toi.', size: 'full', byDefault: true },
+  { id: 'brief', name: 'Brief du matin', hint: 'Ta journée en quelques lignes : sécurité, PC, lives et jeux.', size: 'full', byDefault: true },
+  { id: 'modes', name: 'Modes', hint: 'Jeu, Travail ou Soirée : un clic, et ton PC est prêt.', size: 'full', byDefault: true },
   { id: 'machines', name: 'Machines', hint: 'Processeur et mémoire de chaque machine, en direct.', size: 'full', byDefault: true },
   { id: 'risk', name: 'Score de risque', hint: 'Le niveau de risque de chaque machine, de 0 à 100.', size: 'half', byDefault: true },
   { id: 'disks', name: 'Espace disque', hint: 'Ce qu’il reste sur chaque disque.', size: 'half', byDefault: true },
   { id: 'alerts', name: 'Alertes récentes', hint: 'Les derniers événements de sécurité.', size: 'half', byDefault: true },
   { id: 'todo', name: 'À traiter', hint: 'Ce qui demande ton attention, tous modules confondus.', size: 'half', byDefault: true },
-  { id: 'scam', name: 'C’est une arnaque ?', hint: 'Colle un message ou un lien louche pour savoir s’il est risqué.', size: 'full', byDefault: true },
+  { id: 'scam', name: 'C’est une arnaque ?', hint: 'Un message louche ? Colle-le ici avant de cliquer.', size: 'full', byDefault: true },
   { id: 'live', name: 'Stream', hint: 'Ton live en cours ou le prochain prévu.', size: 'half', byDefault: false },
   { id: 'gaming', name: 'Semaine de jeu', hint: 'Ton temps de jeu jour par jour.', size: 'half', byDefault: false },
   { id: 'backups', name: 'Sauvegardes', hint: 'L’état de tes sauvegardes planifiées.', size: 'half', byDefault: false },

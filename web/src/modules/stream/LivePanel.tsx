@@ -123,7 +123,7 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
         <h3>Titre et catégorie</h3>
         {!live.twitch.connected ? (
           <div className="live-connect">
-            <p className="small">Connecte ton compte pour changer le titre et le jeu d’ici.</p>
+            <p className="small">Connecte ton compte : tu changeras le titre et le jeu d’ici, sans ouvrir Twitch.</p>
             <button type="button" className="button button-primary button-sm" disabled={login.busy || !isLive} onClick={connectTwitch}>Se connecter avec Twitch</button>
             {login.msg && !login.msg.ok && <p className="accent-text-warn small">{login.msg.text}</p>}
             <HowTo title="« localhost a refusé la connexion » ?">

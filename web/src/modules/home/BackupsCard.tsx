@@ -75,7 +75,7 @@ export function BackupsCard({ jobs, onChange }: { jobs: BackupJob[]; onChange: (
         </form>
       )}
       {jobs.length === 0 && !adding ? (
-        <p className="empty muted">Un dossier important ? Hune peut le copier tout seul chaque jour.</p>
+        <p className="empty muted">Tes photos, tes cours, tes projets : Hune peut les copier tout seul chaque jour.</p>
       ) : (
         <ul className="items">
           {jobs.map((j) => {

@@ -41,7 +41,7 @@ function Keyboard({ data, reload }: { data: ShortcutsOverview; reload: () => voi
 
   return (
     <Card anchor="shortcuts" title="Raccourcis clavier" className="shortcuts">
-      <p>Change de scène ou coupe ton micro sans quitter ton jeu. Clique sur « Choisir », puis appuie sur les touches que tu veux.</p>
+      <p>Garde les mains sur ton jeu : une touche change de scène ou coupe ton micro. Clique sur « Choisir », puis appuie sur les touches que tu veux.</p>
       {!data.keyboard && <p className="notice small">Les raccourcis clavier marchent quand Hune est ouvert sur un PC Windows.</p>}
       {noScene && <p className="notice small">Ouvre OBS et branche-le dans l’onglet « Scènes OBS » : tes scènes et ton micro apparaîtront ici.</p>}
       {data.keyboard && Object.keys(ideas).length > 0 && (
@@ -125,7 +125,7 @@ function Deck({ deck, reload }: { deck: ShortcutsOverview['deck']; reload: () =>
     <Card anchor="stream-deck" title="Stream Deck" className="mt shortcuts" action={deck.connected && <span className="muted">branché</span>}>
       <p>{ready
         ? 'Dans le logiciel Stream Deck, glisse « Bouton Hune » sur une touche, puis choisis ce qu’elle fait.'
-        : 'Mets tes scènes, ton micro et ton live sur les touches de ton Stream Deck. Chaque touche montre son état : scène affichée, micro coupé, live en cours.'}</p>
+        : 'Ton live au bout des doigts : scènes, micro et live sur les touches de ton Stream Deck. Chaque touche montre son état : scène affichée, micro coupé, live en cours.'}</p>
       {!ready && <button type="button" className="button button-primary" disabled={add.busy} onClick={install}>{deck.outdated ? 'Mettre à jour le bouton Hune' : 'Ajouter Hune au Stream Deck'}</button>}
       {add.msg && <p className={`small ${add.msg.ok ? 'muted' : 'accent-text-warn'}`}>{add.msg.text}</p>}
       <HowTo title="J’ai un autre boîtier à touches">

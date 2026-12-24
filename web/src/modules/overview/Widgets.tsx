@@ -165,7 +165,7 @@ export function BackupsWidget({ home }: { home: HomeOverview | null }) {
     <Card title="Sauvegardes" action={<a href="#/home">Gérer</a>} flush>
       {jobs.length === 0 ? (
         <EmptyArt art={String.raw` [###  ]
- [#####]`} text="Un dossier important ? Hune peut le copier chaque jour." action={<a className="button button-sm" href="#/home">Créer une sauvegarde</a>} />
+ [#####]`} text="Tes photos, tes cours, tes projets : Hune peut les copier chaque jour." action={<a className="button button-sm" href="#/home">Créer une sauvegarde</a>} />
       ) : (
         <ul className="items">
           {jobs.map((b) => (
@@ -192,7 +192,7 @@ export function LiveWidget({ twitch, now }: { twitch: TwitchOverview | null; now
     <Card title="Stream" action={<a href="#/stream">Studio</a>}>
       {!twitch ? <Loading /> : !twitch.configured ? (
         <EmptyArt art={String.raw` ( o )
-  |=|`} text="Relie ta chaîne pour voir tes lives ici." action={<a className="button button-sm" href="#/setup">Brancher Twitch</a>} />
+  |=|`} text="Relie ta chaîne, et suis tes lives d’un coup d’œil." action={<a className="button button-sm" href="#/setup">Brancher Twitch</a>} />
       ) : (
         <>
           {twitch.live ? (

@@ -1,6 +1,6 @@
 # Hune
 
-Un dashboard tout-en-un et auto-hébergé pour Windows : ton PC, sa sécurité, ton serveur, tes lives Twitch, tes jeux et tes vidéos, dans une seule appli.
+**Ton PC, tes jeux et tes lives, enfin au même endroit.** Repère les arnaques, trouve pourquoi ton PC rame, lance ton live en un clic et transforme-le en vidéos : une seule appli pour Windows, gratuite et auto-hébergée.
 
 La **hune**, c'est la plateforme en haut du mât d'un navire, d'où l'on surveille tout l'horizon : un poste d'observation qui donne une vue d'ensemble. Le menu range ses modules en deux familles :
 

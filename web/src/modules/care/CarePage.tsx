@@ -12,7 +12,7 @@ export function CarePage() {
   return (
     <>
       <AsciiBackdrop art={broomArt} />
-      <PageHero path="mon-pc" title="Mon PC" intro="Ton PC est lent ou plein ? Hune trouve pourquoi et t’aide à régler ça. Rien n’est supprimé ni fermé sans ton accord." />
+      <PageHero path="mon-pc" title="Mon PC" intro="Un PC lent ou plein, ça se règle. Hune cherche la cause et te propose quoi faire. Rien n’est supprimé ni fermé sans ton accord." />
       <AgentError error={error} />
       <div className="stack">
         <SlowCard onClean={showClean} />

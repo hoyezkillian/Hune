@@ -41,7 +41,7 @@ export function CaptionPanel({ source, segments, captions, style, jobs, whisperR
   if (captions.length === 0 || running) {
     return (
       <div className="text-panel">
-        <p className="muted small">Hune écoute ta voix et écrit les sous-titres. <Help term="whisper" /></p>
+        <p className="muted small">Des sous-titres sans rien taper : Hune écoute ta voix et les écrit. <Help term="whisper" /></p>
         <div className="text-row">
           <label className="text-fieldset"><span className="text-label muted small">Langue</span>
             <select className="input" value={pref.language} onChange={(e) => setPref({ ...pref, language: e.target.value })}>

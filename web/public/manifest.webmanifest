@@ -1,7 +1,7 @@
 {
   "name": "Hune",
   "short_name": "Hune",
-  "description": "Sécurité, serveur, Twitch et jeux : ton dashboard tout-en-un.",
+  "description": "Ton PC, tes jeux et tes lives, enfin au même endroit.",
   "start_url": "./#/overview",
   "scope": "./",
   "id": "./",

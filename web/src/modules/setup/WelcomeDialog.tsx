@@ -25,7 +25,7 @@ export function WelcomeDialog() {
         <img src={logoUrl} alt="" width={44} height={44} />
         <div>
           <h2 id="welcome-title">Bienvenue sur Hune</h2>
-          <p className="muted">Ton PC, tes jeux et tes lives au même endroit. Tout reste sur ton PC.</p>
+          <p className="muted">Ton PC, tes jeux et tes lives, enfin au même endroit. Sans compte Hune à créer.</p>
         </div>
       </div>
       <ul className="welcome-modules">

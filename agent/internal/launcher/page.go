@@ -74,12 +74,12 @@ button.choice[disabled]{opacity:.45;cursor:not-allowed;transform:none}
 <canvas aria-hidden="true"></canvas>
 <header class="top">
   <span class="mark" aria-hidden="true">H</span>Hune
-  <span class="live"><span class="dot" aria-hidden="true"></span><span id="live">agent en écoute</span></span>
+  <span class="live"><span class="dot" aria-hidden="true"></span><span id="live">Hune est actif</span></span>
 </header>
 <main>
   <p class="eyebrow" id="eyebrow">Bienvenue</p>
   <h1>Tout est prêt.<span>Où veux-tu l'ouvrir&nbsp;?</span></h1>
-  <p class="lede">L'agent surveille déjà ta machine en arrière-plan. Choisis comment afficher le dashboard : tu pourras changer la prochaine fois.</p>
+  <p class="lede">Hune veille déjà sur ton PC. Choisis comment l'afficher : tu pourras changer la prochaine fois.</p>
   <div class="choices">
     <button class="choice primary" type="button" data-mode="app" autofocus>
 <pre aria-hidden="true">┌──────┐
@@ -155,7 +155,7 @@ async function refresh() {
     $('#s-cpu').textContent = m.cpuPercent + ' %';
     $('#s-ram').textContent = m.ramUsedGb + ' / ' + m.ramTotalGb + ' Go';
     $('#s-up').textContent = uptime(mc.uptimeSeconds);
-    $('#live').textContent = 'agent en écoute · ' + (mc.os || '');
+    $('#live').textContent = 'Hune est actif · ' + (mc.os || '');
   } catch {}
 }
 refresh();

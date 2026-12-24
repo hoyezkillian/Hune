@@ -88,7 +88,7 @@ export function CleanCard({ data, reload }: { data: CareOverview | null; reload:
     <Card title="Nettoyer mon PC" anchor="clean" flush>
       <div className="care-ask">
         <p>
-          {running ? `${scan.step}…` : scan.state === 'idle' ? 'Hune cherche ce qui prend de la place pour rien. Tu choisis ensuite quoi supprimer.' :
+          {running ? `${scan.step}…` : scan.state === 'idle' ? 'Récupère la place prise pour rien. Hune cherche, toi tu choisis quoi supprimer.' :
             nothing ? 'Rien à nettoyer : ton PC est propre.' : 'Coche ce que tu veux supprimer.'}
           {running && <span className="muted small care-wait">Ça peut prendre quelques minutes si tu as beaucoup de fichiers.</span>}
         </p>

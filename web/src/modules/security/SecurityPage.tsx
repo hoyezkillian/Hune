@@ -48,7 +48,7 @@ export function SecurityPage() {
       <PageHero
         path={`securite${r ? `/${r.machineId}` : ''}`}
         title="HUNE Security"
-        intro="Ton PC est-il bien protégé ?"
+        intro="Vois les risques, comprends-les, règle-les. Sans être un expert."
         aside={
           ids.length > 1 ? (
             <div className="segmented" role="group" aria-label="Machine">

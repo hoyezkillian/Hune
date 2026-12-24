@@ -65,7 +65,7 @@ export function ClipsCard({ onOpen }: { onOpen: (o: Opened) => void }) {
         <p className="empty muted">
           {data.onAir ? 'Tu es en live. Les clips proposés arriveront ici quand tu auras fini.'
             : data.checked > 0 ? 'Rien à proposer pour l’instant : le chat est resté calme, ou tu as tout trié.'
-              : 'Après ton prochain live, les moments où ton chat s’emballe arriveront ici.'}
+              : 'Tes meilleurs moments, repérés pour toi : après ton prochain live, ceux où ton chat s’emballe arriveront ici.'}
         </p>
       )}
       {older.length > 0 && (

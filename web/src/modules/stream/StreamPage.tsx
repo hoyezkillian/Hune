@@ -64,7 +64,7 @@ export function StreamPage() {
       <PageHero
         path={`stream/${tw.channel || 'twitch'}`}
         title="HUNE Studio"
-        intro="Prépare, lance et suis tes lives."
+        intro="Toute ta régie sur un seul écran : tes scènes, ton chat, ton live."
         lede={tw.user ? tw.user.displayName : undefined}
         aside={
           <>
@@ -90,7 +90,7 @@ export function StreamPage() {
         label="Parties de HUNE Studio"
         tabs={[
           {
-            id: 'live', label: 'En live', content: (tw.configured || !isLive) ? <LivePanel /> : <p className="empty muted">Branche ta chaîne Twitch pour lancer tes lives d’ici.</p>,
+            id: 'live', label: 'En live', content: (tw.configured || !isLive) ? <LivePanel /> : <p className="empty muted">Branche ta chaîne Twitch, et lance tes lives d’ici en un clic.</p>,
           },
           {
             id: 'scenes', label: 'Scènes OBS', content: <ScenesPanel />,
@@ -147,7 +147,7 @@ export function StreamPage() {
               </div>
 
               <Card title="Tes lives passés" className="mt" flush>
-                {tw.sessions.length === 0 ? <p className="empty muted">Laisse Hune ouvert pendant ton prochain live : il apparaîtra ici.</p> : (
+                {tw.sessions.length === 0 ? <p className="empty muted">Laisse Hune ouvert pendant ton prochain live : tu retrouveras ses chiffres ici.</p> : (
                   <div className="table-wrap">
                     <table>
                       <thead><tr><th>Date</th><th>Titre</th><th>Jeu</th><th>Durée</th><th>Moyenne</th><th>Record</th></tr></thead>

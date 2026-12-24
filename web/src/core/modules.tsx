@@ -26,18 +26,18 @@ export const moduleGroups: ModuleGroup[] = [
   {
     title: 'Ton ordinateur',
     modules: [
-      { id: 'care', label: 'Mon PC', name: 'Mon PC', sub: 'Nettoyer, accélérer', icon: <IconBroom />, can: ['Trouver pourquoi ton PC rame', 'Faire de la place en quelques clics'] },
-      { id: 'security', label: 'Security', name: 'HUNE Security', sub: 'Protection, arnaques', icon: <IconShield />, can: ['Vérifier que ton PC est protégé', 'Savoir si un message est une arnaque'] },
-      { id: 'home', label: 'Network', name: 'HUNE Network', sub: 'Mesures, sauvegardes', icon: <IconServer />, can: ['Voir la santé de ton PC en direct', 'Sauvegarder tes dossiers tout seul'] },
-      { id: 'modes', label: 'Modes', name: 'Modes', sub: 'Jeu, travail, soirée', icon: <IconBolt />, can: ['Ouvrir tes applis en un clic', 'Fermer celles qui te gênent'] },
+      { id: 'care', label: 'Mon PC', name: 'Mon PC', sub: 'Nettoyer, accélérer', icon: <IconBroom />, can: ['Découvrir ce qui ralentit ton PC', 'Récupérer de la place en quelques clics'] },
+      { id: 'security', label: 'Security', name: 'HUNE Security', sub: 'Protection, arnaques', icon: <IconShield />, can: ['Repérer les arnaques avant de cliquer', 'Voir si ton PC est bien protégé'] },
+      { id: 'home', label: 'Network', name: 'HUNE Network', sub: 'Mesures, sauvegardes', icon: <IconServer />, can: ['Mettre tes dossiers à l’abri, sans y penser', 'Voir la santé de ton PC en direct'] },
+      { id: 'modes', label: 'Modes', name: 'Modes', sub: 'Jeu, travail, soirée', icon: <IconBolt />, can: ['Préparer ton PC en un clic', 'Fermer d’un coup ce qui te gêne'] },
     ],
   },
   {
     title: 'Jeux et vidéos',
     modules: [
-      { id: 'gaming', label: 'Gaming', name: 'HUNE Gaming', sub: 'Tes jeux, tes tutos', icon: <IconGamepad />, can: ['Choisir à quoi jouer ce soir', 'Trouver un tuto quand tu bloques'] },
-      { id: 'stream', label: 'Studio', name: 'HUNE Studio', sub: 'Tes lives Twitch', icon: <IconTwitch />, can: ['Planifier tes lives et tes idées', 'Lancer un live en un clic'] },
-      { id: 'editor', label: 'Editor', name: 'HUNE Editor', sub: 'Monter tes vidéos', icon: <IconScissors />, can: ['Garder les bons moments d’un live', 'Ajouter textes et sous-titres'] },
+      { id: 'gaming', label: 'Gaming', name: 'HUNE Gaming', sub: 'Tes jeux, tes tutos', icon: <IconGamepad />, can: ['Trouver le bon jeu pour ce soir', 'Te débloquer avec un tuto'] },
+      { id: 'stream', label: 'Studio', name: 'HUNE Studio', sub: 'Tes lives Twitch', icon: <IconTwitch />, can: ['Lancer ton live en un clic', 'Piloter tes scènes OBS à la souris'] },
+      { id: 'editor', label: 'Editor', name: 'HUNE Editor', sub: 'Monter tes vidéos', icon: <IconScissors />, can: ['Transformer tes lives en vidéos', 'Ajouter des sous-titres automatiques'] },
     ],
   },
 ]
