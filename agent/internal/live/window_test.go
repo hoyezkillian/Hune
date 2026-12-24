@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestOBSIsNeverClosedDuringALive(t *testing.T) {
@@ -19,6 +20,10 @@ func TestOBSIsNeverClosedDuringALive(t *testing.T) {
 	streaming = false
 	if err := m.canQuit(t.Context()); err != nil {
 		t.Fatal(err)
+	}
+	m.obs.Rest(time.Minute)
+	if m.canQuit(t.Context()) == nil {
+		t.Fatal("aucune connexion attendue pendant qu’OBS se ferme")
 	}
 	m.obs = NewOBS("127.0.0.1:1", "")
 	if m.canQuit(t.Context()) == nil {

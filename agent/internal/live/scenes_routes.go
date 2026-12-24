@@ -247,7 +247,14 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		m.stopVideo(r.Context())
-		done(w, closeOBS())
+		m.obs.Rest(15 * time.Second)
+		m.view.Rest(15 * time.Second)
+		err := closeOBS()
+		if err != nil { // OBS est resté ouvert : on s'y rebranche
+			m.obs.Rest(0)
+			m.view.Rest(0)
+		}
+		done(w, err)
 		m.mu.Lock()
 		m.obsRunAt = time.Time{}
 		m.mu.Unlock()

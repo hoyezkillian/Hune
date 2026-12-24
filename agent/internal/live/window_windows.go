@@ -5,6 +5,7 @@ package live
 // l'icône d'OBS près de l'horloge : il envoie à OBS le message que Windows lui enverrait.
 
 import (
+	"context"
 	"errors"
 	"regexp"
 	"strings"
@@ -182,7 +183,7 @@ func closeOBS() error {
 	if err := post(h, wmClose, 0, 0); err != nil {
 		return err
 	}
-	if !waitOBS(8*time.Second, func() bool { return findOBS().main == 0 }) {
+	if !waitOBS(10*time.Second, func() bool { return findOBS().main == 0 && !obsRunning(context.Background()) }) {
 		return errors.New("OBS ne s’est pas encore fermé : regarde s’il te pose une question")
 	}
 	return nil

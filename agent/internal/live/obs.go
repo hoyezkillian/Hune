@@ -25,6 +25,7 @@ type OBS struct {
 	password string
 	conn     *websocket.Conn
 	nextID   int
+	rest     time.Time // pas de nouvelle connexion avant
 }
 
 func NewOBS(addr, password string) *OBS { return &OBS{addr: addr, password: password} }
@@ -33,7 +34,16 @@ func NewOBS(addr, password string) *OBS { return &OBS{addr: addr, password: pass
 func (o *OBS) Configure(addr, password string) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	o.addr, o.password = addr, password
+	o.addr, o.password, o.rest = addr, password, time.Time{}
+	o.closeLocked()
+}
+
+// Rest coupe la connexion et n'en refait pas pendant d : OBS attend que tout le monde soit
+// parti pour se fermer, et resterait sinon ouvert une vingtaine de secondes sans fenêtre.
+func (o *OBS) Rest(d time.Duration) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.rest = time.Now().Add(d)
 	o.closeLocked()
 }
 
@@ -71,6 +81,9 @@ func (o *OBS) connectLocked(ctx context.Context) error {
 	}
 	if o.addr == "" {
 		return errors.New("OBS non réglé")
+	}
+	if time.Now().Before(o.rest) {
+		return errors.New("OBS se ferme")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()

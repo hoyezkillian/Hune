@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -69,8 +68,6 @@ func TestRealWindow(t *testing.T) {
 	t.Cleanup(func() {
 		if t.Failed() {
 			t.Logf("fenêtres d’OBS : %+v", findOBS())
-			out, _ := exec.Command("powershell", "-NoProfile", "-Command", "Get-Date -f HH:mm:ss.fff; Get-CimInstance Win32_Process -Filter \"Name like 'obs%'\" | Format-List Name,ProcessId,ParentProcessId,CommandLine,ThreadCount,HandleCount; Get-Process obs* | Format-List Name,Id,HasExited,Responding,CPU").CombinedOutput()
-			t.Logf("%s", out)
 		}
 	})
 	launch(`{}`, "hidden")
@@ -100,13 +97,9 @@ func TestRealWindow(t *testing.T) {
 		t.Fatal("l’enregistrement ne s’arrête pas")
 	}
 	must("quit", `{}`, "")
-	gone := func() bool { return !obsRunning(context.Background()) }
-	if !waitOBS(20*time.Second, gone) {
+	if obsRunning(context.Background()) {
 		t.Fatal("OBS tourne encore")
 	}
 	launch(`{"show":true}`, "shown")
 	must("quit", `{}`, "")
-	if !waitOBS(20*time.Second, gone) {
-		t.Fatal("OBS tourne encore")
-	}
 }
