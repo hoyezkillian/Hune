@@ -113,6 +113,11 @@ type Stats struct {
 type Module struct {
 	path  string
 	store *Store
+	chat  *chat
+
+	// OnMessage reçoit chaque message du chat, à la suite et hors de tout verrou.
+	// À poser avant Run. Un traitement long retarderait les messages suivants.
+	OnMessage func(ChatMessage)
 
 	mu      sync.Mutex
 	s       Settings
@@ -127,7 +132,7 @@ type Module struct {
 
 // New charge twitch.json et ouvre twitch.db.
 func New(settingsPath, dbPath string) (*Module, error) {
-	m := &Module{path: settingsPath, wake: make(chan struct{}, 1)}
+	m := &Module{path: settingsPath, wake: make(chan struct{}, 1), chat: newChat()}
 	if b, err := os.ReadFile(settingsPath); err == nil {
 		if err := json.Unmarshal(b, &m.s); err != nil {
 			log.Printf("twitch.json : %v", err)
@@ -137,6 +142,7 @@ func New(settingsPath, dbPath string) (*Module, error) {
 		m.s.ClientID, m.s.ClientSecret = id, secret
 	}
 	m.resetClient()
+	m.chat.setChannel(m.s.Channel)
 	st, err := OpenStore(dbPath)
 	m.store = st
 	return m, err
@@ -153,7 +159,9 @@ func (m *Module) resetClient() {
 func (m *Module) configured() bool { return m.client != nil && m.s.Channel != "" }
 
 // Run relit Twitch toutes les 2 minutes (et tout de suite après un changement de réglages).
+// Le chat, lui, est suivi en continu.
 func (m *Module) Run(ctx context.Context) {
+	go m.chat.run(ctx, m.OnMessage)
 	t := time.NewTicker(2 * time.Minute)
 	defer t.Stop()
 	for {
@@ -340,6 +348,7 @@ var channelRe = regexp.MustCompile(`^[a-zA-Z0-9_]{3,25}$`)
 
 func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 	m.authRoutes(add)
+	m.chatRoutes(add)
 	add("GET /api/twitch", func(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, m.Overview(r.Context()))
 	})
@@ -381,6 +390,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		m.s = s
 		m.resetClient()
 		m.mu.Unlock()
+		m.chat.setChannel(s.Channel)
 		select { // relire Twitch tout de suite
 		case m.wake <- struct{}{}:
 		default:

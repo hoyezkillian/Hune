@@ -335,8 +335,10 @@ func (m *Module) PublicRoutes(add func(string, http.HandlerFunc)) {
 		if m.s.Channel == "" {
 			m.s.Channel = ua.Login
 		}
+		channel := m.s.Channel
 		err = m.saveLocked()
 		m.mu.Unlock()
+		m.chat.setChannel(channel)
 		if err != nil {
 			done("impossible d'enregistrer la connexion")
 			return
