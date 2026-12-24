@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { Card, PageHero } from '../../components/ui'
 import { setTheme, useTheme } from '../../components/theme'
-import { isLive } from '../../core/api'
+import { isLive, setAutostart, useAutostart } from '../../core/api'
 import { goTo } from '../../core/goto'
 import { moduleGroups } from '../../core/modules'
 import { defaultPrefs, setPrefs, usePrefs, type IconSize } from '../../core/prefs'
@@ -41,6 +41,32 @@ function Choice<T extends string | number | boolean>({ label, value, options, on
 }
 
 const onOff = [{ value: true, text: 'Oui' }, { value: false, text: 'Non' }]
+
+/** Hune se lance avec Windows : réglage gardé par Windows lui-même, donc absent hors de l'appli. */
+function AutostartRow() {
+  const { data, reload } = useAutostart()
+  const [error, setError] = useState<string | null>(null)
+  if (!data?.supported) return null
+
+  async function change(enabled: boolean) {
+    setError(null)
+    try {
+      await setAutostart(enabled)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+    reload()
+  }
+
+  return (
+    <>
+      <Row label="Lancer Hune avec Windows" hint="Hune démarre sans ouvrir de fenêtre et te prévient en cas de problème. Il t’attend près de l’horloge.">
+        <Choice label="Lancer Hune avec Windows" value={data.enabled} options={onOff} onChange={change} />
+      </Row>
+      {error && <li className="small accent-text-warn" role="alert">{error}</li>}
+    </>
+  )
+}
 
 export function SettingsPage() {
   const prefs = usePrefs()
@@ -111,8 +137,9 @@ export function SettingsPage() {
           </div>
         </Card>
 
-        <Card title="Démarrage et services">
+        <Card anchor="startup" title="Démarrage et services">
           <ul className="settings-list">
+            <AutostartRow />
             {isLive && (
               <Row label="Fenêtre de bienvenue" hint="La présentation des modules à l’ouverture de l’appli.">
                 <Choice label="Fenêtre de bienvenue" value={!welcomeOff} options={[{ value: true, text: 'Afficher' }, { value: false, text: 'Masquer' }]} onChange={(show) => { setWelcomeHidden(!show); setWelcomeOff(!show) }} />

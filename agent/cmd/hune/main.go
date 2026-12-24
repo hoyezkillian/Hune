@@ -21,6 +21,7 @@
 //
 //	-addr, -token-file    remplacent HUNE_ADDR et HUNE_TOKEN_FILE
 //	-restart              attendre que l'ancienne copie libère le port, sans rouvrir de fenêtre
+//	-background           démarrer près de l'horloge sans rien ouvrir (lancement avec Windows, package autostart)
 //	-set-password         définir le mot de passe de connexion (accès par le réseau), puis quitter
 //	-do, -target          faire une seule action puis quitter (copie lancée en admin, package actions)
 //
@@ -52,6 +53,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/alerts"
 	"github.com/hoyezkillian/hune/agent/internal/api"
 	"github.com/hoyezkillian/hune/agent/internal/auth"
+	"github.com/hoyezkillian/hune/agent/internal/autostart"
 	"github.com/hoyezkillian/hune/agent/internal/brief"
 	"github.com/hoyezkillian/hune/agent/internal/care"
 	"github.com/hoyezkillian/hune/agent/internal/console"
@@ -83,6 +85,7 @@ func main() {
 	addrFlag := flag.String("addr", envOr("HUNE_ADDR", "127.0.0.1:8484"), "adresse d'écoute")
 	tokenFlag := flag.String("token-file", envOr("HUNE_TOKEN_FILE", defaultTokenFile()), "fichier du jeton")
 	restart := flag.Bool("restart", false, "relance (en admin) : attendre que le port se libère")
+	background := flag.Bool(strings.TrimPrefix(autostart.Flag, "-"), false, "démarrer sans ouvrir de fenêtre (lancement avec Windows)")
 	setPassword := flag.Bool("set-password", false, "définir le mot de passe de connexion, puis quitter")
 	do := flag.String("do", "", "interne : faire une action (package actions), puis quitter")
 	target := flag.String("target", "", "interne : cible de -do")
@@ -133,6 +136,9 @@ func main() {
 	}
 	ln, err := listenWithRetry(addr, wait)
 	if err != nil {
+		if *background {
+			return // déjà lancé : au démarrage de Windows, on n'ouvre rien
+		}
 		if isLoopback(addr) && !*restart {
 			fmt.Println("Hune semble déjà lancé : ouverture du dashboard.")
 			if passwordMode {
@@ -319,7 +325,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, shortcutsMod, editorMod, careMod, updateMod, scam.New(localAI(gamingMod))},
+			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, shortcutsMod, editorMod, careMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod))},
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},
@@ -359,8 +365,8 @@ func main() {
 
 	// Icône près de l'horloge Windows : clic = rouvrir le dashboard, clic droit = Quitter.
 	notice := "Hune tourne en arrière-plan. Retrouve-le ici, près de l'horloge : clic pour l'ouvrir, clic droit pour le quitter."
-	if *restart {
-		notice = "" // relance (admin, mise à jour) : l'utilisateur sait déjà où il est
+	if *restart || *background {
+		notice = "" // relance (admin, mise à jour) ou démarrage avec Windows : l'utilisateur sait déjà où il est
 	}
 	trayDone := make(chan struct{})
 	go func() {
@@ -380,7 +386,7 @@ func main() {
 	}()
 
 	// Lors d'une relance, la page déjà ouverte se reconnecte : pas de nouvelle fenêtre.
-	if env.Get("HUNE_NO_BROWSER") != "1" && !*restart && !passwordMode {
+	if env.Get("HUNE_NO_BROWSER") != "1" && !*restart && !*background && !passwordMode {
 		go func() {
 			time.Sleep(300 * time.Millisecond)
 			startUI(url)

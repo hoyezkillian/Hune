@@ -371,6 +371,11 @@ export function usePolled<T>(path: string, demo: T, intervalMs = 0): { data: T |
   return { data, error, reload: () => setTick((t) => t + 1) }
 }
 
+/** Lancement de Hune à l'ouverture de Windows. supported = false : rien à proposer (démo, Linux). */
+export interface Autostart { supported: boolean; enabled: boolean }
+export const useAutostart = () => usePolled<Autostart>('/api/autostart', { supported: false, enabled: false })
+export const setAutostart = (enabled: boolean) => send<Autostart>('PUT', '/api/autostart', { enabled })
+
 // ── Agir depuis une alerte ───────────────────────────────────
 
 export const useActionsState = () => usePolled<ActionsState>('/api/actions', actionsState, 15_000)
