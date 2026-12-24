@@ -55,7 +55,7 @@ export function PhonePage({ topic }: { topic: string }) {
                 <p>Ouvre ntfy. Touche <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>. Aucun compte à créer.</p>
                 <a className="button button-sm" href={web}>Ouvrir ntfy</a>
               </li>
-              <li><p>Ouvre <b>ntfy</b> depuis ton écran d’accueil. Dans son menu, touche <b>S’abonner au sujet</b>, colle ton code, puis accepte les notifications.</p></li>
+              <li><p>Ouvre <b>ntfy</b> depuis ton écran d’accueil, pas depuis Safari. Dans son menu, touche <b>S’abonner au sujet</b>, colle ton code, puis touche <b>S’abonner</b>. Accepte les notifications ; si l’iPhone ne demande rien, touche <b>Accorder maintenant</b> dans le menu de ntfy.</p></li>
               {testStep}
             </ol>
             <p className="muted small">Ouvre ntfy au moins une fois par semaine, sinon il met les notifications en pause.</p>
