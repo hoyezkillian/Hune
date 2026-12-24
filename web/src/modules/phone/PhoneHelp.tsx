@@ -7,7 +7,7 @@ export function PhoneHelp({ kind = 'other', hint }: { kind?: Phone; hint?: strin
     <HowTo title="La notification ne s’affiche pas ?">
       {hint && (
         <p>
-          Le message n’est même pas dans ntfy ? Ouvre l’abonnement : son code doit finir par <b className="mono">{hint}</b>.
+          Le message n’est même pas dans ntfy ? Ouvre l’abonnement et tire la liste vers le bas : sur iPhone, elle ne se met pas toujours à jour seule. Toujours rien ? Le code de l’abonnement doit finir par <b className="mono">{hint}</b>.
           Sinon, supprime-le, puis clique sur <b>Afficher le code</b> et scanne-le à nouveau. Le code change quand tu déconnectes ton téléphone.
         </p>
       )}
