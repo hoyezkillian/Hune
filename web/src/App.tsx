@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { LandingHeader } from './components/LandingHeader'
 import { Sidebar } from './components/Sidebar'
 import { hasSession, isLive, needsLogin } from './core/api'
+import { PhonePage } from './modules/phone/PhonePage'
+import { topicFromHash } from './modules/phone/link'
 import { LoginPage } from './modules/login/LoginPage'
 import { CarePage } from './modules/care/CarePage'
 import { HomePage } from './modules/home/HomePage'
@@ -32,11 +34,14 @@ function readRoute(): Route {
 }
 
 export default function App() {
+  // Page ouverte sur le téléphone par le QR code des alertes : elle n'a besoin de rien d'autre.
+  const topic = topicFromHash(window.location.hash)
   // Mode mot de passe : on vérifie la session avant d'afficher quoi que ce soit.
   const [session, setSession] = useState<'checking' | 'in' | 'out'>(needsLogin ? 'checking' : 'in')
   useEffect(() => {
     if (needsLogin) hasSession().then((ok) => setSession(ok ? 'in' : 'out')).catch(() => setSession('out'))
   }, [])
+  if (topic) return <PhonePage topic={topic} />
   if (session === 'checking') return null
   if (session === 'out') return <LoginPage onDone={() => setSession('in')} />
   return <Dashboard />

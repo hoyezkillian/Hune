@@ -1,4 +1,5 @@
-// Package alerts envoie les nouveaux événements de sécurité sur Discord.
+// Package alerts envoie les nouveaux événements de sécurité sur le téléphone (ntfy, voir
+// phone.go) et sur Discord. Les deux sont indépendants, et coupés tant qu'on ne les règle pas.
 //
 // Un « webhook » Discord est une adresse secrète qui permet de poster dans un salon
 // sans bot ni compte : Paramètres du salon › Intégrations › Webhooks › Nouveau webhook.
@@ -31,7 +32,8 @@ const MaxAge = 15 * time.Minute
 // Settings : ce que l'interface peut lire et modifier.
 type Settings struct {
 	DiscordWebhook string `json:"discordWebhook,omitempty"`
-	MinSeverity    string `json:"minSeverity"` // "critical" ou "warning"
+	PhoneTopic     string `json:"phoneTopic,omitempty"` // sujet ntfy secret ; "" = téléphone coupé
+	MinSeverity    string `json:"minSeverity"`          // "critical" ou "warning"
 }
 
 // Public : réglages renvoyés à l'interface, sans le secret.
@@ -42,6 +44,23 @@ type Public struct {
 	MinSeverity       string     `json:"minSeverity"`
 	LastError         string     `json:"lastError"` // dernier échec d'envoi, "" si tout va bien
 	LastSent          *time.Time `json:"lastSent"`  // dernier envoi réussi
+	// Notifications sur le téléphone. Le code secret n'est donné que par Phone().
+	PhoneConfigured bool       `json:"phoneConfigured"`
+	PhoneLastError  string     `json:"phoneLastError"`
+	PhoneLastSent   *time.Time `json:"phoneLastSent"`
+}
+
+// Change : ce qu'une requête veut modifier. Un champ absent ne change rien.
+type Change struct {
+	DiscordWebhook *string `json:"discordWebhook"` // "" = supprimer
+	Phone          *bool   `json:"phone"`          // true = créer le code du téléphone, false = l'oublier
+	MinSeverity    string  `json:"minSeverity"`
+}
+
+// status : résultat du dernier envoi vers une destination.
+type status struct {
+	err  string
+	sent *time.Time
 }
 
 type Notifier struct {
@@ -49,17 +68,18 @@ type Notifier struct {
 	envHook string
 	client  *http.Client
 	machine string
+	ntfyURL string // remplacé dans les tests
 
-	mu       sync.Mutex
-	s        Settings
-	lastErr  string
-	lastSent *time.Time
+	mu      sync.Mutex
+	s       Settings
+	discord status
+	phone   status
 }
 
 // New charge les réglages depuis `path` (config.json). Fichier absent = alertes coupées.
 func New(path, machine string) (*Notifier, error) {
 	n := &Notifier{
-		path: path, machine: machine,
+		path: path, machine: machine, ntfyURL: ntfyServer,
 		envHook: strings.TrimSpace(env.Get("HUNE_DISCORD_WEBHOOK")),
 		client:  &http.Client{Timeout: 10 * time.Second},
 		s:       Settings{MinSeverity: "critical"},
@@ -92,7 +112,8 @@ func (n *Notifier) Public() Public {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	hook := n.webhook()
-	p := Public{DiscordConfigured: hook != "", FromEnv: n.envHook != "", MinSeverity: n.s.MinSeverity, LastError: n.lastErr, LastSent: n.lastSent}
+	p := Public{DiscordConfigured: hook != "", FromEnv: n.envHook != "", MinSeverity: n.s.MinSeverity, LastError: n.discord.err, LastSent: n.discord.sent,
+		PhoneConfigured: n.s.PhoneTopic != "", PhoneLastError: n.phone.err, PhoneLastSent: n.phone.sent}
 	if hook != "" {
 		p.DiscordHint = "…" + hook[max(0, len(hook)-4):]
 	}
@@ -109,21 +130,28 @@ func ValidWebhook(u string) bool {
 	return false
 }
 
-// Update modifie les réglages. webhook : nil = inchangé, "" = supprimer.
-func (n *Notifier) Update(webhook *string, minSeverity string) error {
+// Update modifie les réglages.
+func (n *Notifier) Update(c Change) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	s := n.s
-	if webhook != nil {
-		w := strings.TrimSpace(*webhook)
+	if c.DiscordWebhook != nil {
+		w := strings.TrimSpace(*c.DiscordWebhook)
 		if w != "" && !ValidWebhook(w) {
 			return ErrInvalidWebhook
 		}
 		s.DiscordWebhook = w
 	}
-	switch minSeverity {
+	if c.Phone != nil {
+		if !*c.Phone {
+			s.PhoneTopic = ""
+		} else if s.PhoneTopic == "" {
+			s.PhoneTopic = newTopic()
+		}
+	}
+	switch c.MinSeverity {
 	case "critical", "warning":
-		s.MinSeverity = minSeverity
+		s.MinSeverity = c.MinSeverity
 	case "":
 	default:
 		return errors.New("minSeverity must be critical or warning")
@@ -136,7 +164,12 @@ func (n *Notifier) Update(webhook *string, minSeverity string) error {
 		return err
 	}
 	n.s = s
-	n.lastErr = ""
+	if c.DiscordWebhook != nil {
+		n.discord.err = ""
+	}
+	if c.Phone != nil {
+		n.phone.err = ""
+	}
 	return nil
 }
 
@@ -145,19 +178,25 @@ var (
 	ErrNotConfigured  = errors.New("no Discord webhook configured")
 )
 
-// Notify envoie sur Discord les événements récents et assez graves. Ne bloque pas longtemps (10 s max).
+// Notify envoie sur le téléphone et sur Discord les événements récents et assez graves.
+// Ne bloque pas longtemps (10 s max par destination).
 func (n *Notifier) Notify(ctx context.Context, events []security.Event) {
 	n.mu.Lock()
-	hook, min := n.webhook(), n.s.MinSeverity
+	hook, topic, min := n.webhook(), n.s.PhoneTopic, n.s.MinSeverity
 	n.mu.Unlock()
-	if hook == "" {
+	if hook == "" && topic == "" {
 		return
 	}
 	picked := Pick(events, min, time.Now())
 	if len(picked) == 0 {
 		return
 	}
-	n.record(n.send(ctx, hook, buildMessage(n.machine, picked)))
+	if topic != "" {
+		n.record(&n.phone, n.sendPhone(ctx, buildPush(topic, n.machine, picked)))
+	}
+	if hook != "" {
+		n.record(&n.discord, n.send(ctx, hook, buildMessage(n.machine, picked)))
+	}
 }
 
 // Test envoie un message d'essai pour vérifier le webhook.
@@ -172,19 +211,19 @@ func (n *Notifier) Test(ctx context.Context) error {
 		Username: "Hune",
 		Content:  fmt.Sprintf("✅ Test réussi : les alertes de **%s** arriveront dans ce salon.", n.machine),
 	})
-	n.record(err)
+	n.record(&n.discord, err)
 	return err
 }
 
-func (n *Notifier) record(err error) {
+func (n *Notifier) record(s *status, err error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	if err != nil {
-		n.lastErr = err.Error()
+		s.err = err.Error()
 		return
 	}
 	now := time.Now().UTC()
-	n.lastErr, n.lastSent = "", &now
+	s.err, s.sent = "", &now
 }
 
 // Pick garde les événements assez graves et récents, les plus graves d'abord, 10 au plus.

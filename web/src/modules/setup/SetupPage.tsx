@@ -17,7 +17,7 @@ import { isDone, markSetupSeen, order, progress, type SetupStatus, type StepId }
 const titles: Record<StepId, string> = {
   welcome: 'Bienvenue',
   admin: 'Mode administrateur',
-  discord: 'Alertes Discord',
+  discord: 'Alertes',
   twitch: 'Chaîne Twitch',
   gaming: 'Steam et IA',
   done: 'C’est prêt',
@@ -34,10 +34,10 @@ export function SetupPage() {
   // L'assistant compte comme « vu » dès qu'on l'ouvre : il ne reviendra pas tout seul.
   useEffect(() => markSetupSeen(), [])
 
-  // Relire l'état Discord à chaque changement d'étape (on vient peut-être de le régler).
+  // Relire l'état des alertes à chaque changement d'étape (on vient peut-être de le régler).
   useEffect(() => {
     if (!isLive) return
-    getAlertSettings().then((a) => setDiscord(a?.discordConfigured ?? false)).catch(() => setDiscord(null))
+    getAlertSettings().then((a) => setDiscord(Boolean(a?.phoneConfigured || a?.discordConfigured))).catch(() => setDiscord(null))
   }, [step])
 
   const report = Object.values(reports)[0]
@@ -133,7 +133,7 @@ function StepContent({ step, status, twitch, gaming }: {
     case 'discord':
       return (
         <>
-          <Explain>Un message Discord si ton PC a un problème : connexion suspecte, disque plein, sauvegarde ratée.</Explain>
+          <Explain>Un message sur ton téléphone si ton PC a un problème : connexion suspecte, disque plein, sauvegarde ratée.</Explain>
           <AlertsCard />
         </>
       )

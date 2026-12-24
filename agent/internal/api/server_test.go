@@ -203,7 +203,8 @@ type fakeAlerts struct{ hook string }
 func (f *fakeAlerts) Public() alerts.Public {
 	return alerts.Public{DiscordConfigured: f.hook != "", MinSeverity: "critical"}
 }
-func (f *fakeAlerts) Update(w *string, _ string) error {
+func (f *fakeAlerts) Update(c alerts.Change) error {
+	w := c.DiscordWebhook
 	if w != nil {
 		if *w != "" && !alerts.ValidWebhook(*w) {
 			return alerts.ErrInvalidWebhook
@@ -212,7 +213,11 @@ func (f *fakeAlerts) Update(w *string, _ string) error {
 	}
 	return nil
 }
-func (f *fakeAlerts) Test(context.Context) error { return nil }
+func (f *fakeAlerts) Test(context.Context) error      { return nil }
+func (f *fakeAlerts) TestPhone(context.Context) error { return nil }
+func (f *fakeAlerts) Phone() (alerts.PhoneLink, error) {
+	return alerts.PhoneLink{Topic: "hune-secret"}, nil
+}
 
 func TestAlertSettings(t *testing.T) {
 	h := NewHandler(fakeSource{}, Config{Token: "secret", Alerts: &fakeAlerts{}})
@@ -232,6 +237,13 @@ func TestAlertSettings(t *testing.T) {
 	}
 	if rec := put(`{"discordWebhook":"https://discord.com/api/webhooks/1234/abcdefghijkl"}`); rec.Code != http.StatusOK {
 		t.Fatalf("webhook valide : %d %s", rec.Code, rec.Body)
+	}
+	// le code du téléphone est un secret : jamais sans jeton
+	if rec := do(h, "GET", "/api/settings/alerts/phone", nil); rec.Code != http.StatusUnauthorized || strings.Contains(rec.Body.String(), "hune-secret") {
+		t.Fatalf("code du téléphone sans jeton : %d", rec.Code)
+	}
+	if rec := do(h, "GET", "/api/settings/alerts/phone", auth); !strings.Contains(rec.Body.String(), "hune-secret") {
+		t.Fatalf("code du téléphone : %d %s", rec.Code, rec.Body)
 	}
 	rec := do(h, "GET", "/api/settings/alerts", auth)
 	var p alerts.Public

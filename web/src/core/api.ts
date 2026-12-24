@@ -289,11 +289,11 @@ function groupByMachine(events: SecurityEvent[]) {
   return out
 }
 
-/** Réglages des alertes Discord. En démo : null (rien à régler). */
+/** Réglages des alertes (téléphone, Discord). En démo : null (rien à régler). */
 export const getAlertSettings = () => (isLive ? fetchJSON<AlertSettings>('/api/settings/alerts') : Promise.resolve(null))
 
-/** discordWebhook : undefined = inchangé, '' = supprimer */
-export async function saveAlertSettings(change: { discordWebhook?: string; minSeverity?: AlertSettings['minSeverity'] }) {
+/** discordWebhook : undefined = inchangé, '' = supprimer ; phone : true = relier, false = couper */
+export async function saveAlertSettings(change: { discordWebhook?: string; phone?: boolean; minSeverity?: AlertSettings['minSeverity'] }) {
   const res = await fetch(`${API_URL}/api/settings/alerts`, {
     method: 'PUT',
     headers: { ...auth(), 'Content-Type': 'application/json' },
@@ -304,13 +304,19 @@ export async function saveAlertSettings(change: { discordWebhook?: string; minSe
   return (await res.json()) as AlertSettings
 }
 
-/** Envoie un message d'essai sur Discord ; renvoie l'erreur éventuelle, sinon null. */
-export async function testAlert(): Promise<string | null> {
-  const res = await fetch(`${API_URL}/api/settings/alerts/test`, { method: 'POST', headers: auth() })
+async function sendTest(path: string): Promise<string | null> {
+  const res = await fetch(`${API_URL}${path}`, { method: 'POST', headers: auth() })
   if (res.ok) return null
   const body = (await res.json().catch(() => ({}))) as { error?: string }
   return body.error ?? `Hune a répondu une erreur (${res.status})`
 }
+
+/** Envoie un message d'essai sur Discord ; renvoie l'erreur éventuelle, sinon null. */
+export const testAlert = () => sendTest('/api/settings/alerts/test')
+/** Pareil sur le téléphone. */
+export const testPhone = () => sendTest('/api/settings/alerts/phone/test')
+/** Le code secret du téléphone, à montrer seulement pour le relier. */
+export const getPhoneLink = () => fetchJSON<{ topic: string }>('/api/settings/alerts/phone')
 
 /**
  * Envoie une requête d'écriture (POST, PUT, DELETE) à l'agent.
