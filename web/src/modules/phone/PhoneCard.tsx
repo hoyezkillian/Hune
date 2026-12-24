@@ -39,13 +39,14 @@ export function PhoneCard() {
   const link = () => run(async () => {
     setS(await saveAlertSettings({ phone: true }))
     await show()
-    return ''
+    return 'Nouveau code créé. S’il y a un ancien abonnement Hune dans ntfy, supprime-le.'
   })
   const test = () => run(async () => {
-    const err = await testPhone()
-    setS((await getAlertSettings()) ?? s)
-    if (err) throw new Error(err)
-    return 'Verrouille ton téléphone : la notification arrive dans une dizaine de secondes.'
+    const err = await testPhone().catch(() => 'Hune ne répond pas. Vérifie qu’il est toujours ouvert.')
+    if (err) throw new Error(`L’essai n’est pas parti : ${err}`)
+    const now = (await getAlertSettings().catch(() => null)) ?? s
+    setS(now)
+    return `ntfy a bien reçu l’essai, pour le code qui finit par ${now.phoneHint}. Verrouille ton téléphone : la notification arrive dans une dizaine de secondes.`
   })
   const remove = () => run(async () => {
     setS(await saveAlertSettings({ phone: false }))
@@ -86,7 +87,7 @@ export function PhoneCard() {
               ))}
             </fieldset>
             {s.phoneLastError && <p className="small accent-text-warn">Dernier envoi raté : {s.phoneLastError}</p>}
-            <PhoneHelp />
+            <PhoneHelp hint={s.phoneHint} />
             <div className="row-buttons">
               <button type="button" className="button button-primary button-sm" onClick={test} disabled={busy}>Tester</button>
               <button type="button" className="button button-sm" onClick={() => (topic ? setTopic(null) : run(async () => { await show(); return '' }))} disabled={busy}>{topic ? 'Cacher le code' : 'Afficher le code'}</button>

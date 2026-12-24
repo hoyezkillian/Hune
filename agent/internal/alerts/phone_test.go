@@ -124,3 +124,18 @@ func TestRealNtfy(t *testing.T) {
 	}
 	t.Logf("%s", b)
 }
+
+func TestTooMany(t *testing.T) {
+	daily := tooMany(strings.NewReader(`{"code":42908,"http":429}`))
+	burst := tooMany(strings.NewReader(`{"code":42901,"http":429}`))
+	if !strings.Contains(daily.Error(), "demain") || strings.Contains(burst.Error(), "demain") {
+		t.Errorf("limite du jour : %v ; trop d'un coup : %v", daily, burst)
+	}
+}
+
+func TestPhoneHint(t *testing.T) {
+	n := &Notifier{s: Settings{PhoneTopic: "hune-ab12-cd34-ef56-gh78"}}
+	if h := n.Public().PhoneHint; h != "…gh78" {
+		t.Errorf("fin du code seulement : %q", h)
+	}
+}

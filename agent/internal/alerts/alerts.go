@@ -49,6 +49,7 @@ type Public struct {
 	LastSent          *time.Time `json:"lastSent"`  // dernier envoi réussi
 	// Notifications sur le téléphone. Le code secret n'est donné que par Phone().
 	PhoneConfigured bool            `json:"phoneConfigured"`
+	PhoneHint       string          `json:"phoneHint"` // fin du code du téléphone, à comparer avec celui de ntfy
 	PhoneLastError  string          `json:"phoneLastError"`
 	PhoneLastSent   *time.Time      `json:"phoneLastSent"`
 	PhoneKinds      map[string]bool `json:"phoneKinds"` // tous les types, avec leur état
@@ -121,6 +122,9 @@ func (n *Notifier) Public() Public {
 		PhoneConfigured: n.s.PhoneTopic != "", PhoneLastError: n.phone.err, PhoneLastSent: n.phone.sent, PhoneKinds: n.s.kinds()}
 	if hook != "" {
 		p.DiscordHint = "…" + hook[max(0, len(hook)-4):]
+	}
+	if t := n.s.PhoneTopic; t != "" {
+		p.PhoneHint = "…" + t[max(0, len(t)-4):]
 	}
 	return p
 }

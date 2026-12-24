@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"net/http"
 	"time"
@@ -141,6 +142,9 @@ func (n *Notifier) Phone() (PhoneLink, error) {
 // abonnement dont la page est ouverte, et c'est justement là que mène « Relier ce téléphone ».
 const TestDelay = 10 * time.Second
 
+// ntfyDailyLimit : code d'erreur de ntfy quand la limite de messages du jour est atteinte.
+const ntfyDailyLimit = 42908
+
 // TestPhone demande à ntfy une notification d'essai, qui part après TestDelay.
 func (n *Notifier) TestPhone(ctx context.Context) error {
 	t := n.topic()
@@ -151,6 +155,18 @@ func (n *Notifier) TestPhone(ctx context.Context) error {
 		Message: "Les alertes de " + n.machine + " arriveront ici."})
 	n.record(&n.phone, err)
 	return err
+}
+
+// tooMany traduit un refus de ntfy : limite du jour, ou seulement trop de messages d'un coup.
+func tooMany(body io.Reader) error {
+	var e struct {
+		Code int `json:"code"`
+	}
+	_ = json.NewDecoder(io.LimitReader(body, 4096)).Decode(&e)
+	if e.Code == ntfyDailyLimit {
+		return errors.New("trop de notifications envoyées aujourd’hui, ntfy les refuse jusqu’à demain")
+	}
+	return errors.New("trop de notifications d’un coup, ntfy les refuse. Réessaie dans quelques minutes")
 }
 
 func (n *Notifier) sendPhone(ctx context.Context, p push) error {
@@ -167,7 +183,7 @@ func (n *Notifier) sendPhone(ctx context.Context, p push) error {
 	defer res.Body.Close()
 	switch {
 	case res.StatusCode == http.StatusTooManyRequests:
-		return errors.New("trop de notifications envoyées aujourd’hui, ntfy les refuse jusqu’à demain")
+		return tooMany(res.Body)
 	case res.StatusCode >= 300:
 		return fmt.Errorf("ntfy a répondu %d", res.StatusCode)
 	}

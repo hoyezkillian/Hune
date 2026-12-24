@@ -2,9 +2,15 @@ import { HowTo } from '../../components/Help'
 import type { Phone } from './link'
 
 /** ntfy reçoit le message, mais le téléphone n'affiche rien : quoi vérifier, du plus courant au plus rare. */
-export function PhoneHelp({ kind = 'other' }: { kind?: Phone }) {
+export function PhoneHelp({ kind = 'other', hint }: { kind?: Phone; hint?: string }) {
   return (
     <HowTo title="La notification ne s’affiche pas ?">
+      {hint && (
+        <p>
+          Le message n’est même pas dans ntfy ? Ouvre l’abonnement : son code doit finir par <b className="mono">{hint}</b>.
+          Sinon, supprime-le, puis clique sur <b>Afficher le code</b> et scanne-le à nouveau. Le code change quand tu déconnectes ton téléphone.
+        </p>
+      )}
       {kind !== 'iphone' && (
         <>
           <p><b>Sur Android</b></p>

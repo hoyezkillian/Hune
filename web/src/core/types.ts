@@ -330,6 +330,8 @@ export interface AlertSettings {
   lastSent: string | null
   /** notifications sur le téléphone (ntfy) */
   phoneConfigured: boolean
+  /** Fin du code du téléphone, à comparer avec celui affiché dans ntfy. */
+  phoneHint: string
   phoneLastError: string
   phoneLastSent: string | null
   phoneKinds: Record<PhoneKind, boolean>
