@@ -28,7 +28,7 @@ src/
 │   ├── mock.ts    # données fictives (mode démo)
 │   └── format.ts  # mise en forme : pourcentages, durées, tailles
 ├── components/    # briques d'interface réutilisables (cartes, jauges, graphiques)
-├── modules/       # une page par module : overview, security, home, soon
+├── modules/       # une page par module : overview, care, security, home, modes, gaming, stream, editor…
 ├── App.tsx        # navigation entre les modules (#/security, #/home…)
 └── index.css      # thème et styles
 ```

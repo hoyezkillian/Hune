@@ -6,14 +6,16 @@ const RELEASES = 'https://github.com/hoyezkillian/Hune/releases/latest'
 const REPO = 'https://github.com/hoyezkillian/Hune'
 
 const features: { title: string; text: string; tags: string[]; soon?: boolean }[] = [
-  { title: 'HUNE Security', text: 'Ton PC est-il protégé ? Hune surveille et te prévient en cas de problème.', tags: ['ssh', 'fail2ban', 'alertes'] },
+  { title: 'HUNE Security', text: 'Ton PC est-il protégé ? Ce message est-il une arnaque ? Hune surveille et te prévient.', tags: ['protection', 'arnaques', 'alertes'] },
   { title: 'HUNE Network', text: 'La santé de ton PC en direct, et tes dossiers sauvegardés tout seuls.', tags: ['cpu', 'ram', 'sauvegardes', 'alertes'] },
   { title: 'Mon PC', text: 'Ton PC rame ou il est plein ? Hune te dit pourquoi et t’aide à régler ça.', tags: ['nettoyage', 'lenteur', 'grand public'] },
-  { title: 'HUNE Studio', text: 'Ta chaîne Twitch au même endroit : planning, idées, rediffusions et audience.', tags: ['twitch', 'planning', 'vod'] },
+  { title: 'Modes', text: 'Jeu, Travail ou Soirée : tes applis s’ouvrent et se ferment en un clic.', tags: ['applis', 'un clic', 'windows'] },
+  { title: 'HUNE Studio', text: 'Ta chaîne Twitch, ton chat et tes scènes OBS au même endroit.', tags: ['twitch', 'obs', 'stream deck'] },
   { title: 'Mode Live', text: 'Un clic pour lancer ton live et prévenir Discord. Un rapport à la fin.', tags: ['obs', 'discord', 'rapport'] },
-  { title: 'HUNE Gaming', text: 'Ton temps de jeu, tes objectifs, et un tuto quand tu bloques.', tags: ['steam', 'fps', 'ia'] },
+  { title: 'HUNE Gaming', text: 'Une idée de jeu pour ce soir, ton temps de jeu, et un tuto quand tu bloques.', tags: ['steam', 'fps', 'ia'] },
   { title: 'HUNE Editor', text: 'Garde les bons moments, ajoute textes et sous-titres, publie sur YouTube et TikTok.', tags: ['montage', 'sous-titres', 'tiktok'] },
   { title: 'Vue d’ensemble à ta façon', text: 'Choisis ce que tu veux voir en ouvrant Hune.', tags: ['widgets', 'personnalisable', 'grand public'] },
+  { title: 'Alertes sur ton téléphone', text: 'Un souci sur ton PC, un live qui démarre : tu es prévenu, même loin de l’écran.', tags: ['iphone', 'android', 'sans compte'] },
   { title: 'Brief du matin', text: 'Chaque matin, l’essentiel de ta journée en quelques lignes.', tags: ['résumé', 'ia', 'discord'] },
 ]
 
@@ -22,8 +24,11 @@ const shots = [
   { src: 'captures/overview.jpg', title: 'Vue d’ensemble', text: 'L’essentiel sur une page.', href: '#/overview' },
   { src: 'captures/security.jpg', title: 'HUNE Security', text: 'Ton PC est-il bien protégé ?', href: '#/security' },
   { src: 'captures/home.jpg', title: 'HUNE Network', text: 'Ce qui ralentit ton PC.', href: '#/home' },
-  { src: 'captures/stream.jpg', title: 'HUNE Studio', text: 'Ta chaîne Twitch, ton planning, tes idées.', href: '#/stream' },
+  { src: 'captures/care.jpg', title: 'Mon PC', text: 'Pourquoi il rame, et comment l’aider.', href: '#/care' },
+  { src: 'captures/modes.jpg', title: 'Modes', text: 'Tes applis prêtes en un clic.', href: '#/modes' },
   { src: 'captures/live.jpg', title: 'Mode Live', text: 'Tout préparer, puis lancer en un clic.', href: '#/stream' },
+  { src: 'captures/scenes.jpg', title: 'Scènes OBS', text: 'Change de scène et place ta webcam à la souris.', href: '#/stream' },
+  { src: 'captures/editor.jpg', title: 'HUNE Editor', text: 'Les bons moments de tes lives, prêts à publier.', href: '#/editor' },
   { src: 'captures/gaming.jpg', title: 'HUNE Gaming', text: 'Tes jeux, tes objectifs, tes tutos.', href: '#/gaming' },
 ]
 
@@ -42,6 +47,9 @@ const roadmap: { when: string; title: string; text: string; done?: boolean }[] =
   { when: 'v0.9.5', title: 'Dash-safety devient Hune', text: 'Nouveau nom et nouveau logo : HUNE Security, Network, Studio et Gaming. Jeton, historique et réglages repris tout seuls.', done: true },
   { when: 'v0.9.9', title: 'HUNE Editor', text: 'Montage des lives et des enregistrements : textes, sous-titres, formats verticaux, envoi sur YouTube et TikTok.', done: true },
   { when: 'v0.9.18', title: 'Des mots plus simples', text: 'Textes raccourcis, bulles « ? » pour les termes techniques, guides à déplier.', done: true },
+  { when: 'v0.9.24', title: 'Utile tous les jours', text: 'Mon PC, Modes en un clic, vérificateur d’arnaque, idée de jeu pour ce soir, recherche Ctrl+K et scènes OBS.', done: true },
+  { when: 'v0.9.30', title: 'Tout à la souris', text: 'Vue d’ensemble à ranger directement sur la page, menu qui se réduit, raccourcis clavier et Stream Deck.', done: true },
+  { when: 'v0.9.35', title: 'Pendant et après le live', text: 'Aperçu OBS fluide, chat Twitch, clips proposés, démarrage avec Windows et alertes sur le téléphone.', done: true },
 ]
 
 function Roadmap({ items }: { items: typeof roadmap }) {
@@ -117,7 +125,7 @@ export function LandingPage() {
           <ol className="steps">
             <li>
               <b>Télécharge</b> le fichier de ton système sur la <a href={RELEASES} target="_blank" rel="noopener noreferrer">page Releases</a>.
-              <span className="mono">Windows : hune-windows-amd64.exe</span>
+              <span className="mono">Windows : Hune.exe</span>
             </li>
             <li>
               <b>Double-clique</b> dessus. Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur » : <em>Informations complémentaires</em> puis <em>Exécuter quand même</em>.

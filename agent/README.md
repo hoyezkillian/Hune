@@ -55,6 +55,16 @@ Les cartes marquées **démo** (services, événements, sauvegardes) seront bran
 | `GET /api/gaming/games/{appid}/achievements` | oui | succès Steam d'un jeu (clé API Steam requise) |
 | `POST /api/gaming/search`, `POST /api/gaming/tutorials` | oui | recherche de tutos (builds, YouTube, guides Steam) et tuto écrit par l'IA branchée |
 | `POST`/`PUT`/`DELETE /api/gaming/goals`, `POST`/`DELETE /api/gaming/notes`, `DELETE /api/gaming/tutorials/{id}` | oui | objectifs, builds et notes, tutos gardés |
+| `GET /api/care/diagnosis` | oui | Mon PC : pourquoi le PC est lent |
+| `GET /api/modes`, `PUT /api/modes/{id}`, `POST /api/modes/{id}/run` | oui | modes Jeu, Travail et Soirée |
+| `GET /api/live`, routes `/api/live/obs/…` | oui | Mode Live et scènes OBS |
+| `GET /api/twitch/chat?v=<version>` | oui | chat Twitch, attend une nouveauté 25 s au plus |
+| `GET /api/editor`, routes `/api/editor/…` | oui | HUNE Editor : vidéos, exports, sous-titres, envoi YouTube et TikTok |
+| `GET /api/clips`, `PUT /api/clips/{id}` | oui | clips proposés après un live |
+| `GET` / `PUT /api/shortcuts` | oui | raccourcis clavier et Stream Deck |
+| `GET` / `PUT /api/autostart` | oui | démarrage avec Windows |
+| `GET` / `POST /api/actions` | oui | agir depuis une alerte (bloquer une adresse, fermer un programme…) |
+| `POST /api/scam/links`, `POST /api/scam/read` | oui | vérificateur d'arnaque : liens, relecture par l'IA locale |
 
 Le jeton s'envoie dans l'en-tête `Authorization: Bearer <jeton>`.
 

@@ -1,18 +1,23 @@
 # Hune
 
-Un dashboard tout-en-un et auto-hébergé : la cybersécurité de ta machine et de ton réseau, ton serveur, ta chaîne Twitch et tes jeux, dans une seule appli.
+Un dashboard tout-en-un et auto-hébergé pour Windows : ton PC, sa sécurité, ton serveur, tes lives Twitch, tes jeux et tes vidéos, dans une seule appli.
 
-La **hune**, c'est la plateforme en haut du mât d'un navire, d'où l'on surveille tout l'horizon : un poste d'observation qui donne une vue d'ensemble. Hune se décline en quatre modules :
+La **hune**, c'est la plateforme en haut du mât d'un navire, d'où l'on surveille tout l'horizon : un poste d'observation qui donne une vue d'ensemble. Le menu range ses modules en deux familles :
 
-| Module | Rôle |
+| Ton ordinateur | Rôle |
 |---|---|
-| **HUNE Security** | connexions, ports, antivirus, pare-feu, journal, score de risque, alertes Discord |
-| **HUNE Network** | processeur, mémoire, disques, réseau, programmes gourmands, sauvegardes |
 | **Mon PC** | « Pourquoi mon PC rame ? » et « Nettoyer mon PC » (fichiers temporaires, vieux téléchargements, doublons) |
-| **HUNE Studio** | chaîne Twitch, planning, idées, Mode Live avec OBS |
-| **HUNE Gaming** | bibliothèque Steam, sessions de jeu avec FPS, objectifs, tutos par IA |
+| **HUNE Security** | « C'est une arnaque ? », connexions, ports, antivirus, pare-feu, score de risque, historique |
+| **HUNE Network** | processeur, mémoire, disques, réseau, programmes gourmands, sauvegardes |
+| **Modes** | Jeu, Travail ou Soirée : tes applis s'ouvrent et se ferment en un clic |
 
-**Démo en ligne (données fictives) : [hoyezkillian.github.io/Hune](https://hoyezkillian.github.io/Hune/)**
+| Jeux et vidéos | Rôle |
+|---|---|
+| **HUNE Gaming** | à quoi jouer ce soir, bibliothèque Steam, promos, sessions de jeu avec FPS, tutos par IA |
+| **HUNE Studio** | chaîne et chat Twitch, Mode Live, scènes OBS, raccourcis clavier et Stream Deck |
+| **HUNE Editor** | montage des lives : découpe, textes, sous-titres, formats verticaux, envoi sur YouTube et TikTok |
+
+**Démo en ligne (données fictives) : [khoyez.me/Hune](https://khoyez.me/Hune/)**
 
 ![Vue d'ensemble personnalisable : score de sécurité, espace disque, alertes et choses à traiter](web/public/captures/overview.jpg)
 
@@ -20,9 +25,17 @@ La **hune**, c'est la plateforme en haut du mât d'un navire, d'où l'on surveil
 |---|---|
 | ![Page Sécurité : score de risque, force brute, ports exposés](web/public/captures/security.jpg) | ![Page HUNE Network : processeur, mémoire et réseau en direct](web/public/captures/home.jpg) |
 
-| Mode Live | HUNE Gaming |
+| Mon PC | HUNE Gaming |
 |---|---|
-| ![Mode Live : OBS, programmes gourmands, titre et catégorie du live](web/public/captures/live.jpg) | ![HUNE Gaming : sessions de jeu avec FPS, CPU et GPU](web/public/captures/gaming.jpg) |
+| ![Mon PC : deux raisons trouvées pour un PC lent, avec un bouton pour chacune](web/public/captures/care.jpg) | ![HUNE Gaming : sessions de jeu et temps de jeu de la semaine](web/public/captures/gaming.jpg) |
+
+| Mode Live | Scènes OBS |
+|---|---|
+| ![Mode Live : OBS, programmes gourmands, titre et catégorie du live](web/public/captures/live.jpg) | ![Scènes OBS : choix de la scène, aperçu et éléments à déplacer à la souris](web/public/captures/scenes.jpg) |
+
+| HUNE Editor | Modes |
+|---|---|
+| ![HUNE Editor : clips proposés après un live, rediffusions et enregistrements](web/public/captures/editor.jpg) | ![Modes : Jeu, Travail et Soirée](web/public/captures/modes.jpg) |
 
 ## Utiliser Hune (sans rien installer)
 
@@ -33,32 +46,36 @@ La **hune**, c'est la plateforme en haut du mât d'un navire, d'où l'on surveil
    - **Navigateur** : il s'ouvre dans un onglet de ton navigateur habituel.
 4. Option, avec Chrome ou Edge : « Installer l'appli » en bas du menu en fait une appli installée, avec son icône dans la barre des tâches et une barre de titre Windows dessinée aux couleurs de l'outil.
 
-Hune tourne ensuite en arrière-plan, sans fenêtre noire : son icône (un « H » sur fond sombre) apparaît près de l'horloge Windows. Clic dessus pour rouvrir le dashboard, clic droit > Quitter pour l'arrêter. Windows peut afficher « Windows a protégé votre ordinateur » la première fois (le fichier n'est pas signé) : clique sur *Informations complémentaires* puis *Exécuter quand même*.
-
-Démo en ligne (données fictives) : https://hoyezkillian.github.io/Hune/
+Hune tourne ensuite en arrière-plan, sans fenêtre noire : son icône (une hune blanche sur fond sombre) apparaît près de l'horloge Windows. Clic dessus pour rouvrir le dashboard, clic droit > Quitter pour l'arrêter. Windows peut afficher « Windows a protégé votre ordinateur » la première fois (le fichier n'est pas signé) : clique sur *Informations complémentaires* puis *Exécuter quand même*.
 
 Ce que fait le module HUNE Security :
 
 - connexions, ports ouverts, pare-feu, antivirus, services importants et journal de sécurité (Windows et Linux) ;
 - détection des attaques : échecs de connexion par adresse, force brute, connexions suspectes, nouveaux ports, avec un **score de risque** sur 100 ;
 - **historique** des événements sur 90 jours (fichier `history.db` sur ta machine) ;
-- **alertes sur le téléphone** : dans *Réglages*, carte « Connecte ton téléphone à Hune », clique sur *Connecter mon téléphone* et scanne le QR code (appli gratuite ntfy, sans compte) ;
+- **alertes sur le téléphone** (coupées par défaut) : problèmes du PC, début de ton live, vidéos envoyées et, si tu le veux, messages du chat. Dans *Réglages*, carte « Connecte ton téléphone à Hune », clique sur *Connecter mon téléphone* et scanne le QR code (appli gratuite ntfy, sans compte) ;
 - **alertes Discord** (facultatif) : colle l'adresse d'un webhook de ton salon dans la carte « Alertes » de la page HUNE Security, puis clique sur *Tester* ;
 - **« C'est une arnaque ? »** : colle un SMS, un e-mail ou un lien louche et Hune dit s'il est risqué, pourquoi, et quoi faire. Le message reste sur ta machine ; seuls le nom du site et les liens raccourcis sont vérifiés en ligne (destination réelle, âge du site, liste de sites dangereux), sans jamais ouvrir le site ;
+- **agir depuis une alerte** : bloquer une adresse, fermer un programme, relancer un service ou réactiver le pare-feu, toujours après une confirmation ;
 - sous Windows, le bouton **Relancer en admin** débloque le journal de sécurité (Windows te demande de confirmer).
 
 Les autres modules :
 
 - **Vue d'ensemble personnalisable** : le bouton *Personnaliser* permet de déplacer les blocs directement sur la page, d'en ajouter ou d'en masquer (guide « Par où commencer », brief, machines, score de sécurité, espace disque, alertes, à traiter, vérificateur d'arnaque, stream, semaine de jeu, sauvegardes, raccourcis) et de les mettre en demi ou pleine largeur. Le choix reste dans le navigateur.
-- **Menu à ta mesure** : les modules sont rangés par familles (*Ton ordinateur*, *Jeux et vidéos*) et ceux qui ne te servent pas se masquent dans *Réglages*. Security, Studio et Gaming sont découpés en onglets.
+- **Recherche Ctrl+K** : tape ce que tu veux faire (« mon pc rame ») et Hune ouvre la bonne page, au bon endroit.
+- **Mon PC** : « Pourquoi mon PC rame ? » donne les raisons en mots simples, avec un bouton pour chacune. « Nettoyer mon PC » trouve la place à gagner ; rien n'est supprimé sans ton accord, et les téléchargements et doublons vont dans la corbeille.
+- **Menu à ta mesure** : les modules sont rangés par familles (*Ton ordinateur*, *Jeux et vidéos*) et ceux qui ne te servent pas se masquent dans *Réglages*. La flèche en haut réduit le menu à une bande d'icônes. Security, Studio et Gaming sont découpés en onglets.
 - **Modes en un clic** (Windows) : *Jeu*, *Travail* et *Soirée* ouvrent les applis et les sites que tu as choisis et ferment les autres, comme si tu cliquais sur la croix. Un travail non enregistré n'est jamais perdu : l'appli te demande d'abord.
-- **Réglages** : page *Réglages* en bas du menu pour choisir le thème, la taille des icônes (20, 16 ou 12 px), un texte plus grand, et couper les explications du menu, les animations ou les décors ASCII.
+- **Réglages** : page *Réglages* en bas du menu pour choisir le thème, la taille des icônes (20, 16 ou 12 px), un texte plus petit ou plus grand, et couper les explications du menu, les animations ou les décors ASCII. C'est aussi là que tu relies ton téléphone et que tu peux lancer Hune avec Windows (coupé par défaut).
 - **Brief du matin** : chaque jour à l'heure choisie, un résumé de tous les modules en tête de l'accueil (sécurité, disques, sauvegardes, lives prévus, dernières parties), rédigé par l'IA si elle est réglée, et envoyé sur Discord si tu veux.
 - **HUNE Studio** : ta chaîne Twitch (statistiques, rediffusions, planning, idées). Connecte ton compte Twitch pour changer le titre et la catégorie depuis l'outil.
 - **Mode Live** (page HUNE Studio) : avant le live, vérifie OBS, propose de fermer les programmes gourmands et annonce le live sur Discord ; pendant, suit le live toutes les 5 s ; après, écrit un rapport. Dans OBS, active *Outils > Paramètres du serveur WebSocket* et colle le mot de passe dans les réglages du Mode Live.
-- **Scènes OBS** (page HUNE Studio) : change de scène en un clic, choisis l'écran à montrer, place ta webcam à la souris et règle le son, sans ouvrir OBS. Clique sur « Brancher OBS » : Hune s'occupe de la liaison.
+- **Scènes OBS** (page HUNE Studio) : change de scène en un clic, choisis l'écran à montrer, place ta webcam à la souris et règle le son, sans ouvrir OBS. Clique sur « Brancher OBS » : Hune s'occupe de la liaison. « Garder en petit » laisse le retour du live dans un coin, sur toutes les pages.
+- **Chat Twitch** (page HUNE Studio) : lis ton chat en direct, aussi sous le retour en petit. Hune le lit sans compte et ne peut pas y écrire.
 - **Raccourcis et Stream Deck** (page HUNE Studio) : change de scène, coupe ton micro, lance un enregistrement ou un mode sans quitter ton jeu, avec les touches de ton choix. « Ajouter Hune au Stream Deck » installe un bouton Hune dans le logiciel d'Elgato (version 7.1 ou plus) ; chaque touche montre son état.
-- **HUNE Gaming** : bibliothèque Steam, objectifs, notes et tutos écrits par l'IA. Les parties sont détectées toutes seules, avec CPU, RAM, GPU et FPS (les FPS exigent le mode administrateur ; l'outil PresentMon est téléchargé depuis sa page officielle et vérifié par son empreinte).
+- **HUNE Editor** : ouvre une rediffusion Twitch sans la télécharger, ou un enregistrement OBS, et garde les bons moments. Textes à glisser sur l'image, sous-titres écrits sur ton PC (Whisper), transitions, musique, voix isolée, formats 16:9, 9:16, 1:1 et 4:5. Export en .mp4, ou envoi sur YouTube et dans les brouillons TikTok (il faut créer ton appli chez chacun, le guide est dans la page).
+- **Clips proposés** (page HUNE Editor) : après un live, Hune propose les moments où le chat s'est emballé, déjà découpés en vertical. Il doit être ouvert pendant le live ; il compte les messages mais ne garde ni leur texte ni les pseudos.
+- **HUNE Gaming** : « À quoi je joue ce soir ? » selon ton temps libre, promos de ta liste de souhaits, bibliothèque Steam, objectifs, notes et tutos écrits par l'IA. Les parties sont détectées toutes seules, avec CPU, RAM, GPU et FPS (les FPS exigent le mode administrateur ; l'outil PresentMon est téléchargé depuis sa page officielle et vérifié par son empreinte).
 - **IA** : réglée sur « Automatique » par défaut. Si [Ollama](https://ollama.com) est installé, Hune le trouve et choisit le meilleur modèle ; sinon un bouton télécharge `qwen2.5:7b`. Claude (clé API Anthropic) ou un serveur compatible OpenAI restent possibles.
 
 HUNE Network fait de vraies sauvegardes : un dossier copié en `.zip`, à la main ou toutes les N heures, en gardant les dernières copies.
@@ -75,7 +92,7 @@ Hune est le nouveau nom de Dash-safety (décembre 2026). Rien n'est perdu :
 - les variables `DASH_…` marchent encore, mais les nouveaux noms sont `HUNE_…` ;
 - sur un serveur Linux, relancer `install-linux.sh` remplace le service `dash-safety` par `hune` en gardant `/var/lib/dash-safety` (renommé `/var/lib/hune`).
 
-Seul changement à faire à la main : renommer ton raccourci ou ton ancien `Dash-safety.exe` en `Hune.exe` si tu veux. Le lien de l'ancienne démo (`/Dash-safety/`) ne marche plus : la démo est sur [hoyezkillian.github.io/Hune](https://hoyezkillian.github.io/Hune/).
+Seul changement à faire à la main : renommer ton raccourci ou ton ancien `Dash-safety.exe` en `Hune.exe` si tu veux. Le lien de l'ancienne démo (`/Dash-safety/`) ne marche plus : la démo est sur [khoyez.me/Hune](https://khoyez.me/Hune/).
 
 ## Sur un serveur Linux
 
