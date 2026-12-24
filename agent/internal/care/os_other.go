@@ -84,6 +84,7 @@ func trash(path string) error {
 }
 
 func binInfo() Bin     { return Bin{} }
+func openBin() error   { return errors.New("non géré") }
 func emptyBin() error  { return errors.New("à vider depuis le bureau") }
 func restartPC() error { return errors.New("non géré") }
 

@@ -116,6 +116,13 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		}
 		httpx.JSON(w, res)
 	})
+	add("POST /api/care/open-bin", func(w http.ResponseWriter, r *http.Request) {
+		if err := openBin(); err != nil {
+			httpx.Error(w, http.StatusNotImplemented, "La corbeille n’a pas pu s’ouvrir : passe par son icône sur le bureau.")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	add("POST /api/care/empty-bin", func(w http.ResponseWriter, r *http.Request) {
 		if err := emptyBin(); err != nil {
 			httpx.Error(w, http.StatusInternalServerError, "La corbeille n’a pas pu être vidée : "+err.Error())

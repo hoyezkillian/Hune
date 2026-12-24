@@ -130,6 +130,20 @@ func binInfo() Bin {
 	return Bin{Supported: true, Count: q.count, Bytes: q.bytes}
 }
 
+// openBin ouvre la vraie corbeille de Windows, où l'on peut restaurer un fichier.
+// Start et pas Run : l'Explorateur renvoie un code d'erreur même quand tout va bien.
+func openBin() error {
+	dir, err := windows.GetWindowsDirectory()
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(filepath.Join(dir, "explorer.exe"), "shell:RecycleBinFolder")
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	return cmd.Process.Release()
+}
+
 func emptyBin() error {
 	if b := binInfo(); b.Supported && b.Count == 0 {
 		return nil // déjà vide : Windows renverrait une erreur

@@ -12,6 +12,7 @@ describe('search', () => {
     ['pourquoi mon ordinateur est lent ?', 'slow'],
     ['nettoyer mon pc', 'clean'],
     ['vider la corbeille', 'clean'],
+    ['récupérer un fichier supprimé', 'bin'],
     ['je veux sauvegarder mes photos', 'backup-form'],
     ['antivirus', 'protection'],
     ['est-ce que je suis piraté', 'detection'],

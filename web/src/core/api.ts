@@ -386,6 +386,8 @@ export const useCare = () => usePolled<CareOverview>('/api/care', careOverview, 
 export const startCareScan = () => send('POST', '/api/care/scan')
 /** ids : éléments de la dernière recherche. L'agent ne reçoit jamais de chemin. */
 export const cleanComputer = (input: { temp: boolean; ids: string[] }) => send<CareCleanResult>('POST', '/api/care/clean', input)
+/** Ouvre la corbeille de Windows sur le PC, pour y récupérer un fichier */
+export const openRecycleBin = () => send('POST', '/api/care/open-bin')
 export const emptyRecycleBin = () => send('POST', '/api/care/empty-bin')
 export const getDiagnosis = () => (isLive ? fetchJSON<CareDiagnosis>('/api/care/diagnosis') : Promise.resolve(careDiagnosis()))
 /** closed = false : le programme est encore ouvert (il demande sûrement d'enregistrer) */

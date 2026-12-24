@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
-import { cleanComputer, emptyRecycleBin, startCareScan } from '../../core/api'
+import { cleanComputer, emptyRecycleBin, openRecycleBin, startCareScan } from '../../core/api'
 import { timeAgo } from '../../core/format'
 import type { CareCleanResult, CareItem, CareOverview } from '../../core/types'
 import { extraCopies, formatSize, isLastCopy, selected, wasted } from './selection'
@@ -151,7 +151,7 @@ export function CleanCard({ data, reload }: { data: CareOverview | null; reload:
       {msg && !msg.ok && <p className="small pad accent-text-warn" role="status">{msg.text}</p>}
 
       {data.bin.supported && data.bin.count > 0 && (
-        <div className="care-bin">
+        <div className="care-bin" data-anchor="bin">
           {confirm === 'bin' ? (
             <div className="care-confirm" role="alert">
               <span>Tout ce qui est dans la corbeille sera perdu pour de bon.</span>
@@ -161,7 +161,10 @@ export function CleanCard({ data, reload }: { data: CareOverview | null; reload:
           ) : (
             <>
               <span><b>Corbeille</b><span className="muted small">Elle prend {formatSize(data.bin.bytes)}. La place est libérée quand tu la vides.</span></span>
-              <button type="button" className="button button-sm" disabled={busy} onClick={() => setConfirm('bin')}>Vider la corbeille</button>
+              <div className="row-buttons">
+                <button type="button" className="button button-sm" disabled={busy} onClick={() => run(async () => { await openRecycleBin(); setDone('La corbeille est ouverte. Pour récupérer un fichier : clic droit dessus, puis « Restaurer ».') })}>Ouvrir la corbeille</button>
+                <button type="button" className="button button-sm" disabled={busy} onClick={() => setConfirm('bin')}>Vider la corbeille</button>
+              </div>
             </>
           )}
         </div>
