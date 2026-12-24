@@ -46,7 +46,7 @@ export function PhoneCard() {
     if (err) throw new Error(`L’essai n’est pas parti : ${err}`)
     const now = (await getAlertSettings().catch(() => null)) ?? s
     setS(now)
-    return `ntfy a bien reçu l’essai, pour le code qui finit par ${now.phoneHint}. Verrouille ton téléphone : la notification arrive dans une dizaine de secondes.`
+    return `ntfy a bien reçu l’essai, pour le code qui finit par ${now.phoneHint}. Verrouille ton téléphone : la notification arrive en 10 à 20 secondes.`
   })
   const remove = () => run(async () => {
     setS(await saveAlertSettings({ phone: false }))

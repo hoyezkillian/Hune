@@ -145,7 +145,7 @@ const TestDelay = 10 * time.Second
 // ntfyDailyLimit : code d'erreur de ntfy quand la limite de messages du jour est atteinte.
 const ntfyDailyLimit = 42908
 
-// TestPhone demande à ntfy une notification d'essai, qui part après TestDelay.
+// TestPhone demande à ntfy une notification d'essai, qui part après TestDelay (ntfy regarde sa file toutes les 10 s : compter 10 à 20 s).
 func (n *Notifier) TestPhone(ctx context.Context) error {
 	t := n.topic()
 	if t == "" {

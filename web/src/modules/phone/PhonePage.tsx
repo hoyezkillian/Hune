@@ -19,7 +19,7 @@ export function PhonePage({ topic }: { topic: string }) {
   const [copied, setCopied] = useState(false)
   const copy = () => navigator.clipboard?.writeText(topic).then(() => setCopied(true)).catch(() => setCopied(false))
 
-  const testStep = <li><p>Quitte ntfy. Sur ton PC, clique sur <b>Tester</b> dans Hune, puis verrouille ton téléphone : la notification arrive dans une dizaine de secondes.</p></li>
+  const testStep = <li><p>Quitte ntfy. Sur ton PC, clique sur <b>Tester</b> dans Hune, puis verrouille ton téléphone : la notification arrive en 10 à 20 secondes.</p></li>
   const code = (
     <>
       <code className="mono phone-code">{topic}</code>
