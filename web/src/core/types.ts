@@ -715,6 +715,8 @@ export interface ObsState {
   error: string
   /** OBS est ouvert sur ce PC (utile seulement quand il n'est pas branché) */
   running: boolean
+  /** Fenêtre d'OBS sur ce PC ; vide si OBS est ailleurs, ou hors de Windows */
+  window: 'shown' | 'hidden' | ''
   streaming: boolean
   /** La page peut lire la vraie vidéo d'OBS (sa caméra virtuelle) */
   video: boolean

@@ -438,6 +438,8 @@ export function useObs() {
 }
 export const sendObs = <T = void>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> =>
   isLive ? send<T>(method, `/api/live/obs${path}`, body) : demoObs.send<T>(method, path, body)
+/** Ouvre OBS et le branche. Sans show, il reste caché près de l'horloge. */
+export const launchObs = async (show = false) => (await sendObs<{ message: string }>('POST', '/launch', { show })).message
 /** Image d'une scène, telle que les spectateurs la voient (adresse data:) */
 export const obsShot = async (scene: string, width: number) =>
   isLive ? (await fetchJSON<{ image: string }>(`/api/live/obs/shot?scene=${encodeURIComponent(scene)}&w=${width}`)).image : demoShot(scene)

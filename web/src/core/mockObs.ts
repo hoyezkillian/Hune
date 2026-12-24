@@ -34,7 +34,7 @@ const choices: Partial<Record<ObsKind, Omit<ObsChoice, 'current'>[]>> = {
 }
 
 let state: ObsState = {
-  connected: true, error: '', running: true, streaming: false, video: false, width: 1920, height: 1080, current: 'En jeu',
+  connected: true, error: '', running: true, window: 'hidden', streaming: false, video: false, width: 1920, height: 1080, current: 'En jeu',
   scenes: [
     { name: 'Ça commence', items: [item(2, 'Texte', 'text', line), item(1, 'Fond', 'color')] },
     { name: 'En jeu', items: [item(2, 'Webcam', 'webcam', cam, ['Discussion']), item(1, 'Jeu', 'game')] },
@@ -55,12 +55,13 @@ const update = (next: Partial<ObsState>) => { state = { ...state, ...next }; lis
 const editItems = (scene: string, f: (items: ObsItem[]) => ObsItem[]) =>
   update({ scenes: state.scenes.map((s) => (s.name === scene ? { ...s, items: f(s.items) } : s)) })
 
-type Body = { device?: string | number; scene: string; id: number; name: string; kind: ObsKind; text?: string; muted?: boolean; volume?: number } & ObsItemChange
+type Body = { show?: boolean; device?: string | number; scene: string; id: number; name: string; kind: ObsKind; text?: string; muted?: boolean; volume?: number } & ObsItemChange
 
 function apply(method: string, path: string, b: Body): unknown {
   const url = new URL(path, 'http://demo')
   const scene = url.searchParams.get('scene') ?? b?.scene
   switch (`${method} ${url.pathname}`) {
+    case 'POST /window': update({ window: b.show ? 'shown' : 'hidden' }); return
     case 'POST /switch': update({ current: b.scene }); return
     case 'PUT /transition': update({ transition: b.name }); return
     case 'PUT /sound': if (b.device !== undefined) picked[b.name] = b.device; update({ sounds: state.sounds.map((s) => (s.name === b.name ? { ...s, muted: b.muted ?? s.muted, volume: b.volume ?? s.volume } : s)) }); return

@@ -54,6 +54,7 @@ type OBSState struct {
 	Connected   bool     `json:"connected"`
 	Error       string   `json:"error"`
 	Running     bool     `json:"running"` // OBS est ouvert sur ce PC (lu seulement quand il n'est pas branché)
+	Window      string   `json:"window"`  // fenêtre d'OBS sur ce PC : shown, hidden ou "" (window_windows.go)
 	Streaming   bool     `json:"streaming"`
 	Video       bool     `json:"video"` // la page peut lire la caméra virtuelle d'OBS (video.go)
 	Width       int      `json:"width"`

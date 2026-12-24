@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
-import { isLive, obsSource, send, sendObs, useObs } from '../../core/api'
+import { isLive, launchObs, obsSource, send, sendObs, useObs } from '../../core/api'
 import type { ObsChoice, ObsScene, ObsSound, ObsState } from '../../core/types'
 import { AddItem, SceneItems } from './SceneItems'
 import { IconCross, IconMic, IconSpeaker } from './sceneIcons'
@@ -90,7 +90,24 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
         </section>
       )}
       <Sounds obs={obs} onChange={reload} />
+      {obs.window && <ObsWindow obs={obs} onChange={reload} />}
     </>
+  )
+}
+
+/** OBS travaille derrière Hune : sa fenêtre se montre ou se cache d'ici, sans couper le live */
+function ObsWindow({ obs, onChange }: { obs: ObsState; onChange: () => void }) {
+  const act = useAction(onChange)
+  const hidden = obs.window === 'hidden'
+  return (
+    <section className="obs-window" data-anchor="obs-window">
+      <p className="muted small">{hidden ? 'OBS est caché près de l’horloge. Tu gères tout d’ici.' : 'La fenêtre d’OBS est ouverte. Tu peux la cacher, même en live.'}</p>
+      <div className="row-buttons">
+        <button type="button" className="button button-sm" disabled={act.busy} onClick={() => act.run(() => sendObs('POST', '/window', { show: hidden }))}>{hidden ? 'Afficher OBS' : 'Cacher OBS'}</button>
+        <button type="button" className="button button-sm" disabled={act.busy || obs.streaming || !isLive} title={obs.streaming ? 'Arrête d’abord ton live' : undefined} onClick={() => act.run(() => sendObs('POST', '/quit', {}))}>Fermer OBS</button>
+      </div>
+      {act.msg && !act.msg.ok && <p className="accent-text-warn small">{act.msg.text}</p>}
+    </section>
   )
 }
 
@@ -255,14 +272,20 @@ function ConnectObs({ error, running, onDone }: { error: string; running: boolea
   const manual = useAction(onDone)
   const [message, setMessage] = useState('')
   const [doing, setDoing] = useState('')
-  const go = (what: 'connect' | 'launch') => { setMessage(''); setDoing(what); auto.run(async () => { setMessage((await sendObs<{ message: string }>('POST', `/${what}`)).message) }) }
+  const go = (what: 'connect' | 'launch' | 'show') => { setMessage(''); setDoing(what); auto.run(async () => { setMessage(what === 'connect' ? (await sendObs<{ message: string }>('POST', '/connect')).message : await launchObs(what === 'show')) }) }
+  const busy = (what: string) => auto.busy && doing === what
   return (
     <div className="scene-connect">
       <p>Pilote tout ton live d’ici : change de scène, montre le bon écran, place ta webcam à la souris.</p>
-      <div className="row-buttons"><button type="button" className="button button-primary" disabled={auto.busy} onClick={() => go('connect')}>{auto.busy && doing === 'connect' ? 'Branchement…' : 'Brancher OBS'}</button>
-        {!running && <button type="button" className="button" disabled={auto.busy} onClick={() => go('launch')}>{auto.busy && doing === 'launch' ? 'Ouverture…' : 'Lancer OBS'}</button>}
+      <div className="row-buttons">
+        {running
+          ? <button type="button" className="button button-primary" disabled={auto.busy} onClick={() => go('connect')}>{busy('connect') ? 'Branchement…' : 'Brancher OBS'}</button>
+          : <>
+              <button type="button" className="button button-primary" disabled={auto.busy} onClick={() => go('launch')}>{busy('launch') ? 'Ouverture…' : 'Lancer OBS'}</button>
+              <button type="button" className="button" disabled={auto.busy} onClick={() => go('show')}>{busy('show') ? 'Ouverture…' : 'Lancer avec sa fenêtre'}</button>
+            </>}
       </div>
-      <p className="muted small">Un clic, rien à recopier : Hune lit le mot de passe d’OBS sur ce PC et active la liaison s’il le faut.</p>
+      <p className="muted small">{running ? 'Un clic, rien à recopier : Hune lit le mot de passe d’OBS sur ce PC et active la liaison s’il le faut.' : 'OBS travaille en coulisses, caché près de l’horloge. Hune s’y branche tout seul.'}</p>
       {message ? <p className="small">{message}</p> : auto.msg && !auto.msg.ok ? <p className="accent-text-warn small">{auto.msg.text}</p> : error && <p className="muted small">{running ? `État : ${error}` : 'OBS est fermé sur ce PC.'}</p>}
       <details>
         <summary className="muted small">Brancher à la main (OBS sur un autre PC)</summary>

@@ -58,7 +58,7 @@ func localOBS(path string, running bool) (addr, password string, err error) {
 	authRequired, _ := cfg["auth_required"].(bool)
 	if enabled, _ := cfg["server_enabled"].(bool); !enabled {
 		if running {
-			return "", "", errors.New("ferme OBS, puis reclique ici : Hune ne peut l’activer que quand OBS est fermé")
+			return "", "", errors.New("ferme OBS, puis clique sur « Lancer OBS » : Hune ne peut activer la liaison que quand OBS est fermé")
 		}
 		if password == "" {
 			raw := make([]byte, 12)
