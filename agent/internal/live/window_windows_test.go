@@ -65,6 +65,11 @@ func TestRealWindow(t *testing.T) {
 		}
 	}
 
+	t.Cleanup(func() {
+		if t.Failed() {
+			t.Logf("fenêtres d’OBS : %+v", findOBS())
+		}
+	})
 	launch(`{}`, "hidden")
 	must("window", `{"show":true}`, "shown")
 	must("window", `{"show":true}`, "shown") // déjà visible : ne doit pas la cacher

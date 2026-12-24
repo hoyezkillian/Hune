@@ -46,11 +46,15 @@ type obsHandles struct{ main, tray windows.HWND }
 
 func enumWindow(h windows.HWND, _ uintptr) uintptr {
 	var buf [256]uint16
-	if n, err := windows.GetClassName(h, &buf[0], int32(len(buf))); err != nil || !strings.HasPrefix(windows.UTF16ToString(buf[:n]), "Qt") {
+	n, err := windows.GetClassName(h, &buf[0], int32(len(buf)))
+	if err != nil {
 		return 1
 	}
-	class := windows.UTF16ToString(buf[:])
+	class := windows.UTF16ToString(buf[:n])
 	tray := strings.Contains(class, "TrayIconMessageWindow")
+	if !tray && !strings.HasPrefix(class, "Qt") {
+		return 1
+	}
 	if !tray {
 		// Lire un titre n'attend pas OBS : Windows en garde une copie.
 		n, _, _ := procGetText.Call(uintptr(h), uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
@@ -138,7 +142,8 @@ func showOBS(show bool) error {
 		return errOBSClosed
 	}
 	if windows.IsWindowVisible(f.main) != show {
-		if f.tray == 0 {
+		// OBS répond déjà pendant qu'il démarre, un peu avant de poser son icône.
+		if !waitOBS(4*time.Second, func() bool { f = findOBS(); return f.main == 0 || f.tray != 0 }) || f.main == 0 {
 			return errors.New("OBS n’a pas d’icône près de l’horloge : dans OBS, ouvre Paramètres › Général et active la zone de notification")
 		}
 		if err := post(f.tray, trayMessage, 0, trayClick); err != nil {
