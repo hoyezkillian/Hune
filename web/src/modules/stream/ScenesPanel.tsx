@@ -61,11 +61,11 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
           <SceneHead key={scene.name} scene={scene} obs={obs} onRenamed={(n) => { edit(n); reload() }} removing={del.busy} onRemove={() => removeScene(scene.name)} />
           <div className="scene-grid">
             <div>
-              <SceneStage scene={scene} ratio={obs.width / obs.height || 16 / 9} selected={item} onSelect={setItem}
+              <SceneStage streaming={obs.streaming} scene={scene} ratio={obs.width / obs.height || 16 / 9} selected={item} onSelect={setItem}
                 onPlace={(id, rect) => place.run(() => sendObs('PUT', '/items', { scene: scene.name, id, rect })).then(() => new Promise((r) => setTimeout(r, 250)))} />
               {place.msg && !place.msg.ok
                 ? <p className="accent-text-warn small">{place.msg.text}</p>
-                : <p className="muted small stage-tip">Glisse un élément pour le déplacer, tire un coin pour l’agrandir.</p>}
+                : <p className="muted small stage-tip">Glisse un élément pour le déplacer, tire un coin pour l’agrandir.{isLive && <> <button type="button" className="linkbtn" title="Ouvre une fenêtre d’OBS avec cette scène" onClick={() => place.run(() => sendObs('POST', '/projector', { scene: scene.name }))}>Ouvrir l’aperçu en grand</button></>}</p>}
               <AddItem scene={scene.name} kinds={obs.kinds} onAdded={(id) => { setItem(id); reload() }} />
             </div>
             <SceneItems scene={scene} selected={item} onSelect={setItem} onChange={reload} />
@@ -89,7 +89,7 @@ function SceneTile({ scene, current, streaming, editing, ratio, busy, onShow, on
   locked: string; removing: boolean; onRemove: () => void
 }) {
   const [asking, setAsking] = useState(false)
-  const image = useShot(scene.name, 320, current ? 3_000 : 15_000, scene)
+  const image = useShot(scene.name, 320, current && !streaming ? 1_000 : current ? 3_000 : 15_000, scene)
   return (
     <li className={`scene-tile${current ? ' is-current' : ''}${editing ? ' is-editing' : ''}`}>
       <button type="button" className="scene-shot" style={{ aspectRatio: ratio }} aria-pressed={current} aria-label={`Montrer ${scene.name}`} disabled={busy} onClick={onShow}>

@@ -1,14 +1,30 @@
 // L'image de la scène en grand. Un élément se glisse et s'agrandit par ses coins, comme sur Canva.
 import { useState, type PointerEvent } from 'react'
+import { isLive } from '../../core/api'
 import type { ObsRect, ObsScene } from '../../core/types'
 import { kindLabels, moveRect, resizeRect, type Corner } from './scenes'
-import { useShot } from './useShots'
+import { useLiveView, useShot } from './useShots'
 
-export function SceneStage({ scene, ratio, selected, onSelect, onPlace }: {
-  scene: ObsScene; ratio: number; selected: number | null
+function LiveView({ scene, streaming }: { scene: string; streaming: boolean }) {
+  const { canvas, busy } = useLiveView(scene, streaming)
+  return (
+    <>
+      <canvas ref={canvas} role="img" aria-label={`Aperçu de la scène ${scene}`} />
+      {busy && <span className="stage-note">Aperçu ralenti pour protéger ton live</span>}
+    </>
+  )
+}
+
+/** Démo : une image dessinée, refaite quand la scène change */
+function DemoView({ scene }: { scene: ObsScene }) {
+  const image = useShot(scene.name, 960, 1000, scene)
+  return image ? <img src={image} alt={`Aperçu de la scène ${scene.name}`} draggable={false} /> : null
+}
+
+export function SceneStage({ scene, ratio, streaming, selected, onSelect, onPlace }: {
+  scene: ObsScene; ratio: number; streaming: boolean; selected: number | null
   onSelect: (id: number | null) => void; onPlace: (id: number, rect: ObsRect) => Promise<unknown>
 }) {
-  const image = useShot(scene.name, 960, 1000, scene)
   // Pendant le geste, le cadre suit la souris ; OBS reçoit la place au relâchement.
   const [draft, setDraft] = useState<{ id: number; rect: ObsRect } | null>(null)
 
@@ -41,7 +57,7 @@ export function SceneStage({ scene, ratio, selected, onSelect, onPlace }: {
 
   return (
     <div className="stage" style={{ aspectRatio: ratio }} onPointerDown={() => onSelect(null)}>
-      {image && <img src={image} alt={`Aperçu de la scène ${scene.name}`} draggable={false} />}
+      {isLive ? <LiveView key={scene.name} scene={scene.name} streaming={streaming} /> : <DemoView scene={scene} />}
       {/* du fond vers le premier plan ; l'élément choisi passe au-dessus pour rester attrapable */}
       {scene.items.filter((i) => i.visible && i.rect && i.kind !== 'color').reverse().map((i) => {
         const r = draft?.id === i.id ? draft.rect : (i.rect as ObsRect)

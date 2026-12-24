@@ -426,6 +426,12 @@ export const sendObs = <T = void>(method: 'POST' | 'PUT' | 'DELETE', path: strin
 /** Image d'une scène, telle que les spectateurs la voient (adresse data:) */
 export const obsShot = async (scene: string, width: number) =>
   isLive ? (await fetchJSON<{ image: string }>(`/api/live/obs/shot?scene=${encodeURIComponent(scene)}&w=${width}`)).image : demoShot(scene)
+/** Une image de l'aperçu animé. busy : OBS peine en plein live, il faut lui en demander moins. */
+export async function obsFrame(scene: string, width: number, signal: AbortSignal): Promise<{ image: Blob; busy: boolean }> {
+  const res = await fetch(`${API_URL}/api/live/obs/frame?scene=${encodeURIComponent(scene)}&w=${width}`, { headers: auth(), signal })
+  if (!res.ok) throw new Error(`Hune a répondu une erreur (${res.status})`)
+  return { image: await res.blob(), busy: res.headers.get('X-Obs-Busy') === '1' }
+}
 export const obsSource = async (name: string): Promise<ObsSource> =>
   isLive ? fetchJSON<ObsSource>(`/api/live/obs/source?name=${encodeURIComponent(name)}`) : demoSource(name)
 

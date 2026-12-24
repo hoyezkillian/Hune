@@ -59,6 +59,7 @@ func (m *Module) plugLocal(running bool) error {
 		return errors.New("impossible d’enregistrer les réglages")
 	}
 	m.obs.Configure(addr, password)
+	m.view.Configure(addr, password)
 	return nil
 }
 
@@ -105,12 +106,46 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 	})
 	add("GET /api/live/obs/shot", func(w http.ResponseWriter, r *http.Request) {
 		width, _ := strconv.Atoi(r.URL.Query().Get("w"))
-		img, err := m.obs.Shot(r.Context(), r.URL.Query().Get("scene"), width)
+		img, err := m.view.Shot(r.Context(), r.URL.Query().Get("scene"), width)
 		if err != nil {
 			fail(w, err)
 			return
 		}
 		httpx.JSON(w, map[string]string{"image": img})
+	})
+	// Une image de l'aperçu animé. La page demande la suivante quand celle-ci est affichée :
+	// rien ne s'accumule, et un PC lent reçoit simplement moins d'images (web : pace.ts).
+	add("GET /api/live/obs/frame", func(w http.ResponseWriter, r *http.Request) {
+		width, _ := strconv.Atoi(r.URL.Query().Get("w"))
+		data, err := m.view.Shot(r.Context(), r.URL.Query().Get("scene"), width)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		_, b64, _ := strings.Cut(data, ",")
+		img, err := base64.StdEncoding.DecodeString(b64)
+		if err != nil {
+			fail(w, errors.New("image illisible"))
+			return
+		}
+		m.mu.Lock()
+		busy := time.Now().Before(m.busyUntil)
+		m.mu.Unlock()
+		if busy {
+			w.Header().Set("X-Obs-Busy", "1")
+		}
+		w.Header().Set("Content-Type", "image/jpeg")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(img)
+	})
+	// La fenêtre d'aperçu d'OBS lui-même : aussi fluide que dans OBS, sans image à fabriquer.
+	add("POST /api/live/obs/projector", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Scene string `json:"scene"`
+		}
+		if httpx.Decode(w, r, 4096, &in) {
+			done(w, m.obs.Request(r.Context(), "OpenSourceProjector", map[string]any{"sourceName": in.Scene, "monitorIndex": -1}, nil))
+		}
 	})
 	add("GET /api/live/obs/source", func(w http.ResponseWriter, r *http.Request) {
 		d, err := m.obs.Detail(r.Context(), r.URL.Query().Get("name"))

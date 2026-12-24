@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { isLive, obsShot } from '../../core/api'
+import { useEffect, useRef, useState } from 'react'
+import { isLive, obsFrame, obsShot } from '../../core/api'
+import { afterFrame, firstPace } from './pace'
 
 // Page cachée ou autre onglet de HUNE Studio : OBS n'a pas à fabriquer d'images pour rien.
 const onScreen = () => !document.hidden && !!document.querySelector('.scenes-panel')?.getClientRects().length
@@ -29,4 +30,52 @@ export function useShot(scene: string, width: number, everyMs: number, version: 
     return () => { cancelled = true; clearTimeout(timer) }
   }, [scene, width, everyMs, redraw])
   return shot?.scene === scene ? shot.image : ''
+}
+
+/**
+ * Aperçu animé d'une scène, dessiné dans un canvas sans repasser par React à chaque image.
+ * Le rythme et la taille s'adaptent au PC (pace.ts). En pause dès qu'on ne le voit plus.
+ */
+export function useLiveView(scene: string, streaming: boolean) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    const el = canvas.current
+    if (!el) return
+    const stop = new AbortController()
+    let timer: ReturnType<typeof setTimeout>
+    let pace = firstPace
+    let first = true // la première image ouvre la liaison : sa durée ne veut rien dire
+    let inView = true
+    const seen = new IntersectionObserver(([e]) => { inView = e.isIntersecting })
+    seen.observe(el)
+
+    async function next() {
+      let wait = 400
+      if (inView && onScreen() && el) {
+        const start = performance.now()
+        try {
+          const shown = Math.ceil(el.clientWidth * window.devicePixelRatio)
+          const { image, busy } = await obsFrame(scene, Math.min(pace.width, Math.max(320, shown)), stop.signal)
+          const bitmap = await createImageBitmap(image)
+          if (stop.signal.aborted) return bitmap.close()
+          if (el.width !== bitmap.width || el.height !== bitmap.height) { el.width = bitmap.width; el.height = bitmap.height }
+          el.getContext('2d')?.drawImage(bitmap, 0, 0)
+          bitmap.close()
+          setBusy(busy)
+          const spent = performance.now() - start
+          if (!first) pace = afterFrame(pace, spent, start, { streaming, busy })
+          first = false
+          wait = Math.max(0, pace.every - spent)
+        } catch {
+          if (stop.signal.aborted) return
+          wait = 1000 // scène renommée ou OBS fermé : la prochaine lecture de l'état le dira
+        }
+      }
+      timer = setTimeout(next, wait)
+    }
+    next()
+    return () => { stop.abort(); clearTimeout(timer); seen.disconnect() }
+  }, [scene, streaming])
+  return { canvas, busy }
 }

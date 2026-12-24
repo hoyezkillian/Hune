@@ -43,3 +43,23 @@ func TestStreamNeedsTwoPresses(t *testing.T) {
 		t.Fatal("les modes ne concernent pas OBS")
 	}
 }
+
+func TestPreviewSlowsDownOnlyWhenTheLiveSuffers(t *testing.T) {
+	at := func(streaming bool, skipped, total int) *OBSStats {
+		return &OBSStats{Streaming: streaming, RenderSkipped: skipped, RenderTotal: total}
+	}
+	for _, c := range []struct {
+		before, after *OBSStats
+		want          bool
+	}{
+		{nil, at(true, 50, 300), false},
+		{at(true, 500, 1000), at(true, 500, 1300), false}, // de vieux ratés ne comptent pas
+		{at(true, 500, 1000), at(true, 520, 1300), true},
+		{at(false, 0, 1000), at(false, 90, 1300), false}, // hors live, personne ne le voit
+		{at(true, 500, 1000), at(true, 0, 10), false},    // OBS relancé
+	} {
+		if got := struggling(c.before, c.after); got != c.want {
+			t.Errorf("%+v → %+v : %v", c.before, c.after, got)
+		}
+	}
+}

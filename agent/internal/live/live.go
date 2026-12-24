@@ -86,6 +86,7 @@ type Module struct {
 	path string
 	deps Deps
 	obs  *OBS
+	view *OBS // seconde liaison, pour les images seulement : l'aperçu n'attend pas la lecture des scènes
 
 	mu         sync.Mutex
 	s          Settings
@@ -94,6 +95,7 @@ type Module struct {
 	obsErr     string
 	obsRun     bool // OBS ouvert, lu à obsRunAt
 	obsRunAt   time.Time
+	busyUntil  time.Time // OBS saute des images en plein live : l'aperçu ralentit jusque-là
 	discordErr string
 	reports    []Report
 	quick      quickState
@@ -115,7 +117,7 @@ func New(path string, deps Deps) *Module {
 			m.s, m.reports = f.Settings, f.Reports
 		}
 	}
-	m.obs = NewOBS(m.s.OBSAddr, m.s.OBSPassword)
+	m.obs, m.view = NewOBS(m.s.OBSAddr, m.s.OBSPassword), NewOBS(m.s.OBSAddr, m.s.OBSPassword)
 	return m
 }
 
@@ -135,6 +137,7 @@ func (m *Module) Run(ctx context.Context) {
 	t := time.NewTicker(5 * time.Second)
 	defer t.Stop()
 	defer m.obs.Close()
+	defer m.view.Close()
 	tick := 0
 	for {
 		select {
@@ -145,6 +148,16 @@ func (m *Module) Run(ctx context.Context) {
 		tick++
 		m.step(ctx, tick)
 	}
+}
+
+// struggling : en live, OBS a sauté plus de 1 % des images entre deux mesures.
+func struggling(before, after *OBSStats) bool {
+	if before == nil || after == nil || !before.Streaming || !after.Streaming {
+		return false
+	}
+	over := func(skipped, total int) bool { return total > 0 && skipped*100 > total }
+	return over(after.RenderSkipped-before.RenderSkipped, after.RenderTotal-before.RenderTotal) ||
+		over(after.EncodeSkipped-before.EncodeSkipped, after.EncodeTotal-before.EncodeTotal)
 }
 
 func (m *Module) step(ctx context.Context, tick int) {
@@ -165,6 +178,9 @@ func (m *Module) step(ctx context.Context, tick int) {
 	now := time.Now().UTC()
 
 	m.mu.Lock()
+	if struggling(m.obsStats, st) {
+		m.busyUntil = now.Add(30 * time.Second)
+	}
 	m.obsStats, m.obsErr = st, obsErr
 	streaming := st != nil && st.Streaming
 	c := m.cur
@@ -622,6 +638,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		}
 		if obsChanged {
 			m.obs.Configure(s.OBSAddr, s.OBSPassword)
+			m.view.Configure(s.OBSAddr, s.OBSPassword)
 			m.obsStats, m.obsErr = nil, ""
 		}
 		w.WriteHeader(http.StatusNoContent)
