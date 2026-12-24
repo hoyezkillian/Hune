@@ -62,13 +62,15 @@ function SearchBody({ close }: { close: () => void }) {
   const actions = {
     theme: toggleTheme,
     text: () => setPrefs({ text: prefs.text === 'large' ? 'normal' : 'large' }),
+    'text-small': () => setPrefs({ text: prefs.text === 'small' ? 'normal' : 'small' }),
+    menu: () => setPrefs({ menu: !prefs.menu }),
     motion: () => setPrefs({ motion: !prefs.motion }),
     ascii: () => setPrefs({ ascii: !prefs.ascii }),
     hints: () => setPrefs({ menuHints: !prefs.menuHints }),
   }
   const entries: Entry[] = [
     ...staticCommands,
-    ...actionCommands({ dark: theme === 'dark', largeText: prefs.text === 'large', motion: prefs.motion, ascii: prefs.ascii, hints: prefs.menuHints }),
+    ...actionCommands({ dark: theme === 'dark', text: prefs.text, menu: prefs.menu, motion: prefs.motion, ascii: prefs.ascii, hints: prefs.menuHints }),
     ...(isLive ? jobs : []).map((j): Entry => ({
       id: `backup-${j.id}`, title: `Lancer la sauvegarde « ${j.name} »`, sub: 'Tout de suite', words: 'sauvegarder copie backup demarrer', icon: 'archive',
       route: 'home', anchors: ['backups'], discreet: true, run: () => runBackup(j.id),

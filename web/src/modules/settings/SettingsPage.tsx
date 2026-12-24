@@ -61,8 +61,8 @@ export function SettingsPage() {
             <Row label="Taille des icônes du menu" hint="Les icônes de la barre de gauche.">
               <Choice<IconSize> label="Taille des icônes" value={prefs.icons} options={[{ value: 20, text: '20 px' }, { value: 16, text: '16 px' }, { value: 12, text: '12 px' }]} onChange={(icons) => setPrefs({ icons })} />
             </Row>
-            <Row label="Taille du texte" hint="Pour lire de plus loin.">
-              <Choice label="Taille du texte" value={prefs.text} options={[{ value: 'normal', text: 'Normal' }, { value: 'large', text: 'Grand' }]} onChange={(text) => setPrefs({ text })} />
+            <Row label="Taille du texte" hint="Dans les pages et dans le menu.">
+              <Choice label="Taille du texte" value={prefs.text} options={[{ value: 'small', text: 'Petit' }, { value: 'normal', text: 'Normal' }, { value: 'large', text: 'Grand' }]} onChange={(text) => setPrefs({ text })} />
             </Row>
           </ul>
         </Card>

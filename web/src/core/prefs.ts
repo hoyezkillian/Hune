@@ -11,19 +11,21 @@ export type ModuleId = (typeof moduleIds)[number]
 export interface Prefs {
   /** Taille des icônes du menu, en pixels */
   icons: IconSize
-  /** Texte des pages : normal ou agrandi */
-  text: 'normal' | 'large'
+  /** Taille du texte, dans les pages et dans le menu */
+  text: 'small' | 'normal' | 'large'
   /** Ligne d'explication sous chaque module du menu */
   menuHints: boolean
   /** Animations : LED qui clignotent, transitions */
   motion: boolean
   /** Décors ASCII en haut des pages */
   ascii: boolean
+  /** Menu de gauche affiché ; sinon il est rangé et une flèche le fait revenir */
+  menu: boolean
   /** Modules retirés du menu ; leurs pages restent accessibles par la recherche */
   hidden: ModuleId[]
 }
 
-export const defaultPrefs: Prefs = { icons: 20, text: 'normal', menuHints: true, motion: true, ascii: true, hidden: [] }
+export const defaultPrefs: Prefs = { icons: 20, text: 'normal', menuHints: true, motion: true, ascii: true, menu: true, hidden: [] }
 
 const KEY = 'hune-prefs'
 
@@ -39,10 +41,11 @@ export function parsePrefs(raw: string | null): Prefs {
   const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d)
   return {
     icons: data.icons === 16 || data.icons === 12 ? data.icons : 20,
-    text: data.text === 'large' ? 'large' : 'normal',
+    text: data.text === 'large' || data.text === 'small' ? data.text : 'normal',
     menuHints: bool(data.menuHints, defaultPrefs.menuHints),
     motion: bool(data.motion, defaultPrefs.motion),
     ascii: bool(data.ascii, defaultPrefs.ascii),
+    menu: bool(data.menu, defaultPrefs.menu),
     hidden: Array.isArray(data.hidden) ? moduleIds.filter((id) => (data.hidden as unknown[]).includes(id)) : [],
   }
 }
@@ -66,6 +69,7 @@ export function applyPrefs(p: Prefs = current) {
   d.hints = p.menuHints ? 'on' : 'off'
   d.motion = p.motion ? 'on' : 'off'
   d.ascii = p.ascii ? 'on' : 'off'
+  d.menu = p.menu ? 'on' : 'off'
 }
 
 export function setPrefs(patch: Partial<Prefs>) {
