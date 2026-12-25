@@ -52,8 +52,8 @@ export function markSetupSeen(storage: Pick<Storage, 'setItem'> = localStorage) 
   }
 }
 
-// Fenêtre de bienvenue : elle s'affiche à chaque démarrage de l'appli (une fois par fenêtre),
-// jusqu'à ce qu'on coche « Ne plus afficher au démarrage ».
+// Question du premier lancement : elle revient à chaque démarrage de l'appli (une fois par fenêtre),
+// jusqu'à ce qu'on y réponde ou qu'on coche « Ne plus demander au démarrage ».
 const HIDE = 'hune.welcome.hidden'
 const SHOWN = 'hune.welcome.shown'
 
@@ -82,20 +82,11 @@ export function closeWelcome(
   }
 }
 
-/** Page Réglages : la fenêtre de bienvenue est-elle masquée au démarrage ? */
+/** La question du premier lancement est-elle masquée au démarrage ? */
 export function welcomeHidden(local: Pick<Storage, 'getItem'> = localStorage): boolean {
   try {
     return local.getItem(HIDE) === '1'
   } catch {
     return false
-  }
-}
-
-export function setWelcomeHidden(hidden: boolean, local: Pick<Storage, 'setItem' | 'removeItem'> = localStorage) {
-  try {
-    if (hidden) local.setItem(HIDE, '1')
-    else local.removeItem(HIDE)
-  } catch {
-    /* stockage bloqué */
   }
 }

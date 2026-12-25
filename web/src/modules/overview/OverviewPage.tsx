@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { AgentError } from '../../components/AgentStatus'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { IconPencil } from '../../components/icons'
@@ -14,7 +14,7 @@ import { findIssues } from '../security/issues'
 import { findAttention } from './attention'
 import { CustomizeBar } from './CustomizeBar'
 import { GettingStarted } from './GettingStarted'
-import { catalog, loadLayout, saveLayout, toggleWidget, type Placed, type WidgetId } from './layout'
+import { catalog, loadLayout, onLayoutApplied, saveLayout, toggleWidget, type Placed, type WidgetId } from './layout'
 import { networkArt } from './networkArt'
 import { useWidgetDrag } from './useWidgetDrag'
 import { WidgetHandle } from './WidgetHandle'
@@ -38,6 +38,7 @@ export function OverviewPage() {
   const logClosed = reportList.find((r) => !r.events.available)
 
   const [layout, setLayout] = useState<Placed[]>(loadLayout)
+  useEffect(() => onLayoutApplied(() => setLayout(loadLayout())), [])
   // Rangement d'avant « Personnaliser », pour « Annuler ». null : la page s'affiche normalement.
   const [before, setBefore] = useState<Placed[] | null>(null)
   const editing = before !== null

@@ -14,6 +14,7 @@ import { recipient } from '../gaming/aiPrivacy'
 import { choices, toPicks, type Pick } from './aiAsk'
 import { AskPanel } from './AskPanel'
 import { understand, wantsApps, wantsSound, type Ask, type AskContext } from './asks'
+import { showGuide } from '../setup/guide'
 import { actionCommands, pages, staticCommands, suggestedIds, type Command, type IconName } from './commands'
 import { search, tokenize } from './match'
 import { onOpenSearch } from './openSearch'
@@ -99,6 +100,7 @@ function SearchBody({ close }: { close: () => void }) {
     motion: () => setPrefs({ motion: !prefs.motion }),
     ascii: () => setPrefs({ ascii: !prefs.ascii }),
     hints: () => setPrefs({ menuHints: !prefs.menuHints }),
+    tour: () => showGuide({ view: 'ask' }),
   }
   const entries: Entry[] = [
     // Un module renommé dans le menu se trouve aussi par son nouveau nom.

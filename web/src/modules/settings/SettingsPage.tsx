@@ -5,11 +5,11 @@ import { LanguagePicker } from '../../components/LanguagePicker'
 import { Card, PageHero } from '../../components/ui'
 import { iconSizes, menuSpaces } from '../../components/menuChoices'
 import { editMenu } from '../../components/menuEditing'
-import { isLive, setAutostart, useAutostart } from '../../core/api'
+import { setAutostart, useAutostart } from '../../core/api'
 import { goTo } from '../../core/goto'
 import { defaultPrefs, setPrefs, usePrefs } from '../../core/prefs'
 import { defaultLayout, saveLayout } from '../overview/layout'
-import { setWelcomeHidden, welcomeHidden } from '../setup/steps'
+import { showGuide } from '../setup/guide'
 import { PhoneCard } from '../phone/PhoneCard'
 import { ReportCard } from '../report/ReportCard'
 import { TransferCard } from '../transfer/TransferCard'
@@ -49,7 +49,6 @@ function AutostartRow() {
 
 export function SettingsPage() {
   const prefs = usePrefs()
-  const [welcomeOff, setWelcomeOff] = useState(welcomeHidden)
   const [layoutReset, setLayoutReset] = useState(false)
 
   return (
@@ -108,11 +107,9 @@ export function SettingsPage() {
         <Card anchor="startup" title="Démarrage et services">
           <ul className="settings-list">
             <AutostartRow />
-            {isLive && (
-              <Row label="Fenêtre de bienvenue" hint="La présentation des modules à l’ouverture de l’appli.">
-                <Choice label="Fenêtre de bienvenue" value={!welcomeOff} options={[{ value: true, text: 'Afficher' }, { value: false, text: 'Masquer' }]} onChange={(show) => { setWelcomeHidden(!show); setWelcomeOff(!show) }} />
-              </Row>
-            )}
+            <Row label="Visite guidée" hint="Redis ce que tu fais avec ton PC, et revois les boutons utiles un par un.">
+              <button type="button" className="button button-sm" onClick={() => showGuide({ view: 'ask' })}>Refaire la visite</button>
+            </Row>
             <Row label="Discord, Twitch, Steam, IA" hint="Brancher ou changer tes services, étape par étape.">
               <a className="button button-sm" href="#/setup">Premier lancement</a>
             </Row>
