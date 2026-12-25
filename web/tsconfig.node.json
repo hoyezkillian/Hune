@@ -19,5 +19,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "i18n"]
+  "include": ["vite.config.ts", "i18n", "site"]
 }

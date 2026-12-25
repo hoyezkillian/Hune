@@ -18,6 +18,9 @@ function detect(): Language {
   } catch {
     /* stockage bloqué */
   }
+  // Les robots des moteurs se disent souvent anglophones : ils lisent la page dans sa langue d'origine,
+  // la même que voit un visiteur français, sinon Google garderait la version anglaise à cette adresse.
+  if (/bot|crawl|spider/i.test(navigator.userAgent)) return 'fr'
   return known(window.__HUNE__?.lang) ?? known(saved) ?? (navigator.language.toLowerCase().startsWith('fr') ? 'fr' : 'en')
 }
 

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { LandingHeader } from './components/LandingHeader'
 import { Sidebar } from './components/Sidebar'
 import { hasSession, isLive, needsLogin } from './core/api'
 import { PanelPage } from './modules/panel/PanelPage'
@@ -10,7 +9,8 @@ import { TidyPage } from './modules/tidy/TidyPage'
 import { AssistantPage } from './modules/assistant/AssistantPage'
 import { CarePage } from './modules/care/CarePage'
 import { HomePage } from './modules/home/HomePage'
-import { LandingPage } from './modules/landing/LandingPage'
+import { LandingScreen } from './modules/landing/LandingScreen'
+import { landingTitle } from './modules/landing/title'
 import { OverviewPage } from './modules/overview/OverviewPage'
 import { SecurityPage } from './modules/security/SecurityPage'
 import { GamingPage } from './modules/gaming/GamingPage'
@@ -71,27 +71,14 @@ function Dashboard() {
   }, [])
   // Titre de l'onglet (et de la fenêtre de l'appli installée) : « Sécurité · Hune »
   useEffect(() => {
-    document.title = route === 'landing' ? 'Hune' : `${pageLabel[route]} · Hune`
+    document.title = route === 'landing' ? landingTitle : `${pageLabel[route]} · Hune`
   }, [route])
 
   if (route === 'landing') {
     return (
       <>
         <Splash />
-        <a className="skip-link" href="#contenu">Aller au contenu</a>
-        <LandingHeader />
-        <main id="contenu" className="landing">
-          <LandingPage />
-        </main>
-        <footer className="site-footer">
-          <div className="wrap footer-inner">
-            <span>Hune · open source · par Killian Hoyez</span>
-            <nav>
-              <a href="https://khoyez.me" target="_blank" rel="noopener noreferrer">khoyez.me ↗</a>
-              <a href="https://github.com/hoyezkillian/hune" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-            </nav>
-          </div>
-        </footer>
+        <LandingScreen />
       </>
     )
   }

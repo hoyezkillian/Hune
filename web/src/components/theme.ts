@@ -26,6 +26,7 @@ export function useTheme(): [Theme, () => void] {
       return () => listeners.delete(cb)
     },
     read,
+    read, // au build du site (site/prerender.ts), sans navigateur
   )
   return [theme, () => setTheme(theme === 'dark' ? 'light' : 'dark')]
 }

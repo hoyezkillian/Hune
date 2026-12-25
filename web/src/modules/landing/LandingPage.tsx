@@ -100,8 +100,17 @@ export function LandingPage() {
       </section>
 
       <div className="wrap">
+        <section className="block" id="hune">
+          <div className="block-top"><h2 className="label">C’est quoi, Hune ?</h2></div>
+          <div className="about">
+            <p><b>Hune est un dashboard tout-en-un pour Windows</b> : une application gratuite et open source qui réunit l’entretien de ton PC, sa sécurité, tes jeux, tes lives Twitch et ton montage vidéo.</p>
+            <p>Elle t’aide à nettoyer ton PC, à comprendre pourquoi il rame, à reconnaître un SMS d’arnaque, à piloter OBS et à découper tes rediffusions. Elle tourne sur ton ordinateur, sans compte à créer.</p>
+            <p>Son nom vient de la marine : la hune est la plateforme en haut du mât, d’où l’on voit tout arriver.</p>
+          </div>
+        </section>
+
         <section className="block" id="apercu">
-          <div className="block-top"><p className="label">Aperçu</p></div>
+          <div className="block-top"><h2 className="label">Aperçu</h2></div>
           <div className="shots">
             {shots.map((s) => (
               <a key={s.src} className="shot" href={s.href}>
@@ -114,7 +123,7 @@ export function LandingPage() {
         </section>
 
         <section className="block" id="fonctionnalites">
-          <div className="block-top"><p className="label">Fonctionnalités</p></div>
+          <div className="block-top"><h2 className="label">Fonctionnalités</h2></div>
           <div className="boxes boxes-2">
             {features.map((f) => (
               <article key={f.title} className={`box feature ${f.soon ? 'is-soon' : ''}`}>
@@ -127,7 +136,7 @@ export function LandingPage() {
         </section>
 
         <section className="block" id="installer">
-          <div className="block-top"><p className="label">Installer</p></div>
+          <div className="block-top"><h2 className="label">Installer</h2></div>
           <ol className="steps">
             <li>
               <b>Télécharge</b> le fichier de ton système sur la <a href={RELEASES} target="_blank" rel="noopener noreferrer">page Releases</a>.
@@ -144,7 +153,7 @@ export function LandingPage() {
         </section>
 
         <section className="block" id="securite">
-          <div className="block-top"><p className="label">Sécurité</p></div>
+          <div className="block-top"><h2 className="label">Sécurité</h2></div>
           <ul className="rows">
             <li><span className="row-title">Local uniquement</span><span className="row-meta">127.0.0.1</span><p className="row-desc">Par défaut, Hune ne répond qu’à ton propre PC : personne d’autre sur le réseau ne peut l’interroger.</p></li>
             <li><span className="row-title">Jeton secret</span><span className="row-meta">bearer</span><p className="row-desc">Chaque requête de données exige un jeton aléatoire, généré au premier lancement.</p></li>
@@ -154,7 +163,7 @@ export function LandingPage() {
         </section>
 
         <section className="block" id="feuille-de-route">
-          <div className="block-top"><p className="label">Feuille de route</p></div>
+          <div className="block-top"><h2 className="label">Feuille de route</h2></div>
           <Roadmap items={roadmap.slice(-4)} />
           <details className="howto">
             <summary>Voir les étapes précédentes</summary>
