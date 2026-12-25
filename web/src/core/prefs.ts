@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react'
 export type IconSize = 20 | 16 | 12
 
 /** Les modules qu'on peut retirer du menu (détails dans core/modules.tsx) */
-export const moduleIds = ['care', 'security', 'home', 'modes', 'gaming', 'stream', 'editor'] as const
+export const moduleIds = ['tidy', 'care', 'security', 'home', 'modes', 'gaming', 'stream', 'editor'] as const
 export type ModuleId = (typeof moduleIds)[number]
 
 export interface Prefs {

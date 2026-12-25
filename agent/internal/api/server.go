@@ -68,6 +68,8 @@ type Config struct {
 	// Modules : HUNE Network, Twitch, Gaming… Chacun déclare ses routes dans son
 	// propre package ; elles sont toutes protégées par le jeton.
 	Modules []Module
+	// Watch enveloppe chaque route des modules, pour compter les actions réussies (package savings). Optionnel.
+	Watch func(pattern string, h http.HandlerFunc) http.HandlerFunc
 	// Auth : connexion par mot de passe (package auth), pour un accès par le réseau.
 	// Si elle est active, une session valable remplace le jeton. Optionnel.
 	Auth Auth
@@ -224,6 +226,9 @@ func NewHandler(src Source, cfg Config) http.Handler {
 
 	for _, m := range cfg.Modules {
 		m.Routes(func(pattern string, h http.HandlerFunc) {
+			if cfg.Watch != nil {
+				h = cfg.Watch(pattern, h)
+			}
 			mux.Handle(pattern, guard(h))
 		})
 		if p, ok := m.(PublicModule); ok {

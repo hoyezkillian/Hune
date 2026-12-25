@@ -66,6 +66,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/launcher"
 	"github.com/hoyezkillian/hune/agent/internal/live"
 	"github.com/hoyezkillian/hune/agent/internal/modes"
+	"github.com/hoyezkillian/hune/agent/internal/savings"
 	"github.com/hoyezkillian/hune/agent/internal/scam"
 	"github.com/hoyezkillian/hune/agent/internal/security"
 	"github.com/hoyezkillian/hune/agent/internal/shortcuts"
@@ -224,11 +225,18 @@ func main() {
 	sec.SetBlocked(actionsMod.IsBlocked)
 	go actionsMod.Reapply(ctx)
 
+	// « Tu as économisé » : les applis et les onglets que Hune évite d'ouvrir (savings.go).
+	savingsMod, err := savings.New(filepath.Join(dataDir, "savings.db"))
+	if err != nil {
+		log.Printf("compteur : %v", err)
+	}
+
 	// HUNE Network : processus gourmands, alertes de ressources, sauvegardes.
 	homeMod, err := home.New(collector, filepath.Join(dataDir, "backups.json"), emit)
 	if err != nil {
 		log.Printf("sauvegardes : %v", err)
 	}
+	homeMod.OnBackup = func() { savingsMod.Done("backup") }
 	go homeMod.Run(ctx)
 
 	// HUNE Studio : chaîne Twitch, historique des lives, planning et idées.
@@ -269,12 +277,15 @@ func main() {
 	tidyMod := tidy.New(filepath.Join(dataDir, "tidy.json"), localURL(addr), tidy.Deps{
 		Apps: modesMod, OpenURL: launcher.OpenBrowser, Live: liveMod.IsLive, GameExes: gamingMod.CurrentExes,
 	})
+	tidyMod.OnTidied = savingsMod.Closed
 	go tidyMod.Run(ctx)
 
 	// Raccourcis clavier et Stream Deck : les actions viennent du Mode Live et des modes.
 	shortcutsMod := shortcuts.New(filepath.Join(dataDir, "shortcuts.json"), filepath.Join(dataDir, "deck.json"), localURL(addr),
 		liveShortcuts{liveMod}, modeShortcuts{modesMod})
 	liveMod.OnSceneRenamed = func(from, to string) { shortcutsMod.Rename("scene:"+from, "scene:"+to) }
+	modesMod.OnDone = countModes(savingsMod)
+	shortcutsMod.OnDone = countShortcuts(savingsMod)
 	go shortcutsMod.Run(ctx)
 
 	// Mon PC : nettoyage du disque et « Pourquoi mon PC rame ? ».
@@ -299,7 +310,12 @@ func main() {
 
 	// Notifications du téléphone : live qui démarre, vidéo envoyée, messages du chat.
 	liveMod.OnStart = phoneLive(ctx, notifier, twitchMod)
-	editorMod.OnUpload = phoneUpload(ctx, notifier)
+	uploadToPhone := phoneUpload(ctx, notifier)
+	editorMod.OnUpload = func(r editor.UploadResult) {
+		uploadToPhone(r)
+		countUpload(savingsMod, r)
+	}
+	editorMod.OnDone = countEditor(savingsMod)
 	go liveMod.Run(ctx) // après OnStart
 	toPhone := phoneChat(ctx, notifier)
 	twitchMod.OnMessage = func(c twitch.ChatMessage) {
@@ -349,7 +365,8 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod))},
+			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, savingsMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod))},
+			Watch:          savingsMod.Watch(savingsRules(func() bool { return twitchMod.LiveNow() != nil })),
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},

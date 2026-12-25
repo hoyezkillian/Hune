@@ -9,6 +9,7 @@ La **hune**, c'est la plateforme en haut du mât d'un navire, d'où l'on surveil
 | **Mon PC** | « Pourquoi mon PC rame ? » et « Nettoyer mon PC » (fichiers temporaires, vieux téléchargements, doublons) |
 | **HUNE Security** | « C'est une arnaque ? », connexions, ports, antivirus, pare-feu, score de risque, historique |
 | **HUNE Network** | processeur, mémoire, disques, réseau, programmes gourmands, sauvegardes |
+| **Tout ranger** | Les applis et les onglets qui traînent, rangés en un clic et rouverts quand tu veux |
 | **Modes** | Jeu, Travail ou Soirée : tes applis s'ouvrent et se ferment en un clic |
 
 | Jeux et vidéos | Rôle |
@@ -65,6 +66,7 @@ Les autres modules :
 - **Recherche Ctrl+K** : tape ce que tu veux faire (« mon pc rame ») et Hune ouvre la bonne page, au bon endroit.
 - **Mon PC** : « Pourquoi mon PC rame ? » donne les raisons en mots simples, avec un bouton pour chacune. « Nettoyer mon PC » trouve la place à gagner ; rien n'est supprimé sans ton accord, et les téléchargements et doublons vont dans la corbeille.
 - **Menu à ta mesure** : les modules sont rangés par familles (*Ton ordinateur*, *Jeux et vidéos*) et ceux qui ne te servent pas se masquent dans *Réglages*. La flèche en haut réduit le menu à une bande d'icônes. Security, Studio et Gaming sont découpés en onglets.
+- **Tout ranger** (Windows) : Hune repère les applis dont tu ne te sers plus, les ferme comme si tu cliquais sur la croix, et met tes onglets de côté. *Tout rouvrir* les ramène, même après un redémarrage. Pour les onglets, une petite extension est à ajouter une fois (Chrome, Edge, Brave, Vivaldi, Opera) ; ils restent sur ton PC
 - **Modes en un clic** (Windows) : *Jeu*, *Travail* et *Soirée* ouvrent les applis et les sites que tu as choisis et ferment les autres, comme si tu cliquais sur la croix. Un travail non enregistré n'est jamais perdu : l'appli te demande d'abord.
 - **Réglages** : page *Réglages* en bas du menu pour choisir le thème, la taille des icônes (20, 16 ou 12 px), un texte plus petit ou plus grand, et couper les explications du menu, les animations ou les décors ASCII. C'est aussi là que tu relies ton téléphone et que tu peux lancer Hune avec Windows (coupé par défaut).
 - **Brief du matin** : chaque jour à l'heure choisie, un résumé de tous les modules en tête de l'accueil (sécurité, disques, sauvegardes, lives prévus, dernières parties), rédigé par l'IA si elle est réglée, et envoyé sur Discord si tu veux.

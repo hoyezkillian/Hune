@@ -18,6 +18,8 @@ import type { ObsSource, ObsState } from './types'
 import { demoShortcuts } from './mockShortcuts'
 import type { ShortcutsOverview } from './types'
 import { modeChoices, modesOverview } from './mockModes'
+import { demoTidy } from './mockTidy'
+import type { TidyOverview, TidyReopened, TidyReport, TidyRequest } from './types'
 import { twitchOverview } from './mockTwitch'
 import { clipsOverview, editorOverview, publishStatus } from './mockEditor'
 import { careDiagnosis, careOverview } from './mockCare'
@@ -505,6 +507,20 @@ export const addGoal = (g: { appId: number; title: string; targetHours: number }
 export const setGoalDone = (id: string, done: boolean) => send('PUT', `/api/gaming/goals/${encodeURIComponent(id)}`, { done })
 export const saveNote = (n: { id?: string; appId: number; kind: 'build' | 'note'; title: string; content: string }) => send<GameNote>('POST', '/api/gaming/notes', n)
 export const deleteGamingItem = (kind: 'goals' | 'notes' | 'tutorials', id: string) => send('DELETE', `/api/gaming/${kind}/${encodeURIComponent(id)}`)
+
+// ── Tout ranger ──────────────────────────────────────────
+
+/** En démo, on range et on rouvre de fausses applis (demoTidy). */
+export function useTidy() {
+  const live = usePolled<TidyOverview>('/api/tidy', demoTidy.state, 10_000)
+  const demo = useSyncExternalStore(demoTidy.subscribe, () => demoTidy.state)
+  return isLive ? live : { ...live, data: demo }
+}
+export const tidyUp = (r: TidyRequest) => (isLive ? send<TidyReport>('POST', '/api/tidy', r) : demoTidy.tidy(r))
+export const reopenStash = (id: string) => (isLive ? send<TidyReopened>('POST', `/api/tidy/stashes/${encodeURIComponent(id)}/open`) : demoTidy.reopen(id))
+export const forgetStash = (id: string) => (isLive ? send('DELETE', `/api/tidy/stashes/${encodeURIComponent(id)}`) : demoTidy.forget(id))
+/** Prépare le dossier de l'extension et l'ouvre sur le PC */
+export const prepareExtension = () => send<{ folder: string }>('POST', '/api/tidy/extension')
 
 // ── Modes en un clic ──────────────────────────────────────
 

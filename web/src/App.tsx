@@ -5,6 +5,7 @@ import { hasSession, isLive, needsLogin } from './core/api'
 import { PhonePage } from './modules/phone/PhonePage'
 import { topicFromHash } from './modules/phone/link'
 import { LoginPage } from './modules/login/LoginPage'
+import { TidyPage } from './modules/tidy/TidyPage'
 import { CarePage } from './modules/care/CarePage'
 import { HomePage } from './modules/home/HomePage'
 import { LandingPage } from './modules/landing/LandingPage'
@@ -22,8 +23,8 @@ import { SearchDialog } from './modules/search/SearchDialog'
 import { TitleBar } from './components/TitleBar'
 import { Splash } from './components/Splash'
 
-export type Route = 'landing' | 'overview' | 'security' | 'home' | 'care' | 'stream' | 'gaming' | 'editor' | 'modes' | 'setup' | 'settings'
-const routes: Route[] = ['overview', 'security', 'home', 'care', 'stream', 'gaming', 'editor', 'modes', 'setup', 'settings']
+export type Route = 'landing' | 'overview' | 'security' | 'home' | 'tidy' | 'care' | 'stream' | 'gaming' | 'editor' | 'modes' | 'setup' | 'settings'
+const routes: Route[] = ['overview', 'security', 'home', 'tidy', 'care', 'stream', 'gaming', 'editor', 'modes', 'setup', 'settings']
 
 // Navigation par "hash" (#/security) : fonctionne sur GitHub Pages sans configuration serveur.
 // Sans hash : page d'accueil sur le site public, dashboard directement dans l'application (.exe).
@@ -48,7 +49,7 @@ export default function App() {
 }
 
 const pageLabel: Record<Route, string> = {
-  landing: 'Accueil', overview: 'Vue d’ensemble', security: 'Security', home: 'Network', care: 'Mon PC',
+  landing: 'Accueil', overview: 'Vue d’ensemble', security: 'Security', home: 'Network', tidy: 'Tout ranger', care: 'Mon PC',
   stream: 'Studio', gaming: 'Gaming', editor: 'Editor', modes: 'Modes', setup: 'Premier lancement', settings: 'Réglages',
 }
 
@@ -102,6 +103,7 @@ function Dashboard() {
           {route === 'overview' && <OverviewPage />}
           {route === 'security' && <SecurityPage />}
           {route === 'home' && <HomePage />}
+          {route === 'tidy' && <TidyPage />}
           {route === 'care' && <CarePage />}
           {route === 'stream' && <StreamPage />}
           {route === 'gaming' && <GamingPage />}

@@ -76,6 +76,9 @@ const (
 )
 
 type Module struct {
+	// OnDone reçoit l'action réussie et son message, après chaque appui. Optionnel.
+	OnDone func(id, msg string)
+
 	path    string
 	sources []Source
 	kb      keyboard // nil : pas de raccourcis clavier sur ce système
@@ -193,6 +196,9 @@ func (m *Module) press(ctx context.Context, id string) (string, error) {
 	m.mu.Lock()
 	m.last = l
 	m.mu.Unlock()
+	if err == nil && m.OnDone != nil {
+		m.OnDone(id, msg)
+	}
 	return msg, err
 }
 

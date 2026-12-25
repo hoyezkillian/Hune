@@ -28,6 +28,7 @@ export const pages: Command[] = [
   { id: 'modes', title: 'Modes', sub: 'Jeu, travail, soirée', words: 'mode ouvrir fermer applis applications logiciels programmes preparer pc clic automatique', icon: 'bolt', route: 'modes' },
   { id: 'security', title: 'HUNE Security', sub: 'Protection, arnaques', words: 'securite protection danger connexions alertes antivirus', icon: 'shield', route: 'security' },
   { id: 'home', title: 'HUNE Network', sub: 'Mesures, sauvegardes', words: 'reseau pc ordinateur machine serveur home etat sante disques vitesse', icon: 'server', route: 'home' },
+  { id: 'tidy', title: 'Tout ranger', sub: 'Applis et onglets', words: 'fermer ranger applis applications logiciels onglets fenetres bureau bazar bordel desordre trop ouvert', icon: 'archive', route: 'tidy' },
   { id: 'care', title: 'Mon PC', sub: 'Nettoyer, accélérer', words: 'ordinateur entretien vitesse place nettoyage', icon: 'broom', route: 'care' },
   { id: 'stream', title: 'HUNE Studio', sub: 'Tes lives Twitch', words: 'stream streamer twitch chaine planning statistiques stats vues viewers spectateurs abonnes followers', icon: 'twitch', route: 'stream' },
   { id: 'gaming', title: 'HUNE Gaming', sub: 'Tes jeux, tes tutos', words: 'jeux jeu jouer steam', icon: 'gamepad', route: 'gaming' },
@@ -47,6 +48,10 @@ const places: Command[] = [
   { id: 'mode-game', title: 'Passer mon PC en mode Jeu', sub: 'Modes', words: 'jouer gaming lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-game'] },
   { id: 'mode-work', title: 'Passer mon PC en mode Travail', sub: 'Modes', words: 'travailler bosser cours devoirs concentration lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-work'] },
   { id: 'mode-evening', title: 'Passer mon PC en mode Soirée', sub: 'Modes', words: 'soir film serie musique detente lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-evening'] },
+  // Tout ranger
+  { id: 'tidy-now', title: 'Fermer tout ce qui traîne', sub: 'Tout ranger', words: 'ranger applis applications logiciels programmes onglets fenetres fermer vider bureau bazar bordel desordre trop ouvert d un coup', icon: 'archive', route: 'tidy', anchors: ['tidy-now'] },
+  { id: 'tidy-back', title: 'Retrouver mes onglets et mes applis rangés', sub: 'Tout ranger', words: 'rouvrir remettre restaurer recuperer reouvrir onglet mis cote perdu perdus', icon: 'archive', route: 'tidy', anchors: ['tidy-back'] },
+  { id: 'tidy-tabs', title: 'Ranger les onglets de mon navigateur', sub: 'Tout ranger', words: 'extension chrome edge brave installer ajouter onglet internet mettre cote', icon: 'archive', route: 'tidy', anchors: ['tidy-tabs', 'tidy-now'] },
   // Security
   { id: 'scam', title: 'Vérifier si un message est une arnaque', sub: 'Security', words: 'lien louche sms mail email phishing hameconnage escroquerie faux colis verifier spam', icon: 'shield', route: 'security', anchors: ['scam'] },
   { id: 'detection', title: 'Voir si quelqu’un essaie d’entrer sur mon PC', sub: 'Security', words: 'pirate pirater hack hacker intrus intrusion attaque suspect detection risque score danger connexion mot passe', icon: 'shield', route: 'security', anchors: ['detection'] },
@@ -122,4 +127,4 @@ export function actionCommands(s: { dark: boolean; text: Prefs['text']; menu: bo
 export const staticCommands: Command[] = [...pages, ...places]
 
 /** Proposés tant qu'on n'a rien tapé */
-export const suggestedIds = ['slow', 'clean', 'protection', 'live', 'edit-vod', 'do-theme']
+export const suggestedIds = ['tidy-now', 'slow', 'clean', 'protection', 'live', 'edit-vod', 'do-theme']

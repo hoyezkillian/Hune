@@ -498,12 +498,12 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		if !httpx.Decode(w, r, 8192, &in) {
 			return
 		}
-		n, err := Close(r.Context(), in.Names)
+		n, programs, err := ClosePrograms(r.Context(), in.Names)
 		if err != nil {
 			httpx.Error(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		httpx.JSON(w, map[string]int{"closed": n})
+		httpx.JSON(w, map[string]int{"closed": n, "programs": programs})
 	})
 	// Enregistrer le titre et la catégorie sur Twitch sans lancer le live (bouton « Enregistrer »).
 	add("POST /api/live/channel", func(w http.ResponseWriter, r *http.Request) {

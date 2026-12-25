@@ -80,6 +80,9 @@ type Module struct {
 	path string
 	desk desktop
 
+	// OnDone reçoit ce qui est arrivé à chaque appli, après un mode lancé. Optionnel.
+	OnDone func([]Result)
+
 	run  sync.Mutex // un seul mode à la fois
 	mu   sync.Mutex
 	data file
@@ -330,6 +333,9 @@ func (m *Module) Start(ctx context.Context, id string) ([]Result, error) {
 	if err != nil {
 		log.Printf("modes : %v", err)
 		return nil, errors.New("impossible de lire les programmes ouverts")
+	}
+	if m.OnDone != nil {
+		m.OnDone(res)
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()

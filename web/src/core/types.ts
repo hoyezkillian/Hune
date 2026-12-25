@@ -684,6 +684,36 @@ export interface LinkFacts {
   checked: boolean
 }
 
+// ── Tout ranger (GET /api/tidy, agent/internal/tidy) ─────────
+export interface TidyApp {
+  name: string
+  label: string
+  /** Cochée d'avance */
+  selected: boolean
+  /** Pourquoi elle ne l'est pas */
+  reason: '' | 'game' | 'live' | 'recent' | 'ambient' | 'kept'
+  /** null : pas utilisée depuis que Hune est lancé */
+  lastUsed: string | null
+}
+/** supported : l'extension de Hune existe pour ce navigateur. connected : elle y est installée. */
+export interface TidyBrowser { name: string; label: string; supported: boolean; connected: boolean }
+export interface TidyTab { id: number; window: number; url: string; title: string; pinned: boolean; audible: boolean; selected: boolean }
+export interface TidyTabs { client: string; label: string; tabs: TidyTab[] }
+export interface TidySavedTab { url: string; title: string; pinned?: boolean }
+/** Ce qu'un rangement a mis de côté */
+export interface TidyStash {
+  id: string
+  at: string
+  openedAt: string | null
+  apps: { name: string; label: string }[]
+  browsers: { client: string; name: string; label: string; windows: TidySavedTab[][] }[]
+}
+export interface TidyOverview { available: boolean; live: boolean; apps: TidyApp[]; browsers: TidyBrowser[]; tabs: TidyTabs[]; stashes: TidyStash[] }
+/** choices : les applis cochées ou décochées à la main, retenues pour la prochaine fois */
+export interface TidyRequest { apps: string[]; tabs: { client: string; ids: number[] }[]; choices: Record<string, boolean> }
+export interface TidyReport { stash: string; apps: number; tabs: number; waiting: string[]; refused: string[]; tabsLeft: number }
+export interface TidyReopened { apps: number; tabs: number; failed: string[] }
+
 // ── Mon PC (GET /api/care, agent/internal/care) ─────────────
 export interface CareItem { id: string; name: string; folder: string; bytes: number; date: string; dir: boolean; installer: boolean }
 /** Plusieurs exemplaires du même fichier, le plus ancien en premier */

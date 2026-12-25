@@ -9,6 +9,7 @@ const features: { title: string; text: string; tags: string[]; soon?: boolean }[
   { title: 'HUNE Security', text: 'Un SMS louche ? Une connexion suspecte ? Hune te le dit clairement, et te montre quoi faire.', tags: ['protection', 'arnaques', 'alertes'] },
   { title: 'HUNE Network', text: 'Repère ce qui épuise ton PC. Et mets tes dossiers à l’abri, sans y penser.', tags: ['cpu', 'ram', 'sauvegardes', 'alertes'] },
   { title: 'Mon PC', text: 'Ton PC rame ? Découvre pourquoi, avec un bouton pour agir. Et récupère de la place en quelques clics.', tags: ['nettoyage', 'lenteur', 'grand public'] },
+  { title: 'Tout ranger', text: 'Quarante onglets, dix applis ouvertes ? Un clic, et ton écran respire. Tout se rouvre quand tu veux.', tags: ['applis', 'onglets', 'windows'] },
   { title: 'Modes', text: 'Jeu, Travail ou Soirée : un clic, et ton PC est prêt. Les bonnes applis s’ouvrent, les autres se ferment.', tags: ['applis', 'un clic', 'windows'] },
   { title: 'HUNE Studio', text: 'Tes scènes, ton chat et ta chaîne Twitch sur un seul écran. Fini de jongler entre les fenêtres.', tags: ['twitch', 'obs', 'stream deck'] },
   { title: 'Mode Live', text: 'Lance ton live et préviens ta communauté en un clic. À la fin, un rapport te dit comment ça s’est passé.', tags: ['obs', 'discord', 'rapport'] },
