@@ -7,7 +7,9 @@ import { useAction } from '../../components/useAction'
 import { askAi, isLive, runBackup, useAppsWhen, useGaming, useHome, useLive, useModes, useObs, usePanel, useSoundWhen, useTidy } from '../../core/api'
 import { setVideoLink } from '../tools/link'
 import { goTo, selectGame } from '../../core/goto'
+import type { ModuleId } from '../../core/menu'
 import { setPrefs, usePrefs } from '../../core/prefs'
+import { editMenu } from '../../components/menuEditing'
 import { recipient } from '../gaming/aiPrivacy'
 import { choices, toPicks, type Pick } from './aiAsk'
 import { AskPanel } from './AskPanel'
@@ -93,12 +95,14 @@ function SearchBody({ close }: { close: () => void }) {
     text: () => setPrefs({ text: prefs.text === 'large' ? 'normal' : 'large' }),
     'text-small': () => setPrefs({ text: prefs.text === 'small' ? 'normal' : 'small' }),
     menu: () => setPrefs({ menu: !prefs.menu }),
+    'edit-menu': editMenu,
     motion: () => setPrefs({ motion: !prefs.motion }),
     ascii: () => setPrefs({ ascii: !prefs.ascii }),
     hints: () => setPrefs({ menuHints: !prefs.menuHints }),
   }
   const entries: Entry[] = [
-    ...staticCommands,
+    // Un module renommé dans le menu se trouve aussi par son nouveau nom.
+    ...staticCommands.map((c) => (c.id in prefs.names ? { ...c, words: `${c.words} ${prefs.names[c.id as ModuleId]}` } : c)),
     ...actionCommands({ dark: theme === 'dark', text: prefs.text, menu: prefs.menu, motion: prefs.motion, ascii: prefs.ascii, hints: prefs.menuHints }),
     ...(isLive ? jobs : []).map((j): Entry => ({
       id: `backup-${j.id}`, title: `Lancer la sauvegarde « ${j.name} »`, sub: 'Tout de suite', words: 'sauvegarder copie backup demarrer', icon: 'archive',
