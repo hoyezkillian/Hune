@@ -9,6 +9,7 @@ import { AlertsCard } from '../security/AlertsCard'
 import { ElevateButton } from '../security/ElevateButton'
 import { TwitchSetup } from '../stream/TwitchSetup'
 import { setupArt } from './art'
+import { showGuide } from './guide'
 import { isDone, markSetupSeen, order, progress, type SetupStatus, type StepId } from './steps'
 
 // Assistant de premier lancement : un seul endroit pour tout brancher, étape par étape.
@@ -112,6 +113,7 @@ function StepContent({ step, status, twitch, gaming }: {
             <li><b>HUNE Gaming</b> : trouve le bon jeu pour ce soir et t’aide quand tu bloques.</li>
             <li><b>HUNE Editor</b> : transforme tes lives en vidéos pour YouTube et TikTok.</li>
           </ul>
+          <p><button type="button" className="button button-sm" onClick={() => showGuide({ view: 'ask' })}>Faire la visite guidée</button></p>
           <p className="muted small">Tes mots de passe et tes codes restent sur ton PC.</p>
         </Card>
       )

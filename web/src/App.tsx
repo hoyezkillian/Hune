@@ -20,7 +20,7 @@ import { ModesPage } from './modules/modes/ModesPage'
 import { ToolsPage } from './modules/tools/ToolsPage'
 import { SetupPage } from './modules/setup/SetupPage'
 import { SettingsPage } from './modules/settings/SettingsPage'
-import { WelcomeDialog } from './modules/setup/WelcomeDialog'
+import { FirstRun } from './modules/setup/FirstRun'
 import { SearchDialog } from './modules/search/SearchDialog'
 import { TitleBar } from './components/TitleBar'
 import { Splash } from './components/Splash'
@@ -119,7 +119,7 @@ function Dashboard() {
       </main>
       <MiniLive />
       <SearchDialog />
-      {isLive && route !== 'setup' && <WelcomeDialog />}
+      <FirstRun route={route} />
     </div>
   )
 }

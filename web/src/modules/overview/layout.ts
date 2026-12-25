@@ -82,6 +82,31 @@ export function saveLayout(layout: Placed[]) {
   }
 }
 
+// Rangement proposé par la première question (« Tu fais quoi avec ton PC ? »).
+const FROM_PROFILE = 'hune-overview-from-profile'
+const CHANGED = 'hune:layout'
+
+/** Pose ce rangement, sauf si la personne a déjà rangé la page elle-même. */
+export function applyProfileLayout(layout: Placed[], storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage): boolean {
+  try {
+    const saved = storage.getItem(STORAGE_KEY)
+    if (saved !== null && saved !== storage.getItem(FROM_PROFILE) && saved !== JSON.stringify(defaultLayout())) return false
+    const raw = JSON.stringify(layout)
+    storage.setItem(STORAGE_KEY, raw)
+    storage.setItem(FROM_PROFILE, raw)
+  } catch {
+    return false
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(CHANGED))
+  return true
+}
+
+/** Prévient la page déjà ouverte qu'un nouveau rangement vient d'être posé. */
+export function onLayoutApplied(cb: () => void) {
+  window.addEventListener(CHANGED, cb)
+  return () => window.removeEventListener(CHANGED, cb)
+}
+
 /** Affiche ou masque un widget (ajouté à la fin, à sa taille par défaut). */
 export function toggleWidget(layout: Placed[], id: WidgetId): Placed[] {
   if (layout.some((w) => w.id === id)) return layout.filter((w) => w.id !== id)
