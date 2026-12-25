@@ -2,7 +2,7 @@
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "UUID": "com.khoyez.hune",
   "Name": "Hune",
-  "Version": "1.0.0.0",
+  "Version": "1.1.0.0",
   "Author": "Killian Hoyez",
   "Description": "Change de scène OBS, coupe ton micro ou lance ton live avec Hune.",
   "URL": "https://github.com/hoyezkillian/hune",

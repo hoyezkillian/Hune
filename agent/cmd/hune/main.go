@@ -23,6 +23,7 @@
 //	-restart              attendre que l'ancienne copie libère le port, sans rouvrir de fenêtre
 //	-background           démarrer près de l'horloge sans rien ouvrir (lancement avec Windows, package autostart)
 //	-set-password         définir le mot de passe de connexion (accès par le réseau), puis quitter
+//	-panel                interne : la fenêtre du panneau par-dessus les jeux (package panel)
 //	-do, -target          faire une seule action puis quitter (copie lancée en admin, package actions)
 //
 // Mode mot de passe : dès qu'un mot de passe est défini, la page ne contient plus le jeton
@@ -66,6 +67,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/launcher"
 	"github.com/hoyezkillian/hune/agent/internal/live"
 	"github.com/hoyezkillian/hune/agent/internal/modes"
+	"github.com/hoyezkillian/hune/agent/internal/panel"
 	"github.com/hoyezkillian/hune/agent/internal/savings"
 	"github.com/hoyezkillian/hune/agent/internal/scam"
 	"github.com/hoyezkillian/hune/agent/internal/security"
@@ -91,7 +93,11 @@ func main() {
 	setPassword := flag.Bool("set-password", false, "définir le mot de passe de connexion, puis quitter")
 	do := flag.String("do", "", "interne : faire une action (package actions), puis quitter")
 	target := flag.String("target", "", "interne : cible de -do")
+	panelWindow := flag.Bool("panel", false, "interne : fenêtre du panneau (package panel)")
 	flag.Parse()
+	if *panelWindow {
+		os.Exit(panel.RunWindow())
+	}
 	if *do != "" {
 		os.Exit(actions.RunElevated(*do, *target))
 	}
@@ -272,9 +278,15 @@ func main() {
 	// Modes en un clic : Jeu, Travail, Soirée (ouvrir et fermer des applis).
 	modesMod := modes.New(filepath.Join(dataDir, "modes.json"), launcher.OpenBrowser)
 
+	// Panneau par-dessus tout, même en jeu : son par appli, chat, scènes, performances.
+	panelMod := panel.New(filepath.Join(dataDir, "panel.json"), localURL(addr)+"/#/panel", filepath.Join(dataDir, "panel"),
+		panelStats(collector, gamingMod))
+	panelDone := make(chan struct{})
+	go func() { defer close(panelDone); panelMod.Run(ctx) }()
+
 	// Raccourcis clavier et Stream Deck : les actions viennent du Mode Live et des modes.
 	shortcutsMod := shortcuts.New(filepath.Join(dataDir, "shortcuts.json"), filepath.Join(dataDir, "deck.json"), localURL(addr),
-		liveShortcuts{liveMod}, modeShortcuts{modesMod})
+		panelShortcuts{panelMod}, liveShortcuts{liveMod}, modeShortcuts{modesMod})
 	liveMod.OnSceneRenamed = func(from, to string) { shortcutsMod.Rename("scene:"+from, "scene:"+to) }
 	modesMod.OnDone = countModes(savingsMod)
 	shortcutsMod.OnDone = countShortcuts(savingsMod)
@@ -357,7 +369,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, shortcutsMod, editorMod, clipsMod, careMod, savingsMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod))},
+			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, shortcutsMod, editorMod, clipsMod, careMod, savingsMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod))},
 			Watch:          savingsMod.Watch(savingsRules(func() bool { return twitchMod.LiveNow() != nil })),
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
@@ -429,6 +441,7 @@ func main() {
 	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		fail("%v", err)
 	}
+	<-panelDone
 	// Laisser l'icône se retirer de la zone de notification avant de quitter.
 	select {
 	case <-trayDone:

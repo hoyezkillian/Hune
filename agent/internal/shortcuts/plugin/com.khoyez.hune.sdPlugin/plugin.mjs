@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { draw } from './draw.mjs'
 
-const VERSION = '1.0.0.0' // la même que dans manifest.json
+const VERSION = '1.1.0.0' // la même que dans manifest.json
 const arg = (name) => process.argv[process.argv.indexOf(name) + 1]
 const configFile = join(process.env.HUNE_DATA_DIR || join(process.env.APPDATA ?? '', 'hune'), 'deck.json')
 

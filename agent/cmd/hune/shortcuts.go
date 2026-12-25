@@ -7,6 +7,7 @@ import (
 
 	"github.com/hoyezkillian/hune/agent/internal/live"
 	"github.com/hoyezkillian/hune/agent/internal/modes"
+	"github.com/hoyezkillian/hune/agent/internal/panel"
 	"github.com/hoyezkillian/hune/agent/internal/shortcuts"
 )
 
@@ -23,6 +24,27 @@ func (l liveShortcuts) Actions(ctx context.Context) []shortcuts.Action {
 
 func (l liveShortcuts) Run(ctx context.Context, id string) (string, bool, error) {
 	return l.Module.RunQuick(ctx, id)
+}
+
+// panelShortcuts : ouvrir ou refermer le panneau par-dessus le jeu.
+type panelShortcuts struct{ *panel.Module }
+
+const panelToggle = "panel:toggle"
+
+func (p panelShortcuts) Actions(context.Context) []shortcuts.Action {
+	ov := p.Module.Overview()
+	if !ov.Available {
+		return nil
+	}
+	return []shortcuts.Action{{ID: panelToggle, Group: "panel", Label: "Panneau Hune", On: ov.State == "open"}}
+}
+
+func (p panelShortcuts) Run(_ context.Context, id string) (string, bool, error) {
+	if id != panelToggle {
+		return "", false, nil
+	}
+	msg, err := p.Module.Toggle()
+	return msg, true, err
 }
 
 // modeShortcuts : les modes déjà réglés (Jeu, Travail, Soirée).

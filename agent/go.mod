@@ -6,6 +6,7 @@ require (
 	github.com/anthropics/anthropic-sdk-go/v2 v2.19.0
 	github.com/coder/websocket v1.8.16
 	github.com/shirou/gopsutil/v4 v4.26.11
+	github.com/wailsapp/go-webview2 v1.0.23
 	github.com/yusufpapurcu/wmi v1.2.4
 	golang.org/x/crypto v0.60.0
 	golang.org/x/net v0.63.0
@@ -24,6 +25,7 @@ require (
 	github.com/go-ole/go-ole v1.2.6 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/invopop/jsonschema v0.14.0 // indirect
+	github.com/jchv/go-winloader v0.0.0-20210711035445-715c2860da7e // indirect
 	github.com/lufia/plan9stats v0.0.0-20211012122336-39d0f177ccd0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect

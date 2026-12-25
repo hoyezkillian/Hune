@@ -23,7 +23,7 @@ import (
 // Action : ce qu'un raccourci peut faire. ID vaut « famille:nom », par exemple « scene:Pause ».
 type Action struct {
 	ID    string `json:"id"`
-	Group string `json:"group"` // scene, sound, live, mode
+	Group string `json:"group"` // panel, scene, sound, live, mode
 	Label string `json:"label"`
 	On    bool   `json:"on"`  // scène affichée, son coupé, live ou enregistrement en cours
 	Mic   bool   `json:"mic"` // ce son est un micro (pour le dessin de la touche)
@@ -212,6 +212,8 @@ func labelOf(id string) string {
 		return "Enregistrement"
 	case "live:replay":
 		return "Garder le moment"
+	case "panel:toggle":
+		return "Panneau Hune"
 	case "mode:game":
 		return "Mode Jeu"
 	case "mode:work":
@@ -372,6 +374,21 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
+	})
+	// Les mêmes actions depuis une page de Hune (le panneau par-dessus le jeu).
+	add("POST /api/shortcuts/run", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			ID string `json:"id"`
+		}
+		if !httpx.Decode(w, r, 2048, &in) {
+			return
+		}
+		msg, err := m.press(r.Context(), in.ID)
+		if err != nil {
+			httpx.Error(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		httpx.JSON(w, map[string]string{"message": msg})
 	})
 	add("POST /api/shortcuts/pause", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {

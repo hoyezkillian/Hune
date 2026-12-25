@@ -94,6 +94,7 @@ type Module struct {
 	wake       chan struct{}
 	current    *Session    // partie en cours (sessions.go)
 	fps        *fpsMonitor // FPS des parties (fps.go)
+	gpuNow     gpuNow      // carte graphique, en direct (now.go)
 	ollama     *ollama
 	claudeCode claudeCode // Claude Code de ce PC (claudecode.go)
 	deals      Deals      // promos de la liste de souhaits (tonight.go)

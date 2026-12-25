@@ -39,6 +39,7 @@ func savingsRules(live func() bool) map[string]savings.Rule {
 		"DELETE /api/live/obs/items":                 did("obs"),
 		"PUT /api/live/obs/sound":                    did("obs"),
 		"PUT /api/live/obs/transition":               did("obs"),
+		"PUT /api/panel/sound":                       did("volume"),
 		"POST /api/gaming/search":                    countSearch,
 		"POST /api/gaming/tutorials":                 did("tutorial"),
 		"POST /api/gaming/notes":                     did("note"),

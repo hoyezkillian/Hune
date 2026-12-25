@@ -27,8 +27,8 @@ jobs:
       - run: GOOS=windows go build -o /dev/null ./cmd/hune
 
   # Essais pour de vrai sur un Windows jetable, car rien de tout ça n'existe sous Linux :
-  # actions depuis les alertes (pare-feu, services, relance en admin), modes (fenêtres)
-  # et nettoyage du PC (corbeille).
+  # actions depuis les alertes (pare-feu, services, relance en admin), modes (fenêtres),
+  # panneau par-dessus les jeux et nettoyage du PC (corbeille).
   windows:
     runs-on: windows-latest
     defaults:
@@ -46,6 +46,7 @@ jobs:
           HUNE_SYSTEM_TESTS: '1'
       - run: go test ./internal/live ./internal/savings ./cmd/hune
       - run: go test -v ./internal/shortcuts
+      - run: go test -v ./internal/panel ./internal/mixer
       - run: go test -v ./internal/autostart
       - run: go vet ./internal/care
       - run: go test -v ./internal/care

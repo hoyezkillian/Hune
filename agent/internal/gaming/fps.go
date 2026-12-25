@@ -133,6 +133,7 @@ type fpsMonitor struct {
 	status    FPSStatus
 	pids      map[int32]bool
 	win       frameWindow
+	last      second // pour le chiffre en direct (now.go)
 	cancel    context.CancelFunc
 	lastTry   time.Time
 	installed string
@@ -257,6 +258,7 @@ func (f *fpsMonitor) read(r io.Reader) {
 		f.mu.Lock()
 		if f.pids[pid] {
 			f.win.add(ms)
+			f.last.add(time.Now(), ms)
 		}
 		f.mu.Unlock()
 	}

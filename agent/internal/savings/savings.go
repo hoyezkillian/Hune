@@ -40,6 +40,7 @@ type Action struct {
 // puis une règle dans cmd/hune/savings.go (ou appeler Done quand le travail est fini).
 var Actions = map[string]Action{
 	"obs":            {App, "OBS", "scènes, son, live"},
+	"volume":         {App, "Mélangeur de volume", "son réglé par appli"},
 	"video-export":   {App, "Logiciel de montage", "vidéo montée et exportée"},
 	"backup":         {App, "Logiciel de sauvegarde", "dossier sauvegardé"},
 	"clean":          {App, "Nettoyage de disque", "place récupérée"},

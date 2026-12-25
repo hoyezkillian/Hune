@@ -1,6 +1,6 @@
 // Réglage d'une touche : une seule question, « que fait-elle ? ».
-const groups = { scene: 'Montrer une scène', sound: 'Couper ou remettre un son', live: 'Live', mode: 'Modes' }
-const names = { 'live:stream': 'Lancer ou arrêter le live (deux appuis)', 'live:record': 'Lancer ou arrêter l’enregistrement', 'live:replay': 'Garder les dernières secondes' }
+const groups = { scene: 'Montrer une scène', sound: 'Couper ou remettre un son', live: 'Live', mode: 'Modes', panel: 'Par-dessus le jeu' }
+const names = { 'panel:toggle': 'Ouvrir ou refermer le panneau Hune', 'live:stream': 'Lancer ou arrêter le live (deux appuis)', 'live:record': 'Lancer ou arrêter l’enregistrement', 'live:replay': 'Garder les dernières secondes' }
 const select = document.getElementById('action')
 const help = document.getElementById('help')
 
