@@ -56,5 +56,9 @@
   "Visite guidée": "Guided tour",
   "Redis ce que tu fais avec ton PC, et revois les boutons utiles un par un.": "Tell Hune again what you use your PC for, and go through the useful buttons one by one.",
   "Refaire la visite": "Retake the tour",
-  "Refaire la visite guidée de Hune": "Retake the guided tour of Hune"
+  "Refaire la visite guidée de Hune": "Retake the guided tour of Hune",
+  "J’ai déjà une sauvegarde": "I already have a backup",
+  "Relie d’abord Steam avec ce bouton. Hune choisira ensuite dans tes jeux, selon le temps que tu as.": "First connect Steam with this button. Hune will then pick from your games, based on the time you have.",
+  "Branche ta chaîne ici, une seule fois. Ensuite, un bouton te fait passer en direct.": "Connect your channel here, just once. After that, one button takes you live.",
+  "Lance OBS d’ici. Tes scènes s’affichent ensuite, et un clic suffit pour en changer.": "Start OBS from here. Your scenes then show up, and one click switches between them."
 }

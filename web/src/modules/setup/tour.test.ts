@@ -54,11 +54,11 @@ describe('visite guidée', () => {
   })
 
   it('vise des cartes qui existent encore', () => {
-    for (const s of allSteps) {
-      const id = /data-anchor="([^"]+)"/.exec(s.area)?.[1]
+    for (const area of allSteps.flatMap((s) => [s.area, ...(s.setup ? [s.setup.area] : [])])) {
+      const id = /data-anchor="([^"]+)"/.exec(area)?.[1]
       if (!id) continue
       // « mode-game » est construit à partir de l'identifiant du mode
-      const known = sources.includes(`anchor="${id}"`) || (id.startsWith('mode-') && sources.includes('mode-${'))
+      const known = sources.includes(`anchor="${id}"`) || sources.includes(`'data-anchor': '${id}'`) || (id.startsWith('mode-') && sources.includes('mode-${'))
       expect(known, id).toBe(true)
     }
   })

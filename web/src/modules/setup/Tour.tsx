@@ -10,6 +10,7 @@ import type { TourStep } from './tourSteps'
 import './setup.css'
 
 const LOOK_MS = 120
+const SETUP_MS = 1000 // le temps de savoir si Steam, Twitch ou OBS est branché
 const GIVE_UP_MS = 2500 // une carte peut manquer (Steam absent…) : la bulle passe alors au centre
 const FRAME_MS = 750
 
@@ -30,7 +31,7 @@ function reveal(selector: string): HTMLElement | null {
   return null
 }
 
-interface Target { step: string; area: Rect | null; button: Rect | null }
+interface Target { step: string; setup: boolean; area: Rect | null; button: Rect | null }
 
 const same = (a: Rect | null, b: Rect | null) =>
   a === b || Boolean(a && b && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.w - b.w) + Math.abs(a.h - b.h) < 1)
@@ -44,8 +45,13 @@ function useTarget(step: TourStep): Target | null {
     let settled = 0
     const look = () => {
       const ready = !step.route || document.getElementById('contenu')?.dataset.route === step.route
-      const area = ready ? reveal(step.area) : null
-      const button = area && step.button ? (area.matches(step.button) ? area : shown(step.button, area) ?? shown(step.button)) : null
+      let area = ready ? reveal(step.area) : null
+      let button = area && step.button ? (area.matches(step.button) ? area : shown(step.button, area) ?? shown(step.button)) : null
+      const setup = Boolean(ready && step.setup && !button && Date.now() - started > SETUP_MS)
+      if (setup && step.setup) {
+        area = reveal(step.setup.area)
+        button = area && shown(step.setup.button, area)
+      } else if (step.setup && !button && Date.now() - started < GIVE_UP_MS) return
       const main = button ?? area
       // La page bouge encore un peu au chargement : on recale les premières fois, puis on la laisse
       // défiler librement.
@@ -57,8 +63,8 @@ function useTarget(step: TourStep): Target | null {
         ;(fits ? area : main).scrollIntoView({ block, inline: 'nearest', behavior: 'instant' })
       }
       if (!area && Date.now() - started < GIVE_UP_MS) return
-      const next: Target = { step: step.id, area: area && rectOf(area), button: main && rectOf(main) }
-      setTarget((t) => (t && t.step === next.step && same(t.area, next.area) && same(t.button, next.button) ? t : next))
+      const next: Target = { step: step.id, setup: setup && area !== null, area: area && rectOf(area), button: main && rectOf(main) }
+      setTarget((t) => (t && t.step === next.step && t.setup === next.setup && same(t.area, next.area) && same(t.button, next.button) ? t : next))
     }
     const id = setInterval(look, LOOK_MS)
     window.addEventListener('scroll', look, true)
@@ -137,7 +143,7 @@ export function Tour({ steps }: { steps: TourStep[] }) {
         <Drawing key={step.id} frames={step.frames} />
         <div aria-live="polite">
           <h2 id="tour-title">{step.title}</h2>
-          <p>{step.text}</p>
+          <p>{found && target.setup && step.setup ? step.setup.text : step.text}</p>
         </div>
         <div className="tour-foot">
           <span className="tour-dots" role="img" aria-label={`Étape ${i + 1} sur ${steps.length}`}>

@@ -13,6 +13,8 @@ export interface TourStep {
   route?: Exclude<Route, 'landing'>
   area: string
   button?: string
+  /** Ce qu'on montre à la place tant que Steam, Twitch ou OBS n'est pas branché : jamais un bouton absent */
+  setup?: { area: string; button: string; text: string }
   /** Petite animation en caractères : une image après l'autre, la dernière sert sans animation */
   frames: readonly string[]
 }
@@ -33,6 +35,7 @@ const stops = {
   tonight: {
     id: 'tonight', route: 'gaming', area: anchor('tonight'), button: '.button-primary',
     title: 'À quoi tu joues ce soir ?', text: 'Dis combien de temps tu as. Hune choisit dans tes jeux, et ce bouton lance la partie.',
+    setup: { area: '#contenu .page-head', button: '[data-opens="gaming-setup"]', text: 'Relie d’abord Steam avec ce bouton. Hune choisira ensuite dans tes jeux, selon le temps que tu as.' },
     frames: art.tonight,
   },
   gameMode: {
@@ -46,13 +49,15 @@ const stops = {
     frames: art.panel,
   },
   live: {
-    id: 'live', route: 'stream', area: `${anchor('live')}, ${anchor('twitch-needed')}`, button: '.live-go',
+    id: 'live', route: 'stream', area: anchor('live'), button: '.live-go',
     title: 'Lance ton live d’ici', text: 'Titre, jeu, annonce : tout se règle au-dessus. Puis ce bouton te fait passer en direct.',
+    setup: { area: anchor('twitch-needed'), button: '.button-primary', text: 'Branche ta chaîne ici, une seule fois. Ensuite, un bouton te fait passer en direct.' },
     frames: art.live,
   },
   scenes: {
     id: 'scenes', route: 'stream', area: anchor('obs-scenes'), button: '.scene-shot',
     title: 'Change de scène à la souris', text: 'Clique sur une image pour la montrer à tes viewers. OBS suit tout seul.',
+    setup: { area: anchor('obs-scenes'), button: '.button-primary', text: 'Lance OBS d’ici. Tes scènes s’affichent ensuite, et un clic suffit pour en changer.' },
     frames: art.scenes,
   },
   clips: {

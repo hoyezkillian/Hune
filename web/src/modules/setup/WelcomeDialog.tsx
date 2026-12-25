@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { logoUrl } from '../../components/logo'
+import { goTo } from '../../core/goto'
 import { moduleGroups } from '../../core/modules'
 import { palettes, type PaletteId } from '../../core/palettes'
 import { setPrefs, usePrefs } from '../../core/prefs'
@@ -120,6 +121,7 @@ export function WelcomeDialog() {
         ) : (
           <>
             <label className="check"><input type="checkbox" checked={never} onChange={(e) => setNever(e.target.checked)} /> Ne plus demander au démarrage</label>
+            <button type="button" className="linklike" onClick={() => { cancel(); goTo('settings', ['transfer']) }}>J’ai déjà une sauvegarde</button>
             <button type="button" className="button" onClick={cancel}>Plus tard</button>
           </>
         )}
