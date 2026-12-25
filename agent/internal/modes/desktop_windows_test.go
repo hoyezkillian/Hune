@@ -142,3 +142,29 @@ func TestWindowsLabelAndStartMenu(t *testing.T) {
 	}
 	t.Logf("%d applis, par exemple %+v", len(apps), apps[:min(5, len(apps))])
 }
+
+// La lecture directe doit donner la même liste que Get-StartApps, en bien moins de temps.
+func TestWindowsDirectStartMenuMatchesPowerShell(t *testing.T) {
+	ctx := context.Background()
+	begin := time.Now()
+	direct, err := shellApps(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fast := time.Since(begin)
+	begin = time.Now()
+	slow, err := powershellApps(ctx)
+	if err != nil {
+		t.Skipf("PowerShell n'a pas répondu : %v", err)
+	}
+	t.Logf("directe : %d applis en %v ; PowerShell : %d en %v", len(direct), fast, len(slow), time.Since(begin))
+	ids := map[string]string{}
+	for _, a := range direct {
+		ids[a.ID] = a.Name
+	}
+	for _, a := range slow {
+		if ids[a.ID] != a.Name {
+			t.Errorf("%q (%s) : lecture directe = %q", a.Name, a.ID, ids[a.ID])
+		}
+	}
+}

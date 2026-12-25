@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -180,6 +181,79 @@ func TestChoices(t *testing.T) {
 	}
 	if len(work.Open) != 1 || len(work.Close) != 1 || work.Close[0].Name != "steam" {
 		t.Errorf("work = %+v", work)
+	}
+}
+
+// slowDesk imite un PC lent : chaque lecture du menu Démarrer attend un feu vert.
+type slowDesk struct {
+	fakeDesk
+	reads  atomic.Int32
+	answer chan error
+}
+
+func (s *slowDesk) Apps(context.Context) ([]App, error) {
+	s.reads.Add(1)
+	err := <-s.answer
+	return s.apps, err
+}
+
+func TestSlowStartMenu(t *testing.T) {
+	d := &slowDesk{fakeDesk: fakeDesk{apps: []App{{"s", "Steam"}}}, answer: make(chan error)}
+	m, _ := testModule(t, d)
+
+	// La page se ferme avant la réponse : la lecture continue, et sert au prochain essai.
+	gone, leave := context.WithCancel(context.Background())
+	leave()
+	if _, err := m.listApps(gone); !errors.Is(err, context.Canceled) {
+		t.Fatalf("closed page: %v", err)
+	}
+	type answer struct {
+		apps []App
+		err  error
+	}
+	got := make(chan answer)
+	ask := func() { apps, err := m.listApps(context.Background()); got <- answer{apps, err} }
+	go ask()
+	go ask()
+	time.Sleep(20 * time.Millisecond) // les deux attendent la même lecture
+	d.answer <- nil
+	for range 2 {
+		if a := <-got; a.err != nil || len(a.apps) != 1 {
+			t.Fatalf("shared read: %+v", a)
+		}
+	}
+	if n := d.reads.Load(); n != 1 {
+		t.Errorf("%d reads, want 1", n)
+	}
+
+	// Liste ancienne : donnée tout de suite, relue derrière ; un échec ne l'efface pas.
+	m.appsMu.Lock()
+	m.appsAt = time.Now().Add(-time.Hour)
+	m.appsMu.Unlock()
+	if apps, err := m.listApps(context.Background()); err != nil || len(apps) != 1 {
+		t.Fatalf("stale list: %v %v", apps, err)
+	}
+	d.answer <- errors.New("Windows occupé")
+	if apps, err := m.listApps(context.Background()); err != nil || len(apps) != 1 {
+		t.Errorf("after a failure: %v %v", apps, err)
+	}
+}
+
+func TestStartMenuFailureIsRetried(t *testing.T) {
+	d := &slowDesk{answer: make(chan error, 2)}
+	m, do := testModule(t, d)
+	d.answer <- errors.New("Windows occupé")
+	if w := do("GET", "/api/modes/choices", ""); w.Code != http.StatusBadGateway {
+		t.Errorf("failure: %d", w.Code)
+	}
+	d.answer <- nil // réponse vide : Windows n'est pas prêt
+	if _, err := m.listApps(context.Background()); err == nil {
+		t.Error("an empty start menu must not be kept")
+	}
+	d.apps = []App{{"s", "Steam"}}
+	d.answer <- nil
+	if w := do("GET", "/api/modes/choices", ""); w.Code != http.StatusOK {
+		t.Errorf("next try: %d %s", w.Code, w.Body)
 	}
 }
 

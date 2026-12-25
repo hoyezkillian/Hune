@@ -43,9 +43,6 @@ jobs:
           # Même binaire sous un nom plus lisible pour les nouveaux utilisateurs Windows.
           # Le nom hune-<système> reste : c'est celui que cherche la mise à jour intégrée.
           cp dist/hune-windows-amd64.exe dist/Hune.exe
-          # Copies sous l'ancien nom (dash-safety-<système>) : les versions d'avant le
-          # renommage (v0.9.3 et moins) cherchent ce nom pour se mettre à jour vers Hune.
-          for f in dist/hune-*; do cp "$f" "dist/dash-safety-${f#dist/hune-}"; done
           gh release create "$TAG" dist/* \
             --target "$GITHUB_SHA" \
             --title "Hune $TAG" \

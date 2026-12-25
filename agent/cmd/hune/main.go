@@ -300,6 +300,7 @@ func main() {
 
 	// Modes en un clic : Jeu, Travail, Soirée (ouvrir et fermer des applis).
 	modesMod := modes.New(filepath.Join(dataDir, "modes.json"), launcher.OpenBrowser)
+	go modesMod.Warm(ctx) // la liste des applis est prête avant qu'on ouvre la page
 
 	// Panneau par-dessus tout, même en jeu : son par appli, chat, scènes, performances.
 	panelMod := panel.New(filepath.Join(dataDir, "panel.json"), localURL(addr)+"/#/panel", filepath.Join(dataDir, "panel"),

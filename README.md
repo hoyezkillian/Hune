@@ -98,7 +98,7 @@ HUNE Network fait de vraies sauvegardes : un dossier copié en `.zip`, à la mai
 
 Hune est le nouveau nom de Dash-safety (décembre 2026). Rien n'est perdu :
 
-- le bouton « Mettre à jour » d'une ancienne version installe Hune comme d'habitude ;
+- depuis une version v0.9.3 ou plus ancienne, télécharge [Hune.exe](https://github.com/hoyezkillian/hune/releases/latest) et lance-le à la place de l'ancien. Les versions suivantes se mettent à jour avec le bouton « Mettre à jour » ;
 - au premier lancement, le dossier `%AppData%\dash-safety` devient `%AppData%\hune` (jeton, historique, réglages Discord, Twitch et Gaming gardés). Si la fenêtre de l'appli était encore ouverte, le déplacement se fait au lancement suivant ;
 - les réglages d'affichage (widgets, taille des icônes…) sont repris tout seuls ;
 - les variables `DASH_…` marchent encore, mais les nouveaux noms sont `HUNE_…` ;

@@ -5,6 +5,7 @@ go 1.26.0
 require (
 	github.com/anthropics/anthropic-sdk-go/v2 v2.19.0
 	github.com/coder/websocket v1.8.16
+	github.com/go-ole/go-ole v1.2.6
 	github.com/pdfcpu/pdfcpu v0.16.4
 	github.com/shirou/gopsutil/v4 v4.26.11
 	github.com/wailsapp/go-webview2 v1.0.23
@@ -24,7 +25,6 @@ require (
 	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/go-logr/logr v1.4.2 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
-	github.com/go-ole/go-ole v1.2.6 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/hhrutter/tiff v1.0.7 // indirect
 	github.com/invopop/jsonschema v0.14.0 // indirect

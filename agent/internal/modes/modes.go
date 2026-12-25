@@ -87,9 +87,10 @@ type Module struct {
 	mu   sync.Mutex
 	data file
 
-	appsMu sync.Mutex
-	apps   []App
-	appsAt time.Time
+	appsMu  sync.Mutex
+	apps    []App
+	appsAt  time.Time
+	reading *appsRead // nil : aucune lecture en cours
 
 	// attente avant de juger qu'un programme ne se ferme pas (raccourcie dans les tests)
 	grace, poll time.Duration
@@ -156,19 +157,70 @@ func (m *Module) Overview() Overview {
 	return ov
 }
 
-// listApps garde la liste 5 min : Windows met une à trois secondes à la donner.
+const (
+	appsFresh   = 5 * time.Minute  // au-delà, on relit le menu Démarrer
+	appsTimeout = 90 * time.Second // large : un PC lent qui vient de s'allumer
+)
+
+// appsRead : une lecture du menu Démarrer en cours, partagée par tous ceux qui l'attendent.
+type appsRead struct {
+	done chan struct{}
+	err  error
+}
+
+// Warm lit la liste des applis d'avance, pour qu'elle soit prête quand on ouvre la page.
+func (m *Module) Warm(ctx context.Context) {
+	if m.desk == nil {
+		return
+	}
+	if _, err := m.listApps(ctx); err != nil && ctx.Err() == nil {
+		log.Printf("modes : %v", err)
+	}
+}
+
+// listApps donne la liste gardée en mémoire, même un peu vieille : elle est alors relue
+// derrière, sans faire attendre. La toute première fois seulement, on attend Windows.
+// La lecture continue si la page se ferme : elle servira au prochain essai.
 func (m *Module) listApps(ctx context.Context) ([]App, error) {
 	m.appsMu.Lock()
+	apps, r := m.apps, m.reading
+	if r == nil && (len(apps) == 0 || time.Since(m.appsAt) >= appsFresh) {
+		r = &appsRead{done: make(chan struct{})}
+		m.reading = r
+		go m.readApps(r)
+	}
+	m.appsMu.Unlock()
+	if len(apps) > 0 {
+		return apps, nil
+	}
+	select {
+	case <-r.done:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	if r.err != nil {
+		return nil, r.err
+	}
+	m.appsMu.Lock()
 	defer m.appsMu.Unlock()
-	if m.apps != nil && time.Since(m.appsAt) < 5*time.Minute {
-		return m.apps, nil
-	}
-	raw, err := m.desk.Apps(ctx)
-	if err != nil {
-		return nil, err
-	}
-	m.apps, m.appsAt = cleanApps(raw), time.Now()
 	return m.apps, nil
+}
+
+func (m *Module) readApps(r *appsRead) {
+	ctx, cancel := context.WithTimeout(context.Background(), appsTimeout)
+	defer cancel()
+	raw, err := m.desk.Apps(ctx)
+	if err == nil && len(raw) == 0 { // le menu Démarrer n'est jamais vide : Windows n'est pas prêt
+		err = errors.New("menu Démarrer vide")
+	}
+	m.appsMu.Lock()
+	defer m.appsMu.Unlock()
+	if err == nil {
+		m.apps, m.appsAt = cleanApps(raw), time.Now()
+	}
+	r.err = err
+	m.reading = nil
+	close(r.done)
 }
 
 func (m *Module) Choices(ctx context.Context) (Choices, error) {
