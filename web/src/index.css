@@ -99,6 +99,7 @@ input[type="range"], progress { accent-color: var(--fg); }
 .segmented .tag { margin: 0 4px; }
 .segmented button { min-height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--dim); font: 500 13.5px var(--sans); cursor: pointer; }
 .segmented button:hover { color: var(--fg); }
+.segmented.language-short button { padding: 0 9px; font-size: 13px; }
 .segmented button.is-active { background: color-mix(in srgb, var(--fg) 13%, var(--panel)); color: var(--fg); font-weight: 600; }
 
 .notice { margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); font-size: 14px; }
@@ -1083,6 +1084,8 @@ summary:not(.fold > *, .care-section > *)::before { content: ""; display: inline
 .fold > summary b { font-size: 17px; letter-spacing: -.015em; }
 .fold > summary::after { content: "Afficher"; flex: none; color: var(--dim); font-size: 13.5px; }
 .fold[open] > summary::after { content: "Masquer"; }
+:root[lang=en] .fold > summary::after { content: "Show"; }
+:root[lang=en] .fold[open] > summary::after { content: "Hide"; }
 .fold > summary:hover { border-color: var(--dim); }
 .fold-body { margin-top: 16px; }
 .fold-body > .mt:first-child { margin-top: 0; }

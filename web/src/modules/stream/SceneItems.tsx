@@ -154,7 +154,7 @@ function ScreenPicker({ choices, busy, onPick }: { choices: ObsChoice[]; busy: b
         return (
           <button key={String(c.value)} type="button" className={c.current ? 'is-on' : ''} aria-pressed={c.current} disabled={busy} title={c.detail} onClick={() => onPick(c)}
             style={{ left: `${b.left}%`, top: `${b.top}%`, width: `${b.width}%`, height: `${b.height}%` }}>
-            <span><b>{c.label.replace(/^Écran (de |du )?/, '').replace(/^./, (l) => l.toUpperCase())}</b><small>{c.detail.split(' · ').pop()}</small></span>
+            <span><b>{c.label.replace(/^Écran (de |du )?|^Screen on the | screen$/, '').replace(/^./, (l) => l.toUpperCase())}</b><small>{c.detail.split(' · ').pop()}</small></span>
           </button>
         )
       })}

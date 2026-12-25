@@ -12,29 +12,40 @@ interface Node { type: string; start: number; end: number; [key: string]: unknow
 const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null && typeof (v as Node).type === 'string'
 
 /** Fichiers sans texte à traduire, ou qui parlent français exprès (mots cherchés dans une phrase, arnaques d'essai…). */
-const skipped = [/\.test\.tsx?$/, /\/src\/i18n\//, /\/scam(Sites|Samples|Rules)?\.ts$/, /[aA]rt\.ts$/, /\/match\.ts$/, /\.d\.ts$/]
+const skipped = [/\.test\.tsx?$/, /\/src\/i18n\//, /\/scam(Sites|Samples)\.ts$/, /[aA]rt\.ts$/, /\/match\.ts$/, /\.d\.ts$/]
 export const isTranslated = (file: string) => /\/src\/.*\.tsx?$/.test(file) && !skipped.some((re) => re.test(file))
 
 /** Attributs JSX qui ne s'affichent jamais. */
-const silentAttributes = new Set(['className', 'id', 'key', 'href', 'src', 'type', 'role', 'name', 'rel', 'target', 'htmlFor', 'style', 'd', 'viewBox', 'transform', 'anchor', 'route', 'icon', 'accept', 'allow', 'lang', 'art', 'path', 'points'])
+const silentAttributes = new Set(['className', 'id', 'key', 'href', 'src', 'type', 'role', 'rel', 'target', 'htmlFor', 'style', 'd', 'viewBox', 'transform', 'anchor', 'route', 'icon', 'accept', 'allow', 'lang', 'art', 'path', 'points'])
 /** Fonctions dont les textes servent à chercher ou à ranger, pas à être lus. */
-const silentCalls = new Set(['getItem', 'setItem', 'removeItem', 'addEventListener', 'removeEventListener', 'querySelector', 'querySelectorAll', 'getElementById', 'closest', 'matches', 'matchMedia', 'includes', 'indexOf', 'startsWith', 'endsWith', 'split', 'words', 'any', 'tokenize', 'getPropertyValue', 'setProperty', 'getContext', 'goTo', 'toLocaleString', 'toLocaleDateString', 'toLocaleTimeString', 'log', 'warn', 'fetch', 'silent'])
+const silentCalls = new Set(['getItem', 'setItem', 'removeItem', 'addEventListener', 'removeEventListener', 'querySelector', 'querySelectorAll', 'getElementById', 'closest', 'matches', 'matchMedia', 'includes', 'indexOf', 'startsWith', 'endsWith', 'split', 'words', 'any', 'tokenize', 'getPropertyValue', 'setProperty', 'getContext', 'goTo', 'toLocaleString', 'toLocaleDateString', 'toLocaleTimeString', 'log', 'warn', 'fetch', 'asWritten'])
 /** Champs d'objet qui ne s'affichent jamais. */
 const silentKeys = new Set(['id', 'kind', 'className', 'icon', 'route', 'anchors', 'family', 'css', 'font', 'path', 'url', 'headers', 'style', 'transition', 'gridArea'])
 
+/** Mots français seuls, en minuscules et sans accent : rien ne les distingue d'un identifiant, alors on les nomme ici. */
+const frenchWords = new Set(('actif actives alertes appli applis arnaques atteints compromis ia conversion dim et fait faible faite hier jeu lecture lenteur lun maintenant manuscrit mar mer '
+  + 'modo moi montage nettoyage onglet onglets personnalisable perso processeur propre rapport remis rien sam sauvegardes spectateurs ven').split(' '))
+
 const letter = /\p{L}/u
+/** « {0} : {1} », « {0} % » : pas de mot, mais l'anglais écrit la ponctuation autrement. src/i18n s'en charge seul. */
+const frenchSpacing = /[«»]|[ \u00a0\u202f][:;!?%]/
+export const isPunctuation = (s: string) => !letter.test(s)
+/** Unités : trop courtes pour ressembler à un mot. */
+const units = /^(\d+ j|[KMGT]o(\/s)?|o\/s)$/
 /** Une phrase, un mot accentué ou un mot qui commence par une majuscule ; pas un identifiant ni une classe CSS. */
 function looksLikeText(s: string): boolean {
-  if (!letter.test(s) || /^(https?:|Bearer |\/|#|\.\/|\.\w|data:|image\/|video\/|audio\/|application\/)/.test(s)) return false
+  if (!letter.test(s) || /^(<\w|https?:|Bearer |\/|#|\.\/|\.\w|data:|image\/|video\/|audio\/|application\/)/.test(s)) return false
   if (/[À-ÿœŒ’«»…]/.test(s)) return true
   if (/\p{L}{2,} +\S|\S +\p{L}{2,}/u.test(s)) return true
-  return /^[A-Z][a-z]+( |$|[.:!?])/.test(s)
+  return /^[A-Z][a-z]+(-[a-z]+)?( |$|[.:!?])/.test(s)
 }
 /** Même chose pour un modèle : « {0} Go » et « {0} % » changent d'une langue à l'autre. */
 const templateIsText = (s: string) => {
+  if (/^(<\w|Bearer )/.test(s)) return false // dessin SVG, jeton
+  if (!letter.test(s)) return frenchSpacing.test(s)
   const bare = s.replace(/\{\d+\}/g, '\ue000')
   if (/^(\ue000|https?:|\/|#|\.)*[\w./?=&:#-]*(\ue000[\w./?=&:#,;()%-]*)*$/.test(bare) && !/[À-ÿ’]/.test(bare)) return false
-  return /[À-ÿœŒ’«»]|\ue000[ \u00a0\u202f](%|\p{L}+)|\p{L}{2,}[ \u00a0]\S|\S[ \u00a0]\p{L}{2,}/u.test(bare)
+  return /[À-ÿœŒ’«»]|\ue000[ \u00a0\u202f](%|\p{L}+)|\p{L}{2,}[ \u00a0]\S|\S[ \u00a0]\(?\p{L}{2,}/u.test(bare)
 }
 
 const entities: Record<string, string> = { nbsp: '\u00a0', apos: '\'', quot: '"', amp: '&', lt: '<', gt: '>', laquo: '«', raquo: '»' }
@@ -63,18 +74,23 @@ export function translate(source: string, file: string): Result | null {
   const str = (s: string) => JSON.stringify(s)
 
   function jsxChildren(children: Node[]) {
-    const textAt = children.flatMap((c, i) => (c.type === 'JSXText' && (letter.test(cleanJsx(c.value as string)) || (i > 0 && /^[ \u00a0\u202f]%/.test(decode(c.value as string)))) ? [i] : []))
+    const textAt = children.flatMap((c, i) => (c.type === 'JSXText' && (letter.test(cleanJsx(c.value as string)) || frenchSpacing.test(cleanJsx(c.value as string))) ? [i] : []))
     if (!textAt.length) return
-    const span = children.slice(textAt[0], textAt[textAt.length - 1] + 1)
+    // « onglet{s} évité{s} » : la marque du pluriel, collée au dernier mot, fait partie du texte
+    let end = textAt[textAt.length - 1] + 1
+    if (/\p{L}$/u.test(children[end - 1].value as string) && children[end]?.type === 'JSXExpressionContainer') end++
+    const span = children.slice(textAt[0], end)
     // {/* commentaire */} : rien à garder
     const parts = span.filter((c) => !(c.type === 'JSXExpressionContainer' && (c.expression as Node).type === 'JSXEmptyExpression'))
     if (parts.some((c) => c.type === 'JSXSpreadChild')) return
     let n = 0
     const whole = parts.map((c) => (c.type === 'JSXText' ? cleanJsx(c.value as string) : `{${n++}}`)).join('')
     const text = whole.trim()
-    const [before, after] = [whole.startsWith(' '), whole.endsWith(' ')]
+    // « {0} : suite » : l'espace reste dans le texte, l'anglais ne le garde pas
+    const glued = /^\s[:;!?%»]/.test(whole)
+    const [before, after] = [whole.startsWith(' ') && !glued, whole.endsWith(' ')]
     add(text, span[0].start + ((span[0].value as string).search(/\S/)))
-    const open = `${before ? '{" "}' : ''}{${n ? '__x' : '__t'}(${str(text)}`
+    const open = `${before ? '{" "}' : ''}{${n ? '__x' : '__t'}(${str(glued ? ` ${text}` : text)}`
     const close = `)}${after ? '{" "}' : ''}`
     span.forEach((c, i) => {
       const [head, tail] = [i === 0 ? open : '', i === span.length - 1 ? close : '']
@@ -82,7 +98,7 @@ export function translate(source: string, file: string): Result | null {
       else if (!parts.includes(c)) out.overwrite(c.start, c.end, ' ')
       else if (c.type === 'JSXExpressionContainer') {
         out.overwrite(c.start, c.start + 1, ', (')
-        out.overwrite(c.end - 1, c.end, ')')
+        out.overwrite(c.end - 1, c.end, ')' + tail)
       } else out.appendLeft(c.start, ', ')
     })
   }
@@ -137,7 +153,7 @@ export function translate(source: string, file: string): Result | null {
       case 'Literal':
         // Dates et nombres : la langue choisie, partout où le code écrit 'fr-FR'.
         if (node.value === 'fr-FR') { out.overwrite(node.start, node.end, '__locale'); locale = true }
-        if (!silent && typeof node.value === 'string' && looksLikeText(node.value)) {
+        if (!silent && typeof node.value === 'string' && (looksLikeText(node.value) || units.test(node.value) || (frenchWords.has(node.value) && !file.endsWith('/asks.ts')))) {
           add(node.value, node.start)
           out.overwrite(node.start, node.end, `__t(${str(node.value)})`)
         }

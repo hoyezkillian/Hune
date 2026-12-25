@@ -1,0 +1,22 @@
+{
+  "Sécurité": "Security",
+  "Jeux": "Games",
+  "Brief du matin": "Morning brief",
+  "Préparation…": "Getting it ready…",
+  "Actualiser": "Refresh",
+  "Ton premier résumé arrive à {0} h. Pressé ? Clique sur « Actualiser ».": "Your first summary arrives at {0}:00. In a hurry? Click “Refresh”.",
+  "Masquer le détail": "Hide details",
+  "Voir le détail": "Show details",
+  "L’IA n’a pas répondu, voici la version simple. (": "The AI didn’t answer, here’s the simple version. (",
+  "Envie d’un vrai texte ? Installe {0}, une IA gratuite.": "Want a real text? Install {0}, a free AI.",
+  "écrit par": "written by",
+  "Heure du brief": "Brief time",
+  "h": ":00",
+  "L’envoyer aussi dans Discord": "Send it to Discord too",
+  "Lien du salon Discord": "Discord channel link",
+  "· actuel :": "· current:",
+  "Dernier envoi Discord :": "Last Discord message:",
+  "Enregistrer": "Save",
+  "Envoyer le brief maintenant": "Send the brief now",
+  "Brief envoyé dans Discord.": "Brief sent to Discord."
+}

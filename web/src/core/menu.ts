@@ -1,6 +1,8 @@
 // Rangement du menu de gauche, choisi par chacun : groupes, ordre, noms et icônes.
 // Uniquement des calculs, sans affichage ; gardé dans les réglages (core/prefs.ts).
 
+import { asWritten } from '../i18n'
+
 /** Les modules du menu (détails dans core/modules.tsx) */
 export const moduleIds = ['tidy', 'care', 'security', 'home', 'modes', 'tools', 'gaming', 'stream', 'editor'] as const
 export type ModuleId = (typeof moduleIds)[number]
@@ -23,6 +25,14 @@ export const defaultFamilies: Family[] = [
   { id: 'media', title: 'Jeux et vidéos', modules: ['gaming', 'stream', 'editor'] },
 ]
 
+// Un groupe resté à son titre d'origine suit la langue ; un titre choisi ne change jamais.
+const originalTitles: Record<string, string[]> = {
+  computer: [asWritten('Ton ordinateur'), asWritten('Your computer')],
+  media: [asWritten('Jeux et vidéos'), asWritten('Games and videos')],
+}
+const titleOf = (id: string, title: string) =>
+  (originalTitles[id]?.includes(title) && defaultFamilies.find((f) => f.id === id)?.title) || title.slice(0, NAME_MAX)
+
 export const NAME_MAX = 24
 export const FAMILIES_MAX = 8
 
@@ -42,7 +52,7 @@ export function parseFamilies(data: unknown): Family[] {
     if (!isObject(f) || typeof f.id !== 'string' || typeof f.title !== 'string' || ids.has(f.id)) continue
     ids.add(f.id)
     const modules = (Array.isArray(f.modules) ? f.modules : []).filter(isModule).filter((m) => !seen.has(m) && seen.add(m))
-    families.push({ id: f.id, title: f.title.slice(0, NAME_MAX), modules })
+    families.push({ id: f.id, title: titleOf(f.id, f.title), modules })
   }
   if (families.length === 0) return defaultFamilies
   for (const from of defaultFamilies) {
