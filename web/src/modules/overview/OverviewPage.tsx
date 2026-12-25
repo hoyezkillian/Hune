@@ -7,6 +7,7 @@ import { useHome, useSecurity, useSystem, useTwitch, useUpdate } from '../../cor
 import { ActionsProvider } from '../actions/ActionsProvider'
 import { BriefCard } from '../brief/BriefCard'
 import { ModesWidget } from '../modes/ModesWidget'
+import { SavingsCard } from '../savings/SavingsCard'
 import { ScamCard } from '../security/ScamCard'
 import { findIssues } from '../security/issues'
 import { findAttention } from './attention'
@@ -67,6 +68,7 @@ export function OverviewPage() {
     gaming: () => <GamingWidget now={now} />,
     backups: () => <BackupsWidget home={home.data} />,
     shortcuts: () => <ShortcutsWidget />,
+    savings: () => <SavingsCard />,
   }
 
   return (

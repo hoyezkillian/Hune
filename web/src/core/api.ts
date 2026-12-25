@@ -18,10 +18,11 @@ import type { ObsSource, ObsState } from './types'
 import { demoShortcuts } from './mockShortcuts'
 import type { ShortcutsOverview } from './types'
 import { modeChoices, modesOverview } from './mockModes'
+import { savingsOverview } from './mockSavings'
 import { twitchOverview } from './mockTwitch'
 import { clipsOverview, editorOverview, publishStatus } from './mockEditor'
 import { careDiagnosis, careOverview } from './mockCare'
-import type { ClipsOverview, CareCleanResult, CareDiagnosis, CareOverview, ActionsState, LinkFacts, TwitchChat, Mode, ModeChoices, ModeId, ModeResult, ModesOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
+import type { Savings, ClipsOverview, CareCleanResult, CareDiagnosis, CareOverview, ActionsState, LinkFacts, TwitchChat, Mode, ModeChoices, ModeId, ModeResult, ModesOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
   interface Window {
@@ -505,6 +506,9 @@ export const addGoal = (g: { appId: number; title: string; targetHours: number }
 export const setGoalDone = (id: string, done: boolean) => send('PUT', `/api/gaming/goals/${encodeURIComponent(id)}`, { done })
 export const saveNote = (n: { id?: string; appId: number; kind: 'build' | 'note'; title: string; content: string }) => send<GameNote>('POST', '/api/gaming/notes', n)
 export const deleteGamingItem = (kind: 'goals' | 'notes' | 'tutorials', id: string) => send('DELETE', `/api/gaming/${kind}/${encodeURIComponent(id)}`)
+
+/** Applis et onglets évités grâce à Hune */
+export const useSavings = () => usePolled<Savings>('/api/savings', savingsOverview, 30_000)
 
 // ── Modes en un clic ──────────────────────────────────────
 

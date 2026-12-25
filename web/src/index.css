@@ -585,6 +585,28 @@ select.input { font-family: var(--sans); }
 .session-list .item-top > .mono { white-space: nowrap; }
 @media (max-width: 720px) { .session-week { grid-template-columns: 1fr; } }
 
+/* « Tu as économisé » : une case pleine = une appli, une case vide = un onglet */
+.saved-top { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 18px 32px; }
+.saved-numbers { display: flex; gap: 32px; }
+.saved-numbers p { display: grid; gap: 6px; margin: 0; }
+.saved-numbers b { font-size: 52px; line-height: .9; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.saved-numbers span { display: flex; align-items: center; gap: 7px; color: var(--dim); font-size: 13px; }
+.saved-numbers i, .saved-title i, .saved-cells i { flex: none; width: 9px; height: 9px; border: 1.5px solid var(--accent); border-radius: 2px; background: var(--accent); }
+.saved-numbers i.is-tab, .saved-title i.is-tab, .saved-cells i.is-tab { background: none; }
+.saved-week { display: grid; grid-template-columns: repeat(7, minmax(28px, 1fr)); flex: 0 1 360px; gap: 8px; }
+.saved-week > div { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 7px; color: var(--dim); font-size: 11.5px; }
+.saved-week .is-today { color: var(--fg); }
+.saved-cells { display: flex; flex-wrap: wrap-reverse; align-content: flex-start; align-self: end; gap: 3px; width: 33px; min-height: 9px; }
+.saved-line { margin: 16px 0 0; }
+.saved-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; margin: 20px 0 14px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.saved-title { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 13.5px; }
+.saved-list { margin: 0; padding: 0; list-style: none; }
+.saved-list li { display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.saved-list li:last-child { border-bottom: 0; }
+.saved-list li > :last-child { grid-column: 1 / -1; }
+.card-body > .saved-line + .howto { margin-top: 12px; }
+@media (max-width: 720px) { .saved-lists { grid-template-columns: 1fr; } .saved-week { flex-basis: 100%; } }
+
 /* Brief du matin (accueil) */
 .brief-hello { margin: 0 0 10px; font-size: 17px; }
 .brief-ai { margin-bottom: 6px; }
