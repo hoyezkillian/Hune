@@ -42,7 +42,7 @@ export const liveOverview: LiveOverview = {
     id: 'demo', title: 'Malenia sans invocation (tentative 14)', game: 'ELDEN RING', start: at(0), end: at(134), minutes: 134,
     peakViewers: Math.max(...samples.map((x) => x.viewers)), peakAt: at(80), avgViewers: 31, droppedPct: 0.1, renderPct: 0, encodePct: 0, cpuAvg: 44.2, cpuMax: 93.1, avgKbps: 6000,
     gameFpsAvg: 58.7, gpuTempMax: 74, hasObs: true, level: 'warning',
-    verdict: '0,1 % d’images perdues à cause de la connexion : baisse le débit vidéo dans OBS (Paramètres › Sortie) ou passe en câble.',
+    verdict: 'Courte coupure de connexion pendant le live, 0,1 % d’images perdues en tout. Si ça revient, passe en câble.',
     moments: [
       { at: at(62), offsetMinutes: 62, kind: 'network', level: 'warning', text: 'Connexion : 18 % d’images perdues pendant cette minute', viewers: 41 },
       { at: at(80), offsetMinutes: 80, kind: 'peak', level: 'ok', text: 'Pic à 48 spectateurs', viewers: 48 },

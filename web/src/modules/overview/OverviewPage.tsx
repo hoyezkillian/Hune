@@ -1,3 +1,4 @@
+import { mark } from '../../core/format'
 import { useEffect, useState, type ReactNode } from 'react'
 import { AgentError } from '../../components/AgentStatus'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
@@ -84,7 +85,7 @@ export function OverviewPage() {
           <>
             <span className={`pill ${problems ? 'is-critical' : ''}`}>
               <StatusDot status={problems ? 'critical' : 'ok'} />
-              {problems ? `${problems} point${problems > 1 ? 's' : ''} à vérifier` : 'Tout va bien'}
+              {problems ? `${problems} point${mark(problems)} à vérifier` : 'Tout va bien'}
             </span>
             {!editing && (
               <button type="button" className="button button-sm" data-opens="customize" onClick={() => setBefore(layout)}>
@@ -118,6 +119,7 @@ export function OverviewPage() {
           <button type="button" className="button button-primary" onClick={() => setBefore(layout)}>Choisir mes widgets</button>
         </section>
       ) : (
+        <div className="widgets-room">
         <div ref={gridRef} className={`widgets ${editing ? 'is-editing' : ''}`}>
           {editing && layout.length === 0 && <p className="widgets-drop muted">Glisse un bloc ici.</p>}
           {placed.map((w) => {
@@ -136,6 +138,7 @@ export function OverviewPage() {
               </div>
             )
           })}
+        </div>
         </div>
       )}
     </ActionsProvider>

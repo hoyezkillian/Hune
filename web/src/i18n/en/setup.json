@@ -5,7 +5,6 @@
   "Steam et IA": "Steam and AI",
   "C’est prêt": "You’re all set",
   "Quelques minutes pour un Hune à ta mesure. Tout est facultatif.": "A few minutes to make Hune fit you. Everything is optional.",
-  "réglées": "done",
   "Étapes": "Steps",
   "réglé": "done",
   "Retour": "Back",
@@ -27,7 +26,6 @@
   "Steam est trouvé, tes jeux s’affichent déjà.": "Steam was found, your games are already showing.",
   "Steam est introuvable sur ce PC. Tu peux relier ton compte ci-dessous.": "Steam can’t be found on this PC. You can connect your account below.",
   "Tout est en place": "Everything is in place",
-  "Tu peux revenir ici quand tu veux : « Premier lancement », en bas du menu.": "You can come back here whenever you want: “First setup”, at the bottom of the menu.",
   "Hune continue de veiller tant que son icône est présente près de l’horloge.": "Hune keeps watching as long as its icon is there near the clock.",
   "Démo : les réglages se font dans l’application.": "Demo: settings are made in the app.",
   "Tu as déjà Hune ailleurs ?": "Already using Hune somewhere else?",
@@ -113,5 +111,11 @@
   "Votre colis est bloqué.": "Your parcel is on hold.",
   "Payez 1,99 € ici": "Pay €1.99 here",
   "Louche !": "Shady!",
-  "Téléphone": "Phone"
+  "Téléphone": "Phone",
+  "Tu peux revenir ici quand tu veux : « Premier lancement », dans la barre du haut.": "You can come back here whenever you want: “First setup”, in the top bar.",
+  "réglée{0}": "done",
+  ": ferme ce qui traîne, et le rouvre quand tu veux.": ": closes what’s lying around, and reopens it whenever you want.",
+  ": trouve ce qui le ralentit et fait de la place.": ": finds what slows it down and makes room.",
+  ": prépare ton PC en un clic, pour jouer ou travailler.": ": gets your PC ready in one click, to play or to work.",
+  ": allège, convertit et assemble tes fichiers.": ": shrinks, converts and merges your files."
 }

@@ -37,7 +37,7 @@ const metricsState: Record<string, Metrics> = {
     ],
     cpuHistory: seedHistory(23, 12, 3, 95),
     ramHistory: seedHistory(34, 4, 20, 90),
-    cpuPerCore: [21, 34, 12, 25],
+    cpuPerCore: [21, 34, 12, 25, 18, 29],
     swapUsedGb: 0.2,
     swapTotalGb: 2,
     processes: 214,

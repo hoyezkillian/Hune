@@ -128,7 +128,7 @@ function MenuOptions() {
       <p className="muted small">Attrape une ligne par ses points pour la déplacer. Clique sur un nom ou une icône pour les changer.</p>
       <MenuLook />
       <fieldset>
-        <legend>En bas du menu</legend>
+        <legend>Dans la barre du haut</legend>
         {(Object.keys(footNames) as FootId[]).filter((id) => id !== 'site' || !isLive).map((id) => (
           <label key={id} className="check small">
             <input type="checkbox" checked={!footHidden.includes(id)} onChange={(e) => setPrefs({ footHidden: e.target.checked ? footHidden.filter((f) => f !== id) : [...footHidden, id] })} />

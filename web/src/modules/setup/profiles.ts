@@ -24,17 +24,17 @@ export const profiles: readonly Profile[] = [
   {
     id: 'games', label: 'Je joue', sub: 'Des parties fluides et le bon jeu pour ce soir',
     modules: ['tidy', 'care', 'security', 'modes', 'tools', 'gaming'], palette: 'amethyst',
-    widgets: ['start', 'modes', 'gaming', 'disks', 'tidy', 'machines', 'todo', 'risk', 'scam', 'savings'],
+    widgets: ['start', 'modes', 'gaming', 'todo', 'tidy', 'machines', 'disks', 'risk', 'savings', 'scam'],
   },
   {
     id: 'stream', label: 'Je stream', sub: 'Ton live, ton chat et tes clips au même endroit',
     modules: ['tidy', 'care', 'security', 'modes', 'tools', 'gaming', 'stream', 'editor'], palette: 'dusk',
-    widgets: ['start', 'brief', 'live', 'todo', 'modes', 'machines', 'tidy', 'gaming', 'disks', 'scam', 'savings'],
+    widgets: ['start', 'brief', 'live', 'todo', 'machines', 'modes', 'gaming', 'tidy', 'disks', 'savings', 'scam'],
   },
   {
     id: 'work', label: 'Je travaille', sub: 'Un PC rangé, des fichiers prêts et à l’abri',
     modules: ['tidy', 'care', 'security', 'home', 'modes', 'tools'], palette: 'ocean',
-    widgets: ['start', 'brief', 'tidy', 'modes', 'backups', 'disks', 'todo', 'risk', 'scam', 'savings'],
+    widgets: ['start', 'brief', 'todo', 'backups', 'tidy', 'modes', 'disks', 'risk', 'savings', 'scam'],
   },
   {
     id: 'all', label: 'Un peu de tout', sub: 'Tout Hune, sans rien masquer',

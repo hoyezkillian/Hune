@@ -1,0 +1,66 @@
+/* Barre du haut (TopBar.tsx). --bar : sa hauteur à l'écran, texte agrandi compris. Une carte ou un
+   menu qui reste collé en haut s'arrête dessous : voir --bar et --bar-page (dans une page, déjà agrandie). */
+:root { --bar-page: 56px; --bar: calc(var(--bar-page) * var(--text-zoom, 1)); }
+
+.topbar { position: sticky; top: 0; z-index: 30; display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(200px, min(460px, 30%)) minmax(0, 1fr); align-items: center; gap: 16px; height: var(--bar); padding: 0 14px; border-bottom: 1px solid var(--rule); background: var(--panel); container: topbar / inline-size; }
+.topbar > * { zoom: var(--text-zoom, 1); }
+.top-start, .top-end { display: flex; align-items: center; min-width: 0; }
+.top-start { gap: 8px; }
+.top-end { justify-content: flex-end; gap: 4px; }
+.top-brand { display: flex; align-items: center; gap: 11px; font-weight: 650; font-size: 17px; letter-spacing: -.01em; text-decoration: none; }
+
+.top-ask { display: flex; align-items: center; gap: 10px; min-width: 0; height: 38px; padding: 0 12px 0 14px; border: 1px solid var(--rule); border-radius: 999px; background: var(--bg); color: var(--dim); font: 500 14px var(--sans); cursor: pointer; transition: border-color .15s, color .15s; }
+.top-ask:hover { border-color: var(--dim); color: var(--fg); }
+.top-ask svg { flex: none; }
+.top-ask > span:not(.kbd) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-ask .kbd { flex: none; padding: 1px 8px; border-radius: 999px; font-size: 11px; }
+
+/* Une icône seule ; au survol, le bouton se déplie en glissant et montre son nom. Il grandit vers la
+   gauche : le curseur reste dessus, et les boutons à sa droite ne bougent pas. */
+.top-link { display: inline-grid; flex: none; grid-template-columns: auto 0fr; justify-content: start; align-items: center; height: 36px; padding: 0 9px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--dim); font: 500 13.5px var(--sans); white-space: nowrap; text-decoration: none; cursor: pointer; transition: grid-template-columns .28s cubic-bezier(.2, .8, .2, 1), background .15s, color .15s; }
+.top-link > span { min-width: 0; overflow: hidden; opacity: 0; transition: opacity .2s; }
+.top-link > span::before { content: ""; display: inline-block; width: 9px; }
+.top-link svg { width: 18px; height: 18px; transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+.top-link:is(:hover, :focus-visible, [aria-current="page"]) { background: var(--panel-2); color: var(--fg); }
+.top-link:focus-visible { grid-template-columns: auto 1fr; }
+.top-link:focus-visible > span { opacity: 1; }
+@media (hover: hover) {
+  .top-link:hover { grid-template-columns: auto 1fr; border-color: var(--rule); }
+  .top-link:hover > span { opacity: 1; }
+  .top-link:is([href="#/settings"], button):hover svg { transform: rotate(45deg); }
+}
+
+.top-state { display: flex; flex: none; align-items: center; margin-right: 6px; padding-right: 14px; border-right: 1px solid var(--rule); }
+.top-state .status-dot { flex: none; margin: 0 11px 0 4px; }
+.top-state p { display: grid; margin: 0; font: 500 12.5px/1.35 var(--sans); white-space: nowrap; }
+.top-version { color: var(--dim); }
+.top-check { margin-left: 5px; padding: 0 3px; border: 0; background: none; color: var(--dim); font: 13px/1 var(--mono); cursor: pointer; }
+.top-check:hover { color: var(--fg); }
+.top-check:disabled { opacity: .5; cursor: wait; }
+
+.top-update { position: relative; flex: none; margin-right: 10px; }
+.top-update .button { min-height: 34px; border-radius: 999px; white-space: nowrap; }
+.top-update p { position: absolute; top: calc(100% + 14px); right: 0; width: max-content; max-width: 290px; margin: 0; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--fg); font-size: 13.5px; box-shadow: 0 10px 30px rgb(0 0 0 / .28); }
+
+/* La place manque : l'état se réduit à la version, puis à son point. */
+@container topbar (max-width: 1400px) { .top-state p > span:first-child:not(:only-child) { display: none; } }
+@container topbar (max-width: 1000px) {
+  .top-state { margin: 0; padding: 0; border: 0; }
+  .top-state p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* Appli installée : la barre laisse la place des boutons de Windows et sert à déplacer la fenêtre. */
+@media (display-mode: window-controls-overlay) {
+  .topbar { padding-left: calc(14px + env(titlebar-area-x, 0px)); padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 14px); -webkit-app-region: drag; app-region: drag; user-select: none; }
+  .topbar :is(a, button) { -webkit-app-region: no-drag; app-region: no-drag; }
+}
+
+@media (max-width: 760px) {
+  :root { --bar-page: 50px; }
+  .topbar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding-inline: 10px 6px; }
+  .topbar :is(.menu-toggle, .top-brand span, .top-state) { display: none; }
+  .top-ask { height: 36px; }
+  .top-end { gap: 0; }
+  .top-link { padding-inline: 8px; }
+  .top-update .button { padding-inline: 10px; }
+}

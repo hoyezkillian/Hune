@@ -27,7 +27,7 @@ export function InstallButton() {
   if (!prompt) return null
   return (
     <button
-      className="side-link"
+      className="top-link"
       type="button"
       onClick={async () => {
         await prompt.prompt()

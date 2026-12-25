@@ -36,7 +36,6 @@
   "Tout voir": "See all",
   "Aucune alerte ces dernières 24 h. Tout est calme.": "No alerts in the last 24 h. All quiet.",
   "À traiter": "To do",
-  "tous modules": "all modules",
   "Rien à faire, tout est en ordre.": "Nothing to do, everything is in order.",
   "Aucun disque lu pour l’instant.": "No disk read yet.",
   "libres · {0} %": "free · {0}%",
@@ -75,7 +74,6 @@
   "Sauvegarde « {0} » en échec{1}": "Backup “{0}” failed{1}",
   "En live : {0} ({1} spectateurs)": "Live: {0} ({1} viewers)",
   "Live prévu à {0} : {1}": "Stream planned at {0}: {1}",
-  "Nouvelle version {0} disponible (bouton en bas du menu)": "New version {0} available (button at the bottom of the menu)",
   "Par où commencer": "Where to start",
   "Tout ce que Hune peut faire pour toi.": "Everything Hune can do for you.",
   "Ta journée en quelques lignes : sécurité, PC, lives et jeux.": "Your day in a few lines: security, PC, streams and games.",
@@ -95,5 +93,8 @@
   "L’état de tes sauvegardes planifiées.": "The state of your scheduled backups.",
   "Les actions les plus courantes, en un clic.": "The most common actions, in one click.",
   ": {0} · {1} spectateurs": ": {0} · {1} viewers",
-  "cette semaine · {0} partie{1}": "this week · {0} session{1}"
+  "cette semaine · {0} partie{1}": "this week · {0} session{1}",
+  "Réduire la liste": "Show less",
+  "Voir les {0}": "See all {0}",
+  "Nouvelle version {0} disponible (bouton en haut)": "New version {0} available (button at the top)"
 }

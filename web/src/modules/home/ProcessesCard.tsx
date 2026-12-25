@@ -28,7 +28,7 @@ export function ProcessesCard({ byCpu, byRam }: { byCpu: Proc[]; byRam: Proc[] }
             return (
               <li key={p.name}>
                 <div className="item-top">
-                  <span className="mono">{p.name}{p.count > 1 && <span className="muted"> ×{p.count}</span>}</span>
+                  <span className="mono" title={p.name}>{p.name}{p.count > 1 && <span className="muted"> ×{p.count}</span>}</span>
                   <span className="small"><b>{dec(p.cpuPercent)} %</b> <span className="muted">· {formatMb(p.ramMb)}</span></span>
                 </div>
                 <div className="proc-bar" aria-hidden><span style={{ width: `${(v / max) * 100}%` }} /></div>

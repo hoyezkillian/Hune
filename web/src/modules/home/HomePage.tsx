@@ -5,7 +5,7 @@ import { Chart, CoreGrid } from '../../components/Chart'
 import { Fold } from '../../components/Help'
 import { Boxes, Card, Meter, PageHero, Stat, StatusDot } from '../../components/ui'
 import { useHardware, useHome, useSecurity, useSystem } from '../../core/api'
-import { dec, formatGb, formatRate, formatUptime, levelFor, niceCeilBytes, pct } from '../../core/format'
+import { dec, formatGb, formatRate, formatUptime, levelFor, mark, niceCeilBytes, pct } from '../../core/format'
 import { BackupsCard } from './BackupsCard'
 import { ProcessesCard } from './ProcessesCard'
 import { HardwareCard } from './HardwareCard'
@@ -128,7 +128,7 @@ export function HomePage() {
         </div>
         <HardwareCard hw={hw} />
         <div className="grid-2 mt">
-          <Card title="Services" help="services" action={services?.available && <a href="#/security">{services.running} actifs / {services.total}</a>} flush>
+          <Card title="Services" help="services" action={services?.available && <a href="#/security">{services.running} actif{mark(services.running)} / {services.total}</a>} flush>
             {!services || services.items.length === 0 ? <p className="empty muted">Aucun service suivi sur cette machine.</p> : (
               <ul className="items">
                 {services.items.map((s) => {

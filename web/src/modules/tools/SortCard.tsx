@@ -1,3 +1,4 @@
+import { mark } from '../../core/format'
 import { useState } from 'react'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
@@ -5,8 +6,8 @@ import { getLooseDownloads, sortDownloads, undoSort } from '../../core/api'
 import type { DownloadFamily, SortResult } from '../../core/types'
 import { fileSize } from './files'
 
-const files = (n: number) => `${n} fichier${n > 1 ? 's' : ''}`
-const report = (r: SortResult, done: string) => `${files(r.moved)} ${done}${r.moved > 1 ? 's' : ''}.${r.skipped ? ` ${files(r.skipped)} encore ouvert${r.skipped > 1 ? 's' : ''}, laissé${r.skipped > 1 ? 's' : ''} en place.` : ''}`
+const files = (n: number) => `${n} fichier${mark(n)}`
+const report = (r: SortResult, done: string) => `${files(r.moved)} ${done}${mark(r.moved)}.${r.skipped ? ` ${files(r.skipped)} encore ouvert${mark(r.skipped)}, laissé${mark(r.skipped)} en place.` : ''}`
 
 /** Ranger le dossier Téléchargements par type. On voit tout avant, et tout peut être remis. */
 export function SortCard({ canUndo, reload }: { canUndo: number; reload: () => void }) {

@@ -1,3 +1,4 @@
+import { mark } from '../../core/format'
 import { useState, type FormEvent } from 'react'
 import { Card } from '../../components/ui'
 import { generateTutorial, searchTutorials } from '../../core/api'
@@ -116,7 +117,7 @@ export function ResearchPanel({ game, goals, notes, aiReady, onTutorial }: { gam
             <button type="button" className="button button-primary" disabled={busy !== null || !aiReady} onClick={generate}>
               {busy === 'ai' ? 'Ton IA écrit le tuto…' : count > 0 ? `Écris-moi un tuto avec ${count > 1 ? `ces ${count} sources` : 'cette source'}` : 'Écris-moi un tuto'}
             </button>
-            <span className="muted small">{aiReady ? `L’IA tient compte de tes ${notes} note${notes > 1 ? 's' : ''} et ${goals.length} objectif${goals.length > 1 ? 's' : ''}.` : 'Il faut d’abord une IA : ouvre « Réglages » en haut de la page.'}</span>
+            <span className="muted small">{aiReady ? `L’IA tient compte de tes ${notes} note${mark(notes)} et ${goals.length} objectif${mark(goals.length)}.` : 'Il faut d’abord une IA : ouvre « Réglages » en haut de la page.'}</span>
           </div>
         </>
       )}

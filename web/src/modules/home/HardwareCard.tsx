@@ -1,6 +1,6 @@
 // Fiche des composants de la machine, présentée comme une fiche technique.
 import { Card } from '../../components/ui'
-import { agree, formatGb } from '../../core/format'
+import { agree, formatGb, mark } from '../../core/format'
 import type { Hardware } from '../../core/types'
 
 const dash = (s: string | number | undefined) => (s === undefined || s === '' || s === 0 ? '—' : s)
@@ -46,7 +46,7 @@ export function HardwareCard({ hw }: { hw: Hardware | undefined }) {
           {hw.gpus.length === 0 ? <Row label="carte graphique" value="" /> : hw.gpus.map((g, i) => (
             <Row key={g.name + i} label={i === 0 ? 'carte graphique' : ''} value={g.name} sub={join(g.vramGb ? `${g.vramGb} Go de VRAM` : '', g.driverVersion ? `· pilote ${g.driverVersion}` : '')} />
           ))}
-          <Row label="mémoire" value={join(`${Math.round(hw.memory.totalGb)} Go`, ramDetail)} sub={mods.length ? `${mods.length} barrette${mods.length > 1 ? 's' : ''}${hw.memory.slotsTotal ? ` sur ${hw.memory.slotsTotal} emplacements` : ''}` : 'détail des barrettes indisponible sur ce système'} />
+          <Row label="mémoire" value={join(`${Math.round(hw.memory.totalGb)} Go`, ramDetail)} sub={mods.length ? `${mods.length} barrette${mark(mods.length)}${hw.memory.slotsTotal ? ` sur ${hw.memory.slotsTotal} emplacements` : ''}` : 'détail des barrettes indisponible sur ce système'} />
           <Row label="carte mère" value={join(hw.board.manufacturer, hw.board.product)} sub={hw.bios ? `BIOS ${hw.bios}` : undefined} />
           {(hw.system.manufacturer || hw.system.product) && <Row label="modèle" value={join(hw.system.manufacturer, hw.system.product)} />}
           <Row label="système" value={hw.os.name} sub={hw.os.kernel ? `noyau ${hw.os.kernel}` : undefined} />

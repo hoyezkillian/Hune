@@ -46,7 +46,7 @@ export interface Prefs {
   /** Noms et icônes changés par la personne ; les autres gardent ceux de Hune */
   names: Partial<Record<ModuleId, string>>
   moduleIcons: Partial<Record<ModuleId, MenuIconId>>
-  /** Liens du bas retirés du menu */
+  /** Liens retirés de la barre du haut */
   footHidden: FootId[]
 }
 

@@ -205,5 +205,7 @@
   "Steam ne répond pas pour l’instant{0}": "Steam isn’t responding right now{0}",
   "cette semaine : {0} · {1} partie{2}": "this week: {0} · {1} session{2}",
   "jeu{0} jamais proposé{1}": "hidden from suggestions",
-  "Dans l’Assistant, après ton accord : les questions auxquelles Hune ne sait pas répondre seul, les réponses de l’IA, et cette même liste.": "In the Assistant, once you agree: the questions Hune can’t answer on its own, the AI’s answers, and that same list."
+  "Dans l’Assistant, après ton accord : les questions auxquelles Hune ne sait pas répondre seul, les réponses de l’IA, et cette même liste.": "In the Assistant, once you agree: the questions Hune can’t answer on its own, the AI’s answers, and that same list.",
+  "source{0}": "source{0}",
+  "atteints": "reached"
 }

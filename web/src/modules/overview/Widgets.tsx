@@ -1,10 +1,10 @@
 // Les widgets de la vue d'ensemble. Chacun est une carte autonome ;
 // les données communes (mesures, sécurité, Home, Twitch) sont lues une fois par OverviewPage.
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { IconArchive, IconBolt, IconBroom, IconGamepad, IconShield, IconSliders, IconTwitch, IconWrench } from '../../components/icons'
 import { Card, Meter, Sparkline, StatusDot } from '../../components/ui'
 import { isLive, useGaming } from '../../core/api'
-import { formatGb, formatUptime, pct, timeAgo } from '../../core/format'
+import { formatGb, formatUptime, pct, timeAgo, mark } from '../../core/format'
 import type { HomeOverview, Machine, Metrics, SecurityEvent, SecurityReport, TwitchOverview } from '../../core/types'
 import { ActionButton } from '../actions/ActionButton'
 import { closeAction } from '../actions/actions'
@@ -99,22 +99,27 @@ export function AlertsWidget({ alerts, closedReason }: { alerts: SecurityEvent[]
         ? <p className="empty muted">{closedReason}</p>
         : alerts.length === 0
           ? <EmptyArt art={artCalm} text="Aucune alerte ces dernières 24 h. Tout est calme." />
-          : <EventList events={alerts.slice(0, 5)} empty="" />}
+          : <EventList events={alerts.slice(0, 3)} empty="" />}
     </Card>
   )
 }
 
+/** Au-delà, la carte se replie : la vue d'ensemble doit tenir à l'écran. */
+const TODO_MAX = 4
+
 export function TodoWidget({ todo }: { todo: Attention[] }) {
   const state = useActions()?.state
+  const [all, setAll] = useState(false)
+  const more = todo.length - TODO_MAX
   // Mémoire pleine : on propose de fermer le plus gourmand des programmes qui peuvent l'être.
   const actionOf = (t: Attention) => t.action ?? (state && t.heavy?.map((p) => closeAction(state, p.name)).find(Boolean))
   return (
-    <Card title="À traiter" action={<span className="mono muted">tous modules</span>} flush>
+    <Card title="À traiter" action={more > 0 && <button type="button" className="linkbtn" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Réduire la liste' : `Voir les ${todo.length}`}</button>} flush>
       {todo.length === 0 ? (
         <EmptyArt art={'  \\o/\n   |\n  / \\'} text="Rien à faire, tout est en ordre." />
       ) : (
         <ul className="items">
-          {todo.map((t) => (
+          {(all ? todo : todo.slice(0, TODO_MAX)).map((t) => (
             <li key={t.where + t.text} className={`accent-${t.level}`}>
               <div className="item-act">
                 <div><a href={t.href}><b>{t.text}</b></a> <span className="muted small">{t.where}</span></div>
@@ -237,7 +242,7 @@ export function GamingWidget({ now }: { now: Date }) {
               </div>
             ))}
           </div>
-          <p className="muted small">{duration(stats.weekMinutes)} cette semaine · {stats.weekSessions} partie{stats.weekSessions > 1 ? 's' : ''}{stats.topGame ? ` · surtout ${stats.topGame}` : ''}</p>
+          <p className="muted small">{duration(stats.weekMinutes)} cette semaine · {stats.weekSessions} partie{mark(stats.weekSessions)}{stats.topGame ? ` · surtout ${stats.topGame}` : ''}</p>
         </>
       )}
     </Card>

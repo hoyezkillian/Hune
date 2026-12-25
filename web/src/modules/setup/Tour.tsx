@@ -72,8 +72,8 @@ function useTarget(step: TourStep): Target | null {
       if (area && main && (settled < 5 || !inView(rectOf(main)))) {
         settled++
         const fits = area.offsetHeight < window.innerHeight * 0.6
-        // Le menu reste en place : inutile de faire bouger la page derrière lui.
-        const block = area.closest('.sidebar') ? 'nearest' : 'center'
+        // Le menu et la barre du haut restent en place : inutile de faire bouger la page derrière lui.
+        const block = area.closest('.sidebar, .topbar') ? 'nearest' : 'center'
         ;(fits ? area : main).scrollIntoView({ block, inline: 'nearest', behavior: 'instant' })
         // Sur un téléphone, la bulle prend tout le haut : le bouton descend un peu pour rester visible.
         if (block === 'center' && window.innerWidth < 700) window.scrollBy({ top: -window.innerHeight * 0.15, behavior: 'instant' })

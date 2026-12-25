@@ -1,24 +1,7 @@
-// Petite carte du réseau local, pour le fond de la vue d'ensemble. ● = LED qui clignote.
+// Petite carte du réseau local, dans l'en-tête de la vue d'ensemble. ● = LED qui clignote.
+// Trois lignes seulement : la page doit tenir à l'écran.
 export const networkArt = [
-  '                    .-~~~~~~~~-.',
-  '                 .-(  internet  )-.',
-  '                  `-.__________.-´',
-  '                         │',
-  '                  ┌──────┴──────┐',
-  '                  │  box   ●    │',
-  '                  └──────┬──────┘',
-  '            ┌────────────┼────────────┐',
-  '            │            │            │',
-  '     ┌──────┴─────┐ ┌────┴─────┐ ┌────┴─────┐',
-  '     │ srv-home ● │ │ pc     ● │ │ rpi-dns  │',
-  '     │ ########   │ │ [==]     │ │ ::  o    │',
-  '     └──────┬─────┘ └──────────┘ └──────────┘',
-  '            │',
-  '      ┌─────┴─────┐',
-  '      │ backup  ● │',
-  '      └───────────┘',
-  '',
-  '   ping srv-home   0.4 ms  ●',
-  '   ping pc         0.9 ms  ●',
-  '   ping rpi-dns    timeout',
+  '   .-~~~~~~~~-.     ┌─────────┐     ┌─ srv-home ● ── backup ●',
+  '  (  internet  )────│  box  ● │─────┼─ pc       ●',
+  '   `-.______.-´     └─────────┘     └─ rpi-dns  ●',
 ]

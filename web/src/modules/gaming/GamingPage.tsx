@@ -7,7 +7,7 @@ import { Boxes, Card, PageHero, Stat } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { deleteGamingItem, isLive, useGaming } from '../../core/api'
 import { goTo, selectGame, useSelectedGame } from '../../core/goto'
-import { timeAgo } from '../../core/format'
+import { mark, timeAgo } from '../../core/format'
 import type { Game, Tutorial } from '../../core/types'
 import { gamingArt } from './art'
 import { hoursOf } from './format'
@@ -148,7 +148,7 @@ export function GamingPage() {
                         <li key={t.id}>
                           <button type="button" className="item-top rowbtn" onClick={() => setOpenTuto(openTuto === t.id ? null : t.id)} aria-expanded={openTuto === t.id}>
                             <span><b>{t.question}</b>{name && <span className="muted small"> · {name}</span>}</span>
-                            <span className="muted small">{timeAgo(t.createdAt)} · {t.sources.length} sources</span>
+                            <span className="muted small">{timeAgo(t.createdAt)} · {t.sources.length} source{mark(t.sources.length)}</span>
                           </button>
                           {openTuto === t.id && (
                             <div className="tuto">

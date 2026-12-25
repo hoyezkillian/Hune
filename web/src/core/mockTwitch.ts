@@ -2,6 +2,8 @@
 import type { TwitchOverview } from './types'
 
 const h = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString()
+/** Dans n jours, à une heure ronde du soir */
+const evening = (days: number, hour: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return d.toISOString() }
 // pas de vraies miniatures en démo : l'interface affiche un cadre à la place
 const thumb = (_seed: string) => ''
 
@@ -29,8 +31,8 @@ export const twitchOverview: TwitchOverview = {
     { id: 'c3', title: 'Rage quit (non)', url: '#', thumbnailUrl: thumb('c3'), viewCount: 122, creatorName: 'keywoz', duration: 41, createdAt: h(-120) },
   ],
   schedule: [
-    { id: 's1', title: 'Elden Ring : Malenia no hit', start: h(30), end: h(34), category: 'ELDEN RING', canceled: false },
-    { id: 's2', title: 'Soirée viewers', start: h(78), end: h(81), category: 'Just Chatting', canceled: false },
+    { id: 's1', title: 'Elden Ring : Malenia no hit', start: evening(1, 19), end: evening(1, 23), category: 'ELDEN RING', canceled: false },
+    { id: 's2', title: 'Soirée viewers', start: evening(3, 20), end: evening(3, 23), category: 'Just Chatting', canceled: false },
   ],
   sessions: [
     { id: 'x5', startedAt: h(-30), lastSeen: h(-26), title: 'Elden Ring : build saignement', gameName: 'ELDEN RING', peakViewers: 41, avgViewers: 27 },
@@ -38,7 +40,7 @@ export const twitchOverview: TwitchOverview = {
     { id: 'x3', startedAt: h(-125), lastSeen: h(-122), title: 'Elden Ring : farm des runes', gameName: 'ELDEN RING', peakViewers: 35, avgViewers: 24 },
   ],
   plans: [
-    { id: 'p1', start: h(54), durationMinutes: 180, title: 'Découpe des meilleurs moments de la semaine', game: 'Just Chatting', notes: 'Préparer les clips avant' },
+    { id: 'p1', start: evening(2, 18), durationMinutes: 180, title: 'Découpe des meilleurs moments de la semaine', game: 'Just Chatting', notes: 'Préparer les clips avant' },
   ],
   ideas: [
     { id: 'i1', title: 'Tous les boss d’Elden Ring en un live', notes: 'Prévoir 8 h, pauses toutes les 2 h', tags: ['marathon', 'elden ring'], status: 'planned', createdAt: h(-200) },

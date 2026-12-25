@@ -64,7 +64,7 @@ export function findAttention(i: AttentionInput): Attention[] {
     }
   }
 
-  if (i.update?.available) out.push({ level: 'ok', text: `Nouvelle version ${i.update.latest} disponible (bouton en bas du menu)`, where: 'Hune', href: i.update.notesUrl })
+  if (i.update?.available) out.push({ level: 'ok', text: `Nouvelle version ${i.update.latest} disponible (bouton en haut)`, where: 'Hune', href: i.update.notesUrl })
 
   return out.sort((a, b) => order[a.level] - order[b.level])
 }

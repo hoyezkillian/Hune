@@ -14,7 +14,7 @@ export const menuIconIds = [
 ] as const
 export type MenuIconId = (typeof menuIconIds)[number]
 
-/** Les liens du bas qu'on peut masquer. « Réglages » reste toujours là. */
+/** Les liens de la barre du haut qu'on peut masquer. « Réglages » reste toujours là. */
 export const footIds = ['site', 'setup', 'theme'] as const
 export type FootId = (typeof footIds)[number]
 

@@ -23,7 +23,7 @@ import { SetupPage } from './modules/setup/SetupPage'
 import { SettingsPage } from './modules/settings/SettingsPage'
 import { FirstRun } from './modules/setup/FirstRun'
 import { SearchDialog } from './modules/search/SearchDialog'
-import { TitleBar } from './components/TitleBar'
+import { TopBar } from './components/TopBar'
 import { Splash } from './components/Splash'
 
 export type Route = 'landing' | 'overview' | 'assistant' | 'security' | 'home' | 'tidy' | 'care' | 'stream' | 'gaming' | 'editor' | 'modes' | 'tools' | 'setup' | 'settings'
@@ -99,8 +99,8 @@ function Dashboard() {
   return (
     <div className="app">
       <Splash />
-      <TitleBar page={pageLabel[route]} />
       <a className="skip-link" href="#contenu">Aller au contenu</a>
+      <TopBar current={route} />
       <Sidebar current={route} />
       <main id="contenu" className="app-main" key={route} data-route={route}>
         <div className="app-inner">

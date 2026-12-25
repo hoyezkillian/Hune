@@ -6,6 +6,7 @@ import (
 
 	"github.com/hoyezkillian/hune/agent/internal/security"
 	"github.com/hoyezkillian/hune/agent/internal/system"
+	"github.com/hoyezkillian/hune/agent/internal/text"
 )
 
 // Seuils des alertes de ressources. Volontairement fixes et prudents :
@@ -80,10 +81,10 @@ func (w *Watcher) Check(m system.Metrics, now time.Time) []security.Event {
 		switch {
 		case p >= DiskCritical:
 			out = append(out, ev("res-disk-crit-"+d.Mount+"-"+day, "critical",
-				fmt.Sprintf("Disque %s presque plein : %.0f %% (%.1f Go libres)", d.Mount, p, d.TotalGB-d.UsedGB)))
+				fmt.Sprintf("Disque %s presque plein : %.0f %% (%s Go libres)", d.Mount, p, text.Dec(d.TotalGB-d.UsedGB))))
 		case p >= DiskWarning:
 			out = append(out, ev("res-disk-warn-"+d.Mount+"-"+day, "warning",
-				fmt.Sprintf("Disque %s rempli à %.0f %% (%.1f Go libres)", d.Mount, p, d.TotalGB-d.UsedGB)))
+				fmt.Sprintf("Disque %s rempli à %.0f %% (%s Go libres)", d.Mount, p, text.Dec(d.TotalGB-d.UsedGB))))
 		}
 	}
 	return out

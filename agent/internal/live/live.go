@@ -22,6 +22,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/alerts"
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
 	"github.com/hoyezkillian/hune/agent/internal/i18n"
+	"github.com/hoyezkillian/hune/agent/internal/text"
 )
 
 // Settings : live.json, lisible par toi seul. Mot de passe et webhooks ne repartent jamais vers la page.
@@ -328,7 +329,7 @@ func RecapText(r Report) string {
 		line("👀 pic à %d spectateurs, %d en moyenne\n", r.PeakViewers, r.AvgViewers)
 	}
 	if r.HasOBS {
-		line("📡 images perdues : %.1f %% réseau · %.1f %% rendu · %.1f %% encodeur\n", r.DroppedPct, r.RenderPct, r.EncodePct)
+		line("📡 images perdues : %s %% réseau · %s %% rendu · %s %% encodeur\n", text.Dec(r.DroppedPct), text.Dec(r.RenderPct), text.Dec(r.EncodePct))
 	}
 	cpu := fmt.Sprintf("🖥️ CPU %.0f %% en moyenne, %.0f %% au plus", r.CPUAvg, r.CPUMax)
 	if r.GameFPSAvg != nil {

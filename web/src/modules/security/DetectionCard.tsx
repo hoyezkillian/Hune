@@ -1,6 +1,6 @@
 import { Help } from '../../components/Help'
 import { Card } from '../../components/ui'
-import { timeAgo } from '../../core/format'
+import { timeAgo, mark } from '../../core/format'
 import { ActionButton } from '../actions/ActionButton'
 import { closeAction, ipAction } from '../actions/actions'
 import { useActions } from '../actions/context'
@@ -96,7 +96,7 @@ function AttackerItem({ a }: { a: Attacker }) {
         <time className="muted small" dateTime={a.last}>{timeAgo(a.last)}</time>
       </div>
       <div className="muted small">
-        {a.failures} essai{a.failures > 1 ? 's' : ''} raté{a.failures > 1 ? 's' : ''}
+        {a.failures} essai{mark(a.failures)} raté{mark(a.failures)}
         {a.method && ` · ${methodLabel[a.method]}`}
         {a.users.length > 0 && <> · comptes essayés : <span className="mono">{a.users.join(', ')}</span></>}
         {a.succeeded && <> · <b>a fini par se connecter</b></>}
