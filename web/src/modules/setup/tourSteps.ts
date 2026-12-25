@@ -25,7 +25,7 @@ const stops = {
     title: 'Ton menu', text: 'Chaque ligne ouvre une page. Tu n’y vois que ce qui te sert, et tu peux tout changer quand tu veux.',
   },
   ask: {
-    id: 'ask', area: '.side-search', button: '.side-search',
+    id: 'ask', area: '.top-ask', button: '.top-ask',
     title: 'Demande, Hune s’en occupe', text: 'Écris ce que tu veux avec tes mots. Hune t’emmène au bon endroit, ou te propose de le faire pour toi.',
   },
   tonight: {
@@ -76,7 +76,7 @@ const stops = {
     title: 'Cette page est à toi', text: 'Ce bouton te laisse déplacer, ajouter ou retirer chaque bloc.',
   },
   settings: {
-    id: 'settings', route: 'overview', area: '.sidebar a[href="#/settings"]', button: '.sidebar a[href="#/settings"]',
+    id: 'settings', route: 'overview', area: '.topbar a[href="#/settings"]', button: '.topbar a[href="#/settings"]',
     title: 'À toi de jouer !', text: 'Couleurs, menu, téléphone : tout se règle ici. Tu peux aussi y refaire cette visite.',
   },
 } as const satisfies Record<string, Stop>

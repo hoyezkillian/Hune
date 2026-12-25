@@ -161,7 +161,7 @@ function StepContent({ step, status, twitch, gaming }: {
     case 'done':
       return (
         <Card title="Tout est en place">
-          <p>Tu peux revenir ici quand tu veux : « Premier lancement », en bas du menu.</p>
+          <p>Tu peux revenir ici quand tu veux : « Premier lancement », dans la barre du haut.</p>
           <p className="muted small">Hune continue de veiller tant que son icône est présente près de l’horloge.</p>
         </Card>
       )

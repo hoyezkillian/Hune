@@ -118,6 +118,7 @@ export function OverviewPage() {
           <button type="button" className="button button-primary" onClick={() => setBefore(layout)}>Choisir mes widgets</button>
         </section>
       ) : (
+        <div className="widgets-room">
         <div ref={gridRef} className={`widgets ${editing ? 'is-editing' : ''}`}>
           {editing && layout.length === 0 && <p className="widgets-drop muted">Glisse un bloc ici.</p>}
           {placed.map((w) => {
@@ -136,6 +137,7 @@ export function OverviewPage() {
               </div>
             )
           })}
+        </div>
         </div>
       )}
     </ActionsProvider>

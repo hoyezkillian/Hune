@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultLayout, dropWidget, moveWidget, packWidgets, parseLayout, placeWidget, resizeWidget, toggleWidget, type Placed } from './layout'
+import { defaultLayout, dropWidget, moveWidget, packWidgets, parseLayout, placeWidget, resizeWidget, toggleWidget, writeLayout, type Placed } from './layout'
 
 describe('parseLayout', () => {
   it('uses the default layout when nothing is saved or the data is broken', () => {
@@ -15,6 +15,31 @@ describe('parseLayout', () => {
   it('drops unknown and duplicated widgets and fixes bad sizes', () => {
     const raw = JSON.stringify([{ id: 'alerts', size: 'full' }, { id: 'nope' }, { id: 'alerts' }, { id: 'disks', size: 'huge' }, 3, null])
     expect(parseLayout(raw)).toEqual([{ id: 'alerts', size: 'full' }, { id: 'disks', size: 'half' }])
+  })
+})
+
+describe('compact overview', () => {
+  const v1 = (ids: string, full: string) => JSON.stringify(ids.split(',').map((id) => ({ id, size: full.split(',').includes(id) ? 'full' : 'half' })))
+
+  it('reads back exactly what it wrote', () => {
+    const mine: Placed[] = [{ id: 'scam', size: 'full' }, { id: 'brief', size: 'half' }]
+    expect(parseLayout(writeLayout(mine))).toEqual(mine)
+    expect(parseLayout(writeLayout([]))).toEqual([])
+  })
+
+  it('gives the new default to someone who never changed the old one', () => {
+    const old = v1('start,brief,tidy,modes,savings,machines,risk,disks,alerts,todo,scam', 'start,brief,tidy,modes,savings,machines,scam')
+    expect(parseLayout(old)).toEqual(defaultLayout())
+  })
+
+  it('keeps an old custom order, but slims the blocks that were wide by default', () => {
+    expect(parseLayout(v1('modes,brief,alerts', 'modes,brief,alerts'))).toEqual([{ id: 'modes', size: 'half' }, { id: 'brief', size: 'full' }, { id: 'alerts', size: 'full' }])
+  })
+
+  it('packs three or four columns: wide blocks take two, the guide a whole row', () => {
+    const l: Placed[] = [{ id: 'start', size: 'full' }, { id: 'brief', size: 'full' }, { id: 'todo', size: 'half' }, { id: 'machines', size: 'full' }, { id: 'risk', size: 'half' }]
+    expect(packWidgets(l, 4).map((s) => [s.row, s.col, s.span])).toEqual([[0, 0, 4], [1, 0, 2], [1, 2, 1], [2, 0, 2], [1, 3, 1]])
+    expect(packWidgets(l, 3).map((s) => [s.row, s.col, s.span])).toEqual([[0, 0, 3], [1, 0, 2], [1, 2, 1], [2, 0, 2], [2, 2, 1]])
   })
 })
 

@@ -21,15 +21,15 @@ export interface WidgetInfo {
 export const catalog: WidgetInfo[] = [
   { id: 'start', name: 'Par où commencer', hint: 'Tout ce que Hune peut faire pour toi.', size: 'full', byDefault: true },
   { id: 'brief', name: 'Brief du matin', hint: 'Ta journée en quelques lignes : sécurité, PC, lives et jeux.', size: 'full', byDefault: true },
-  { id: 'tidy', name: 'Tout ranger', hint: 'Ce qui traîne à l’écran, à ranger en un clic.', size: 'full', byDefault: true },
-  { id: 'modes', name: 'Modes', hint: 'Jeu, Travail ou Soirée : un clic, et ton PC est prêt.', size: 'full', byDefault: true },
-  { id: 'savings', name: 'Tu as économisé', hint: 'Les applis et les onglets que Hune t’évite d’ouvrir.', size: 'full', byDefault: true },
-  { id: 'machines', name: 'Machines', hint: 'Processeur et mémoire de chaque machine, en direct.', size: 'full', byDefault: true },
+  { id: 'todo', name: 'À traiter', hint: 'Ce qui demande ton attention, tous modules confondus.', size: 'half', byDefault: true },
+  { id: 'alerts', name: 'Alertes récentes', hint: 'Les derniers événements de sécurité.', size: 'half', byDefault: true },
+  { id: 'modes', name: 'Modes', hint: 'Jeu, Travail ou Soirée : un clic, et ton PC est prêt.', size: 'half', byDefault: true },
+  { id: 'tidy', name: 'Tout ranger', hint: 'Ce qui traîne à l’écran, à ranger en un clic.', size: 'half', byDefault: true },
   { id: 'risk', name: 'Score de risque', hint: 'Le niveau de risque de chaque machine, de 0 à 100.', size: 'half', byDefault: true },
   { id: 'disks', name: 'Espace disque', hint: 'Ce qu’il reste sur chaque disque.', size: 'half', byDefault: true },
-  { id: 'alerts', name: 'Alertes récentes', hint: 'Les derniers événements de sécurité.', size: 'half', byDefault: true },
-  { id: 'todo', name: 'À traiter', hint: 'Ce qui demande ton attention, tous modules confondus.', size: 'half', byDefault: true },
-  { id: 'scam', name: 'C’est une arnaque ?', hint: 'Un message louche ? Colle-le ici avant de cliquer.', size: 'full', byDefault: true },
+  { id: 'machines', name: 'Machines', hint: 'Processeur et mémoire de chaque machine, en direct.', size: 'full', byDefault: true },
+  { id: 'savings', name: 'Tu as économisé', hint: 'Les applis et les onglets que Hune t’évite d’ouvrir.', size: 'half', byDefault: true },
+  { id: 'scam', name: 'C’est une arnaque ?', hint: 'Un message louche ? Colle-le ici avant de cliquer.', size: 'half', byDefault: true },
   { id: 'live', name: 'Stream', hint: 'Ton live en cours ou le prochain prévu.', size: 'half', byDefault: false },
   { id: 'gaming', name: 'Semaine de jeu', hint: 'Ton temps de jeu jour par jour.', size: 'half', byDefault: false },
   { id: 'backups', name: 'Sauvegardes', hint: 'L’état de tes sauvegardes planifiées.', size: 'half', byDefault: false },
@@ -45,22 +45,33 @@ export const defaultLayout = (): Placed[] =>
 
 const known = new Set<string>(catalog.map((w) => w.id))
 
+// Avant la vue compacte, ces blocs prenaient toute la largeur sans que personne l'ait choisi.
+const SLIMMED: readonly WidgetId[] = ['tidy', 'modes', 'savings', 'scam']
+// L'ancien rangement par défaut : jamais touché, il laisse la place au nouveau.
+const OLD_DEFAULT = 'start,brief,tidy,modes,savings,machines,risk,disks,alerts,todo,scam'
+
+/** Écrit un agencement. La version dit que les tailles sont celles de la vue compacte. */
+export const writeLayout = (widgets: Placed[]) => JSON.stringify({ version: 2, widgets })
+
 /** Relit un agencement enregistré ; tout ce qui est inconnu ou en double est ignoré. */
 export function parseLayout(raw: string | null): Placed[] {
   if (!raw) return defaultLayout()
   try {
     const data: unknown = JSON.parse(raw)
-    if (!Array.isArray(data)) return defaultLayout()
+    const old = Array.isArray(data)
+    const list: unknown = old ? data : (data as { widgets?: unknown } | null)?.widgets
+    if (!Array.isArray(list)) return defaultLayout()
     const seen = new Set<string>()
     const out: Placed[] = []
-    for (const item of data) {
+    for (const item of list) {
       if (!item || typeof item !== 'object') continue
       const { id, size } = item as { id?: unknown; size?: unknown }
       if (typeof id !== 'string' || !known.has(id) || seen.has(id)) continue
       seen.add(id)
-      out.push({ id: id as WidgetId, size: size === 'full' ? 'full' : 'half' })
+      const slim = old && SLIMMED.includes(id as WidgetId)
+      out.push({ id: id as WidgetId, size: size === 'full' && !slim ? 'full' : 'half' })
     }
-    return out
+    return old && out.map((w) => w.id).join() === OLD_DEFAULT ? defaultLayout() : out
   } catch {
     return defaultLayout()
   }
@@ -76,7 +87,7 @@ export function loadLayout(): Placed[] {
 
 export function saveLayout(layout: Placed[]) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(layout))
+    localStorage.setItem(STORAGE_KEY, writeLayout(layout))
   } catch {
     /* navigation privée : le choix vaut pour cette visite seulement */
   }
@@ -90,8 +101,8 @@ const CHANGED = 'hune:layout'
 export function applyProfileLayout(layout: Placed[], storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage): boolean {
   try {
     const saved = storage.getItem(STORAGE_KEY)
-    if (saved !== null && saved !== storage.getItem(FROM_PROFILE) && saved !== JSON.stringify(defaultLayout())) return false
-    const raw = JSON.stringify(layout)
+    if (saved !== null && saved !== storage.getItem(FROM_PROFILE) && saved !== writeLayout(defaultLayout())) return false
+    const raw = writeLayout(layout)
     storage.setItem(STORAGE_KEY, raw)
     storage.setItem(FROM_PROFILE, raw)
   } catch {
@@ -137,11 +148,15 @@ export function placeWidget(layout: Placed[], widget: Placed, index: number): Pl
 
 export interface Slot { id: WidgetId; row: number; col: number; span: number }
 
+/** Colonnes prises : un bloc large en prend deux, le guide toute la rangée (mêmes règles dans index.css). */
+const spanOf = ({ id, size }: Placed, cols: number) => (size === 'half' ? 1 : id === 'start' ? cols : Math.min(2, cols))
+
 /** Range les blocs comme la grille CSS « row dense » : chacun prend la première place libre. */
 export function packWidgets(layout: Placed[], cols: number): Slot[] {
   const taken: boolean[][] = []
-  return layout.map(({ id, size }) => {
-    const span = size === 'full' ? cols : 1
+  return layout.map((widget) => {
+    const { id } = widget
+    const span = spanOf(widget, cols)
     for (let row = 0; ; row++) {
       const cells = (taken[row] ??= Array<boolean>(cols).fill(false))
       for (let col = 0; col + span <= cols; col++) {
