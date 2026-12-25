@@ -39,7 +39,7 @@ export function GamingPage() {
     return (
       <>
         <AsciiBackdrop art={gamingArt} />
-        <PageHero path="gaming" title="HUNE Gaming" />
+        <PageHero title="HUNE Gaming" />
         <AgentError error={error} />
         {!error && <p className="empty">Chargement…</p>}
       </>
@@ -68,10 +68,9 @@ export function GamingPage() {
     <>
       <AsciiBackdrop art={gamingArt} />
       <PageHero
-        path={`gaming/${persona?.toLowerCase() ?? 'steam'}`}
         title="HUNE Gaming"
         intro="Moins de temps à choisir, plus de temps à jouer."
-        lede={persona}
+        who={persona}
         aside={isLive && <button type="button" className="button button-sm" data-opens="gaming-setup" onClick={() => setShowSettings((s) => !s)}>Réglages</button>}
       />
       <AgentError error={error} />
@@ -117,7 +116,7 @@ export function GamingPage() {
                           <li key={g.appId} className={game?.appId === g.appId ? 'is-selected' : ''}>
                             <button type="button" className="item-top rowbtn" onClick={() => selectGame(g.appId)}>
                               <span>{g.name}{!g.installed && <span className="muted small"> · non installé</span>}</span>
-                              <span className="muted small mono">{hoursOf(g.playtimeMinutes)}</span>
+                              <span className="muted small">{hoursOf(g.playtimeMinutes)}</span>
                             </button>
                           </li>
                         ))}

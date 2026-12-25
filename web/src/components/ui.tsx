@@ -6,11 +6,6 @@ import type { Term } from '../core/glossary'
 import type { Status } from '../core/types'
 import { Help } from './Help'
 
-function greeting(d: Date) {
-  const h = d.getHours()
-  return h < 6 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir'
-}
-
 /** Heure qui avance toute seule */
 function useNow(intervalMs = 15_000) {
   const [now, setNow] = useState(() => new Date())
@@ -21,25 +16,23 @@ function useNow(intervalMs = 15_000) {
   return now
 }
 
-/** Haut de page : titre, date du jour + salutation, heure à droite */
-export function PageHero({ path, title, lede, intro, aside }: { path: string; title: string; lede?: string; intro?: string; aside?: ReactNode }) {
+/** Haut de page : le titre et ce qu'on y gagne à gauche ; l'heure, la date et les réglages de la page à droite */
+export function PageHero({ title, who, intro, aside }: { title: string; who?: string; intro?: string; aside?: ReactNode }) {
   const now = useNow()
-  const date = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <header className="page-head">
       <div>
-        <p className="crumbs"><span>~</span><span aria-hidden>/</span><span aria-current="page">{path}</span></p>
-        <h1>{title}</h1>
-        <p className="page-sub">
-          <span className="cap">{date}</span> · {greeting(now)}{lede ? ` · ${lede}` : ''}
-        </p>
+        <h1>{title}{who && <span className="page-who">{who}</span>}</h1>
         {intro && <p className="page-intro">{intro}</p>}
       </div>
       <div className="page-tools">
-        <time className="clock" dateTime={now.toISOString()}>
-          {now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-        </time>
         {aside}
+        <p className="page-now">
+          <time className="clock" dateTime={now.toISOString()}>
+            {now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+          </time>
+          <span className="cap">{now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+        </p>
       </div>
     </header>
   )

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/hoyezkillian/hune/agent/internal/text"
 )
 
 // Findings transforme ce que la détection voit *maintenant* en événements datés,
@@ -32,7 +34,7 @@ func Findings(r Report, now time.Time) []Event {
 			add("prot-rt-off-"+day, "protection", "critical", "Protection en temps réel coupée")
 		}
 		if p.ThreatsActive > 0 {
-			add("prot-threat-"+day, "protection", "critical", fmt.Sprintf("%d menace(s) active(s) non traitée(s) par l’antivirus", p.ThreatsActive))
+			add("prot-threat-"+day, "protection", "critical", text.Count(p.ThreatsActive, "%d menace(s) active(s) non traitée(s) par l’antivirus"))
 		}
 	}
 	for _, fw := range p.Firewall {
@@ -47,7 +49,7 @@ func Findings(r Report, now time.Time) []Event {
 			ev := Event{
 				ID: "breach-" + a.Source + "-" + day, Time: a.Last, Kind: "breach", Severity: "critical", MachineID: r.MachineID,
 				SourceIP: a.Source, Method: a.Method,
-				Message: fmt.Sprintf("Connexion réussie après %d échec(s) depuis la même adresse", a.Failures),
+				Message: text.Count(a.Failures, "Connexion réussie après %d échec(s) depuis la même adresse"),
 			}
 			if len(a.Users) > 0 {
 				ev.User = a.Users[0]

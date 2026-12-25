@@ -33,7 +33,7 @@ import type { Savings, ClipsOverview, CareCleanResult, CareDiagnosis, CareOvervi
 declare global {
   interface Window {
     /** token : mode normal (sur ce PC). login : mode mot de passe (accès par le réseau), aucun secret dans la page */
-    __HUNE__?: { token?: string; login?: boolean }
+    __HUNE__?: { token?: string; login?: boolean; lang?: string }
   }
 }
 

@@ -1,8 +1,9 @@
+import { dec } from '../../core/format'
 import { useState } from 'react'
 import { Card } from '../../components/ui'
 import type { Proc } from '../../core/types'
 
-const formatMb = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} Go` : `${Math.round(mb)} Mo`)
+const formatMb = (mb: number) => (mb >= 1024 ? `${dec(mb / 1024)} Go` : `${Math.round(mb)} Mo`)
 
 /** Programmes les plus gourmands, regroupés par nom (comme le Gestionnaire des tâches) */
 export function ProcessesCard({ byCpu, byRam }: { byCpu: Proc[]; byRam: Proc[] }) {
@@ -28,7 +29,7 @@ export function ProcessesCard({ byCpu, byRam }: { byCpu: Proc[]; byRam: Proc[] }
               <li key={p.name}>
                 <div className="item-top">
                   <span className="mono">{p.name}{p.count > 1 && <span className="muted"> ×{p.count}</span>}</span>
-                  <span className="small"><b>{p.cpuPercent.toFixed(1)} %</b> <span className="muted">· {formatMb(p.ramMb)}</span></span>
+                  <span className="small"><b>{dec(p.cpuPercent)} %</b> <span className="muted">· {formatMb(p.ramMb)}</span></span>
                 </div>
                 <div className="proc-bar" aria-hidden><span style={{ width: `${(v / max) * 100}%` }} /></div>
               </li>

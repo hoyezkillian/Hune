@@ -1,18 +1,8 @@
 // En premier : recopie les réglages gardés sous l'ancien nom (Dash-safety) avant que l'appli les lise.
 import './core/storage'
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
 import './index.css'
 import './themes.css'
-import App from './App.tsx'
-import { installExternalLinks } from './core/links'
-import { applyPrefs } from './core/prefs'
+import { loadLanguage } from './i18n'
 
-installExternalLinks()
-applyPrefs()
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// La langue d'abord : les pages lisent leurs textes dès leur chargement.
+void loadLanguage().finally(() => import('./start'))

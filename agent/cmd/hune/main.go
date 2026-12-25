@@ -74,6 +74,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/security"
 	"github.com/hoyezkillian/hune/agent/internal/shortcuts"
 	"github.com/hoyezkillian/hune/agent/internal/system"
+	"github.com/hoyezkillian/hune/agent/internal/text"
 	"github.com/hoyezkillian/hune/agent/internal/tidy"
 	"github.com/hoyezkillian/hune/agent/internal/toolbox"
 	"github.com/hoyezkillian/hune/agent/internal/transfer"
@@ -221,7 +222,7 @@ func main() {
 	authStore.OnFailure = func(f auth.Failure) {
 		now := time.Now().UTC()
 		ev := security.Event{ID: fmt.Sprintf("web-login-%s-%d", f.IP, now.UnixNano()), Time: now, Kind: "login_failed", Severity: "warning",
-			MachineID: machineID, SourceIP: f.IP, Method: "web", Message: fmt.Sprintf("Mot de passe du dashboard incorrect (%d essai(s) en 15 min)", f.Count)}
+			MachineID: machineID, SourceIP: f.IP, Method: "web", Message: text.Count(f.Count, "Mot de passe du dashboard incorrect (%d essai(s) en 15 min)")}
 		if f.Locked {
 			ev.Kind, ev.Severity = "lockout", "critical"
 			ev.Message = "Adresse bloquée 15 min après 5 mauvais mots de passe sur le dashboard"

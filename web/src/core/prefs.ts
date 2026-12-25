@@ -1,14 +1,20 @@
 // Réglages d'affichage (page Réglages) : gardés dans le navigateur et appliqués en attributs
 // sur <html> (data-icons, data-text…), que index.css lit. Rien ne part vers l'agent.
 import { useSyncExternalStore } from 'react'
+import { defaultFamilies, footIds, moduleIds, parseFamilies, parseIcons, parseNames, type Family, type FootId, type MenuIconId, type ModuleId } from './menu'
 import { paint } from './paint'
 import { defaultTint, paletteIds, type Glow, type PaletteId, type Tint } from './palettes'
 
+export type { ModuleId }
+
 export type IconSize = 20 | 16 | 12
 
-/** Les modules qu'on peut retirer du menu (détails dans core/modules.tsx) */
-export const moduleIds = ['tidy', 'care', 'security', 'home', 'modes', 'tools', 'gaming', 'stream', 'editor'] as const
-export type ModuleId = (typeof moduleIds)[number]
+/** Place entre les lignes du menu */
+export type MenuSpace = 'compact' | 'normal' | 'airy'
+
+/** Largeur du menu, en pixels */
+export const menuWidth = { min: 230, normal: 272, max: 380 }
+export const clampWidth = (w: number) => Math.round(Math.min(menuWidth.max, Math.max(menuWidth.min, w)))
 
 export interface Prefs {
   /** Couleurs de Hune : « hune » (noir et blanc), un thème à dégradé, ou « custom » */
@@ -31,9 +37,26 @@ export interface Prefs {
   menu: boolean
   /** Modules retirés du menu ; leurs pages restent accessibles par la recherche */
   hidden: ModuleId[]
+  menuSpace: MenuSpace
+  menuWidth: number
+  /** Petit cadre autour des icônes du menu */
+  iconFrames: boolean
+  /** Groupes du menu, dans l'ordre choisi (core/menu.ts) */
+  families: Family[]
+  /** Noms et icônes changés par la personne ; les autres gardent ceux de Hune */
+  names: Partial<Record<ModuleId, string>>
+  moduleIcons: Partial<Record<ModuleId, MenuIconId>>
+  /** Liens du bas retirés du menu */
+  footHidden: FootId[]
 }
 
-export const defaultPrefs: Prefs = { palette: 'hune', tint: defaultTint, glow: 'normal', icons: 20, text: 'normal', menuHints: true, motion: true, ascii: true, menu: true, hidden: [] }
+/** Ce que règle « Personnaliser le menu » */
+export const defaultMenu = {
+  icons: 20, menuHints: true, hidden: [], menuSpace: 'normal', menuWidth: menuWidth.normal, iconFrames: true,
+  families: defaultFamilies, names: {}, moduleIcons: {}, footHidden: [],
+} satisfies Partial<Prefs>
+
+export const defaultPrefs: Prefs = { ...defaultMenu, palette: 'hune', tint: defaultTint, glow: 'normal', text: 'normal', motion: true, ascii: true, menu: true }
 
 const KEY = 'hune-prefs'
 
@@ -60,6 +83,13 @@ export function parsePrefs(raw: string | null): Prefs {
     ascii: bool(data.ascii, defaultPrefs.ascii),
     menu: bool(data.menu, defaultPrefs.menu),
     hidden: Array.isArray(data.hidden) ? moduleIds.filter((id) => (data.hidden as unknown[]).includes(id)) : [],
+    menuSpace: data.menuSpace === 'compact' || data.menuSpace === 'airy' ? data.menuSpace : 'normal',
+    menuWidth: typeof data.menuWidth === 'number' && Number.isFinite(data.menuWidth) ? clampWidth(data.menuWidth) : menuWidth.normal,
+    iconFrames: bool(data.iconFrames, defaultPrefs.iconFrames),
+    families: parseFamilies(data.families),
+    names: parseNames(data.names),
+    moduleIcons: parseIcons(data.moduleIcons),
+    footHidden: Array.isArray(data.footHidden) ? footIds.filter((id) => (data.footHidden as unknown[]).includes(id)) : [],
   }
 }
 
@@ -83,6 +113,10 @@ export function applyPrefs(p: Prefs = current) {
   d.motion = p.motion ? 'on' : 'off'
   d.ascii = p.ascii ? 'on' : 'off'
   d.menu = p.menu ? 'on' : 'off'
+  d.space = p.menuSpace
+  d.frames = p.iconFrames ? 'on' : 'off'
+  // Sur <body> : paint() réécrit tout le style de <html>
+  document.body.style.setProperty('--menu-width', `${p.menuWidth}px`)
   paint(p)
 }
 
@@ -96,6 +130,8 @@ export function setPrefs(patch: Partial<Prefs>) {
   applyPrefs(current)
   listeners.forEach((l) => l())
 }
+
+export const getPrefs = () => current
 
 export function usePrefs(): Prefs {
   return useSyncExternalStore(

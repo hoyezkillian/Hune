@@ -1,6 +1,6 @@
 // Fiche des composants de la machine, présentée comme une fiche technique.
 import { Card } from '../../components/ui'
-import { formatGb } from '../../core/format'
+import { agree, formatGb } from '../../core/format'
 import type { Hardware } from '../../core/types'
 
 const dash = (s: string | number | undefined) => (s === undefined || s === '' || s === 0 ? '—' : s)
@@ -20,7 +20,7 @@ function Row({ label, value, sub }: { label: string; value: string; sub?: string
 function Slots({ used, total }: { used: number; total: number }) {
   if (total <= 0) return null
   return (
-    <span className="slots" aria-label={`${used} emplacement(s) sur ${total} occupé(s)`}>
+    <span className="slots" aria-label={agree(used, `${used} emplacement(s) sur ${total} occupé(s)`)}>
       {Array.from({ length: total }, (_, i) => (i < used ? '[■■■■]' : '[    ]')).join(' ')}
     </span>
   )

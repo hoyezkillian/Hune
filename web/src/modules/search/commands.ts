@@ -7,7 +7,7 @@ import type { Route } from '../../App'
 import type { Prefs } from '../../core/prefs'
 
 export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt' | 'wrench' | 'help'
-export type ActionName = 'theme' | 'text' | 'text-small' | 'menu' | 'motion' | 'ascii' | 'hints'
+export type ActionName = 'theme' | 'text' | 'text-small' | 'menu' | 'motion' | 'ascii' | 'hints' | 'edit-menu'
 
 export interface Command {
   id: string
@@ -44,9 +44,9 @@ const places: Command[] = [
   { id: 'customize', title: 'Choisir ce que j’affiche à l’accueil', sub: 'Vue d’ensemble', words: 'personnaliser widgets cartes blocs deplacer glisser ranger ordre masquer ajouter', icon: 'grid', route: 'overview', anchors: ['customize'] },
   { id: 'brief', title: 'Lire mon brief du matin', sub: 'Vue d’ensemble', words: 'resume journee jour actualiser nouvelles', icon: 'grid', route: 'overview', anchors: ['brief'] },
   { id: 'brief-setup', title: 'Changer l’heure du brief du matin', sub: 'Vue d’ensemble', words: 'regler reglages horaire discord', icon: 'grid', route: 'overview', anchors: ['brief-setup', 'brief'] },
-  { id: 'menu-modules', title: 'Choisir les modules du menu', sub: 'Réglages', words: 'masquer cacher afficher enlever retirer remettre ranger organiser module menu barre gauche', icon: 'gear', route: 'settings', anchors: ['menu-modules'] },
   { id: 'colors', title: 'Changer les couleurs de Hune', sub: 'Réglages', words: 'theme themes fond arriere plan degrade palette couleur bleu violet rose rouge orange vert ocean aurore personnaliser apparence', icon: 'theme', route: 'settings', anchors: ['colors'] },
   { id: 'autostart', title: 'Lancer Hune au démarrage de Windows', sub: 'Réglages', words: 'demarrer demarrage automatique automatiquement tout seul allumer allumage ordinateur pc session ouvrir', icon: 'gear', route: 'settings', anchors: ['startup'] },
+  { id: 'report', title: 'Signaler un souci ou proposer une idée', sub: 'Réglages', words: 'bug probleme erreur plante marche pas casse contacter contact createur developpeur support avis suggestion message formulaire retour feedback', icon: 'help', route: 'settings', anchors: ['report-form', 'report'] },
   // Modes
   { id: 'mode-game', title: 'Passer mon PC en mode Jeu', sub: 'Modes', words: 'jouer gaming lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-game'] },
   { id: 'mode-work', title: 'Passer mon PC en mode Travail', sub: 'Modes', words: 'travailler bosser cours devoirs concentration lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-work'] },
@@ -132,6 +132,7 @@ export function actionCommands(s: { dark: boolean; text: Prefs['text']; menu: bo
     { id: 'do-text', title: s.text === 'large' ? 'Remettre le texte en taille normale' : 'Agrandir le texte', sub: 'Tout de suite', words: 'taille police gros grand lire lisible zoom ecriture agrandir', icon: 'gear', action: 'text' },
     { id: 'do-text-small', title: s.text === 'small' ? 'Remettre le texte en taille normale' : 'Réduire le texte', sub: 'Tout de suite', words: 'taille police petit petite zoom ecriture diminuer', icon: 'gear', action: 'text-small' },
     { id: 'do-menu', title: s.menu ? 'Réduire le menu de gauche' : 'Agrandir le menu de gauche', sub: 'Tout de suite', words: 'cacher ranger icones masquer fermer ouvrir replier glisser barre laterale place fleche plein ecran', icon: 'gear', action: 'menu' },
+    { id: 'edit-menu', title: 'Personnaliser le menu de gauche', sub: 'Tout de suite', words: 'choisir modules masquer cacher afficher enlever retirer remettre ranger organiser ordre deplacer renommer nom icone groupe famille espace aerer serre largeur elargir barre gauche', icon: 'gear', action: 'edit-menu' },
     { id: 'do-motion', title: s.motion ? 'Couper les animations' : 'Remettre les animations', sub: 'Tout de suite', words: 'animation mouvement bouge clignote arreter', icon: 'gear', action: 'motion' },
     { id: 'do-ascii', title: s.ascii ? 'Cacher les dessins en haut des pages' : 'Afficher les dessins en haut des pages', sub: 'Tout de suite', words: 'decor decors ascii fond', icon: 'gear', action: 'ascii' },
     { id: 'do-hints', title: s.hints ? 'Cacher les explications du menu' : 'Afficher les explications du menu', sub: 'Tout de suite', words: 'aide texte barre gauche', icon: 'gear', action: 'hints' },

@@ -50,7 +50,7 @@ function Row({ id, name, volume, muted, onDone }: { id: string; name: string; vo
       <button type="button" className="icon-button" aria-pressed={off} title={off ? 'Remettre le son' : 'Couper le son'} aria-label={`${off ? 'Remettre' : 'Couper'} le son : ${name}`} onClick={() => send({ muted: !muted }).then(onDone)}><IconSpeaker off={off} /></button>
       <span className="sound-name" title={name}>{name}</span>
       <input type="range" min={0} max={100} value={shown} aria-label={`Volume : ${name}`} onChange={(e) => pull(Number(e.target.value))} />
-      <span className="mono small muted">{off ? 'coupé' : `${shown} %`}</span>
+      <span className="small muted">{off ? 'coupé' : `${shown} %`}</span>
       {error && <span className="small accent-text-warn" role="alert">{error}</span>}
     </li>
   )

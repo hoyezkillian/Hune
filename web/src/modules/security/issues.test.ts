@@ -35,7 +35,7 @@ describe('findIssues : antivirus', () => {
     r.protection.threatsActive = 1
     r.protection.antivirus.push('360 Total Security')
     const texts = findIssues(r).map((i) => i.text)
-    expect(texts).toContain('1 menace(s) trouvée(s) et pas encore supprimée(s)')
+    expect(texts).toContain('1 menace trouvée et pas encore supprimée')
     expect(texts.some((t) => t.startsWith('Plusieurs antivirus'))).toBe(true)
   })
 })

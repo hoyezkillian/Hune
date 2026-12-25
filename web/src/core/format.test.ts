@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { formatRate, formatSpan, niceCeil, niceCeilBytes, seriesStats } from './format'
+import { agree, dec, formatGb, formatRate, formatSpan, niceCeil, niceCeilBytes, seriesStats } from './format'
+
+describe('agree et dec', () => {
+  it('accorde avec le nombre', () => {
+    expect(agree(1, '1 nouveau(x) port(s) ouvert(s)')).toBe('1 nouveau port ouvert')
+    expect(agree(3, '3 nouveau(x) port(s) ouvert(s)')).toBe('3 nouveaux ports ouverts')
+    expect(agree(0, '0 alerte(s)')).toBe('0 alerte')
+  })
+  it('écrit les nombres avec une virgule', () => {
+    expect(dec(5.94)).toBe('5,9')
+    expect(formatGb(1200)).toBe('1,2 To')
+  })
+})
 
 describe('formatRate', () => {
   it('choisit la bonne unité', () => {

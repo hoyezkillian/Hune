@@ -46,7 +46,7 @@ export function ClipsCard({ onOpen }: { onOpen: (o: Opened) => void }) {
       <ul className="clip-list">
         {l.clips.map((c) => (
           <li key={c.id}>
-            <span className="mono small muted">à {fmtTime(c.start)} · {Math.round(c.end - c.start)} s</span>
+            <span className="small muted">à {fmtTime(c.start)} · {Math.round(c.end - c.start)} s</span>
             <b>{clipTitle(c)}</b>
             <span className="muted small">{clipWhy(c)}</span>
             <span className="row-buttons">
