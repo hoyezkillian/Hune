@@ -42,6 +42,8 @@ const topics: Topic[] = [
       const disk = m.disks.find((d) => pct(d.usedGb, d.totalGb) >= 90)
       const worry = [m.cpuPercent >= 90 && 'il travaille à fond', memory >= 90 && 'sa mémoire est presque pleine', disk && `le disque ${disk.mount.replace(/:$/, '')} est presque plein`].filter((w): w is string => !!w)
       const numbers = `Processeur à ${Math.round(m.cpuPercent)} %, mémoire à ${Math.round(memory)} %.`
+      // Un pic d'activité n'est pas une panne, mais « tout va bien » sonnerait faux.
+      if (!worry.length && m.cpuPercent >= 75) return { text: `Rien de grave, mais il est bien occupé. ${numbers}`, see: ['slow', 'home'] }
       return { text: worry.length ? `Attention : ${list(worry)}. ${numbers}` : `Oui, tout va bien. ${numbers}`, see: worry.length ? ['slow', 'home'] : ['home'] }
     },
   },

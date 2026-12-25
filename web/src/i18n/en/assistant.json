@@ -40,6 +40,7 @@
   "Processeur à {0} %, mémoire à {1} %.": "Processor at {0}%, memory at {1}%.",
   "Attention : {0}. {1}": "Careful: {0}. {1}",
   "Oui, tout va bien. {0}": "Yes, all is well. {0}",
+  "Rien de grave, mais il est bien occupé. {0}": "Nothing serious, but it is quite busy. {0}",
   "En ce moment, ce qui prend le plus de mémoire : {0}.": "Right now, using the most memory: {0}.",
   "Ton PC est allumé depuis {0}.": "Your PC has been on for {0}.",
   "Attention : {0} menace(s) encore active(s) sur ton PC.": "Careful: {0} threat(s) still active on your PC.",
