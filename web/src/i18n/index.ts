@@ -64,3 +64,6 @@ export function x(text: string, ...values: ReactNode[]): ReactNode {
   }
   return createElement(Fragment, null, ...parts)
 }
+
+/** Un texte à laisser tel qu'il est écrit : le build ne le traduit pas. */
+export const asWritten = (text: string) => text

@@ -12,29 +12,34 @@ interface Node { type: string; start: number; end: number; [key: string]: unknow
 const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null && typeof (v as Node).type === 'string'
 
 /** Fichiers sans texte à traduire, ou qui parlent français exprès (mots cherchés dans une phrase, arnaques d'essai…). */
-const skipped = [/\.test\.tsx?$/, /\/src\/i18n\//, /\/scam(Sites|Samples|Rules)?\.ts$/, /[aA]rt\.ts$/, /\/match\.ts$/, /\.d\.ts$/]
+const skipped = [/\.test\.tsx?$/, /\/src\/i18n\//, /\/scam(Sites|Samples)\.ts$/, /[aA]rt\.ts$/, /\/match\.ts$/, /\.d\.ts$/]
 export const isTranslated = (file: string) => /\/src\/.*\.tsx?$/.test(file) && !skipped.some((re) => re.test(file))
 
 /** Attributs JSX qui ne s'affichent jamais. */
 const silentAttributes = new Set(['className', 'id', 'key', 'href', 'src', 'type', 'role', 'name', 'rel', 'target', 'htmlFor', 'style', 'd', 'viewBox', 'transform', 'anchor', 'route', 'icon', 'accept', 'allow', 'lang', 'art', 'path', 'points'])
 /** Fonctions dont les textes servent à chercher ou à ranger, pas à être lus. */
-const silentCalls = new Set(['getItem', 'setItem', 'removeItem', 'addEventListener', 'removeEventListener', 'querySelector', 'querySelectorAll', 'getElementById', 'closest', 'matches', 'matchMedia', 'includes', 'indexOf', 'startsWith', 'endsWith', 'split', 'words', 'any', 'tokenize', 'getPropertyValue', 'setProperty', 'getContext', 'goTo', 'toLocaleString', 'toLocaleDateString', 'toLocaleTimeString', 'log', 'warn', 'fetch', 'silent'])
+const silentCalls = new Set(['getItem', 'setItem', 'removeItem', 'addEventListener', 'removeEventListener', 'querySelector', 'querySelectorAll', 'getElementById', 'closest', 'matches', 'matchMedia', 'includes', 'indexOf', 'startsWith', 'endsWith', 'split', 'words', 'any', 'tokenize', 'getPropertyValue', 'setProperty', 'getContext', 'goTo', 'toLocaleString', 'toLocaleDateString', 'toLocaleTimeString', 'log', 'warn', 'fetch', 'asWritten'])
 /** Champs d'objet qui ne s'affichent jamais. */
 const silentKeys = new Set(['id', 'kind', 'className', 'icon', 'route', 'anchors', 'family', 'css', 'font', 'path', 'url', 'headers', 'style', 'transition', 'gridArea'])
+
+/** Mots français seuls, en minuscules et sans accent : rien ne les distingue d'un identifiant, alors on les nomme ici. */
+const frenchWords = new Set(('actif actives alertes appli applis arnaques atteints compromis conversion dim fait faible faite hier jeu lecture lenteur lun maintenant manuscrit mar mer '
+  + 'modo moi montage nettoyage onglet onglets personnalisable perso processeur propre rapport remis rien sam sauvegardes spectateurs ven').split(' '))
 
 const letter = /\p{L}/u
 /** Une phrase, un mot accentué ou un mot qui commence par une majuscule ; pas un identifiant ni une classe CSS. */
 function looksLikeText(s: string): boolean {
-  if (!letter.test(s) || /^(https?:|Bearer |\/|#|\.\/|\.\w|data:|image\/|video\/|audio\/|application\/)/.test(s)) return false
+  if (!letter.test(s) || /^(<\w|https?:|Bearer |\/|#|\.\/|\.\w|data:|image\/|video\/|audio\/|application\/)/.test(s)) return false
   if (/[À-ÿœŒ’«»…]/.test(s)) return true
   if (/\p{L}{2,} +\S|\S +\p{L}{2,}/u.test(s)) return true
   return /^[A-Z][a-z]+( |$|[.:!?])/.test(s)
 }
 /** Même chose pour un modèle : « {0} Go » et « {0} % » changent d'une langue à l'autre. */
 const templateIsText = (s: string) => {
+  if (/^(<\w|Bearer )/.test(s)) return false // dessin SVG, jeton
   const bare = s.replace(/\{\d+\}/g, '\ue000')
   if (/^(\ue000|https?:|\/|#|\.)*[\w./?=&:#-]*(\ue000[\w./?=&:#,;()%-]*)*$/.test(bare) && !/[À-ÿ’]/.test(bare)) return false
-  return /[À-ÿœŒ’«»]|\ue000[ \u00a0\u202f](%|\p{L}+)|\p{L}{2,}[ \u00a0]\S|\S[ \u00a0]\p{L}{2,}/u.test(bare)
+  return /[À-ÿœŒ’«»]|\ue000[ \u00a0\u202f](%|\p{L}+)|\p{L}{2,}[ \u00a0]\S|\S[ \u00a0]\(?\p{L}{2,}/u.test(bare)
 }
 
 const entities: Record<string, string> = { nbsp: '\u00a0', apos: '\'', quot: '"', amp: '&', lt: '<', gt: '>', laquo: '«', raquo: '»' }
@@ -137,7 +142,7 @@ export function translate(source: string, file: string): Result | null {
       case 'Literal':
         // Dates et nombres : la langue choisie, partout où le code écrit 'fr-FR'.
         if (node.value === 'fr-FR') { out.overwrite(node.start, node.end, '__locale'); locale = true }
-        if (!silent && typeof node.value === 'string' && looksLikeText(node.value)) {
+        if (!silent && typeof node.value === 'string' && (looksLikeText(node.value) || (frenchWords.has(node.value) && !file.endsWith('/asks.ts')))) {
           add(node.value, node.start)
           out.overwrite(node.start, node.end, `__t(${str(node.value)})`)
         }

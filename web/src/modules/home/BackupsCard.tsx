@@ -6,7 +6,7 @@ import { agree, dec, timeAgo } from '../../core/format'
 import type { BackupJob } from '../../core/types'
 
 const formatSize = (b: number) => (b >= 1024 ** 3 ? `${dec(b / 1024 ** 3)} Go` : b >= 1024 ** 2 ? `${dec(b / 1024 ** 2)} Mo` : `${Math.max(1, Math.round(b / 1024))} Ko`)
-const every = (h: number) => (h === 0 ? 'à la main' : h % 168 === 0 ? `toutes les ${h / 168 > 1 ? `${h / 168} ` : ''}semaines` : h % 24 === 0 ? (h === 24 ? 'chaque jour' : `tous les ${h / 24} jours`) : `toutes les ${h} h`)
+const every = (h: number) => (h === 0 ? 'à la main' : h === 168 ? 'chaque semaine' : h % 168 === 0 ? `toutes les ${h / 168} semaines` : h % 24 === 0 ? (h === 24 ? 'chaque jour' : `tous les ${h / 24} jours`) : `toutes les ${h} h`)
 const until = (iso: string) => {
   const min = Math.round((new Date(iso).getTime() - Date.now()) / 60_000)
   if (min <= 1) return 'dans un instant'
