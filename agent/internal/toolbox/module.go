@@ -377,6 +377,13 @@ func (m *Module) done(id string) (string, bool) {
 	return "", false
 }
 
+// Working dit si une tâche est en cours : redémarrer Hune la couperait.
+func (m *Module) Working() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return slices.ContainsFunc(m.jobs, func(j *Job) bool { return j.State == "running" })
+}
+
 // forget retire une tâche finie de la liste, sans toucher à son fichier. Déjà partie = rien à faire.
 // Renvoie false si elle tourne encore : il faut d'abord l'annuler.
 func (m *Module) forget(id string) bool {
