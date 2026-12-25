@@ -34,12 +34,15 @@ const pageHTML = `<!doctype html>
 <meta name="theme-color" content="#0b0b0a">
 <script>/*CONFIG*/document.documentElement.dataset.theme=(()=>{try{return localStorage.getItem('theme')}catch{}})()||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')
 // barre de titre de la fenêtre (Chrome/Edge --app) dans la couleur du fond, comme l'outil
-document.querySelector('meta[name=theme-color]').content=document.documentElement.dataset.theme==='light'?'#f4f3ee':'#0b0b0a'</script>
+document.querySelector('meta[name=theme-color]').content=document.documentElement.dataset.theme==='light'?'#f4f3ee':'#0b0b0a';
+// couleurs choisies dans les Réglages, gardées toutes prêtes par web/src/core/paint.ts
+try{const c=JSON.parse(localStorage.getItem('hune-colors')),e=document.documentElement;if(c&&c.mode===e.dataset.theme){e.dataset.palette=c.palette;e.style.cssText=c.css;document.querySelector('meta[name=theme-color]').content=c.bg}}catch{}</script>
 <style>
 :root{color-scheme:dark;--bg:#0b0b0a;--panel:#121211;--panel-2:#191918;--fg:#ecebe4;--dim:#8f8f88;--rule:#262624;--green:#c8f56c;--sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"JetBrains Mono",Consolas,monospace}
 :root[data-theme=light]{color-scheme:light;--bg:#f4f3ee;--panel:#fbfaf6;--panel-2:#ebe9e2;--fg:#151514;--dim:#64645e;--rule:#dad9d1;--green:#3d6b00}
 *{box-sizing:border-box}
 html,body{height:100%}
+:root[data-palette] body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(95% 85% at 4% -8%,var(--glow-1),transparent 72%),radial-gradient(85% 95% at 104% 22%,var(--glow-2),transparent 70%),radial-gradient(100% 80% at 45% 112%,var(--glow-3),transparent 70%)}
 body{margin:0;overflow:hidden;background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 55%);mask-image:linear-gradient(to bottom,transparent 0,#000 55%)}
 .top{position:relative;z-index:1;display:flex;align-items:center;gap:10px;height:56px;padding:0 32px;border-bottom:1px solid var(--rule);font-weight:600}

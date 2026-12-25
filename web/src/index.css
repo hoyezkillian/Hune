@@ -3,11 +3,11 @@
 :root {
   color-scheme: dark;
   --bg: #0b0b0a;
-  --panel: #121211;
-  --panel-2: #191918;
+  --panel: #161615;
+  --panel-2: #20201e;
   --fg: #ecebe4;
-  --dim: #8f8f88;
-  --rule: #262624;
+  --dim: #a3a29a;
+  --rule: #30302d;
   --green: #c8f56c;
   /* gris "tout va bien" : le vert est réservé aux indicateurs « en direct » */
   --ok: #9a9a92;
@@ -27,7 +27,7 @@
   --panel: #fbfaf6;
   --panel-2: #ebe9e2;
   --fg: #151514;
-  --dim: #64645e;
+  --dim: #5a5a54;
   --rule: #dad9d1;
   --green: #3d6b00;
   --ok: #77776f;
@@ -1528,6 +1528,7 @@ summary:not(.fold > *, .care-section > *)::before { content: ""; display: inline
 .link-button { padding: 0; border: 0; background: none; color: var(--fg); font: inherit; text-decoration: underline; cursor: pointer; }
 .job-list li { display: grid; gap: 6px; }
 .job-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.job-line .row-buttons { align-items: center; }
 .job-name { display: grid; flex: 1 1 220px; min-width: 0; }
 .job-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .job-preview { max-width: min(100%, 420px); border: 1px solid var(--rule); border-radius: 8px; }

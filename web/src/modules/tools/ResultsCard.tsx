@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { DismissButton } from '../../components/DismissButton'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
-import { isLive, toolFileBlob, toolFileUrl, toolJobAction } from '../../core/api'
+import { useDismiss } from '../../components/useDismiss'
+import { dismissToolJob, isLive, toolFileBlob, toolFileUrl, toolJobAction } from '../../core/api'
 import { timeAgo } from '../../core/format'
 import type { ToolboxOverview, ToolJob } from '../../core/types'
 import { fileSize } from './files'
@@ -22,7 +24,7 @@ function Preview({ id }: { id: string }) {
   return src ? <img className="job-preview" src={src} alt="Aperçu de la capture" /> : null
 }
 
-function Row({ job: j, data, reload }: { job: ToolJob; data: ToolboxOverview; reload: () => void }) {
+function Row({ job: j, data, reload, onDismiss }: { job: ToolJob; data: ToolboxOverview; reload: () => void; onDismiss: () => void }) {
   const { busy, msg, run } = useAction(reload)
   return (
     <li className={j.state === 'error' ? 'accent-warning' : ''}>
@@ -39,6 +41,7 @@ function Row({ job: j, data, reload }: { job: ToolJob; data: ToolboxOverview; re
           {j.state === 'done' && data.windows && <button type="button" className="button button-sm" disabled={busy} onClick={() => run(() => toolJobAction(j.id, 'copy'), 'Copié. Dans Discord ou un mail, fais Ctrl+V.')}>Copier</button>}
           {j.state === 'done' && data.local && <button type="button" className="button button-sm" disabled={busy} onClick={() => run(() => toolJobAction(j.id, 'open'))}>Ouvrir le dossier</button>}
           {j.state === 'done' && !data.local && <a className="button button-sm" href={toolFileUrl(j.id)}>Télécharger</a>}
+          {j.state !== 'running' && <DismissButton name={j.file || j.title} onClick={onDismiss} />}
         </span>
       </div>
       {j.state === 'running' && <progress className="editor-progress" value={j.progress} max={1} aria-label="Avancement" />}
@@ -51,13 +54,15 @@ function Row({ job: j, data, reload }: { job: ToolJob; data: ToolboxOverview; re
 
 export function ResultsCard({ data, reload }: { data: ToolboxOverview; reload: () => void }) {
   const [all, setAll] = useState(false)
-  if (data.jobs.length === 0) return null
-  const jobs = all ? data.jobs : data.jobs.slice(0, 5)
+  const { shown, finished, error, dismiss } = useDismiss(data.jobs, dismissToolJob)
+  if (shown.length === 0) return null
+  const jobs = all ? shown : shown.slice(0, 5)
   return (
-    <Card title="Tes fichiers prêts">
-      <ul className="items job-list">{jobs.map((j) => <Row key={j.id} job={j} data={data} reload={reload} />)}</ul>
-      {data.jobs.length > jobs.length && <button type="button" className="button button-sm" onClick={() => setAll(true)}>Voir les {data.jobs.length}</button>}
-      <p className="muted small job-dir">Ils sont rangés dans <code className="mono">{data.outputDir}</code>. Tes originaux ne bougent pas.</p>
+    <Card title="Tes fichiers prêts" action={finished.length > 1 && <button type="button" className="button button-sm" title="Vider la liste. Rien n’est supprimé de ton PC." onClick={() => dismiss(finished)}>Tout retirer</button>}>
+      <ul className="items job-list">{jobs.map((j) => <Row key={j.id} job={j} data={data} reload={reload} onDismiss={() => dismiss([j.id])} />)}</ul>
+      {error && <p className="small accent-text-warn" role="status">{error}</p>}
+      {shown.length > jobs.length && <button type="button" className="button button-sm" onClick={() => setAll(true)}>Voir les {shown.length}</button>}
+      <p className="muted small job-dir">Ils sont rangés dans <code className="mono">{data.outputDir}</code>. Tes originaux ne bougent pas.{finished.length > 0 && ' La croix retire la ligne d’ici, le fichier reste dans le dossier.'}</p>
     </Card>
   )
 }

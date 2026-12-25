@@ -401,3 +401,31 @@ func TestRealHEIC(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 }
+
+// La croix oublie une tâche finie, jamais son fichier ; une tâche en cours reste dans la liste.
+func TestForgetKeepsTheFile(t *testing.T) {
+	m := newTest(t)
+	file := filepath.Join(t.TempDir(), "clip.mp4")
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m.jobs = []*Job{{ID: "run", State: "running"}, {ID: "ok", State: "done", path: file}, {ID: "ko", State: "error"}}
+	mux := http.NewServeMux()
+	m.Routes(func(p string, h http.HandlerFunc) { mux.HandleFunc(p, h) })
+	for _, c := range []struct {
+		id   string
+		code int
+	}{{"run", http.StatusConflict}, {"ok", http.StatusNoContent}, {"ok", http.StatusNoContent}, {"ko", http.StatusNoContent}} {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest("DELETE", "/api/toolbox/jobs/"+c.id, nil))
+		if rec.Code != c.code {
+			t.Errorf("%s : code %d, attendu %d", c.id, rec.Code, c.code)
+		}
+	}
+	if len(m.jobs) != 1 || m.jobs[0].ID != "run" {
+		t.Errorf("il devait rester la tâche en cours : %v", m.jobs)
+	}
+	if _, err := os.Stat(file); err != nil {
+		t.Error("le fichier devait rester :", err)
+	}
+}

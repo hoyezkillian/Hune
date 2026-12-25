@@ -1,8 +1,7 @@
 // Page Réglages : l'affichage de l'outil, réglé par chacun. Tout est gardé dans ce navigateur.
-import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { Card, PageHero } from '../../components/ui'
-import { setTheme, useTheme } from '../../components/theme'
 import { isLive, setAutostart, useAutostart } from '../../core/api'
 import { goTo } from '../../core/goto'
 import { moduleGroups } from '../../core/modules'
@@ -10,36 +9,9 @@ import { defaultPrefs, setPrefs, usePrefs, type IconSize } from '../../core/pref
 import { defaultLayout, saveLayout } from '../overview/layout'
 import { setWelcomeHidden, welcomeHidden } from '../setup/steps'
 import { PhoneCard } from '../phone/PhoneCard'
+import { ColorsCard } from './ColorsCard'
+import { Choice, Row } from './fields'
 import { settingsArt } from './art'
-import { useState } from 'react'
-
-/** Une ligne de réglage : libellé et explication à gauche, choix à droite. */
-function Row({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
-  return (
-    <li className="setting">
-      <div><b>{label}</b><span className="muted small">{hint}</span></div>
-      {children}
-    </li>
-  )
-}
-
-/** Choix en boutons, comme les sélecteurs de machine. */
-function Choice<T extends string | number | boolean>({ label, value, options, onChange }: {
-  label: string
-  value: T
-  options: { value: T; text: string }[]
-  onChange: (v: T) => void
-}) {
-  return (
-    <div className="segmented" role="group" aria-label={label}>
-      {options.map((o) => (
-        <button key={String(o.value)} type="button" className={o.value === value ? 'is-active' : ''} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
-          {o.text}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 const onOff = [{ value: true, text: 'Oui' }, { value: false, text: 'Non' }]
 
@@ -73,7 +45,6 @@ function AutostartRow() {
 
 export function SettingsPage() {
   const prefs = usePrefs()
-  const [theme] = useTheme()
   const [welcomeOff, setWelcomeOff] = useState(welcomeHidden)
   const [layoutReset, setLayoutReset] = useState(false)
 
@@ -85,11 +56,10 @@ export function SettingsPage() {
       <div className="grid-2 settings">
         <PhoneCard />
 
-        <Card title="Apparence">
+        <ColorsCard />
+
+        <Card title="Taille">
           <ul className="settings-list">
-            <Row label="Thème" hint="Fond sombre ou crème.">
-              <Choice label="Thème" value={theme} options={[{ value: 'dark', text: 'Sombre' }, { value: 'light', text: 'Clair' }]} onChange={setTheme} />
-            </Row>
             <Row label="Taille des icônes du menu" hint="Les icônes de la barre de gauche.">
               <Choice<IconSize> label="Taille des icônes" value={prefs.icons} options={[{ value: 20, text: '20 px' }, { value: 16, text: '16 px' }, { value: 12, text: '12 px' }]} onChange={(icons) => setPrefs({ icons })} />
             </Row>

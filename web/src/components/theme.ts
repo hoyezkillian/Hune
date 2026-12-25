@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { applyPrefs } from '../core/prefs'
 
 export type Theme = 'dark' | 'light'
 
@@ -9,8 +10,7 @@ const read = (): Theme => (document.documentElement.dataset.theme as Theme) || '
 
 export function setTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme
-  // Couleur de la barre de titre Windows (appli installée) : celle de la barre du haut.
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#121211' : '#fbfaf6')
+  applyPrefs() // chaque palette a sa version sombre et sa version claire
   try {
     localStorage.setItem('theme', theme)
   } catch {

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#121211" />
+    <meta name="theme-color" content="#161615" />
     <!-- installable comme une appli sur le téléphone (« Ajouter à l'écran d'accueil ») -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
@@ -12,7 +12,9 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="description" content="Hune : protège ton PC, trouve pourquoi il rame, lance tes lives Twitch et monte tes vidéos. Une seule appli gratuite pour Windows." />
     <!-- même logique que le portfolio : thème mémorisé, sinon celui du système -->
-    <script>document.documentElement.dataset.theme=(()=>{try{return localStorage.getItem('theme')}catch{}})()||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')</script>
+    <script>document.documentElement.dataset.theme=(()=>{try{return localStorage.getItem('theme')}catch{}})()||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')
+    // couleurs du thème choisi, gardées toutes prêtes par core/paint.ts
+    try{const c=JSON.parse(localStorage.getItem('hune-colors')),e=document.documentElement;if(c&&c.mode===e.dataset.theme){e.dataset.palette=c.palette;e.style.cssText=c.css}}catch{}</script>
     <title>Hune</title>
   </head>
   <body>

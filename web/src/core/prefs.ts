@@ -1,6 +1,8 @@
 // Réglages d'affichage (page Réglages) : gardés dans le navigateur et appliqués en attributs
 // sur <html> (data-icons, data-text…), que index.css lit. Rien ne part vers l'agent.
 import { useSyncExternalStore } from 'react'
+import { paint } from './paint'
+import { defaultTint, paletteIds, type Glow, type PaletteId, type Tint } from './palettes'
 
 export type IconSize = 20 | 16 | 12
 
@@ -9,6 +11,12 @@ export const moduleIds = ['tidy', 'care', 'security', 'home', 'modes', 'tools', 
 export type ModuleId = (typeof moduleIds)[number]
 
 export interface Prefs {
+  /** Couleurs de Hune : « hune » (noir et blanc), un thème à dégradé, ou « custom » */
+  palette: PaletteId
+  /** Les deux couleurs choisies à la main, pour « custom » */
+  tint: Tint
+  /** Force du dégradé */
+  glow: Glow
   /** Taille des icônes du menu, en pixels */
   icons: IconSize
   /** Taille du texte, dans les pages et dans le menu */
@@ -25,7 +33,7 @@ export interface Prefs {
   hidden: ModuleId[]
 }
 
-export const defaultPrefs: Prefs = { icons: 20, text: 'normal', menuHints: true, motion: true, ascii: true, menu: true, hidden: [] }
+export const defaultPrefs: Prefs = { palette: 'hune', tint: defaultTint, glow: 'normal', icons: 20, text: 'normal', menuHints: true, motion: true, ascii: true, menu: true, hidden: [] }
 
 const KEY = 'hune-prefs'
 
@@ -39,7 +47,12 @@ export function parsePrefs(raw: string | null): Prefs {
     /* illisible : valeurs par défaut */
   }
   const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d)
+  const hex = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)
+  const tint = data.tint
   return {
+    palette: paletteIds.find((id) => id === data.palette) ?? 'hune',
+    tint: Array.isArray(tint) && tint.length === 2 && tint.every(hex) ? (tint as Tint) : defaultTint,
+    glow: data.glow === 'soft' || data.glow === 'vivid' ? data.glow : 'normal',
     icons: data.icons === 16 || data.icons === 12 ? data.icons : 20,
     text: data.text === 'large' || data.text === 'small' ? data.text : 'normal',
     menuHints: bool(data.menuHints, defaultPrefs.menuHints),
@@ -70,6 +83,7 @@ export function applyPrefs(p: Prefs = current) {
   d.motion = p.motion ? 'on' : 'off'
   d.ascii = p.ascii ? 'on' : 'off'
   d.menu = p.menu ? 'on' : 'off'
+  paint(p)
 }
 
 export function setPrefs(patch: Partial<Prefs>) {

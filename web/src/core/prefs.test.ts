@@ -10,9 +10,15 @@ describe('parsePrefs', () => {
 
   it('keeps valid values and replaces invalid ones', () => {
     expect(parsePrefs(JSON.stringify({ icons: 12, text: 'large', menuHints: false, motion: 'no', ascii: false })))
-      .toEqual({ icons: 12, text: 'large', menuHints: false, motion: true, ascii: false, menu: true, hidden: [] })
+      .toEqual({ ...defaultPrefs, icons: 12, text: 'large', menuHints: false, motion: true, ascii: false, menu: true, hidden: [] })
     expect(parsePrefs(JSON.stringify({ text: 'small', menu: false }))).toEqual({ ...defaultPrefs, text: 'small', menu: false })
     expect(parsePrefs(JSON.stringify({ icons: 18, text: 'huge' }))).toEqual(defaultPrefs)
+  })
+
+  it('keeps a known color theme and two real colors', () => {
+    const custom = { palette: 'custom', tint: ['#112233', '#AABBCC'], glow: 'vivid' }
+    expect(parsePrefs(JSON.stringify(custom))).toMatchObject(custom)
+    expect(parsePrefs(JSON.stringify({ palette: 'neon', tint: ['red;x', '#000000'], glow: 3 }))).toEqual(defaultPrefs)
   })
 
   it('keeps only known modules in the hidden list', () => {

@@ -285,6 +285,23 @@ func (m *Module) startJob(kind, title, target string, run func(ctx context.Conte
 	return j
 }
 
+// forget retire une tâche finie de la liste, sans toucher aux vidéos. Déjà partie = rien à faire.
+// Renvoie false si elle tourne encore : il faut d'abord l'annuler.
+func (m *Module) forget(id string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	i := slices.IndexFunc(m.jobs, func(j *Job) bool { return j.ID == id })
+	if i < 0 {
+		return true
+	}
+	if m.jobs[i].State == "running" {
+		return false
+	}
+	delete(m.results, id)
+	m.jobs = slices.Delete(m.jobs, i, i+1)
+	return true
+}
+
 func (m *Module) update(j *Job, step string, progress float64) {
 	if j == nil {
 		return
@@ -734,6 +751,14 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			}
 		}
 		httpx.Error(w, http.StatusNotFound, "tâche introuvable")
+	})
+	// Croix de la liste : la tâche finie est oubliée, les vidéos restent sur le PC.
+	add("DELETE /api/editor/jobs/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if !m.forget(r.PathValue("id")) {
+			httpx.Error(w, http.StatusConflict, "Cette tâche est encore en cours.")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	})
 	// Supprimer une VOD téléchargée ou un export (pas les enregistrements d'OBS ni la musique).
 	add("DELETE /api/editor/media", func(w http.ResponseWriter, r *http.Request) {

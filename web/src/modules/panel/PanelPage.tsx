@@ -1,6 +1,7 @@
 // La page affichée dans la fenêtre par-dessus le jeu (#/panel).
 import { useEffect, useRef } from 'react'
 import { usePanel } from '../../core/api'
+import { applyPrefs } from '../../core/prefs'
 import { tellHost, useHost } from './host'
 import { Panel } from './Panel'
 
@@ -11,6 +12,7 @@ export function PanelPage() {
   useEffect(() => {
     document.documentElement.dataset.theme = 'dark' // un panneau clair éblouirait en plein jeu
     document.documentElement.dataset.page = 'panel'
+    applyPrefs()
     tellHost('ready')
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') tellHost('close') }
     window.addEventListener('keydown', onKey)
