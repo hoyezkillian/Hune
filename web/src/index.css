@@ -1467,7 +1467,7 @@ select.input { font-family: var(--sans); }
 .tidy-stash > header > div:first-child { display: grid; }
 .tidy-stash .row-buttons { align-items: center; margin: 0; }
 .tidy-stash summary { width: fit-content; margin-top: 6px; color: var(--dim); font-size: 13.5px; cursor: pointer; }
-.tidy-stash ul { display: grid; gap: 6px; margin: 8px 0 4px; padding: 0; list-style: none; }
+.tidy-stash ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 8px 0 4px; padding: 0; list-style: none; }
 .tidy-stash li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .tidy-stash li > :first-child { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
 .tidy-stash li > .small { flex: none; }

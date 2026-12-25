@@ -55,7 +55,7 @@ export function TidyPage() {
   return (
     <>
       <AsciiBackdrop art={tidyArt} />
-      <PageHero path="tidy" title="Tout ranger" intro="Trop de fenêtres, trop d’onglets ? Un clic, et ton écran respire. Tout se rouvre quand tu veux." />
+      <PageHero path="ranger" title="Tout ranger" intro="Trop de fenêtres, trop d’onglets ? Un clic, et ton écran respire. Tout se rouvre quand tu veux." />
       <AgentError error={error} />
       {!data && !error && <p className="empty">Chargement…</p>}
       {data && !data.available && <p className="notice">« Tout ranger » ferme et rouvre des applis sur un PC Windows. Cette machine n’en est pas un.</p>}
