@@ -118,7 +118,7 @@ func VersionInfo(version string) []byte {
 		{"FileDescription", "Hune"},
 		{"FileVersion", display},
 		{"InternalName", "hune"},
-		{"LegalCopyright", "Hune, open source : github.com/hoyezkillian/Hune"},
+		{"LegalCopyright", "Hune, open source : github.com/hoyezkillian/hune"},
 		{"OriginalFilename", "Hune.exe"},
 		{"ProductName", "Hune"},
 		{"ProductVersion", display},

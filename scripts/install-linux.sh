@@ -2,7 +2,7 @@
 # Installe l'agent Hune comme service systemd sur un serveur Linux (Debian, Ubuntu, Linux Mint…).
 #
 # Usage (sur le serveur) :
-#   curl -fsSLO https://raw.githubusercontent.com/hoyezkillian/Hune/main/scripts/install-linux.sh
+#   curl -fsSLO https://raw.githubusercontent.com/hoyezkillian/hune/main/scripts/install-linux.sh
 #   less install-linux.sh          # toujours lire un script avant de le lancer en root
 #   sudo bash install-linux.sh           # dernière version
 #   sudo bash install-linux.sh v0.5.3    # ou une version précise
@@ -21,7 +21,7 @@
 # (voir docs/relier-un-serveur.md). Le jeton est rangé dans /var/lib/hune/token.
 set -euo pipefail
 
-REPO="hoyezkillian/Hune"
+REPO="hoyezkillian/hune"
 VERSION="${1:-latest}"
 BIN=/usr/local/bin/hune
 UNIT=/etc/systemd/system/hune.service
@@ -81,7 +81,7 @@ echo "> service systemd"
 cat > "$UNIT" <<'EOF'
 [Unit]
 Description=Hune agent (dashboard de surveillance)
-Documentation=https://github.com/hoyezkillian/Hune
+Documentation=https://github.com/hoyezkillian/hune
 After=network-online.target
 Wants=network-online.target
 

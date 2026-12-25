@@ -51,7 +51,7 @@ describe('analyze: scams', () => {
 
 describe('analyze: honest messages', () => {
   it.each([
-    'https://www.twitch.tv/keywoz', 'khoyez.me', 'https://impots.gouv.fr/accueil', 'https://github.com/hoyezkillian/Hune',
+    'https://www.twitch.tv/keywoz', 'khoyez.me', 'https://impots.gouv.fr/accueil', 'https://github.com/hoyezkillian/hune',
     'Votre colis Chronopost arrive demain. Suivi : https://www.chronopost.fr/tracking?id=3',
     'Votre code est 123456. Ne communiquez jamais ce code de vérification à personne.',
     'Salut, on se voit samedi ? Regarde ce resto : https://www.lafourchette.com',

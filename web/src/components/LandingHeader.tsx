@@ -20,14 +20,14 @@ export function LandingHeader() {
           <a href="#fonctionnalites" onClick={go('fonctionnalites')}>Fonctionnalités</a>
           <a href="#installer" onClick={go('installer')}>Installer</a>
           <a href="#feuille-de-route" onClick={go('feuille-de-route')}>Feuille de route</a>
-          <a href="https://github.com/hoyezkillian/Hune" target="_blank" rel="noopener noreferrer" className="with-icon"><IconGithub />GitHub</a>
+          <a href="https://github.com/hoyezkillian/hune" target="_blank" rel="noopener noreferrer" className="with-icon"><IconGithub />GitHub</a>
         </nav>
         <div className="header-tools">
           <LanguagePicker short />
           <button className="icon-button" type="button" onClick={toggle} aria-label={theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'}>
             {theme === 'dark' ? <IconSun /> : <IconMoon />}
           </button>
-          <a className="button button-sm" href="https://github.com/hoyezkillian/Hune/releases/latest" target="_blank" rel="noopener noreferrer">Télécharger</a>
+          <a className="button button-sm" href="https://github.com/hoyezkillian/hune/releases/latest" target="_blank" rel="noopener noreferrer">Télécharger</a>
           <a className="button button-sm button-primary" href="#/overview">Ouvrir la démo</a>
         </div>
       </div>

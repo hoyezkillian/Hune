@@ -87,7 +87,7 @@ function Dashboard() {
             <span>Hune · open source · par Killian Hoyez</span>
             <nav>
               <a href="https://khoyez.me" target="_blank" rel="noopener noreferrer">khoyez.me ↗</a>
-              <a href="https://github.com/hoyezkillian/Hune" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+              <a href="https://github.com/hoyezkillian/hune" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
             </nav>
           </div>
         </footer>

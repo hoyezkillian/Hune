@@ -14,7 +14,7 @@ function lastTag(): string {
 }
 
 // `base: './'` : chemins relatifs, le site marche aussi bien en local
-// que sur GitHub Pages (servi sous /Hune/) ou sur un sous-domaine.
+// que sur GitHub Pages (servi sous /hune/) ou sur un sous-domaine.
 export default defineConfig({
   plugins: [i18n(), react()],
   base: './',

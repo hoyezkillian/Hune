@@ -1,10 +1,10 @@
-// Page d'accueil publique (khoyez.me/Hune) : présente l'outil et propose
+// Page d'accueil publique (khoyez.me/hune) : présente l'outil et propose
 // de tester la démo dans le navigateur ou de télécharger l'application.
 import { language } from '../../i18n'
 import { AsciiHorizon } from './AsciiHorizon'
 
-const RELEASES = 'https://github.com/hoyezkillian/Hune/releases/latest'
-const REPO = 'https://github.com/hoyezkillian/Hune'
+const RELEASES = 'https://github.com/hoyezkillian/hune/releases/latest'
+const REPO = 'https://github.com/hoyezkillian/hune'
 
 const features: { title: string; text: string; tags: string[]; soon?: boolean }[] = [
   { title: 'HUNE Security', text: 'Un SMS louche ? Une connexion suspecte ? Hune te le dit clairement, et te montre quoi faire.', tags: ['protection', 'arnaques', 'alertes'] },
