@@ -25,6 +25,9 @@ describe('demandes en anglais', () => {
     ['clean my pc', 'ask-clean'], ['clean up my PC', 'ask-clean'], ['free up space', 'ask-clean'], ['make some room', 'ask-clean'],
     ['empty the recycle bin', 'ask-empty-bin'], ['empty the trash', 'ask-empty-bin'], ['open the recycle bin', 'ask-open-bin'],
     ['restart my pc', 'ask-restart'], ['please reboot my computer', 'ask-restart'],
+    ['shut down my pc', 'ask-shutdown'], ['turn off my computer', 'ask-shutdown'], ['please power off the laptop', 'ask-shutdown'],
+    ['update', 'ask-update'], ['check for updates', 'ask-update'], ['update hune', 'ask-update'], ['windows update', 'ask-windows-update'], ['update my pc', 'ask-windows-update'],
+    ['printer', 'ask-printers'], ['my printer doesn’t work', 'ask-printers'], ['temperature', 'ask-temperature'], ['my pc is too hot', 'ask-temperature'], ['how hot is my gpu', 'ask-temperature'],
     ['game mode', 'ask-mode-game'], ['switch to game mode', 'ask-mode-game'], ['I want to play', 'ask-mode-game'], ['work mode', 'ask-mode-work'],
     ['go live', 'ask-live-start'], ['start my stream', 'ask-live-start'],
     ['switch to the pause scene', 'ask-scene'], ['mute my mic', 'ask-sound-Micro'], ['turn off my microphone', 'ask-sound-Micro'], ['turn my mic off', 'ask-sound-Micro'],
@@ -58,6 +61,7 @@ describe('demandes en anglais', () => {
     "don't close chrome", 'don’t close chrome', 'dont close chrome', 'do not close chrome', 'please never close chrome', 'close everything except chrome', 'close everything but chrome', 'close all but chrome',
     'close all apps apart from chrome', 'tidy everything except chrome', "don't tidy my tabs", 'how do I close chrome', 'how to tidy my tabs', 'tell me how to close chrome', 'should I close chrome?', 'can I close chrome', 'what closes chrome',
     'keep chrome open', 'leave everything open', 'close chrome when I finish', 'close chrome if spotify is open', 'tidy my photos', 'close all games', 'tabs', 'chrome', 'close', 'open', 'plan a stream', 'watch my old streams',
+    "don't shut down my pc", 'how do I shut down my pc', 'shut down my pc in 1 hour', 'shut down my pc when I finish', 'update chrome', 'turn off my pc screen',
     "don't empty the recycle bin", 'how do I restart my pc', "don't restart my pc", 'never go live', "don't start my stream", 'get a notification when my stream starts', 'dark theme', 'change the title', 'do not mute my mic',
     "don't turn down spotify", 'turn everything down except spotify', 'open the control panel', "I can't close chrome", 'chrome won’t open', 'instead of chrome open nothing', '',
   ])('« %s » ne propose rien', (q) => expect(ids(q), toFrench(q)).toEqual([]))

@@ -34,6 +34,10 @@ describe('understand', () => {
     ['vide la corbeille', 'ask-empty-bin'],
     ['ouvre la corbeille', 'ask-open-bin'],
     ['redémarre mon pc', 'ask-restart'],
+    ['éteins le PC', 'ask-shutdown'], ['tu peux éteindre mon ordi stp', 'ask-shutdown'], ['arrête mon pc', 'ask-shutdown'], ['ferme l’ordinateur', 'ask-shutdown'],
+    ['mise à jour', 'ask-update'], ['mets à jour hune', 'ask-update'], ['est-ce que hune est à jour maj', 'ask-update'], ['mise à jour windows', 'ask-windows-update'], ['comment mettre à jour mon pc', 'ask-windows-update'],
+    ['imprimante', 'ask-printers'], ['mon imprimante ne marche pas', 'ask-printers'],
+    ['température', 'ask-temperature'], ['quelle est la température de mon pc', 'ask-temperature'], ['mon pc chauffe trop', 'ask-temperature'],
     ['mode jeu', 'ask-mode-game'],
     ['je veux jouer', 'ask-mode-game'],
     ['passe en mode travail', 'ask-mode-work'],
@@ -105,12 +109,14 @@ describe('understand', () => {
   // Le plus important : ne jamais proposer d'agir à contresens.
   it.each([
     'ne ferme pas chrome', 'ferme tout sauf chrome', 'range tout sauf chrome', 'ne range pas mes onglets', 'comment ranger mes onglets', 'range mes photos', 'ferme tous les jeux', 'onglets', 'comment fermer chrome', 'chrome', 'antivirus', 'réglages', 'à quoi je joue ce soir', 'prévoir un live', 'lancer une vidéo de mon ancien live',
+    'n’éteins pas le pc', 'comment éteindre mon pc', 'éteins le pc dans 1 heure', 'éteins le pc quand le téléchargement est fini', 'éteins l’écran du pc', 'éteins', 'pc', 'éteins tout sauf le pc', 'ferme les applis du pc',
+    'quelle température fait-il dehors', 'mets à jour chrome', 'ne mets pas à jour windows', 'imprimante 3d',
     'ne vide pas la corbeille', 'comment redémarrer mon pc', 'recevoir une notification quand mon live commence', 'couper une vidéo', 'thème sombre', 'mode soirée', 'changer le titre', 'ferme', 'ouvre', '',
   ])('« %s » ne propose rien', (q) => expect(ids(q)).toEqual([]))
 
   it('demande un accord avant de fermer, supprimer, redémarrer ou passer en direct', () => {
-    const risky = ['mode', 'prepare-live', 'live-start', 'live-stop', 'empty-bin', 'restart', 'title', 'obs-quit', 'tidy']
-    const asks = ['mode jeu', 'prépare mon live', 'lance mon live', 'vide la corbeille', 'redémarre mon pc', 'range tout', 'ferme chrome', 'ferme chrome et ouvre spotify', 'ferme obs', 'change le titre en Test'].flatMap((q) => understand(q, ctx).asks)
+    const risky = ['mode', 'prepare-live', 'live-start', 'live-stop', 'empty-bin', 'restart', 'shutdown', 'title', 'obs-quit', 'tidy']
+    const asks = ['mode jeu', 'prépare mon live', 'lance mon live', 'vide la corbeille', 'redémarre mon pc', 'éteins mon pc', 'range tout', 'ferme chrome', 'ferme chrome et ouvre spotify', 'ferme obs', 'change le titre en Test'].flatMap((q) => understand(q, ctx).asks)
       .concat(understand('arrête le live', onAir).asks)
     expect(asks.length).toBeGreaterThanOrEqual(10)
     for (const a of asks) if (risky.includes(a.job.kind) || (a.job.kind === 'apps' && a.job.close.length)) expect(a.confirm, a.id).toBeDefined()

@@ -31,6 +31,9 @@ const actions: Rule[] = [
   rule('clean ?up|clean', 'nettoie'),
   rule('empty', 'vide'),
   rule('restart|reboot', 'redémarre'),
+  rule('(?:shut ?down|power off|turn off|switch off)(?= (?:my |the |this )?(?:pc|computer|laptop)$)|shut ?down|power off', 'éteins'),
+  rule('(?:check for |any |install )?(?:windows updates?|update windows)', 'mise à jour pc'),
+  rule('(?:check for |any )?updates?|up to date|new version', 'mise à jour'),
   rule('back ?up', 'sauvegarde'),
   // Jouer, travailler
   rule('(?:i[\'’]?m|i am) (?:going|about) to|i[\'’]?m gonna', 'je vais'),
@@ -76,6 +79,7 @@ const actions: Rule[] = [
 // Les choses dont on parle. À part, car une appli peut porter ces mots (« Game Bar »).
 const things: Rule[] = [
   rule('game mode|gaming mode', 'mode jeu'), rule('work mode', 'mode travail'), rule('evening mode|movie mode', 'mode soirée'),
+  rule('printers?', 'imprimante'), rule('temperatures?|temps', 'température'), rule('(?:too |so |very )?hot|overheat(?:s|ing)?', 'chauffe'), rule('graphics card|gpu', 'carte graphique'),
   rule('working', 'travailler'), rule('work', 'travailler'),
   rule('recycle bin|trash ?can|trash|bin', 'corbeille'),
   rule('computer|pc|laptop|machine', 'pc'),

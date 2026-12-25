@@ -139,7 +139,16 @@ async function isElevated() {
 export const useUpdate = () => usePolled<UpdateInfo | null>('/api/update', null, 600_000)
 
 /** Relit tout de suite la dernière release sur GitHub (bouton « Vérifier »). */
-export const checkUpdateNow = () => fetchJSON<UpdateInfo>('/api/update?fresh=1')
+export async function checkUpdateNow(): Promise<UpdateInfo> {
+  const info = await fetchJSON<UpdateInfo>('/api/update?fresh=1')
+  updateListeners.forEach((l) => l(info)) // la barre du haut suit, même si la demande vient de Ctrl+K
+  return info
+}
+const updateListeners = new Set<(info: UpdateInfo) => void>()
+export function onUpdateChecked(l: (info: UpdateInfo) => void) {
+  updateListeners.add(l)
+  return () => { updateListeners.delete(l) }
+}
 
 /** Installe la dernière version : l'agent redémarre, puis la page se recharge sur la nouvelle. */
 export async function applyUpdate(from: string) {
@@ -440,6 +449,9 @@ export const getDiagnosis = () => (isLive ? fetchJSON<CareDiagnosis>('/api/care/
 /** closed = false : le programme est encore ouvert (il demande sûrement d'enregistrer) */
 export const closeCareApp = (name: string, force: boolean) => send<{ closed: boolean }>('POST', '/api/care/close', { name, force })
 export const restartComputer = () => send('POST', '/api/care/restart')
+export const shutdownComputer = () => send('POST', '/api/care/shutdown')
+/** Ouvre une page des Paramètres de Windows, parmi celles que l'agent connaît. */
+export const openWindowsSettings = (page: 'update' | 'printers') => send('POST', '/api/care/settings', { page })
 
 // ── Outils ────────────────────────────────────────────────
 
@@ -556,6 +568,9 @@ export function usePanel() {
   const demo = useSyncExternalStore(demoPanel.subscribe, () => demoPanel.overview)
   return isLive ? live : { ...live, data: demo }
 }
+/** Température de la carte graphique en °C ; null si Hune ne peut pas la lire (carte autre que NVIDIA). */
+export const readGpuTemp = async () => (isLive ? await fetchJSON<PanelNow>('/api/panel/now') : demoPanel.now).stats.gpuTemp
+
 /** Performances, et son des applis quand le panneau est ouvert */
 export function usePanelNow(sound: boolean) {
   const live = usePolled<PanelNow>(`/api/panel/now${sound ? '?sound=1' : ''}`, demoPanel.now, sound ? 1_000 : 2_000)

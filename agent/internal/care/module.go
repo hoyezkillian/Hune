@@ -93,6 +93,13 @@ func (m *Module) startScan() error {
 	return nil
 }
 
+// settingsPages : les seules pages des Paramètres de Windows que Hune ouvre. La page web
+// envoie un nom de cette liste, jamais une adresse.
+var settingsPages = map[string]string{
+	"update":   "ms-settings:windowsupdate",
+	"printers": "ms-settings:printers",
+}
+
 func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 	add("GET /api/care", func(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, Overview{Scan: m.snapshot(), Bin: binInfo()})
@@ -154,5 +161,30 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		w.WriteHeader(http.StatusAccepted)
+	})
+	add("POST /api/care/shutdown", func(w http.ResponseWriter, r *http.Request) {
+		if err := shutdownPC(); err != nil {
+			httpx.Error(w, http.StatusNotImplemented, "Hune ne peut pas éteindre ce PC : passe par le menu de ton système.")
+			return
+		}
+		w.WriteHeader(http.StatusAccepted)
+	})
+	add("POST /api/care/settings", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Page string `json:"page"`
+		}
+		if !httpx.Decode(w, r, 1024, &in) {
+			return
+		}
+		uri, ok := settingsPages[in.Page]
+		if !ok {
+			httpx.Error(w, http.StatusBadRequest, "Cette page des paramètres n’est pas connue de Hune.")
+			return
+		}
+		if err := openSettings(uri); err != nil {
+			httpx.Error(w, http.StatusNotImplemented, "Les paramètres de Windows n’ont pas pu s’ouvrir : passe par le menu Démarrer.")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	})
 }

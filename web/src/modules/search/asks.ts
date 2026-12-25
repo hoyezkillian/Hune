@@ -27,7 +27,8 @@ export type Job =
   | { kind: 'title'; title: string }
   | { kind: 'idea'; title: string }
   | { kind: 'tidy'; request: TidyRequest } | { kind: 'tidy-back'; id: string }
-  | { kind: 'empty-bin' } | { kind: 'open-bin' } | { kind: 'restart' }
+  | { kind: 'empty-bin' } | { kind: 'open-bin' } | { kind: 'restart' } | { kind: 'shutdown' }
+  | { kind: 'windows-settings'; page: 'update' | 'printers' } | { kind: 'check-update' } | { kind: 'temperature' }
   | { kind: 'backup'; id: string; name: string }
   | { kind: 'game'; appId: number; name: string }
 
@@ -231,6 +232,31 @@ function liveAsks(t: string[], raw: string, ctx: AskContext): Ask[] {
   return out
 }
 
+const OFF = words('eteins eteindre eteint etein')
+const HEAT = words('temperature temperatures chauffe chauffent chauffer surchauffe surchauffer')
+const UPDATE = /\b(?:mises? a jour|mets? a jour|mettre a jour|maj|updates?|nouvelle version)\b/
+
+/** « mise à jour », « température », « imprimante » : on regarde ou on ouvre, rien ne change. Marche aussi en question. */
+function checkAsks(t: string[], ctx: AskContext): Ask[] {
+  const out: Ask[] = []
+  // Un mot de plus (« la température dehors », « mets à jour Chrome ») : ce n'est pas pour Hune.
+  const only = (rest: string[], ...known: Set<string>[]) => rest.every((w) => filler.has(w) || PC.has(w) || known.some((s) => s.has(w)))
+  const phrase = t.join(' ')
+  if (UPDATE.test(phrase) && !any(t, 'jamais', 'pas') && only(phrase.replace(UPDATE, ' ').split(' ').filter(Boolean), OPEN, words('verifie verifier cherche chercher regarde regarder installe installer logiciel version jour'))) {
+    const hune: Ask = { id: 'ask-update', title: 'Vérifier si Hune est à jour', sub: 'Hune regarde s’il existe une nouvelle version', icon: 'gear', job: { kind: 'check-update' } }
+    const win: Ask = { id: 'ask-windows-update', title: 'Ouvrir les mises à jour de Windows', sub: 'Dans les paramètres de Windows', icon: 'gear', job: { kind: 'windows-settings', page: 'update' } }
+    const aboutPc = has(t, PC)
+    out.push(...(ctx.panel ? (aboutPc ? [win] : t.includes('hune') ? [hune] : [hune, win]) : aboutPc ? [] : [hune]))
+  }
+  if (t.some((w) => HEAT.has(w)) && only(t, HEAT, SHOW, words('voir donne trop beaucoup carte graphique gpu combien fort'))) {
+    out.push({ id: 'ask-temperature', title: 'Voir la température de ta carte graphique', sub: 'Et si c’est normal', icon: 'server', job: { kind: 'temperature' } })
+  }
+  if (ctx.panel && any(t, 'imprimante', 'imprimantes') && !t.includes('3d')) {
+    out.push({ id: 'ask-printers', title: 'Ouvrir tes imprimantes', sub: 'Pour en ajouter une, ou voir ce qui bloque', icon: 'gear', job: { kind: 'windows-settings', page: 'printers' } })
+  }
+  return out
+}
+
 function pcAsks(t: string[], ctx: AskContext, question: boolean): Ask[] {
   const out: Ask[] = []
   const elsewhere = any(t, 'live', 'stream', 'internet', 'wifi', 'connexion', 'apercu') || t.includes('obs')
@@ -241,6 +267,7 @@ function pcAsks(t: string[], ctx: AskContext, question: boolean): Ask[] {
   if (!bin && (any(t, 'nettoie', 'nettoyer', 'nettoyage', 'menage') || (any(t, 'libere', 'liberer', 'fais', 'faire', 'gagner') && any(t, 'place', 'espace')))) {
     out.push({ id: 'ask-clean', title: 'Chercher ce qui prend de la place', sub: 'Rien n’est supprimé : tu choisis après', icon: 'broom', job: { kind: 'show', route: 'care', anchors: ['clean'], press: 'clean' }, replaces: ['clean'] })
   }
+  out.push(...checkAsks(t, ctx))
   if (question) return out
   if (bin && any(t, 'vide', 'vider', 'supprime', 'supprimer', 'efface', 'effacer')) {
     out.push({
@@ -254,6 +281,13 @@ function pcAsks(t: string[], ctx: AskContext, question: boolean): Ask[] {
     out.push({
       id: 'ask-restart', title: 'Redémarrer ton PC', sub: 'Enregistre ton travail avant', icon: 'broom', job: { kind: 'restart' },
       confirm: { steps: ['Ton PC redémarre tout de suite et ferme tout ce qui est ouvert.'], close: [], warning: ctx.obs?.streaming ? 'Tu es en live : il sera coupé.' : undefined, button: 'Redémarrer', danger: true },
+    })
+  }
+  // « éteins le PC » et rien d'autre : « dans 1 h », « quand j'ai fini » ou « l'écran du PC » ne l'éteignent pas maintenant.
+  if (ctx.panel && t.some((w) => PC.has(w)) && t.every((w) => PC.has(w) || OFF.has(w) || CLOSE.has(w) || STOP.has(w) || ['le', 'mon', 'l', 'ce', 'stp', 'svp', 'maintenant', 'tu', 'peux', 'hune'].includes(w)) && t.some((w) => OFF.has(w) || CLOSE.has(w) || ['arrete', 'arreter'].includes(w))) {
+    out.push({
+      id: 'ask-shutdown', title: 'Éteindre ton PC', sub: 'Enregistre ton travail avant', icon: 'broom', job: { kind: 'shutdown' },
+      confirm: { steps: ['Ton PC s’éteint tout de suite et ferme tout ce qui est ouvert.'], close: [], warning: ctx.obs?.streaming ? 'Tu es en live : il sera coupé.' : undefined, button: 'Éteindre', danger: true },
     })
   }
   if (any(t, 'sauvegarde', 'sauvegarder')) {
