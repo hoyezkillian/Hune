@@ -213,8 +213,17 @@ func (w *win) Kill(p Proc) error {
 
 // Launch passe par l'Explorateur, comme un clic dans le menu Démarrer : même si Hune tourne en
 // administrateur, l'appli s'ouvre avec les droits habituels.
-func (w *win) Launch(id string) error {
-	cmd := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"), `shell:AppsFolder\`+id)
+func (w *win) Launch(id string) error { return explore(`shell:AppsFolder\` + id) }
+
+func (w *win) LaunchFile(exe string) error {
+	if _, err := os.Stat(exe); err != nil { // sinon l'Explorateur ouvrirait « Documents »
+		return err
+	}
+	return explore(exe)
+}
+
+func explore(target string) error {
+	cmd := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"), target)
 	if err := cmd.Start(); err != nil {
 		return err
 	}

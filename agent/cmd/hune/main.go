@@ -70,6 +70,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/security"
 	"github.com/hoyezkillian/hune/agent/internal/shortcuts"
 	"github.com/hoyezkillian/hune/agent/internal/system"
+	"github.com/hoyezkillian/hune/agent/internal/tidy"
 	"github.com/hoyezkillian/hune/agent/internal/tray"
 	"github.com/hoyezkillian/hune/agent/internal/twitch"
 	"github.com/hoyezkillian/hune/agent/internal/update"
@@ -264,6 +265,12 @@ func main() {
 	// Modes en un clic : Jeu, Travail, Soirée (ouvrir et fermer des applis).
 	modesMod := modes.New(filepath.Join(dataDir, "modes.json"), launcher.OpenBrowser)
 
+	// Tout ranger : fermer ce qui traîne, mettre les onglets de côté, tout rouvrir plus tard.
+	tidyMod := tidy.New(filepath.Join(dataDir, "tidy.json"), localURL(addr), tidy.Deps{
+		Apps: modesMod, OpenURL: launcher.OpenBrowser, Live: liveMod.IsLive, GameExes: gamingMod.CurrentExes,
+	})
+	go tidyMod.Run(ctx)
+
 	// Raccourcis clavier et Stream Deck : les actions viennent du Mode Live et des modes.
 	shortcutsMod := shortcuts.New(filepath.Join(dataDir, "shortcuts.json"), filepath.Join(dataDir, "deck.json"), localURL(addr),
 		liveShortcuts{liveMod}, modeShortcuts{modesMod})
@@ -342,7 +349,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, shortcutsMod, editorMod, clipsMod, careMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod))},
+			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod))},
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},
