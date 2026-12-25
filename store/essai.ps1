@@ -15,7 +15,7 @@ function Check($what, $ok, $detail) {
 # 1. Signer avec un certificat jetable : hors du Store, Windows refuse un paquet non signé.
 $id = Get-Content store/identity.json -Raw -Encoding utf8 | ConvertFrom-Json
 $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $id.publisher -CertStoreLocation Cert:\CurrentUser\My
-Export-Certificate $cert -FilePath "$env:TEMP\essai.cer" | Out-Null
+Export-Certificate -Cert $cert -FilePath "$env:TEMP\essai.cer" | Out-Null
 Import-Certificate "$env:TEMP\essai.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 Copy-Item dist/store/Hune.msix "$env:TEMP\Hune.msix" -Force
 $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Select-Object -Last 1

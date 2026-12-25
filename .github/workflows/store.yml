@@ -48,6 +48,7 @@ jobs:
         timeout-minutes: 10
       # Les vérifications automatiques de Microsoft, les mêmes qu'à l'envoi.
       - run: ./store/verifier.ps1
+        if: success() || failure()
         shell: pwsh
         timeout-minutes: 20
       - uses: actions/upload-artifact@v4
