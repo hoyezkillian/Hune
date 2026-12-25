@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { usePrefs } from '../core/prefs'
-import { markSplashSeen, shouldPlaySplash, splashSeen } from './splash'
+import { markSplashSeen, shouldPlaySplash, splashSeen } from './splashOnce'
 
 // Écran d'entrée : les trois pièces du logo arrivent (la hune par la gauche, le haut du mât
 // d'en haut, le bas d'en bas) et s'emboîtent, puis « HUNE » apparaît. Environ 1,6 s, puis

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hune : tes données / your data</title>
+<meta name="description" content="Ce que Hune garde sur ton PC, ce qui en sort, et comment tout effacer.">
+<link rel="icon" href="favicon.svg">
+<style>
+  :root { color-scheme: dark light; --bg: #0b0b0b; --fg: #f2f2ee; --muted: #a5a5a0; --rule: #2b2b28 }
+  @media (prefers-color-scheme: light) { :root { --bg: #f6f2e8; --fg: #171714; --muted: #5f5e58; --rule: #d8d2c3 } }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16.5px/1.6 system-ui, sans-serif }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 80px }
+  nav { display: flex; gap: 18px; align-items: center; margin-bottom: 40px }
+  nav img { display: block; border-radius: 9px }
+  nav a:nth-child(2) { margin-left: auto }
+  a { color: inherit }
+  h1 { font-size: clamp(32px, 7vw, 48px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 16px }
+  h2 { font-size: 21px; margin: 40px 0 8px }
+  .muted, dd { color: var(--muted) }
+  dt { margin-top: 14px; font-weight: 600 }
+  dd { margin: 2px 0 0 }
+  section + section { margin-top: 72px; padding-top: 56px; border-top: 1px solid var(--rule) }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="./" aria-label="Hune"><img src="favicon.svg" alt="" width="36" height="36"></a><a href="#fr">Français</a><a href="#en" lang="en">English</a></nav>
+
+<section id="fr">
+<h1>Tes données restent chez toi</h1>
+<p>Hune est une appli qui tourne sur ton PC. Il n’a pas de compte, pas de publicité et pas de mesure d’audience. Son créateur, Killian Hoyez, ne reçoit rien, sauf le message que tu lui écris toi-même.</p>
+<p class="muted">Mis à jour le 25 décembre 2026. Vaut pour l’appli Hune et pour son extension de navigateur.</p>
+
+<h2>Ce qui reste sur ton PC</h2>
+<p>Tes réglages, l’historique de sécurité, tes sessions de jeu, tes onglets mis de côté, tes vidéos, et les clés des services que tu branches. Tu peux tout effacer : retire Hune, puis supprime son dossier <b>hune</b> (dans <code>%AppData%</code>). Avec la version du Microsoft Store, Windows l’efface en même temps que l’appli.</p>
+
+<h2>Ce qui sort de ton PC</h2>
+<p>Seulement ce qu’il faut à la fonction que tu utilises, directement vers le service concerné, qui voit alors ton adresse IP comme n’importe quel site.</p>
+<dl>
+  <dt>Twitch, Steam, YouTube, TikTok</dt><dd>Si tu les branches : de quoi lire ta chaîne, tes jeux, chercher des tutos, ou envoyer une vidéo quand tu le demandes.</dd>
+  <dt>Discord et ntfy (alertes sur le téléphone)</dt><dd>Si tu les actives : le texte des alertes. Les messages de ton chat Twitch ne partent sur ntfy que si tu coches cette case.</dd>
+  <dt>L’IA</dt><dd>Celle que tu choisis. Une IA installée sur ton PC n’envoie rien. Une IA en ligne (Mistral, Groq, Anthropic, OpenAI ou l’adresse que tu donnes) reçoit ta question et les informations affichées dans l’encadré « Ce qui est envoyé à… ».</dd>
+  <dt>« C’est une arnaque ? »</dt><dd>Le nom du site à vérifier part vers l’annuaire des noms de domaine (rdap.org) et le filtre de sécurité de Cloudflare. Un lien raccourci est demandé au service qui l’a créé. Le message, lui, reste sur ton PC.</dd>
+  <dt>GitHub et Hugging Face</dt><dd>Pour télécharger les outils vidéo et de sous-titres quand tu t’en sers, et pour savoir s’il existe une nouvelle version de Hune.</dd>
+  <dt>« Un souci ? »</dt><dd>Le message que tu écris, et ton adresse e-mail si tu la donnes, passent par Formspree pour arriver au créateur de Hune. Tout est affiché avant l’envoi.</dd>
+</dl>
+
+<h2>L’extension « Hune, onglets rangés »</h2>
+<p>Dans Microsoft Edge ou un autre navigateur, elle donne à Hune l’adresse et le titre de tes onglets, seulement à Hune et seulement sur ce PC, pour les mettre de côté et les rouvrir. Elle ne lit pas le contenu des pages, ne voit pas la navigation privée et n’envoie rien sur Internet. Pour tout arrêter, retire-la de ton navigateur.</p>
+
+<h2>Tes droits</h2>
+<p>Pour voir, corriger ou faire effacer un message envoyé avec « Un souci ? », ou pour toute question, écris avec le formulaire de <a href="https://khoyez.me/">khoyez.me</a>. Tu peux aussi t’adresser à la <a href="https://www.cnil.fr/">CNIL</a>.</p>
+</section>
+
+<section id="en" lang="en">
+<h1>Your data stays with you</h1>
+<p>Hune is an app that runs on your PC. It has no account, no ads and no analytics. Its creator, Killian Hoyez, receives nothing, except the message you choose to write.</p>
+<p class="muted">Updated on 25 December 2026. Applies to the Hune app and its browser extension.</p>
+
+<h2>What stays on your PC</h2>
+<p>Your settings, security history, gaming sessions, set-aside tabs, videos, and the keys of the services you connect. You can erase it all: remove Hune, then delete its <b>hune</b> folder (in <code>%AppData%</code>). With the Microsoft Store version, Windows erases it along with the app.</p>
+
+<h2>What leaves your PC</h2>
+<p>Only what the feature you use needs, sent straight to the service involved, which then sees your IP address like any website does.</p>
+<dl>
+  <dt>Twitch, Steam, YouTube, TikTok</dt><dd>If you connect them: what it takes to read your channel and games, look for tutorials, or upload a video when you ask.</dd>
+  <dt>Discord and ntfy (phone alerts)</dt><dd>If you turn them on: the text of the alerts. Your Twitch chat messages only go to ntfy if you tick that box.</dd>
+  <dt>AI</dt><dd>The one you choose. An AI installed on your PC sends nothing. An online AI (Mistral, Groq, Anthropic, OpenAI or the address you enter) receives your question and the information shown in the “What is sent to…” box.</dd>
+  <dt>“Is this a scam?”</dt><dd>The name of the site to check goes to the domain name directory (rdap.org) and to Cloudflare’s security filter. A shortened link is looked up at the service that made it. The message itself stays on your PC.</dd>
+  <dt>GitHub and Hugging Face</dt><dd>To download the video and subtitle tools when you use them, and to know whether a new version of Hune exists.</dd>
+  <dt>“Something wrong?”</dt><dd>The message you write, and your email address if you give it, go through Formspree to reach Hune’s creator. Everything is shown before it is sent.</dd>
+</dl>
+
+<h2>The “Hune, tidy tabs” extension</h2>
+<p>In Microsoft Edge or another browser, it gives Hune the address and title of your tabs, only to Hune and only on this PC, to set them aside and reopen them. It does not read page content, cannot see private browsing and sends nothing over the Internet. To stop it all, remove it from your browser.</p>
+
+<h2>Your rights</h2>
+<p>To see, correct or erase a message sent with “Something wrong?”, or for any question, use the form on <a href="https://khoyez.me/">khoyez.me</a>. You can also contact your data protection authority (in France, the <a href="https://www.cnil.fr/">CNIL</a>).</p>
+</section>
+</main>
+</body>
+</html>

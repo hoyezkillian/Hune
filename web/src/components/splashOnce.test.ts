@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { shouldPlaySplash } from './splash'
+import { shouldPlaySplash } from './splashOnce'
 
 describe('shouldPlaySplash', () => {
   it('joue la première fois avec les animations actives', () => {
