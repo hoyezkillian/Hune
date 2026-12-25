@@ -11,6 +11,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { actionsState, hardware as mockHardware, homeOverview, machines as mockMachines, securityEvents, securityReports, tickMetrics } from './mock'
 import { demoDeals, demoSearch, demoTutorial, gamingOverview } from './mockGaming'
+import { demoChat } from './mockAssistant'
+import type { ChatTurn } from './types'
 import { briefOverview } from './mockBrief'
 import { liveOverview } from './mockLive'
 import { demoObs, demoShot, demoSource } from './mockObs'
@@ -592,6 +594,10 @@ export const pullModel = (model = '') => send('POST', '/api/gaming/ai/pull', { m
 
 /** L'IA cherche laquelle de ces actions répond à la demande ; elle n'en fait aucune. Renvoie des places dans la liste. */
 export const askAi = async (text: string, choices: string[]) => (await send<{ picks: number[] }>('POST', '/api/ask', { text, choices })).picks
+
+/** Discuter avec l'IA réglée (page Assistant). `picks` : places dans `choices` des actions qu'elle conseille. */
+export const chatAi = (turns: ChatTurn[], choices: string[]) =>
+  isLive ? send<{ text: string; picks: number[] }>('POST', '/api/ask/chat', { turns, choices }) : demoChat(turns)
 
 export const useGaming = (intervalMs = 60_000) => usePolled<GamingOverview>('/api/gaming', gamingOverview, intervalMs)
 

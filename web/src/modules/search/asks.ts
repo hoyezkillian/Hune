@@ -84,8 +84,8 @@ const CHANGE = words('change changer mets mettre modifie modifier renomme renomm
 const PC = words('pc ordi ordinateur windows machine')
 const SLOW = words('rame ramer lent lente lenteur lentement ralentit ralenti lag lague laguer freeze freezer saccade')
 
-/** Le mot tapé, à une faute près s'il est assez long. */
-const same = (typed: string, word: string) => typed === word || (typed.length >= 5 && word.length >= 5 && typos(typed, word) <= 1)
+/** Le mot tapé, à une faute près s'il est assez long. La première lettre est la bonne : « blague » n'est pas « lague ». */
+const same = (typed: string, word: string) => typed === word || (typed.length >= 5 && word.length >= 5 && typed[0] === word[0] && typos(typed, word) <= 1)
 const has = (tokens: string[], set: Set<string>) => tokens.some((t) => set.has(t) || [...set].some((w) => same(t, w)))
 const any = (tokens: string[], ...list: string[]) => has(tokens, new Set(list))
 

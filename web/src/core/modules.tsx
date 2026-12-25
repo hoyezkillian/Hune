@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import {
   IconArchive, IconBolt, IconBriefcase, IconBroom, IconCamera, IconChat, IconCup, IconDisk, IconFolder, IconGamepad, IconGrid, IconHeart,
-  IconHome, IconLock, IconMoon, IconMusic, IconPencil, IconRocket, IconScissors, IconServer, IconShield, IconStar, IconTwitch, IconWrench,
+  IconHome, IconLock, IconLookout, IconMoon, IconMusic, IconPencil, IconRocket, IconScissors, IconServer, IconShield, IconStar, IconTwitch, IconWrench,
 } from '../components/icons'
 import { defaultFamilies, type MenuIconId, type ModuleId } from './menu'
 import type { Prefs } from './prefs'
@@ -25,6 +25,9 @@ export interface ModuleGroup { id: string; title: string; modules: ModuleInfo[] 
 
 /** Toujours en tête du menu, jamais masquée */
 export const overviewItem = { id: 'overview', label: 'Vue d’ensemble', sub: 'Ton résumé du jour', icon: <IconGrid /> } as const
+
+/** Juste en dessous, lui aussi toujours là */
+export const assistantItem = { id: 'assistant', label: 'Assistant', sub: 'Demande, il s’en occupe', icon: <IconLookout /> } as const
 
 /** Les dessins qu'on peut choisir pour un module */
 export const menuIcons: Record<MenuIconId, { name: string; icon: ReactNode }> = {

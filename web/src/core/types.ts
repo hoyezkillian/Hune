@@ -432,6 +432,9 @@ export interface ClaudeCodeStatus { allowed: boolean; installed: boolean; logged
 export interface OllamaStatus { running: boolean; models: string[]; model: string; pulling: string; progress: number; error: string }
 export interface GamingSettings { steamKey: boolean; steamId: string; youtubeKey: boolean; aiKind: AiKind; aiBaseUrl: string; aiModel: string; aiKeySet: boolean; aiReady: boolean; aiModelUsed: string; ollama: OllamaStatus; claudeCode: ClaudeCodeStatus }
 
+/** Un message de la discussion avec l'IA (agent/internal/ask/chat.go) */
+export interface ChatTurn { mine: boolean; text: string }
+
 /** Partie détectée toute seule (agent/internal/gaming/sessions.go) */
 export interface GameSession {
   id: string

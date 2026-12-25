@@ -1,5 +1,6 @@
 // Package ask : quand la recherche (Ctrl+K) ne comprend pas une phrase, l'IA réglée dans
-// HUNE Gaming cherche laquelle des actions de Hune correspond.
+// HUNE Gaming cherche laquelle des actions de Hune correspond. La page Assistant s'en sert
+// aussi pour discuter (chat.go).
 //
 // L'IA ne fait rien elle-même : elle choisit des numéros dans la liste envoyée par la page,
 // et la page propose ces actions. Celles qui ferment ou suppriment demandent toujours un ok.
@@ -44,6 +45,7 @@ type Module struct{ ai AI }
 func New(ai AI) *Module { return &Module{ai: ai} }
 
 func (m *Module) Routes(add func(string, http.HandlerFunc)) {
+	add("POST /api/ask/chat", m.chat)
 	add("POST /api/ask", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Text    string   `json:"text"`
@@ -76,13 +78,17 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 
 func prompt(text string, choices []string) string {
 	var b strings.Builder
-	b.WriteString("Ce que Hune sait faire :\n")
-	for i, c := range choices {
-		fmt.Fprintf(&b, "%d. %s\n", i+1, strings.Join(strings.Fields(c), " "))
-	}
+	writeChoices(&b, choices)
 	text = strings.NewReplacer("<demande>", "", "</demande>", "").Replace(text)
 	fmt.Fprintf(&b, "\n<demande>\n%s\n</demande>", text)
 	return b.String()
+}
+
+func writeChoices(b *strings.Builder, choices []string) {
+	b.WriteString("Ce que Hune sait faire :\n")
+	for i, c := range choices {
+		fmt.Fprintf(b, "%d. %s\n", i+1, strings.Join(strings.Fields(c), " "))
+	}
 }
 
 var jsonObject = regexp.MustCompile(`(?s)\{.*\}`)
@@ -93,12 +99,17 @@ func picks(out string, n int) []int {
 	var a struct {
 		Choix []int `json:"choix"`
 	}
-	found := []int{}
 	if err := json.Unmarshal([]byte(jsonObject.FindString(out)), &a); err != nil {
-		return found
+		return []int{}
 	}
+	return listed(a.Choix, n)
+}
+
+// listed garde les numéros de la liste, une fois chacun, et les rend à partir de 0.
+func listed(choices []int, n int) []int {
+	found := []int{}
 	seen := map[int]bool{}
-	for _, c := range a.Choix {
+	for _, c := range choices {
 		if c < 1 || c > n || seen[c] || len(found) == maxPicks {
 			continue
 		}

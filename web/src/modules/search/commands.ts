@@ -6,7 +6,7 @@
 import type { Route } from '../../App'
 import type { Prefs } from '../../core/prefs'
 
-export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt' | 'wrench' | 'help'
+export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt' | 'wrench' | 'help' | 'lookout'
 export type ActionName = 'theme' | 'text' | 'text-small' | 'menu' | 'motion' | 'ascii' | 'hints' | 'edit-menu' | 'tour'
 
 export interface Command {
@@ -26,6 +26,7 @@ export interface Command {
 
 export const pages: Command[] = [
   { id: 'overview', title: 'Vue d’ensemble', sub: 'Ton résumé du jour', words: 'accueil overview tableau bord resume dashboard debut widgets', icon: 'grid', route: 'overview' },
+  { id: 'assistant', title: 'Assistant', sub: 'Demande, il s’en occupe', words: 'ia intelligence artificielle parler discuter question poser demander aide aider robot chat chatgpt', icon: 'lookout', route: 'assistant' },
   { id: 'modes', title: 'Modes', sub: 'Jeu, travail, soirée', words: 'mode ouvrir fermer applis applications logiciels programmes preparer pc clic automatique', icon: 'bolt', route: 'modes' },
   { id: 'tools', title: 'Outils', sub: 'Compresser, convertir', words: 'outil fichier fichiers petits utilitaires', icon: 'wrench', route: 'tools' },
   { id: 'security', title: 'HUNE Security', sub: 'Protection, arnaques', words: 'securite protection danger connexions alertes antivirus', icon: 'shield', route: 'security' },

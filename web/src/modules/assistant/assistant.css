@@ -1,0 +1,86 @@
+/* Page Assistant. La page remplit l'écran : la hune en haut, la discussion qui défile, le champ en bas. */
+[data-route="assistant"] .app-inner { width: min(100% - 40px, 820px); padding: 0; }
+.assistant { position: relative; display: flex; flex-direction: column; height: calc((100vh - var(--above, 0px)) / var(--text-zoom, 1)); height: calc((100dvh - var(--above, 0px)) / var(--text-zoom, 1)); min-height: 420px; padding: 16px 0; }
+.assistant:not(.is-talking) { justify-content: center; }
+.assistant-top { flex: none; text-align: center; }
+.assistant-top h1:not(.sr-only) { margin: 18px 0 26px; font-size: clamp(24px, 4vw, 32px); letter-spacing: -.03em; }
+.assistant-new { position: absolute; top: 16px; right: 0; z-index: 2; }
+.assistant-new svg { width: 15px; height: 15px; }
+
+/* ── La hune et la mer ── */
+/* La mer va d'un bord à l'autre de la page, plus large que la discussion. */
+[data-route="assistant"] { container-type: inline-size; }
+.lookout { --look-x: 0; --look-y: 0; --wide: calc(100cqw / var(--text-zoom, 1)); position: relative; width: var(--wide); margin-inline: calc(50% - var(--wide) / 2); height: clamp(190px, 38vh, 330px); color: var(--fg); transition: height .45s cubic-bezier(.3, .8, .3, 1); }
+.lookout.is-small { height: clamp(104px, 19vh, 150px); }
+.lookout canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* le pied du mât disparaît dans l'eau */
+.lookout svg { position: absolute; left: 50%; bottom: 5%; height: 86%; overflow: visible; transform: translateX(-50%); -webkit-mask-image: linear-gradient(to top, transparent 4%, #000 26%); mask-image: linear-gradient(to top, transparent 4%, #000 26%); }
+.lookout svg { fill: currentColor; }
+.lookout-sway { transform-origin: 128px 256px; animation: lookout-sway 6.5s ease-in-out infinite; }
+.lookout-eyes { transform: translate(calc(var(--look-x) * 13px), calc(var(--look-y) * 6px)); transition: transform .16s linear; }
+.lookout-eyes rect { fill: var(--bg); transform-box: fill-box; transform-origin: center; animation: lookout-blink 5.2s infinite; }
+.lookout-smile { fill: none; stroke: var(--bg); stroke-width: 7; stroke-linecap: round; }
+.lookout :is(.lookout-top, .lookout-platform, .lookout-bottom) { transform-box: fill-box; transform-origin: center; }
+
+.lookout[data-mood="listen"] .lookout-top { animation: lookout-perk .35s ease-out both; }
+.lookout[data-mood="think"] .lookout-top { animation: lookout-signal .9s ease-in-out infinite; }
+.lookout[data-mood="think"] .lookout-platform { animation: lookout-float 1.8s ease-in-out infinite; }
+/* C'est fait : les trois pièces sautent et se remboîtent, comme à l'ouverture de Hune */
+.lookout[data-mood="happy"] .lookout-top { animation: lookout-jump .7s cubic-bezier(.3, 1.4, .5, 1) both; --jump: -34px; }
+.lookout[data-mood="happy"] .lookout-platform { animation: lookout-jump .7s .05s cubic-bezier(.3, 1.4, .5, 1) both; --jump: -20px; }
+.lookout[data-mood="sorry"] .lookout-platform { animation: lookout-no .6s ease-in-out both; }
+.lookout[data-mood="sorry"] .lookout-eyes rect { animation: none; transform: scaleY(.36); }
+
+@keyframes lookout-sway { 0%, 100% { transform: rotate(-2.6deg) translateY(1px); } 50% { transform: rotate(2.6deg) translateY(-3px); } }
+@keyframes lookout-blink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(.08); } }
+@keyframes lookout-perk { from { transform: none; } 60% { transform: translateY(-9px); } to { transform: translateY(-5px); } }
+@keyframes lookout-signal { 0%, 100% { transform: none; } 50% { transform: translateY(-10px); } }
+@keyframes lookout-float { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
+@keyframes lookout-jump { 0%, 100% { transform: none; } 40% { transform: translateY(var(--jump)); } }
+@keyframes lookout-no { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+
+/* ── La discussion ── */
+.assistant-talk { flex: 1; display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 14px 4px 18px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px); mask-image: linear-gradient(to bottom, transparent, #000 16px); }
+.assistant-talk > * { flex: none; animation: assistant-in .25s ease-out both; }
+.assistant-talk p { margin: 0; }
+.assistant-me { align-self: flex-end; max-width: min(80%, 560px); padding: 9px 15px; border-radius: 16px 16px 4px 16px; background: var(--panel-2); overflow-wrap: anywhere; white-space: pre-wrap; }
+.assistant-hune { display: grid; gap: 10px; justify-items: start; align-self: flex-start; width: min(100%, 620px); overflow-wrap: anywhere; }
+.assistant-card { display: block; justify-items: normal; padding: 16px 18px; border: 1px solid var(--rule); border-radius: var(--radius); background: color-mix(in srgb, var(--panel) 86%, transparent); }
+.assistant-card.ask-panel { max-height: none; }
+.assistant-card h2 { margin: 0 0 8px; font-size: 16px; }
+.assistant-card p + p { margin-top: 8px; }
+.assistant-card .row-buttons { justify-content: flex-end; margin-top: 14px; }
+.assistant-hune .md > :first-child { margin-top: 0; }
+.assistant-hune .md > :last-child { margin-bottom: 0; }
+.assistant-hune .md p + p { margin-top: 10px; }
+.assistant-offers { display: grid; gap: 6px; width: min(100%, 440px); margin: 0; padding: 0; list-style: none; }
+.assistant-offers button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px 8px 8px; border: 1px solid var(--rule); border-radius: 11px; background: color-mix(in srgb, var(--panel) 86%, transparent); color: var(--fg); font: 15px var(--sans); text-align: left; cursor: pointer; }
+.assistant-offers button:hover { border-color: var(--dim); }
+.assistant-offers button:hover .nav-icon { border-color: var(--fg); background: var(--fg); color: var(--bg); }
+.assistant-wait { display: flex; align-items: baseline; gap: 4px; color: var(--dim); }
+.assistant-wait i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: assistant-dot 1.2s infinite; }
+.assistant-wait i:nth-of-type(2) { animation-delay: .15s; }
+.assistant-wait i:nth-of-type(3) { animation-delay: .3s; }
+@keyframes assistant-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes assistant-dot { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+
+/* ── Le champ ── */
+.assistant-ask { flex: none; display: grid; gap: 14px; }
+.assistant-field { display: flex; align-items: flex-end; gap: 8px; padding: 7px 7px 7px 18px; border: 1px solid var(--rule); border-radius: 18px; background: var(--panel); transition: border-color .15s; }
+.assistant-field:focus-within { border-color: var(--dim); }
+.assistant-field textarea { flex: 1; min-width: 0; max-height: 160px; padding: 9px 0; border: 0; outline: 0; background: none; color: var(--fg); font: 16px/1.4 var(--sans); resize: none; }
+.assistant-field textarea::placeholder { color: var(--dim); opacity: 1; }
+.assistant-send { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--fg); color: var(--bg); cursor: pointer; transition: opacity .15s; }
+.assistant-send:disabled { opacity: .3; cursor: default; }
+.assistant-send svg { width: 19px; height: 19px; }
+.assistant-examples { display: flex; flex-wrap: wrap; gap: 8px; }
+.assistant-ask .assistant-examples { justify-content: center; }
+.assistant-examples .button { border-radius: 999px; font-weight: 500; }
+.assistant-note { margin: 0; color: var(--dim); font-size: 13px; text-align: center; }
+.assistant-note .linklike { font-size: inherit; }
+
+@media (max-width: 760px) {
+  [data-route="assistant"] .app-inner { width: calc(100% - 28px); }
+  .assistant { padding: 8px 0 12px; }
+  .assistant-new { top: 8px; width: 40px; padding: 0; font-size: 0; gap: 0; }
+}

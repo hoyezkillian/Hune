@@ -49,6 +49,7 @@ export function AIPrivacy({ kind, baseUrl }: { kind: AiKind; baseUrl: string }) 
         <li>Quand tu demandes un tuto : ta question, le jeu, ton temps de jeu, tes notes et objectifs sur ce jeu, et les sources cochées.</li>
         <li>Chaque matin, pour le brief : ton pseudo ou le nom du PC, l’état du PC, des sauvegardes et de la sécurité, tes lives et tes parties.</li>
         <li>Dans la recherche Ctrl+K, seulement si tu choisis « Demander à l’IA » : la phrase tapée et la liste de ce que Hune sait faire, la même pour tous.</li>
+        <li>Dans l’Assistant, après ton accord : les questions auxquelles Hune ne sait pas répondre seul, les réponses de l’IA, et cette même liste.</li>
       </ul>
       <p className="muted">Jamais tes fichiers, tes mots de passe, une adresse IP ou les messages du vérificateur d’arnaque.</p>
       {isFreeAI(kind) && <p className="muted">{freeAIs[kind].data}</p>}

@@ -1,43 +1,20 @@
 // Recherche Ctrl+K : on tape ce qu'on veut faire. Hune le fait (asks.ts, runAsk.ts), après un ok
 // s'il faut fermer ou supprimer quelque chose, ou emmène au bon endroit (commands.ts).
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { IconArchive, IconBolt, IconBroom, IconGamepad, IconGear, IconGrid, IconHelp, IconScissors, IconSearch, IconServer, IconShield, IconSliders, IconSun, IconTwitch, IconWrench } from '../../components/icons'
-import { useTheme } from '../../components/theme'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { IconSearch } from '../../components/icons'
 import { useAction } from '../../components/useAction'
-import { askAi, isLive, runBackup, useAppsWhen, useGaming, useHome, useLive, useModes, useObs, usePanel, useSoundWhen, useTidy } from '../../core/api'
+import { askAi } from '../../core/api'
 import { setVideoLink } from '../tools/link'
-import { goTo, selectGame } from '../../core/goto'
-import type { ModuleId } from '../../core/menu'
-import { setPrefs, usePrefs } from '../../core/prefs'
-import { editMenu } from '../../components/menuEditing'
-import { recipient } from '../gaming/aiPrivacy'
+import { goTo } from '../../core/goto'
 import { choices, toPicks, type Pick } from './aiAsk'
 import { AskPanel } from './AskPanel'
-import type { Ask, AskContext } from './asks'
-import { grasp, speaksOfApps, speaksOfSound } from './english'
-import { showGuide } from '../setup/guide'
-import { actionCommands, pages, staticCommands, suggestedIds, type Command, type IconName } from './commands'
+import type { Ask } from './asks'
+import { grasp, speaksOfApps } from './english'
+import { pages, suggestedIds } from './commands'
 import { search, tokenize } from './match'
 import { onOpenSearch } from './openSearch'
+import { askEntry, fromPicks, icons, useAbilities, useCommandActions, type Entry } from './useAbilities'
 
-const icons: Record<IconName, ReactNode> = {
-  grid: <IconGrid />, shield: <IconShield />, server: <IconServer />, broom: <IconBroom />, twitch: <IconTwitch />, gamepad: <IconGamepad />,
-  scissors: <IconScissors />, gear: <IconGear />, sliders: <IconSliders />, theme: <IconSun />, archive: <IconArchive />, bolt: <IconBolt />, help: <IconHelp />, wrench: <IconWrench />,
-}
-
-/** Une ligne de résultat : une commande du catalogue, un jeu ou une sauvegarde de l'utilisateur */
-interface Entry extends Command {
-  discreet?: boolean
-  run?: () => void | Promise<unknown>
-  /** Une action que Hune fait lui-même */
-  ask?: Ask
-  /** Un exemple de demande, à mettre dans le champ */
-  example?: string
-  /** La ligne « Demander à l'IA » */
-  toAi?: boolean
-}
-
-const askEntry = (a: Ask): Entry => ({ id: a.id, title: a.title, sub: a.sub, words: '', icon: a.icon, ask: a })
 const examples: Entry[] = ['Prépare mon live', 'Mon PC rame', 'Range tout', 'Compresse une vidéo pour Discord', 'Ouvre YouTube', 'Vide la corbeille'].map((title, i) =>
   ({ id: `example-${i}`, title: `« ${title} »`, sub: 'Exemple de demande', words: '', icon: 'bolt', example: title }))
 
@@ -73,68 +50,26 @@ function SearchBody({ close }: { close: () => void }) {
   const listId = useId()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
-  const [theme, toggleTheme] = useTheme()
-  const prefs = usePrefs()
-  const gaming = useGaming(0).data
-  const games = gaming?.library ?? []
-  const jobs = useHome(0).data?.backups ?? []
   const act = useAction()
   const [chosen, setChosen] = useState<Ask | null>(null)
   // Réponse de l'IA, valable seulement pour la phrase envoyée
   const [answer, setAnswer] = useState<{ text: string; picks: Pick[] } | null>(null)
   // La liste des applis prend une à trois secondes à Windows : seulement si on parle d'ouvrir ou de fermer.
   const [appsWanted, setAppsWanted] = useState(false)
-  const apps = useAppsWhen(appsWanted)
-  const sound = useSoundWhen(speaksOfSound(query))
-  const panel = usePanel().data?.available ?? false
-  const modes = useModes().data
-  const live = useLive().data
-  const obs = useObs().data
-  const tidy = useTidy().data
-
-  const actions = {
-    theme: toggleTheme,
-    text: () => setPrefs({ text: prefs.text === 'large' ? 'normal' : 'large' }),
-    'text-small': () => setPrefs({ text: prefs.text === 'small' ? 'normal' : 'small' }),
-    menu: () => setPrefs({ menu: !prefs.menu }),
-    'edit-menu': editMenu,
-    motion: () => setPrefs({ motion: !prefs.motion }),
-    ascii: () => setPrefs({ ascii: !prefs.ascii }),
-    hints: () => setPrefs({ menuHints: !prefs.menuHints }),
-    tour: () => showGuide({ view: 'ask' }),
-  }
-  const entries: Entry[] = [
-    // Un module renommé dans le menu se trouve aussi par son nouveau nom.
-    ...staticCommands.map((c) => (c.id in prefs.names ? { ...c, words: `${c.words} ${prefs.names[c.id as ModuleId]}` } : c)),
-    ...actionCommands({ dark: theme === 'dark', text: prefs.text, menu: prefs.menu, motion: prefs.motion, ascii: prefs.ascii, hints: prefs.menuHints }),
-    ...(isLive ? jobs : []).map((j): Entry => ({
-      id: `backup-${j.id}`, title: `Lancer la sauvegarde « ${j.name} »`, sub: 'Tout de suite', words: 'sauvegarder copie backup demarrer', icon: 'archive',
-      route: 'home', anchors: ['backups'], discreet: true, run: () => runBackup(j.id),
-    })),
-    ...games.map((g): Entry => ({
-      id: `game-${g.appId}`, title: g.name, sub: 'Jeu Steam', words: '', icon: 'gamepad',
-      route: 'gaming', anchors: ['game'], run: () => selectGame(g.appId),
-    })),
-  ]
+  const { entries, context, apps, ai } = useAbilities(query, appsWanted)
+  const actions = useCommandActions()
 
   const typing = query.trim() !== ''
-  const context: AskContext = { modes, choices: apps.data, obs, live, backups: jobs, games, now: sound, panel, tidy }
   const { asks, note } = grasp(query, context)
   const replaced = new Set(asks.flatMap((a) => a.replaces ?? []))
   const found = search(query, entries).filter((e) => !replaced.has(e.id))
-  const waiting = appsWanted && !apps.data && !apps.failed && modes?.available === true && speaksOfApps(query) && !asks.length
+  const waiting = appsWanted && !apps.data && !apps.failed && context.modes?.available === true && speaksOfApps(query) && !asks.length
 
   // L'IA ne sert que si Hune n'a pas compris, et seulement quand on la choisit.
-  const ai = gaming?.settings
   const answered = answer?.text === query.trim() ? answer : null
-  const to = ai && recipient(ai.aiKind, ai.aiBaseUrl)
-  const aiEntry: Entry[] = ai?.aiReady && !asks.length && !answered && tokenize(query).length >= 2
-    ? [{ id: 'ask-ai', title: act.busy ? 'L’IA cherche…' : 'Demander à l’IA', sub: to ? `Ta phrase est envoyée à ${to}` : 'Ta phrase reste sur ton PC', words: '', icon: 'help', toAi: true }] : []
-  const fromAi = (answered?.picks ?? []).flatMap((p): Entry[] => {
-    if ('command' in p) return entries.filter((e) => e.id === p.command)
-    const own = grasp(p.phrase, context).asks.map(askEntry)
-    return own.length ? own : search(p.phrase, entries, 1) // mode pas encore réglé, OBS fermé…
-  }).filter((e, i, all) => all.findIndex((x) => x.id === e.id) === i)
+  const aiEntry: Entry[] = ai.ready && !asks.length && !answered && tokenize(query).length >= 2
+    ? [{ id: 'ask-ai', title: act.busy ? 'L’IA cherche…' : 'Demander à l’IA', sub: ai.to ? `Ta phrase est envoyée à ${ai.to}` : 'Ta phrase reste sur ton PC', words: '', icon: 'help', toAi: true }] : []
+  const fromAi = fromPicks(answered?.picks ?? [], entries, context)
   const suggested = suggestedIds.flatMap((id) => entries.find((e) => e.id === id) ?? [])
   // Rien trouvé (ou rien tapé) : on propose de quoi repartir plutôt qu'une liste vide.
   const shown = new Set([...asks, ...fromAi].map((e) => e.id))

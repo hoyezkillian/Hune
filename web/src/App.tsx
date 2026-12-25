@@ -7,6 +7,7 @@ import { PhonePage } from './modules/phone/PhonePage'
 import { topicFromHash } from './modules/phone/link'
 import { LoginPage } from './modules/login/LoginPage'
 import { TidyPage } from './modules/tidy/TidyPage'
+import { AssistantPage } from './modules/assistant/AssistantPage'
 import { CarePage } from './modules/care/CarePage'
 import { HomePage } from './modules/home/HomePage'
 import { LandingPage } from './modules/landing/LandingPage'
@@ -25,8 +26,8 @@ import { SearchDialog } from './modules/search/SearchDialog'
 import { TitleBar } from './components/TitleBar'
 import { Splash } from './components/Splash'
 
-export type Route = 'landing' | 'overview' | 'security' | 'home' | 'tidy' | 'care' | 'stream' | 'gaming' | 'editor' | 'modes' | 'tools' | 'setup' | 'settings'
-const routes: Route[] = ['overview', 'security', 'home', 'tidy', 'care', 'stream', 'gaming', 'editor', 'modes', 'tools', 'setup', 'settings']
+export type Route = 'landing' | 'overview' | 'assistant' | 'security' | 'home' | 'tidy' | 'care' | 'stream' | 'gaming' | 'editor' | 'modes' | 'tools' | 'setup' | 'settings'
+const routes: Route[] = ['overview', 'assistant', 'security', 'home', 'tidy', 'care', 'stream', 'gaming', 'editor', 'modes', 'tools', 'setup', 'settings']
 
 // Navigation par "hash" (#/security) : fonctionne sur GitHub Pages sans configuration serveur.
 // Sans hash : page d'accueil sur le site public, dashboard directement dans l'application (.exe).
@@ -52,7 +53,7 @@ export default function App() {
 }
 
 const pageLabel: Record<Route, string> = {
-  landing: 'Accueil', overview: 'Vue d’ensemble', security: 'Security', home: 'Network', tidy: 'Tout ranger', care: 'Mon PC',
+  landing: 'Accueil', overview: 'Vue d’ensemble', assistant: 'Assistant', security: 'Security', home: 'Network', tidy: 'Tout ranger', care: 'Mon PC',
   stream: 'Studio', gaming: 'Gaming', editor: 'Editor', modes: 'Modes', tools: 'Outils', setup: 'Premier lancement', settings: 'Réglages',
 }
 
@@ -104,6 +105,7 @@ function Dashboard() {
       <main id="contenu" className="app-main" key={route} data-route={route}>
         <div className="app-inner">
           {route === 'overview' && <OverviewPage />}
+          {route === 'assistant' && <AssistantPage />}
           {route === 'security' && <SecurityPage />}
           {route === 'home' && <HomePage />}
           {route === 'tidy' && <TidyPage />}

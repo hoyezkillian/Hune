@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from
 import type { Route } from '../App'
 import { isLive, logout, needsLogin } from '../core/api'
 import { defaultFamilies, type Family } from '../core/menu'
-import { overviewItem, visibleGroups } from '../core/modules'
+import { assistantItem, overviewItem, visibleGroups } from '../core/modules'
 import { setPrefs, usePrefs } from '../core/prefs'
 import { IconChevron, IconGear, IconHome, IconLock, IconMenuHide, IconMenuShow, IconMoon, IconPencil, IconSearch, IconSliders, IconSun } from './icons'
 import { MenuEdge, MenuEditor } from './MenuEditor'
@@ -122,7 +122,7 @@ export function Sidebar({ current }: { current: Route }) {
       </button>
       {editing ? <MenuEditor /> : (
         <nav ref={navRef} aria-label="Modules">
-          <ul><NavItem {...overviewItem} current={current} /></ul>
+          <ul><NavItem {...overviewItem} current={current} /><NavItem {...assistantItem} current={current} /></ul>
           {groups.map((g) => {
             const isOpen = isUnfolded(open, g.id)
             return (

@@ -23,6 +23,8 @@ export const IconDisk = () => <svg {...base}><ellipse cx="12" cy="6" rx="8" ry="
 export const IconBolt = () => <svg {...base}><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" /></svg>
 export const IconArchive = () => <svg {...base}><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10h14V9M10 13h4" /></svg>
 export const IconHelp = () => <svg {...base}><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01" /></svg>
+/** La hune du logo, au trait */
+export const IconLookout = () => <svg {...base}><path d="M12 3v3.5M3.5 8h17l-3.2 6H6.7L3.5 8ZM12 16v5" /></svg>
 export const IconSearch = () => <svg {...base}><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
 export const IconGear = () => <svg {...base}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg>
 export const IconWrench = () => <svg {...base}><path d="M14.7 6.3a4.5 4.5 0 0 1 5.6-1.6l-3 3 .3 2.7 2.7.3 .9-.9a4.5 4.5 0 0 1-6.1 4.9L8 21.8a2.1 2.1 0 0 1-3-3l7-7.1a4.5 4.5 0 0 1 2.7-5.4Z" /></svg>
@@ -31,6 +33,7 @@ export const IconBriefcase = () => <svg {...base}><rect x="3" y="7" width="18" h
 export const IconScissors = () => <svg {...base}><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M8.1 8.1 20 20M8.1 15.9 20 4" /></svg>
 export const IconGrip = () => <svg {...base} strokeWidth={2.6}><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" /></svg>
 export const IconClose = () => <svg {...base}><path d="M6 6l12 12M18 6 6 18" /></svg>
+export const IconSend = () => <svg {...base}><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
 export const IconPlus = () => <svg {...base}><path d="M12 5v14M5 12h14" /></svg>
 // Icônes au choix dans « Personnaliser le menu »
 export const IconStar = () => <svg {...base}><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z" /></svg>
