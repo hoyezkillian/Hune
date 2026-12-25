@@ -254,7 +254,7 @@ Bonjour, votre ordonnance est prête à la pharmacie.
 Votre facture de décembre est disponible. Montant : 39,99 €. Prélèvement le 5 janvier.
 Je t'ai envoyé l'argent sur ton compte, dis-moi si tu l'as reçu
 T'as payé la facture d'électricité ? c'est le dernier jour
-Regarde mon nouveau projet https://hoyezkillian.github.io/Hune/ et dis-moi ce que t'en penses
+Regarde mon nouveau projet https://hoyezkillian.github.io/hune/ et dis-moi ce que t'en penses
 On se retrouve devant le cinéma à 20h, j'ai pris les billets
 Votre colis sera livré aujourd'hui par votre facteur. Suivi sur https://www.laposte.fr/outils/suivre-vos-envois
 Bonjour, je vous confirme la réception de votre dossier d'inscription. Il manque votre certificat médical.
@@ -342,9 +342,9 @@ La soirée est annulée, on remet ça la semaine prochaine
 
 /** Adresses honnêtes, dont certaines ressemblent à une marque */
 export const honestLinks = lines(`
-https://github.com/hoyezkillian/Hune
+https://github.com/hoyezkillian/hune
 https://khoyez.me
-https://hoyezkillian.github.io/Hune/
+https://hoyezkillian.github.io/hune/
 https://www.google.fr
 https://www.google.co.uk
 https://fr.wikipedia.org/wiki/Hune

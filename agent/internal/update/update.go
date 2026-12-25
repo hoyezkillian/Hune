@@ -31,7 +31,7 @@ import (
 )
 
 const (
-	latestURL = "https://api.github.com/repos/hoyezkillian/Hune/releases/latest"
+	latestURL = "https://api.github.com/repos/hoyezkillian/hune/releases/latest"
 	maxSize   = 200 << 20 // 200 Mo : un binaire normal en fait ~20
 )
 

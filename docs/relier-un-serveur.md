@@ -17,7 +17,7 @@ Processeurs pris en charge : x86-64 (`amd64`) et ARM 64 bits (`arm64`, Raspberry
 Sur le serveur :
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/hoyezkillian/Hune/main/scripts/install-linux.sh
+curl -fsSLO https://raw.githubusercontent.com/hoyezkillian/hune/main/scripts/install-linux.sh
 less install-linux.sh        # lis-le avant de le lancer en root (q pour quitter)
 sudo bash install-linux.sh   # dernière version ; ou : sudo bash install-linux.sh v0.5.4
 ```

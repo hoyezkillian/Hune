@@ -19,7 +19,7 @@ La **hune**, c'est la plateforme en haut du mât d'un navire, d'où l'on surveil
 | **HUNE Studio** | chaîne et chat Twitch, Mode Live, scènes OBS, raccourcis clavier et Stream Deck |
 | **HUNE Editor** | montage des lives : découpe, textes, sous-titres, formats verticaux, envoi sur YouTube et TikTok |
 
-**Démo en ligne (données fictives) : [khoyez.me/Hune](https://khoyez.me/Hune/)**
+**Démo en ligne (données fictives) : [khoyez.me/hune](https://khoyez.me/hune/)**
 
 ![Vue d'ensemble personnalisable : score de sécurité, espace disque, alertes et choses à traiter](web/public/captures/overview.jpg)
 
@@ -41,7 +41,7 @@ La **hune**, c'est la plateforme en haut du mât d'un navire, d'où l'on surveil
 
 ## Utiliser Hune (sans rien installer)
 
-1. Va sur la page [**Releases**](https://github.com/hoyezkillian/Hune/releases/latest).
+1. Va sur la page [**Releases**](https://github.com/hoyezkillian/hune/releases/latest).
 2. Télécharge le fichier de ton système (Windows : `Hune.exe`).
 3. Double-clique dessus : une petite fenêtre te demande comment l'ouvrir.
    - **Application** : le dashboard s'ouvre dans sa propre fenêtre, comme un logiciel (avec ton navigateur par défaut s'il s'agit de Chrome, Edge ou Brave, dans un profil à part, sans ton compte).
@@ -102,7 +102,7 @@ Hune est le nouveau nom de Dash-safety (décembre 2026). Rien n'est perdu :
 - les variables `DASH_…` marchent encore, mais les nouveaux noms sont `HUNE_…` ;
 - sur un serveur Linux, relancer `install-linux.sh` remplace le service `dash-safety` par `hune` en gardant `/var/lib/dash-safety` (renommé `/var/lib/hune`).
 
-Seul changement à faire à la main : renommer ton raccourci ou ton ancien `Dash-safety.exe` en `Hune.exe` si tu veux. Le lien de l'ancienne démo (`/Dash-safety/`) ne marche plus : la démo est sur [khoyez.me/Hune](https://khoyez.me/Hune/).
+Seul changement à faire à la main : renommer ton raccourci ou ton ancien `Dash-safety.exe` en `Hune.exe` si tu veux. Le lien de l'ancienne démo (`/Dash-safety/`) ne marche plus : la démo est sur [khoyez.me/hune](https://khoyez.me/hune/).
 
 ## Sur un serveur Linux
 

@@ -4,7 +4,7 @@
 // Le code est après le « # » : le navigateur ne l'envoie jamais au serveur du site.
 import qrcode from 'qrcode-generator'
 
-const PAGE = 'https://khoyez.me/Hune/#/phone/'
+const PAGE = 'https://khoyez.me/hune/#/phone/'
 const TOPIC = /^hune(-[0-9a-z]{4}){4}$/ // même forme que newTopic (agent/internal/alerts/phone.go)
 
 export const phoneUrl = (topic: string) => PAGE + topic
