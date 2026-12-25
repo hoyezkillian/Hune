@@ -9,6 +9,7 @@ import { defaultPrefs, setPrefs, usePrefs, type IconSize } from '../../core/pref
 import { defaultLayout, saveLayout } from '../overview/layout'
 import { setWelcomeHidden, welcomeHidden } from '../setup/steps'
 import { PhoneCard } from '../phone/PhoneCard'
+import { ReportCard } from '../report/ReportCard'
 import { ColorsCard } from './ColorsCard'
 import { Choice, Row } from './fields'
 import { settingsArt } from './art'
@@ -125,6 +126,8 @@ export function SettingsPage() {
             </Row>
           </ul>
         </Card>
+
+        <ReportCard />
       </div>
 
       <p className="settings-reset">
