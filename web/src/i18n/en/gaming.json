@@ -205,5 +205,5 @@
   "Steam ne répond pas pour l’instant{0}": "Steam isn’t responding right now{0}",
   "cette semaine : {0} · {1} partie{2}": "this week: {0} · {1} session{2}",
   "jeu{0} jamais proposé{1}": "hidden from suggestions",
-  "La version du Microsoft Store ne mesure pas les images par seconde.": "The Microsoft Store version doesn’t measure frames per second."
+  "Les images par seconde se mesurent avec la version complète de Hune.": "Frames per second are measured with the complete version of Hune."
 }

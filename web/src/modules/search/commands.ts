@@ -49,6 +49,7 @@ const places: Command[] = [
   { id: 'language', title: 'Mettre Hune en anglais ou en français', sub: 'Réglages', words: 'langue langues changer anglais francais english french language traduire traduction', icon: 'gear', route: 'settings', anchors: ['language'] },
   { id: 'autostart', title: 'Lancer Hune au démarrage de Windows', sub: 'Réglages', words: 'demarrer demarrage automatique automatiquement tout seul allumer allumage ordinateur pc session ouvrir', icon: 'gear', route: 'settings', anchors: ['startup'] },
   { id: 'transfer', title: 'Sauvegarder ou retrouver mes réglages', sub: 'Réglages', words: 'sauvegarde enregistrer exporter importer export import recuperer restaurer transferer copier nouveau pc ordinateur portable changer appareil reinstaller desinstaller configuration profil synchroniser compte', icon: 'archive', route: 'settings', anchors: ['transfer'] },
+  { id: 'edition', title: 'Voir ce que la version complète de Hune fait en plus', sub: 'Réglages', words: 'store boutique site complet manque fps images par seconde admin administrateur bloquer adresse ip pare feu mots de passe rates difference', icon: 'gear', route: 'settings', anchors: ['edition'] },
   { id: 'privacy', title: 'Savoir ce que Hune fait de mes données', sub: 'Réglages', words: 'confidentialite vie privee donnees personnelles rgpd envoi internet collecte espionne securite', icon: 'shield', route: 'settings', anchors: ['privacy'] },
   { id: 'report', title: 'Signaler un souci ou proposer une idée', sub: 'Réglages', words: 'bug probleme erreur plante marche pas casse contacter contact createur developpeur support avis suggestion message formulaire retour feedback', icon: 'help', route: 'settings', anchors: ['report-form', 'report'] },
   // Modes
@@ -146,7 +147,9 @@ export function actionCommands(s: { dark: boolean; text: Prefs['text']; menu: bo
 
 /** Absents de la version du Microsoft Store (core/edition.ts) */
 export const notInStore = ['video-link']
-export const staticCommands: Command[] = [...pages, ...places].filter((c) => !isStore || !notInStore.includes(c.id))
+/** Seulement dans la version du Microsoft Store */
+const onlyInStore = ['edition']
+export const staticCommands: Command[] = [...pages, ...places].filter((c) => !(isStore ? notInStore : onlyInStore).includes(c.id))
 
 /** Proposés tant qu'on n'a rien tapé */
 export const suggestedIds = ['tidy-now', 'slow', 'clean', 'protection', 'live', 'edit-vod', 'do-theme']

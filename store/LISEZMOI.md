@@ -25,6 +25,14 @@ Rien ne part tout seul : la CI fabrique les fichiers, on les dépose à la main.
 
 Le Store refuse les applis qui demandent les droits administrateur, et ses règles gênent le téléchargement de vidéos par lien. Il manque donc : les mots de passe ratés, les FPS, bloquer une adresse IP, réactiver le pare-feu, relancer un service, et « Récupérer ta vidéo avec son lien ». Windows fait les mises à jour. La version du site garde tout.
 
+Cette version dit elle-même qu'une version complète existe (demande du propriétaire du 25 déc. 2026), avec `web/src/components/FullVersion.tsx`. Ce que Microsoft permet, relu ce jour-là :
+
+- dire les limites de l'appli est même demandé ([règle 10.1.1](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies)) ;
+- proposer d'obtenir un autre de ses produits n'est permis que s'il est lui aussi dans le Store (règle 10.1.5), et d'anciens conseils de Microsoft interdisent un [lien vers un .exe](https://learn.microsoft.com/en-us/archive/blogs/appconsult/desktop-bridge-best-practices-and-common-issues) ;
+- pas d'adresse dans la [description](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/add-and-edit-store-listing-info), mais un champ prévu pour le site.
+
+Donc : du texte, **jamais de lien ni de bouton de téléchargement**. Si l'équipe de vérification refuse même la mention du site, retirer « proposée sur le site de Hune » suffit.
+
 ## Fichiers
 
 | Fichier | Rôle |

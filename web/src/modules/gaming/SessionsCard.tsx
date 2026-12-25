@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Card } from '../../components/ui'
+import { FullVersionNote } from '../../components/FullVersion'
 import { isStore } from '../../core/edition'
 import type { FPSStatus, GameSession, SessionStats } from '../../core/types'
 import { comfort, duration, when } from './sessions'
@@ -22,7 +23,7 @@ function details(s: GameSession) {
 /** Pourquoi les FPS manquent, quand une partie tourne. */
 const fpsHint: Partial<Record<FPSStatus['state'], string>> = {
   installing: 'Préparation de la mesure des images par seconde…',
-  needs_admin: isStore ? 'La version du Microsoft Store ne mesure pas les images par seconde.' : 'Pour savoir si ton jeu est fluide, relance Hune en admin (page HUNE Security).',
+  needs_admin: 'Pour savoir si ton jeu est fluide, relance Hune en admin (page HUNE Security).',
   no_process: 'Images par seconde indisponibles pour ce jeu.',
 }
 
@@ -53,7 +54,8 @@ export function SessionsCard({ sessions, current, stats, fps, onSelect }: {
           <span className="muted small">{comfort(current)}</span>
         </button>
       )}
-      {current && (fpsHint[fps.state] || fps.state === 'error') && <p className="muted small">{fpsHint[fps.state] ?? `Images par seconde indisponibles : ${fps.message}`}</p>}
+      {current && fps.state === 'needs_admin' && <FullVersionNote>Les images par seconde se mesurent avec la version complète de Hune.</FullVersionNote>}
+      {current && !(isStore && fps.state === 'needs_admin') && (fpsHint[fps.state] || fps.state === 'error') && <p className="muted small">{fpsHint[fps.state] ?? `Images par seconde indisponibles : ${fps.message}`}</p>}
       <div className="session-week">
         <div className="week-bars" role="img" aria-label={`Temps de jeu par jour : ${stats.daysMinutes.map((m, i) => `${days[i]} ${duration(m)}`).join(', ')}`}>
           {stats.daysMinutes.map((m, i) => (

@@ -5,6 +5,7 @@ import { Help } from '../../components/Help'
 import { Tabs } from '../../components/Tabs'
 import { Boxes, Card, PageHero, Stat, StatusDot } from '../../components/ui'
 import { useSecurity, useSystem } from '../../core/api'
+import { FullVersionNote } from '../../components/FullVersion'
 import { isStore } from '../../core/edition'
 import { agree, formatUptime, timeAgo } from '../../core/format'
 import { ActionButton } from '../actions/ActionButton'
@@ -110,6 +111,7 @@ function reportParts({ r, machines, filter, setFilter }: {
           <Stat label="Ports ouverts" help="ports" value={exposed.length} status={exposed.length > 12 ? 'warning' : undefined} sub="visibles depuis le réseau" />
           <Stat label="Score de risque" help="risk" value={<>{risk.score}<span className="muted small"> /100</span></>} status={riskStatus(risk)} sub={`${riskLabel[risk.level]} · ${issues.length} point${issues.length > 1 ? 's' : ''} à vérifier`} />
         </Boxes>
+        {!ev.available && <FullVersionNote className="mb">Les mots de passe ratés et le blocage d’une adresse sont dans la version complète de Hune.</FullVersionNote>}
 
         {issues.length > 0 && (
           <Card title="À vérifier" flush className="mb">

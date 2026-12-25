@@ -317,5 +317,6 @@
   "90 j": "90 d",
   "Ton message n’est envoyé à personne{0}": "Your message isn’t sent to anyone{0}",
   "pas dans cette version": "not in this version",
-  "Rien de suspect.": "Nothing suspicious."
+  "Rien de suspect.": "Nothing suspicious.",
+  "Les mots de passe ratés et le blocage d’une adresse sont dans la version complète de Hune.": "Failed passwords and blocking an address are in the complete version of Hune."
 }

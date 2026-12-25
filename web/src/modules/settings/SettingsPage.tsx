@@ -1,6 +1,7 @@
 // Page Réglages : l'affichage de l'outil, réglé par chacun. Tout est gardé dans ce navigateur.
 import { useState } from 'react'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
+import { EditionCard } from '../../components/FullVersion'
 import { LanguagePicker } from '../../components/LanguagePicker'
 import { Card, PageHero } from '../../components/ui'
 import { iconSizes, menuSpaces } from '../../components/menuChoices'
@@ -118,6 +119,7 @@ export function SettingsPage() {
 
         <TransferCard />
 
+        <EditionCard />
         <Card anchor="privacy" title="Tes données restent chez toi">
           <p className="muted">Hune range tout sur ton PC, sans compte et sans publicité. Il ne contacte que les services que tu branches.</p>
           <a className="button button-sm" href="https://khoyez.me/hune/confidentialite.html" target="_blank" rel="noopener noreferrer">Voir le détail</a>

@@ -1,6 +1,6 @@
 # Fiche du Microsoft Store : Hune
 
-Catégorie : Utilitaires et outils. Prix : gratuit. Confidentialité : <https://khoyez.me/hune/confidentialite.html>. Site et aide : <https://khoyez.me/hune/>. Captures : 4 au moins, à faire sur la version finale.
+Catégorie : Utilitaires et outils. Prix : gratuit. Confidentialité : <https://khoyez.me/hune/confidentialite.html>. Site et aide : <https://khoyez.me/hune/>, à mettre dans le champ « Website », jamais dans la description (Microsoft y refuse les adresses). Captures : 4 au moins, à faire sur la version finale.
 
 ## Français
 
@@ -29,6 +29,8 @@ JEUX ET VIDÉOS
 Tape ce que tu veux faire avec Ctrl+K, Hune t'y emmène. En français et en anglais, en clair ou en sombre.
 
 Pas de compte, pas de publicité : tes données restent sur ton PC.
+
+Cette version du Microsoft Store ne demande jamais les droits administrateur. Elle ne mesure donc pas les images par seconde de tes jeux, ne montre pas les mots de passe ratés et ne bloque pas d'adresse IP. La version complète de Hune, gratuite aussi, le fait.
 
 L'IA est facultative. Elle peut se tromper : vérifie ce qu'elle écrit. Pour signaler une réponse gênante, utilise « Un souci ? » dans les Réglages.
 
@@ -63,6 +65,8 @@ GAMES AND VIDEOS
 Press Ctrl+K and type what you want to do: Hune takes you there. In English and French, light or dark.
 
 No account, no ads: your data stays on your PC.
+
+This Microsoft Store version never asks for administrator rights. So it does not measure your games' frames per second, show failed passwords or block IP addresses. The complete version of Hune, also free, does.
 
 AI is optional. It can make mistakes: check what it writes. To report a problematic answer, use "Something wrong?" in Settings.
 

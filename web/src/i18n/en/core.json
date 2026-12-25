@@ -401,5 +401,14 @@
   "Mo/s": "MB/s",
   "Go/s": "GB/s",
   "Bloc-notes": "Notepad",
-  "Windows met Hune à jour tout seul.": "Windows updates Hune by itself."
+  "Windows met Hune à jour tout seul.": "Windows updates Hune by itself.",
+  "Voir les différences": "See the differences",
+  "Ta version de Hune": "Your version of Hune",
+  "Tu as la version du Microsoft Store. Windows la met à jour tout seul.": "You have the Microsoft Store version. Windows keeps it up to date by itself.",
+  "Il existe aussi une version complète, proposée sur le site de Hune. Elle peut demander les droits administrateur, ce que le Store ne permet pas. Elle sait donc aussi :": "There is also a complete version, offered on Hune’s website. It can ask for administrator rights, which the Store doesn’t allow. So it can also:",
+  "mesurer les images par seconde (FPS) de tes jeux ;": "measure your games’ frames per second (FPS);",
+  "te montrer les mots de passe ratés sur ton PC ;": "show you the failed passwords on your PC;",
+  "bloquer une adresse suspecte ;": "block a suspicious address;",
+  "réactiver le pare-feu et relancer un service.": "turn the firewall back on and restart a service.",
+  "Elle est gratuite aussi, et peut reprendre tes réglages : enregistre-les avec « Mes réglages me suivent ». Garde une seule des deux ouverte à la fois.": "It’s free too, and can take over your settings: save them with “My settings follow me”. Keep only one of the two open at a time."
 }
