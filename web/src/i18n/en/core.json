@@ -274,9 +274,9 @@
   "Ports sensibles ouverts au réseau : partage Windows (SMB)": "Sensitive ports open to the network: Windows sharing (SMB)",
   "Bonjour Keywoz": "Hello Keywoz",
   "Quelques points à surveiller, et live ce soir.": "A few things to watch, and a stream tonight.",
-  "**Grosse soirée en vue : Malenia t'attend à 20 h 🔥**\n\n- **Sécurité** : 12 connexions ratées cette nuit, dont 9 depuis la même adresse (203.0.113.7). Jette un œil avant le live.\n- **PC** : le disque D: est à 91 %, il te reste 84 Go. Assez pour enregistrer ce soir, pas pour toute la semaine.\n- **Stream** : ton dernier live a tenu 2 h 14 avec un pic à 48 spectateurs.\n- **Jeux** : 1 h 35 d'Elden Ring hier, 5 h 49 cette semaine, à 59 FPS de moyenne.\n\nObjectif du jour : *battre Malenia sans invocation*. Tu as le build, il ne manque que le chat pour en profiter.": "**Big night ahead: Malenia is waiting for you at 8 pm 🔥**\n\n- **Security**: 12 failed logins last night, 9 of them from the same address (203.0.113.7). Have a look before the stream.\n- **PC**: disk D: is 91% full, with 84 GB left. Enough to record tonight, not for the whole week.\n- **Stream**: your last stream lasted 2 h 14 and peaked at 48 viewers.\n- **Games**: 1 h 35 of Elden Ring yesterday, 5 h 49 this week, at 59 FPS on average.\n\nGoal of the day: *beat Malenia without summons*. You have the build, all that’s missing is chat to enjoy it.",
+  "**Grosse soirée en vue : Malenia t'attend à 20 h 🔥**\n\n- **Sécurité** : 12 connexions ratées cette nuit, dont 9 depuis la même adresse (203.0.113.7). Jette un œil avant le live.\n- **PC** : le disque D: est à 86 %, il te reste 290 Go. Assez pour enregistrer ce soir, pas pour toute la semaine.\n- **Stream** : ton dernier live a tenu 2 h 14 avec un pic à 48 spectateurs.\n- **Jeux** : 1 h 35 d'Elden Ring hier, 5 h 49 cette semaine, à 59 FPS de moyenne.\n\nObjectif du jour : *battre Malenia sans invocation*. Tu as le build, il ne manque que le chat pour en profiter.": "**Big night ahead: Malenia is waiting for you at 8 pm 🔥**\n\n- **Security**: 12 failed logins last night, 9 of them from the same address (203.0.113.7). Have a look before the stream.\n- **PC**: disk D: is 86% full, with 290 GB left. Enough to record tonight, not for the whole week.\n- **Stream**: your last stream lasted 2 h 14 and peaked at 48 viewers.\n- **Games**: 1 h 35 of Elden Ring yesterday, 5 h 49 this week, at 59 FPS on average.\n\nGoal of the day: *beat Malenia without summons*. You have the build, all that’s missing is chat to enjoy it.",
   "12 échecs de connexion depuis hier, surtout depuis 203.0.113.7 (9)": "12 failed logins since yesterday, mostly from 203.0.113.7 (9)",
-  "Disque D: plein à 91 % (84 Go libres)": "Disk D: 91% full (84 GB free)",
+  "Disque D: plein à 86 % (290 Go libres)": "Disk D: 86% full (290 GB free)",
   "Live prévu à 20 h 00 : Malenia sans invocation (ELDEN RING)": "Stream planned at 20:00: Malenia without summons (ELDEN RING)",
   "Dernier live : ELDEN RING de 2 h 14, pic à 48 spectateurs (31 en moyenne)": "Last stream: ELDEN RING for 2 h 14, peak of 48 viewers (31 on average)",
   "Hier : 1 h 35 de jeu, 5 h 49 cette semaine": "Yesterday: 1 h 35 of play, 5 h 49 this week",
@@ -315,7 +315,6 @@
   "3 programmes gourmands ouverts": "3 demanding programs open",
   "🔴 **{chaine}** est en live : {titre}\n🎮 {jeu}\n{lien}": "🔴 **{chaine}** is live: {titre}\n🎮 {jeu}\n{lien}",
   "Malenia sans invocation (tentative 14)": "Malenia without summons (attempt 14)",
-  "0,1 % d’images perdues à cause de la connexion : baisse le débit vidéo dans OBS (Paramètres › Sortie) ou passe en câble.": "0.1% of frames dropped because of the connection: lower the video bitrate in OBS (Settings › Output) or switch to a cable.",
   "Connexion : 18 % d’images perdues pendant cette minute": "Connection: 18% of frames dropped during this minute",
   "Pic à 48 spectateurs": "Peak of 48 viewers",
   "Processeur à 93 %": "Processor at 93%",
@@ -398,5 +397,7 @@
   "Go/s": "GB/s",
   "Bloc-notes": "Notepad",
   "Dans la barre du haut": "In the top bar",
-  "Demande à Hune…": "Ask Hune…"
+  "Demande à Hune…": "Ask Hune…",
+  "à l’instant": "just now",
+  "Courte coupure de connexion pendant le live, 0,1 % d’images perdues en tout. Si ça revient, passe en câble.": "Short connection drop during the stream, 0.1% of frames dropped overall. If it happens again, use a cable."
 }

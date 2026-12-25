@@ -1,4 +1,5 @@
 // Logique de l'éditeur, sans React (testée dans segments.test.ts).
+import { mark } from '../../core/format'
 import type { ClipIdea, ClipKind, EditorSegment, EditorText } from '../../core/types'
 
 /** 3723.4 → « 1:02:03 », 65 → « 1:05 » */
@@ -126,7 +127,7 @@ const KINDS: Record<ClipKind, string> = {
 }
 export const clipTitle = (c: ClipIdea) => KINDS[c.kind] ?? KINDS.busy
 /** Pourquoi ce moment : « 38 messages en 20 s, 7 fois plus que d'habitude » */
-export const clipWhy = (c: ClipIdea) => `${c.messages} message${c.messages > 1 ? 's' : ''} en 20 s${c.ratio >= 2 ? `, ${c.ratio} fois plus que d’habitude` : ''}`
+export const clipWhy = (c: ClipIdea) => `${c.messages} message${mark(c.messages)} en 20 s${c.ratio >= 2 ? `, ${c.ratio} fois plus que d’habitude` : ''}`
 
 /** Un clip garde son travail à part : l'ouvrir ne touche pas aux morceaux déjà posés sur la vidéo,
  *  et rien n'est perdu si la rediffusion est téléchargée entre-temps. */

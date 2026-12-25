@@ -1,5 +1,6 @@
 // Recherche Ctrl+K : on tape ce qu'on veut faire. Hune le fait (asks.ts, runAsk.ts), après un ok
 // s'il faut fermer ou supprimer quelque chose, ou emmène au bon endroit (commands.ts).
+import { mark } from '../../core/format'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { IconArchive, IconBolt, IconBroom, IconGamepad, IconGear, IconGrid, IconHelp, IconScissors, IconSearch, IconServer, IconShield, IconSliders, IconSun, IconTwitch, IconWrench } from '../../components/icons'
 import { useTheme } from '../../components/theme'
@@ -198,7 +199,7 @@ function SearchBody({ close }: { close: () => void }) {
 
   const count = asks.length + fromAi.length + places.length
   const status = !typing ? '' : waiting ? 'Hune cherche tes applis…' : note ?? (answered && !fromAi.length ? 'L’IA n’a rien trouvé non plus. Essaie avec d’autres mots.'
-    : count ? `${count} résultat${count > 1 ? 's' : ''}` : 'Rien trouvé avec ces mots. Essaie plus simple, ou choisis ci-dessous.')
+    : count ? `${count} résultat${mark(count)}` : 'Rien trouvé avec ces mots. Essaie plus simple, ou choisis ci-dessous.')
   return (
     <div className="search-box">
       <div className="search-field">

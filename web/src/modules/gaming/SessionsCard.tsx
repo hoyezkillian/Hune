@@ -1,3 +1,4 @@
+import { mark } from '../../core/format'
 import { useState } from 'react'
 import { Card } from '../../components/ui'
 import type { FPSStatus, GameSession, SessionStats } from '../../core/types'
@@ -44,7 +45,7 @@ export function SessionsCard({ sessions, current, stats, fps, onSelect }: {
       anchor="sessions" title="Tes parties"
       help="fps"
       className="mt"
-      action={<span className="muted small">cette semaine : <b>{duration(stats.weekMinutes)}</b> · {stats.weekSessions} partie{stats.weekSessions > 1 ? 's' : ''}</span>}
+      action={<span className="muted small">cette semaine : <b>{duration(stats.weekMinutes)}</b> · {stats.weekSessions} partie{mark(stats.weekSessions)}</span>}
     >
       {current && (
         <button type="button" className="session-now rowbtn" onClick={() => onSelect(current.appId)}>

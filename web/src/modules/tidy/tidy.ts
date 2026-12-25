@@ -1,5 +1,5 @@
 // Règles et textes de « Tout ranger », séparés de l'affichage pour être testés.
-import { timeAgo } from '../../core/format'
+import { timeAgo, mark } from '../../core/format'
 import type { TidyApp, TidyOverview, TidyReopened, TidyReport, TidyRequest, TidyStash, TidyTab } from '../../core/types'
 
 /** Ce que la personne a coché ou décoché elle-même ; le reste suit la proposition de Hune. */
@@ -8,7 +8,7 @@ export const appKey = (a: TidyApp) => `app:${a.name}`
 export const tabKey = (client: string, t: TidyTab) => `tab:${client}:${t.id}`
 export const isPicked = (picks: Picks, key: string, byDefault: boolean) => picks[key] ?? byDefault
 
-export const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`
+export const plural = (n: number, word: string) => `${n} ${word}${mark(n)}`
 const list = (names: string[]) => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}`)
 
 /** « 4 applis et 12 onglets », « 1 onglet », "" si rien */
@@ -54,7 +54,7 @@ export function tidySummary(r: TidyReport): { ok: boolean; lines: string[] } {
   if (done) lines.push(`Rangé : ${done}. Tout est gardé dans « Mis de côté ».`)
   if (r.waiting.length) lines.push(`Encore ouvert : ${list(r.waiting)}. Regarde sa fenêtre, on te demande peut-être d’enregistrer ton travail.`)
   if (r.refused.length) lines.push(`Windows n’a pas laissé Hune fermer ${list(r.refused)}. Ferme-le toi-même.`)
-  if (r.tabsLeft) lines.push(`${plural(r.tabsLeft, 'onglet')} encore ouvert${r.tabsLeft > 1 ? 's' : ''} : la page te demande peut-être si tu veux vraiment la quitter.`)
+  if (r.tabsLeft) lines.push(`${plural(r.tabsLeft, 'onglet')} encore ouvert${mark(r.tabsLeft)} : la page te demande peut-être si tu veux vraiment la quitter.`)
   if (!lines.length) lines.push('Rien n’a été fermé.')
   return { ok: r.waiting.length + r.refused.length + r.tabsLeft === 0, lines }
 }

@@ -18,6 +18,11 @@ const ids = (q: string, c = ctx) => understand(q, c).asks.map((a) => a.id)
 const title = (q: string, c = ctx) => understand(q, c).asks[0]?.title
 
 describe('understand', () => {
+  it('ne prend pas un verbe pour le nom d’une scène', () => {
+    expect(ids('mot de passe')).not.toContain('ask-scene')
+    expect(ids('mets pause')).toContain('ask-scene')
+  })
+
   it.each([
     ['prépare mon live', 'ask-prepare-live'],
     ['tu peux préparer le stream stp', 'ask-prepare-live'],

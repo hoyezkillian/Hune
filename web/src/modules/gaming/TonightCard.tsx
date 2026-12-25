@@ -1,3 +1,4 @@
+import { mark } from '../../core/format'
 import { useMemo, useState } from 'react'
 import { Card } from '../../components/ui'
 import type { Game, Goal } from '../../core/types'
@@ -48,7 +49,7 @@ export function TonightCard({ library, goals, onSelect }: { library: Game[]; goa
         <p className="empty muted">{library.some((g) => g.installed) || minutes >= 120 ? 'Plus aucun jeu à proposer.' : 'Aucun jeu installé pour l’instant. Avec 2 h ou plus, je te propose aussi des jeux à installer.'}</p>
       )}
       {hidden.size > 0 && (
-        <p className="muted small tonight-hidden">{hidden.size} jeu{hidden.size > 1 ? 'x' : ''} jamais proposé{hidden.size > 1 ? 's' : ''} · <button type="button" className="linklike" onClick={() => hide(new Set())}>tout remettre</button></p>
+        <p className="muted small tonight-hidden">{hidden.size} jeu{mark(hidden.size, 'x')} jamais proposé{mark(hidden.size)} · <button type="button" className="linklike" onClick={() => hide(new Set())}>tout remettre</button></p>
       )}
     </Card>
   )

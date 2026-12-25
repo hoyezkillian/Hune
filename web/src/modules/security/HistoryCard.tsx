@@ -1,3 +1,4 @@
+import { mark } from '../../core/format'
 import { useState } from 'react'
 import { Card } from '../../components/ui'
 import { isLive, useHistory } from '../../core/api'
@@ -28,7 +29,7 @@ export function HistoryCard({ machineId }: { machineId: string }) {
   return (
     <Card
       anchor="history"
-      title={`Historique · ${all.length} événement${all.length > 1 ? 's' : ''}`}
+      title={`Historique · ${all.length} événement${mark(all.length)}`}
       flush
       action={(
         <div className="history-filters">

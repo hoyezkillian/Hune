@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { IconArchive, IconBolt, IconBroom, IconGamepad, IconShield, IconSliders, IconTwitch, IconWrench } from '../../components/icons'
 import { Card, Meter, Sparkline, StatusDot } from '../../components/ui'
 import { isLive, useGaming } from '../../core/api'
-import { formatGb, formatUptime, pct, timeAgo } from '../../core/format'
+import { formatGb, formatUptime, pct, timeAgo, mark } from '../../core/format'
 import type { HomeOverview, Machine, Metrics, SecurityEvent, SecurityReport, TwitchOverview } from '../../core/types'
 import { ActionButton } from '../actions/ActionButton'
 import { closeAction } from '../actions/actions'
@@ -242,7 +242,7 @@ export function GamingWidget({ now }: { now: Date }) {
               </div>
             ))}
           </div>
-          <p className="muted small">{duration(stats.weekMinutes)} cette semaine · {stats.weekSessions} partie{stats.weekSessions > 1 ? 's' : ''}{stats.topGame ? ` · surtout ${stats.topGame}` : ''}</p>
+          <p className="muted small">{duration(stats.weekMinutes)} cette semaine · {stats.weekSessions} partie{mark(stats.weekSessions)}{stats.topGame ? ` · surtout ${stats.topGame}` : ''}</p>
         </>
       )}
     </Card>

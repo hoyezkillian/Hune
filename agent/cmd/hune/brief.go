@@ -58,7 +58,8 @@ func (s briefSources) gather(ctx context.Context) brief.Facts {
 		}
 	}
 	if p := rep.Protection; p.Available {
-		if !p.RealTime {
+		// Avec un autre antivirus (Avast, Norton…), Windows coupe Defender : ce n'est pas un souci.
+		if p.DefenderEnabled && !p.RealTime {
 			f.Security.Issues = append(f.Security.Issues, "La protection en temps réel de l'antivirus est coupée")
 		}
 		if p.ThreatsActive > 0 {

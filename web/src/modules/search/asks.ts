@@ -218,10 +218,11 @@ function liveAsks(t: string[], raw: string, ctx: AskContext): Ask[] {
     return out
   }
   if ((t.includes('scene') || has(t, SHOW)) && !t.includes('mode') && !t.includes('theme')) {
-    // Le nom entier d'une scène doit être dans la phrase ; le plus précis gagne.
+    // Le nom entier d'une scène doit être dans la phrase ; le plus précis gagne. Le verbe n'est
+    // pas un nom : « mot de passe » ne montre pas la scène « Pause ».
     const scene = obs.scenes
       .map((s) => ({ name: s.name, key: tokenize(s.name).filter((w) => !filler.has(w)) }))
-      .filter((s) => s.key.length > 0 && s.key.every((w) => t.some((x) => same(x, w))))
+      .filter((s) => s.key.length > 0 && s.key.every((w) => t.some((x) => x === w || (!SHOW.has(x) && same(x, w)))))
       .sort((a, b) => b.key.length - a.key.length)[0]
     if (scene && scene.name !== obs.current) {
       out.push({ id: 'ask-scene', title: `Afficher la scène « ${scene.name} »`, sub: 'Dans OBS, tout de suite', icon: 'twitch', job: { kind: 'scene', name: scene.name }, replaces: ['obs-scenes'] })
