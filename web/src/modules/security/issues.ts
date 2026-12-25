@@ -1,5 +1,6 @@
 // Repère ce qui mérite l'attention dans un rapport de sécurité.
 // Logique séparée de l'affichage pour pouvoir la tester (issues.test.ts).
+import { agree } from '../../core/format'
 import type { AlertAction } from '../actions/actions'
 import type { Risk, SecurityReport, Status } from '../../core/types'
 
@@ -21,7 +22,7 @@ export function findIssues(r: SecurityReport): Issue[] {
     out.push({ level: 'critical', text: 'Ton antivirus est désactivé', fix: 'Ouvre « Sécurité Windows » et réactive la protection.', action: defender })
   }
   if (p.defenderEnabled && !p.realTime) out.push({ level: 'critical', text: 'La protection permanente est coupée', fix: 'Ouvre « Sécurité Windows » › Protection contre les virus, et réactive-la.', action: defender })
-  if (p.threatsActive > 0) out.push({ level: 'critical', text: `${p.threatsActive} menace(s) trouvée(s) et pas encore supprimée(s)`, fix: 'Ouvre ton antivirus et lance le nettoyage.', action: defender })
+  if (p.threatsActive > 0) out.push({ level: 'critical', text: agree(p.threatsActive, `${p.threatsActive} menace(s) trouvée(s) et pas encore supprimée(s)`), fix: 'Ouvre ton antivirus et lance le nettoyage.', action: defender })
   if (p.antivirus.length > 1) out.push({ level: 'warning', text: `Plusieurs antivirus installés (${p.antivirus.join(', ')})`, fix: 'Ils se gênent : gardes-en un seul.' })
   if (p.signatureUpdated) {
     const days = (Date.now() - new Date(p.signatureUpdated).getTime()) / 86_400_000
@@ -48,7 +49,7 @@ export function findIssues(r: SecurityReport): Issue[] {
 
   const ev = r.events.items
   const critical = ev.filter((e) => e.severity === 'critical').length
-  if (critical) out.push({ level: 'critical', text: `${critical} événement(s) urgent(s) ces dernières heures`, fix: 'Regarde les lignes rouges dans l’onglet « Activité ».' })
+  if (critical) out.push({ level: 'critical', text: agree(critical, `${critical} événement(s) urgent(s) ces dernières heures`), fix: 'Regarde les lignes rouges dans l’onglet « Activité ».' })
   return dedupe(out)
 }
 

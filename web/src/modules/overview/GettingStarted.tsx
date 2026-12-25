@@ -24,15 +24,16 @@ export function GettingStarted({ onHide }: { onHide: () => void }) {
       </div>
       {groups.map((g) => (
         <div key={g.title} className="start-group">
-          <h3 className="side-title">{g.title}</h3>
+          <h3 className="group-title">{g.title}</h3>
           <ul className="start-grid">
             {g.modules.map((m) => (
               <li key={m.id}>
                 <a href={`#/${m.id}`}>
                   <span className="start-icon">{m.icon}</span>
-                  <b>{m.name}</b>
-                  <ul>{m.can.map((c) => <li key={c}>{c}</li>)}</ul>
-                  <span className="start-go">Ouvrir <span aria-hidden>→</span></span>
+                  <span className="start-text">
+                    <b>{m.name}</b>
+                    {m.can.map((c) => <span key={c}>{c}</span>)}
+                  </span>
                 </a>
               </li>
             ))}

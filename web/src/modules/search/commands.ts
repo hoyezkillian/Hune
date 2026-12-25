@@ -47,6 +47,7 @@ const places: Command[] = [
   { id: 'menu-modules', title: 'Choisir les modules du menu', sub: 'Réglages', words: 'masquer cacher afficher enlever retirer remettre ranger organiser module menu barre gauche', icon: 'gear', route: 'settings', anchors: ['menu-modules'] },
   { id: 'colors', title: 'Changer les couleurs de Hune', sub: 'Réglages', words: 'theme themes fond arriere plan degrade palette couleur bleu violet rose rouge orange vert ocean aurore personnaliser apparence', icon: 'theme', route: 'settings', anchors: ['colors'] },
   { id: 'autostart', title: 'Lancer Hune au démarrage de Windows', sub: 'Réglages', words: 'demarrer demarrage automatique automatiquement tout seul allumer allumage ordinateur pc session ouvrir', icon: 'gear', route: 'settings', anchors: ['startup'] },
+  { id: 'report', title: 'Signaler un souci ou proposer une idée', sub: 'Réglages', words: 'bug probleme erreur plante marche pas casse contacter contact createur developpeur support avis suggestion message formulaire retour feedback', icon: 'help', route: 'settings', anchors: ['report-form', 'report'] },
   // Modes
   { id: 'mode-game', title: 'Passer mon PC en mode Jeu', sub: 'Modes', words: 'jouer gaming lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-game'] },
   { id: 'mode-work', title: 'Passer mon PC en mode Travail', sub: 'Modes', words: 'travailler bosser cours devoirs concentration lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-work'] },

@@ -77,7 +77,6 @@ export function OverviewPage() {
     <ActionsProvider onDone={home.reload}>
       <AsciiBackdrop art={networkArt} />
       <PageHero
-        path="overview"
         title="Vue d’ensemble"
         intro="Un coup d’œil, et tu sais où tu en es."
         aside={

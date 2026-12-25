@@ -18,7 +18,7 @@ export function ToolsPage() {
   return (
     <>
       <AsciiBackdrop art={toolsArt} speed={running ? 1.6 : 1} />
-      <PageHero path="outils" title="Outils" intro="Compresse, convertis, assemble, sans site plein de pubs. Tes fichiers restent sur ton PC." />
+      <PageHero title="Outils" intro="Compresse, convertis, assemble, sans site plein de pubs. Tes fichiers restent sur ton PC." />
       <AgentError error={error} />
       <div className="stack">
         <DropCard onStarted={reload} />

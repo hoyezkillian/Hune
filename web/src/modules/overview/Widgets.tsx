@@ -233,7 +233,7 @@ export function GamingWidget({ now }: { now: Date }) {
             {stats.daysMinutes.map((m, i) => (
               <div key={days[i]} className={`week-bar ${i === today ? 'is-today' : ''}`} title={`${days[i]} : ${duration(m)}`}>
                 <span className="week-fill" style={{ height: `${(m / Math.max(60, ...stats.daysMinutes)) * 100}%` }} />
-                <span className="week-day mono">{days[i]}</span>
+                <span className="week-day">{days[i]}</span>
               </div>
             ))}
           </div>
@@ -263,7 +263,7 @@ const shortcuts = [
 export function ShortcutsWidget() {
   return (
     <Card title="Raccourcis" action={<IconBolt />}>
-      <ul className="shortcuts">
+      <ul className="quick-links">
         {shortcuts.map((s) => (
           <li key={s.text}><a href={s.href}>{s.icon}<span>{s.text}</span><span aria-hidden className="muted">→</span></a></li>
         ))}

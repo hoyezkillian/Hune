@@ -238,8 +238,8 @@ export const securityReports: Record<string, SecurityReport> = {
       risk: {
         score: 34, level: 'medium',
         factors: [
-          { points: 20, text: '1 attaque(s) par essais de mots de passe' },
-          { points: 8, text: '1 connexion(s) inhabituelle(s)' },
+          { points: 20, text: '1 attaque par essais de mots de passe' },
+          { points: 8, text: '1 connexion inhabituelle' },
           { points: 6, text: 'Ports sensibles ouverts au réseau : SSH' },
         ],
       },
@@ -288,7 +288,7 @@ export const securityReports: Record<string, SecurityReport> = {
     },
     events: { available: false, reason: 'Windows réserve ces informations à l’administrateur : clique sur « Relancer en admin » dans HUNE Security.', hours: 24, items: [] },
     detection: {
-      risk: { score: 8, level: 'low', factors: [{ points: 5, text: '1 nouveau(x) port(s) ouvert(s) au réseau' }, { points: 3, text: 'Ports sensibles ouverts au réseau : partage Windows (SMB)' }] },
+      risk: { score: 8, level: 'low', factors: [{ points: 5, text: '1 nouveau port ouvert au réseau' }, { points: 3, text: 'Ports sensibles ouverts au réseau : partage Windows (SMB)' }] },
       attackers: [],
       newPorts: [{ port: 27036, process: 'steam.exe', since: minutesAgo(12) }],
       suspicious: [],

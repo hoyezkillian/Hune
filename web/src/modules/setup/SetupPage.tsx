@@ -58,10 +58,9 @@ export function SetupPage() {
     <>
       <AsciiBackdrop art={setupArt} />
       <PageHero
-        path="setup"
         title="Premier lancement"
         intro="Quelques minutes pour un Hune à ta mesure. Tout est facultatif."
-        aside={<span className="pill mono">{p.done} / {p.total} réglées</span>}
+        aside={<span className="pill">{p.done} / {p.total} réglées</span>}
       />
 
       <div className="setup">
@@ -72,7 +71,7 @@ export function SetupPage() {
               return (
                 <li key={id}>
                   <button type="button" aria-current={id === step ? 'step' : undefined} onClick={() => setStep(id)}>
-                    <span className="mono setup-num">{String(n + 1).padStart(2, '0')}</span>
+                    <span className="setup-num">{n + 1}</span>
                     <span>{titles[id]}</span>
                     {done === true && <span className="setup-check" aria-label="réglé">✓</span>}
                   </button>

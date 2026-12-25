@@ -49,7 +49,7 @@ export function PlanningCard({ plans, schedule, onChange }: { plans: StreamPlan[
             <li key={r.key} className={r.canceled ? 'is-dim' : ''}>
               <div className="item-top">
                 <b>{r.title}</b>
-                <span className="muted small mono">{day(r.start)} · {hour(r.start)}{r.minutes > 0 && ` · ${Math.round(r.minutes / 60 * 10) / 10} h`}</span>
+                <span className="muted small nowrap">{day(r.start)} · {hour(r.start)}{r.minutes > 0 && ` · ${(Math.round(r.minutes / 60 * 10) / 10).toLocaleString('fr-FR')} h`}</span>
               </div>
               <span className="muted small">
                 {r.game || 'jeu non précisé'} · <span className="tag">{r.source === 'twitch' ? 'twitch' : 'perso'}</span>{r.canceled && ' · annulé'}{r.notes && ` · ${r.notes}`}

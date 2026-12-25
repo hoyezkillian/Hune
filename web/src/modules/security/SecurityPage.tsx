@@ -5,7 +5,7 @@ import { Help } from '../../components/Help'
 import { Tabs } from '../../components/Tabs'
 import { Boxes, Card, PageHero, Stat, StatusDot } from '../../components/ui'
 import { useSecurity, useSystem } from '../../core/api'
-import { formatUptime, timeAgo } from '../../core/format'
+import { agree, formatUptime, timeAgo } from '../../core/format'
 import { ActionButton } from '../actions/ActionButton'
 import { ActionsProvider } from '../actions/ActionsProvider'
 import { BlockedCard } from '../actions/BlockedCard'
@@ -46,7 +46,6 @@ export function SecurityPage() {
     <ActionsProvider>
       <AsciiBackdrop art={lockArt} />
       <PageHero
-        path={`securite${r ? `/${r.machineId}` : ''}`}
         title="HUNE Security"
         intro="Vois les risques, comprends-les, règle-les. Sans être un expert."
         aside={
@@ -147,7 +146,7 @@ function reportParts({ r, machines, filter, setFilter }: {
                     <div className="muted small">
                       {r.protection.signatureUpdated ? `mises à jour ${timeAgo(r.protection.signatureUpdated)}` : 'date inconnue'}
                       {r.protection.quickScanAgeDays >= 0 && ` · analyse rapide il y a ${r.protection.quickScanAgeDays} j`}
-                      {r.protection.threatsDetected >= 0 && ` · ${r.protection.threatsDetected} menace(s) trouvée(s) au total`}
+                      {r.protection.threatsDetected >= 0 && agree(r.protection.threatsDetected, ` · ${r.protection.threatsDetected} menace(s) trouvée(s) au total`)}
                       {r.protection.threatsActive > 0 && `, dont ${r.protection.threatsActive} active(s)`}
                     </div>
                   </li>
