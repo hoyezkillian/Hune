@@ -7,6 +7,7 @@ const RELEASES = 'https://github.com/hoyezkillian/hune/releases/latest'
 const REPO = 'https://github.com/hoyezkillian/hune'
 
 const features: { title: string; text: string; tags: string[]; soon?: boolean }[] = [
+  { title: 'Assistant', text: 'Écris ce que tu veux, avec tes mots. Hune le fait, ou te répond. Et il demande ton ok avant de fermer ou supprimer.', tags: ['discussion', 'sans ia', 'ia au choix'] },
   { title: 'HUNE Security', text: 'Un SMS louche ? Une connexion suspecte ? Hune te le dit clairement, et te montre quoi faire.', tags: ['protection', 'arnaques', 'alertes'] },
   { title: 'HUNE Network', text: 'Repère ce qui épuise ton PC. Et mets tes dossiers à l’abri, sans y penser.', tags: ['cpu', 'ram', 'sauvegardes', 'alertes'] },
   { title: 'Mon PC', text: 'Ton PC rame ? Découvre pourquoi, avec un bouton pour agir. Et récupère de la place en quelques clics.', tags: ['nettoyage', 'lenteur', 'grand public'] },
@@ -17,7 +18,7 @@ const features: { title: string; text: string; tags: string[]; soon?: boolean }[
   { title: 'Mode Live', text: 'Lance ton live et préviens ta communauté en un clic. À la fin, un rapport te dit comment ça s’est passé.', tags: ['obs', 'discord', 'rapport'] },
   { title: 'HUNE Gaming', text: 'Trop de jeux, pas d’idée ? Hune choisit avec toi selon ton temps libre, et t’aide quand tu bloques.', tags: ['steam', 'fps', 'ia'] },
   { title: 'HUNE Editor', text: 'Transforme tes lives en vidéos : bons moments, sous-titres automatiques, format vertical, envoi sur YouTube et TikTok.', tags: ['montage', 'sous-titres', 'tiktok'] },
-  { title: 'Vue d’ensemble à ta façon', text: 'Ton écran, tes règles : glisse les blocs où tu veux et garde seulement ce qui te sert.', tags: ['widgets', 'personnalisable', 'grand public'] },
+  { title: 'Vue d’ensemble à ta façon', text: 'Ton écran, tes règles : glisse les blocs, agrandis-les, change leur couleur et garde seulement ce qui te sert.', tags: ['widgets', 'personnalisable', 'grand public'] },
   { title: 'Alertes sur ton téléphone', text: 'Un souci sur ton PC, un live qui démarre : ton téléphone te prévient, même loin de l’écran.', tags: ['iphone', 'android', 'sans compte'] },
   { title: 'Brief du matin', text: 'Ton PC, tes lives et tes jeux résumés en quelques lignes. Tu sais tout avant la fin du café.', tags: ['résumé', 'ia', 'discord'] },
 ]
@@ -53,6 +54,8 @@ const roadmap: { when: string; title: string; text: string; done?: boolean }[] =
   { when: 'v0.9.24', title: 'Utile tous les jours', text: 'Mon PC, Modes en un clic, vérificateur d’arnaque, idée de jeu pour ce soir, recherche Ctrl+K et scènes OBS.', done: true },
   { when: 'v0.9.30', title: 'Tout à la souris', text: 'Vue d’ensemble à ranger directement sur la page, menu qui se réduit, raccourcis clavier et Stream Deck.', done: true },
   { when: 'v0.9.35', title: 'Pendant et après le live', text: 'Aperçu OBS fluide, chat Twitch, clips proposés, démarrage avec Windows et alertes sur le téléphone.', done: true },
+  { when: 'v0.9.38', title: 'Hune à ton image', text: 'Thèmes de couleur, menu à personnaliser, visite guidée, français ou anglais. Et Tout ranger, Outils et un panneau par-dessus le jeu.', done: true },
+  { when: 'v1.0', title: 'La première grande version', text: 'Assistant à qui tout demander, barre du haut, vue d’ensemble réglable bloc par bloc, et chaque page revue une par une.', done: true },
 ]
 
 function Roadmap({ items }: { items: typeof roadmap }) {

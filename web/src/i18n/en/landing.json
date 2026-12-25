@@ -13,7 +13,7 @@
   "Trop de jeux, pas d’idée ? Hune choisit avec toi selon ton temps libre, et t’aide quand tu bloques.": "Too many games, no idea? Hune picks with you based on your free time, and helps when you’re stuck.",
   "Transforme tes lives en vidéos : bons moments, sous-titres automatiques, format vertical, envoi sur YouTube et TikTok.": "Turn your streams into videos: best moments, automatic subtitles, vertical format, upload to YouTube and TikTok.",
   "Vue d’ensemble à ta façon": "An overview your way",
-  "Ton écran, tes règles : glisse les blocs où tu veux et garde seulement ce qui te sert.": "Your screen, your rules: drag the blocks where you want and keep only what you need.",
+  "Ton écran, tes règles : glisse les blocs, agrandis-les, change leur couleur et garde seulement ce qui te sert.": "Your screen, your rules: drag the blocks, resize them, change their color and keep only what you need.",
   "Alertes sur ton téléphone": "Alerts on your phone",
   "Un souci sur ton PC, un live qui démarre : ton téléphone te prévient, même loin de l’écran.": "A problem on your PC, a stream starting: your phone lets you know, even away from the screen.",
   "sans compte": "no account",
@@ -106,5 +106,12 @@
   "montage": "editing",
   "personnalisable": "customizable",
   "fait": "done",
-  "ia": "ai"
+  "ia": "ai",
+  "Écris ce que tu veux, avec tes mots. Hune le fait, ou te répond. Et il demande ton ok avant de fermer ou supprimer.": "Write what you want, in your own words. Hune does it, or answers you. And it asks for your OK before closing or deleting anything.",
+  "sans ia": "no ai needed",
+  "ia au choix": "your choice of ai",
+  "Hune à ton image": "Make Hune yours",
+  "Thèmes de couleur, menu à personnaliser, visite guidée, français ou anglais. Et Tout ranger, Outils et un panneau par-dessus le jeu.": "Color themes, a menu you can customize, a guided tour, French or English. Plus Tidy up, Tools and a panel on top of your game.",
+  "La première grande version": "The first big release",
+  "Assistant à qui tout demander, barre du haut, vue d’ensemble réglable bloc par bloc, et chaque page revue une par une.": "An assistant you can ask anything, a top bar, an overview you set up block by block, and every page reviewed one by one."
 }

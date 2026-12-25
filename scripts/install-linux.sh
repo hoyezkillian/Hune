@@ -5,7 +5,7 @@
 #   curl -fsSLO https://raw.githubusercontent.com/hoyezkillian/hune/main/scripts/install-linux.sh
 #   less install-linux.sh          # toujours lire un script avant de le lancer en root
 #   sudo bash install-linux.sh           # dernière version
-#   sudo bash install-linux.sh v0.5.3    # ou une version précise
+#   sudo bash install-linux.sh v0.9.40    # ou une version précise
 #   sudo HUNE_ALLOWED_HOSTS=hune.exemple.me bash install-linux.sh
 #                                        # accès à distance derrière Caddy ou Tailscale Serve
 #                                        # (voir docs/acces-a-distance.md : mot de passe obligatoire)

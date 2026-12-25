@@ -7,9 +7,10 @@ const line: ObsRect = { x: 0.15, y: 0.42, w: 0.7, h: 0.16 }
 const item = (id: number, name: string, kind: ObsKind, rect: ObsRect | null = full, shared: string[] = []): ObsItem =>
   ({ id, name, kind, visible: true, rect, ratio: rect ? (rect.w / rect.h) * (16 / 9) : 0, shared })
 
-const texts: Record<string, string> = { Texte: 'Ça commence bientôt', 'Texte 2': 'Je reviens tout de suite' }
+// Noms écrits comme des valeurs, jamais comme des clés : une clé ne se traduit pas, et la scène reste vide en anglais.
+const texts: Record<string, string> = Object.fromEntries([['Texte', 'Ça commence bientôt'], ['Texte 2', 'Je reviens tout de suite']])
 const colors: Record<string, string> = {}
-const picked: Record<string, string | number> = { Écran: 'left', Jeu: '', Webcam: 'cam', Micro: 'usb', 'Son du PC': 'default' }
+const picked: Record<string, string | number> = Object.fromEntries([['Écran', 'left'], ['Jeu', ''], ['Webcam', 'cam'], ['Micro', 'usb'], ['Son du PC', 'default']])
 
 const devices = {
   mic: [['default', 'Par défaut', 'celui choisi dans Windows'], ['usb', 'Blue Yeti', ''], ['cam', 'Logitech C920', '']],
