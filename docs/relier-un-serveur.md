@@ -19,7 +19,7 @@ Sur le serveur :
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/hoyezkillian/hune/main/scripts/install-linux.sh
 less install-linux.sh        # lis-le avant de le lancer en root (q pour quitter)
-sudo bash install-linux.sh   # dernière version ; ou : sudo bash install-linux.sh v0.5.4
+sudo bash install-linux.sh   # dernière version ; ou : sudo bash install-linux.sh v0.9.40
 ```
 
 Le script se termine par « Hune tourne ». Il a :
