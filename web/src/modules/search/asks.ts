@@ -248,8 +248,8 @@ function checkAsks(t: string[], ctx: AskContext): Ask[] {
     const aboutPc = has(t, PC)
     out.push(...(ctx.panel ? (aboutPc ? [win] : t.includes('hune') ? [hune] : [hune, win]) : aboutPc ? [] : [hune]))
   }
-  if (t.some((w) => HEAT.has(w)) && only(t, HEAT, SHOW, words('voir donne trop beaucoup carte graphique gpu combien fort'))) {
-    out.push({ id: 'ask-temperature', title: 'Voir la température de ta carte graphique', sub: 'Et si c’est normal', icon: 'server', job: { kind: 'temperature' } })
+  if (t.some((w) => HEAT.has(w)) && only(t, HEAT, SHOW, words('voir donne trop beaucoup carte graphique gpu processeur cpu combien fort'))) {
+    out.push({ id: 'ask-temperature', title: 'Voir la température de ton PC', sub: 'Carte graphique et processeur, si ton PC les donne', icon: 'server', job: { kind: 'temperature' } })
   }
   if (ctx.panel && any(t, 'imprimante', 'imprimantes') && !t.includes('3d')) {
     out.push({ id: 'ask-printers', title: 'Ouvrir tes imprimantes', sub: 'Pour en ajouter une, ou voir ce qui bloque', icon: 'gear', job: { kind: 'windows-settings', page: 'printers' } })

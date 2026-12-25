@@ -27,6 +27,7 @@ type Collector struct {
 	machine  Machine
 	metrics  Metrics
 	hardware Hardware
+	cpuTemp  *float64            // nil : ce PC ne la donne pas
 	hist     map[string]*History // un historique par mesure ("cpu", "ram", "netRx"…)
 
 	// Compteurs de la mesure précédente, pour calculer des débits (octets/s).
@@ -54,6 +55,8 @@ func (c *Collector) Run(ctx context.Context) {
 		c.hardware = hw
 		c.mu.Unlock()
 	}()
+
+	go c.watchTemp(ctx, readZones, tempEvery)
 
 	// Le CPU se mesure par différence entre deux lectures : on fait une première
 	// lecture "à blanc", sinon la toute première valeur serait fausse (souvent 100 %).
@@ -191,7 +194,9 @@ func (c *Collector) Machine() Machine {
 func (c *Collector) Metrics() Metrics {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	return c.metrics
+	m := c.metrics
+	m.CPUTemp = c.cpuTemp
+	return m
 }
 
 func (c *Collector) Hardware() Hardware {

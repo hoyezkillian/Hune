@@ -71,7 +71,8 @@ type order struct {
 
 // Stats : les performances du PC et du jeu en cours. Un champ nil est inconnu.
 type Stats struct {
-	CPU     float64  `json:"cpu"` // en %
+	CPU     float64  `json:"cpu"`     // en %
+	CPUTemp *float64 `json:"cpuTemp"` // en °C, approchée
 	RAM     float64  `json:"ram"`
 	GPU     *float64 `json:"gpu"`
 	GPUTemp *float64 `json:"gpuTemp"` // en °C

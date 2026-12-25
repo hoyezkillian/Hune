@@ -27,7 +27,7 @@ describe('demandes en anglais', () => {
     ['restart my pc', 'ask-restart'], ['please reboot my computer', 'ask-restart'],
     ['shut down my pc', 'ask-shutdown'], ['turn off my computer', 'ask-shutdown'], ['please power off the laptop', 'ask-shutdown'],
     ['update', 'ask-update'], ['check for updates', 'ask-update'], ['update hune', 'ask-update'], ['windows update', 'ask-windows-update'], ['update my pc', 'ask-windows-update'],
-    ['printer', 'ask-printers'], ['my printer doesn’t work', 'ask-printers'], ['temperature', 'ask-temperature'], ['my pc is too hot', 'ask-temperature'], ['how hot is my gpu', 'ask-temperature'],
+    ['printer', 'ask-printers'], ['my printer doesn’t work', 'ask-printers'], ['temperature', 'ask-temperature'], ['my pc is too hot', 'ask-temperature'], ['how hot is my gpu', 'ask-temperature'], ['cpu temperature', 'ask-temperature'],
     ['game mode', 'ask-mode-game'], ['switch to game mode', 'ask-mode-game'], ['I want to play', 'ask-mode-game'], ['work mode', 'ask-mode-work'],
     ['go live', 'ask-live-start'], ['start my stream', 'ask-live-start'],
     ['switch to the pause scene', 'ask-scene'], ['mute my mic', 'ask-sound-Micro'], ['turn off my microphone', 'ask-sound-Micro'], ['turn my mic off', 'ask-sound-Micro'],

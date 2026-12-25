@@ -37,7 +37,7 @@ describe('understand', () => {
     ['éteins le PC', 'ask-shutdown'], ['tu peux éteindre mon ordi stp', 'ask-shutdown'], ['arrête mon pc', 'ask-shutdown'], ['ferme l’ordinateur', 'ask-shutdown'],
     ['mise à jour', 'ask-update'], ['mets à jour hune', 'ask-update'], ['est-ce que hune est à jour maj', 'ask-update'], ['mise à jour windows', 'ask-windows-update'], ['comment mettre à jour mon pc', 'ask-windows-update'],
     ['imprimante', 'ask-printers'], ['mon imprimante ne marche pas', 'ask-printers'],
-    ['température', 'ask-temperature'], ['quelle est la température de mon pc', 'ask-temperature'], ['mon pc chauffe trop', 'ask-temperature'],
+    ['température', 'ask-temperature'], ['quelle est la température de mon pc', 'ask-temperature'], ['mon pc chauffe trop', 'ask-temperature'], ['température du processeur', 'ask-temperature'],
     ['mode jeu', 'ask-mode-game'],
     ['je veux jouer', 'ask-mode-game'],
     ['passe en mode travail', 'ask-mode-work'],

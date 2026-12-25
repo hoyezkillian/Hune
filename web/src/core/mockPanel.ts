@@ -4,7 +4,7 @@ import { demoShortcuts } from './mockShortcuts'
 
 let overview: PanelOverview = { available: true, state: 'closed', minimized: false, error: '', settings: { keep: true, keepChat: true, hidden: true } }
 let now: PanelNow = {
-  stats: { cpu: 41, ram: 58, gpu: 87, gpuTemp: 68, fps: 118, game: 'ELDEN RING', needsAdmin: false },
+  stats: { cpu: 41, cpuTemp: 62, ram: 58, gpu: 87, gpuTemp: 68, fps: 118, game: 'ELDEN RING', needsAdmin: false },
   sound: {
     master: { volume: 70, muted: false },
     apps: [

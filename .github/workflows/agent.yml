@@ -41,7 +41,7 @@ jobs:
         with:
           go-version-file: agent/go.mod
           cache-dependency-path: agent/go.sum
-      - run: go test -v ./internal/modes
+      - run: go test -v ./internal/modes ./internal/system
       - run: go test -v ./internal/tidy
         env:
           HUNE_TEST_BROWSER: 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'

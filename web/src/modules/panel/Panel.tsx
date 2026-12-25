@@ -70,7 +70,7 @@ function Stats({ s }: { s: PanelStats }) {
   return (
     <dl className="panel-stats" aria-label="Performances">
       {s.fps !== null && <div><dt>FPS</dt><dd>{Math.round(s.fps)}</dd></div>}
-      <div><dt>Processeur</dt><dd>{Math.round(s.cpu)} %</dd></div>
+      <div><dt>Processeur</dt><dd>{Math.round(s.cpu)} %{s.cpuTemp !== null && <small> {Math.round(s.cpuTemp)}°</small>}</dd></div>
       {s.gpu !== null && <div><dt>Carte graph.</dt><dd>{Math.round(s.gpu)} %{s.gpuTemp !== null && <small> {Math.round(s.gpuTemp)}°</small>}</dd></div>}
       <div><dt>Mémoire</dt><dd>{Math.round(s.ram)} %</dd></div>
     </dl>

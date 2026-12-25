@@ -12,7 +12,7 @@ import (
 func panelStats(collector *system.Collector, g *gaming.Module) func(context.Context) panel.Stats {
 	return func(ctx context.Context) panel.Stats {
 		mt := collector.Metrics()
-		st := panel.Stats{CPU: mt.CPUPercent}
+		st := panel.Stats{CPU: mt.CPUPercent, CPUTemp: mt.CPUTemp}
 		if mt.RAMTotalGB > 0 {
 			st.RAM = mt.RAMUsedGB / mt.RAMTotalGB * 100
 		}

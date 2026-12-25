@@ -120,23 +120,35 @@ func readAppsFolder() ([]App, error) {
 	if items.ToIDispatch() == nil {
 		return nil, errors.New("dossier des applis vide")
 	}
+	count, err := oleutil.GetProperty(items.ToIDispatch(), "Count")
+	if err != nil {
+		return nil, err
+	}
 	var apps []App
-	err = oleutil.ForEach(items.ToIDispatch(), func(v *ole.VARIANT) error {
-		defer v.Clear()
-		item := v.ToIDispatch()
-		if item == nil {
-			return nil
+	for i := range int32(count.Val) {
+		if a, err := appAt(items.ToIDispatch(), i); err == nil { // une entrée abîmée ne cache pas les autres
+			apps = append(apps, a)
 		}
-		name, err := text(item, "Name")
-		if err != nil {
-			return nil // une entrée abîmée ne doit pas cacher les autres
-		}
-		if id, err := text(item, "Path"); err == nil {
-			apps = append(apps, App{ID: id, Name: name})
-		}
-		return nil
-	})
-	return apps, err
+	}
+	return apps, nil
+}
+
+func appAt(items *ole.IDispatch, i int32) (App, error) {
+	v, err := oleutil.CallMethod(items, "Item", i)
+	if err != nil {
+		return App{}, err
+	}
+	defer v.Clear()
+	item := v.ToIDispatch()
+	if item == nil {
+		return App{}, errors.New("entrée vide")
+	}
+	name, err := text(item, "Name")
+	if err != nil {
+		return App{}, err
+	}
+	id, err := text(item, "Path")
+	return App{ID: id, Name: name}, err
 }
 
 func text(item *ole.IDispatch, property string) (string, error) {

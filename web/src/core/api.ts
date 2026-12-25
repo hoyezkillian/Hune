@@ -571,8 +571,11 @@ export function usePanel() {
   const demo = useSyncExternalStore(demoPanel.subscribe, () => demoPanel.overview)
   return isLive ? live : { ...live, data: demo }
 }
-/** Température de la carte graphique en °C ; null si Hune ne peut pas la lire (carte autre que NVIDIA). */
-export const readGpuTemp = async () => (isLive ? await fetchJSON<PanelNow>('/api/panel/now') : demoPanel.now).stats.gpuTemp
+/** Températures en °C ; null si Hune ne peut pas les lire (carte autre que NVIDIA, processeur sans sonde ouverte). */
+export async function readTemps(): Promise<{ cpu: number | null; gpu: number | null }> {
+  const { stats } = isLive ? await fetchJSON<PanelNow>('/api/panel/now') : demoPanel.now
+  return { cpu: stats.cpuTemp, gpu: stats.gpuTemp }
+}
 
 /** Performances, et son des applis quand le panneau est ouvert */
 export function usePanelNow(sound: boolean) {

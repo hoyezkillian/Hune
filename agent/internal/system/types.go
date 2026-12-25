@@ -32,6 +32,7 @@ type Metrics struct {
 
 	// Mesures détaillées (ajoutées en v0.4)
 	CPUPerCore  []float64 `json:"cpuPerCore"` // % par cœur logique
+	CPUTemp     *float64  `json:"cpuTemp"`    // en °C, approchée ; null si ce PC ne la donne pas
 	SwapUsedGB  float64   `json:"swapUsedGb"`
 	SwapTotalGB float64   `json:"swapTotalGb"`
 	Processes   int       `json:"processes"`

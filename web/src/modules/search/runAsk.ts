@@ -1,5 +1,5 @@
 // Faire ce que l'utilisateur a choisi dans Ctrl+K (voir asks.ts), et le raconter en phrases simples.
-import { addStreamIdea, checkUpdateNow, closePanel, emptyRecycleBin, isLive, launchObs, openPanel, openRecycleBin, openWindowsSettings, readGpuTemp, reopenStash, restartComputer, runBackup, runMode, runOnce, send, sendObs, setSound, shutdownComputer, tidyUp } from '../../core/api'
+import { addStreamIdea, checkUpdateNow, closePanel, emptyRecycleBin, isLive, launchObs, openPanel, openRecycleBin, openWindowsSettings, readTemps, reopenStash, restartComputer, runBackup, runMode, runOnce, send, sendObs, setSound, shutdownComputer, tidyUp } from '../../core/api'
 import type { ModeItem, ModeProgram, ModeResult } from '../../core/types'
 import { demoResults, summary } from '../modes/modes'
 import { reopenSummary, tidySummary } from '../tidy/tidy'
@@ -75,9 +75,12 @@ async function perform(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
       return done(u.available ? `Hune ${u.latest} est sortie. Clique sur « Mettre à jour » en haut de la page.` : `Hune est à jour (${u.current}).`)
     }
     case 'temperature': {
-      const t = await readGpuTemp()
-      if (t === null) return { ok: false, lines: ['Hune ne peut pas lire la température de ce PC. Pour l’instant, il lit seulement les cartes graphiques NVIDIA.'] }
-      const lines = [`Carte graphique : ${Math.round(t)} °C.`, hot(t)]
+      const { cpu, gpu } = await readTemps()
+      if (cpu === null && gpu === null) return { ok: false, lines: ['Hune ne peut pas lire la température de ce PC : Windows ne la donne pas.'] }
+      const lines: string[] = []
+      if (gpu !== null) lines.push(`Carte graphique : ${Math.round(gpu)} °C.`, hot(gpu))
+      // Pas d'avis sur le processeur : Windows donne une valeur approchée, qui réagit en retard.
+      lines.push(cpu !== null ? `Processeur : environ ${Math.round(cpu)} °C.` : 'Processeur : Windows ne donne pas sa température sur ce PC.')
       if (!isLive) lines.push('Démo : ce chiffre est un exemple.')
       return { ok: true, lines }
     }

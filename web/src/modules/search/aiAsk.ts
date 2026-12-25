@@ -18,7 +18,7 @@ const doable: { title: string; phrase: string }[] = [
   { title: 'Vérifier si Hune est à jour', phrase: 'mise a jour de hune' },
   { title: 'Ouvrir les mises à jour de Windows', phrase: 'mise a jour de windows' },
   { title: 'Ouvrir les imprimantes dans Windows', phrase: 'ouvre mon imprimante' },
-  { title: 'Voir la température de la carte graphique', phrase: 'temperature de mon pc' },
+  { title: 'Voir la température du PC', phrase: 'temperature de mon pc' },
   { title: 'Préparer le live : ouvrir OBS, fermer ce qui ralentit', phrase: 'prepare mon live' },
   { title: 'Lancer le live maintenant', phrase: 'lance mon live' },
   { title: 'Arrêter le live', phrase: 'arrete mon live' },

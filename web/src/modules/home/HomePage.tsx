@@ -65,7 +65,7 @@ export function HomePage() {
       <AgentError error={error} />
 
       <Boxes>
-        <Stat label="Processeur" help="cpu" value={`${m.cpuPercent} %`} status={levelFor(m.cpuPercent)} sub={hw ? `${hw.cpu.cores} cœurs` : undefined} />
+        <Stat label="Processeur" help="cpu" value={`${m.cpuPercent} %`} status={levelFor(m.cpuPercent)} sub={m.cpuTemp !== null ? `environ ${Math.round(m.cpuTemp)} °C` : hw ? `${hw.cpu.cores} cœurs` : undefined} />
         <Stat label="Mémoire" help="ram" value={`${dec(m.ramUsedGb)} / ${m.ramTotalGb.toLocaleString('fr-FR')} Go`} status={levelFor(ramPct)} sub={`${Math.round(ramPct)} % utilisés`} />
         <Stat label="Allumé depuis" value={formatUptime(machine.uptimeSeconds)} sub={machine.os} />
         <Stat label="Tâches en cours" help="tasks" value={m.processes} />

@@ -23,6 +23,8 @@ export interface Metrics {
   ramHistory: number[]
   /** % par cœur logique */
   cpuPerCore: number[]
+  /** °C, approchée ; null : ce PC ne la donne pas */
+  cpuTemp: number | null
   swapUsedGb: number
   swapTotalGb: number
   processes: number
@@ -831,9 +833,10 @@ export interface PanelOverview {
   settings: PanelSettings
 }
 
-/** En %, sauf gpuTemp (°C) et fps ; null : inconnu */
+/** En %, sauf cpuTemp et gpuTemp (°C) et fps ; null : inconnu */
 export interface PanelStats {
   cpu: number
+  cpuTemp: number | null
   ram: number
   gpu: number | null
   gpuTemp: number | null
