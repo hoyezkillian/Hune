@@ -3,7 +3,7 @@
 // Windows ne garde que ses trois boutons, et cette barre sert aussi de barre de titre.
 import type { ReactNode } from 'react'
 import type { Route } from '../App'
-import { isLive, logout, needsLogin } from '../core/api'
+import { isLive, isTrial, logout, needsLogin } from '../core/api'
 import { setPrefs, usePrefs } from '../core/prefs'
 import { openSearch, shortcutLabel } from '../modules/search/openSearch'
 import { HuneState } from './HuneState'
@@ -33,6 +33,7 @@ export function TopBar({ current }: { current: Route }) {
         <a className="top-brand" href={isLive ? '#/overview' : '#/'}>
           <img className="brand-mark" src={logoUrl} alt="" />
           <span>Hune</span>
+          {isTrial && <span className="trial-tag" title="Version d’essai : tes réglages sont une copie, ton Hune habituel ne change pas.">Essai</span>}
         </a>
       </div>
       <button type="button" className="top-ask" onClick={openSearch} aria-label="Demander ou chercher" aria-haspopup="dialog">

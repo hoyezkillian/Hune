@@ -36,7 +36,7 @@ import type { Savings, ClipsOverview, CareCleanResult, CareDiagnosis, CareOvervi
 declare global {
   interface Window {
     /** token : mode normal (sur ce PC). login : mode mot de passe (accès par le réseau), aucun secret dans la page */
-    __HUNE__?: { token?: string; login?: boolean; lang?: string }
+    __HUNE__?: { token?: string; login?: boolean; lang?: string; trial?: boolean }
   }
 }
 
@@ -46,6 +46,9 @@ const API_TOKEN = embedded?.token ?? import.meta.env.VITE_API_TOKEN ?? ''
 
 /** true quand l'interface est branchée sur un vrai agent */
 export const isLive = API_URL !== undefined
+
+/** Version d'essai (agent/internal/trial), ouverte avant une publication */
+export const isTrial = embedded?.trial === true
 
 /** Mode mot de passe : la page doit se connecter (cookie de session) avant de lire quoi que ce soit */
 export const needsLogin = embedded?.login === true

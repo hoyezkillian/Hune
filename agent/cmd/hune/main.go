@@ -80,6 +80,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/toolbox"
 	"github.com/hoyezkillian/hune/agent/internal/transfer"
 	"github.com/hoyezkillian/hune/agent/internal/tray"
+	"github.com/hoyezkillian/hune/agent/internal/trial"
 	"github.com/hoyezkillian/hune/agent/internal/twitch"
 	"github.com/hoyezkillian/hune/agent/internal/update"
 	"github.com/hoyezkillian/hune/agent/internal/webui"
@@ -92,7 +93,13 @@ var version = "dev"
 func main() {
 	// flag lit les options passées au programme (ex. hune.exe -restart).
 	// Les variables d'environnement servent de valeurs par défaut.
-	addrFlag := flag.String("addr", envOr("HUNE_ADDR", "127.0.0.1:8484"), "adresse d'écoute")
+	isTrial := trial.Is(version)
+	defaultAddr := trial.InstalledAddr
+	if isTrial {
+		appdir.UseTrial()
+		defaultAddr = trial.Addr
+	}
+	addrFlag := flag.String("addr", envOr("HUNE_ADDR", defaultAddr), "adresse d'écoute")
 	tokenFlag := flag.String("token-file", envOr("HUNE_TOKEN_FILE", defaultTokenFile()), "fichier du jeton")
 	restart := flag.Bool("restart", false, "relance (en admin) : attendre que le port se libère")
 	background := flag.Bool(strings.TrimPrefix(autostart.Flag, "-"), false, "démarrer sans ouvrir de fenêtre (lancement avec Windows)")
@@ -164,6 +171,11 @@ func main() {
 			return
 		}
 		fail("impossible d'écouter sur %s : %v", addr, err)
+	}
+
+	// Version d'essai : fermer le Hune installé, puis repartir d'une copie de ses réglages.
+	if isTrial && !*restart && !trial.Start(appdir.Installed(), dataDir, version) {
+		return
 	}
 
 	// Réglages retrouvés depuis un fichier : à poser avant que les modules ne lisent les leurs.
@@ -401,18 +413,24 @@ func main() {
 		openURL = launcher.OpenBrowser
 	}
 
+	// La version d'essai ne touche pas au lancement avec Windows, qui est celui du vrai Hune.
+	startupVersion := version
+	if isTrial {
+		startupVersion = "dev"
+	}
+
 	srv := &http.Server{
 		Handler: api.NewHandler(collector, api.Config{
 			Token:          token,
 			AllowedOrigins: origins,
 			AllowedHosts:   allowedHosts(addr),
-			UI:             webui.Handler(uiToken),
+			UI:             webui.Handler(uiToken, isTrial),
 			Launcher:       launcherUI,
 			Auth:           authStore,
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{i18n.Module{Dir: dataDir}, homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, transferMod, autostart.New(version), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
+			Modules:        []api.Module{i18n.Module{Dir: dataDir}, homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, transferMod, autostart.New(startupVersion), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
 			Watch:          savingsMod.Watch(savingsRules(func() bool { return twitchMod.LiveNow() != nil })),
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
@@ -453,6 +471,9 @@ func main() {
 
 	// Icône près de l'horloge Windows : clic = rouvrir le dashboard, clic droit = Quitter.
 	notice := "Hune tourne en arrière-plan. Retrouve-le ici, près de l'horloge : clic pour l'ouvrir, clic droit pour le quitter."
+	if isTrial {
+		notice = "Version d'essai ouverte. Tes réglages sont une copie : ton Hune habituel ne change pas. Pour finir, clic droit ici, puis Quitter."
+	}
 	if *restart || *background {
 		notice = "" // relance (admin, mise à jour) ou démarrage avec Windows : l'utilisateur sait déjà où il est
 	}

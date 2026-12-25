@@ -16,18 +16,37 @@ import (
 const (
 	Name   = "hune"
 	legacy = "dash-safety" // ancien nom du dossier
+	trial  = "hune-essai"  // version d'essai (package trial) : jamais les réglages du vrai Hune
 )
 
 var (
 	once sync.Once
 	dir  string
+
+	trialBuild bool
 )
+
+// UseTrial range tout dans le dossier de la version d'essai. À appeler avant Dir.
+func UseTrial() { trialBuild = true }
+
+// Installed : le dossier du Hune installé, sans rien y déplacer. "" si le système n'en donne pas.
+func Installed() string {
+	base, err := os.UserConfigDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(base, Name)
+}
 
 // Dir renvoie le dossier de Hune, "" si le système n'en donne pas.
 // Le déplacement de l'ancien dossier n'est tenté qu'une fois par lancement.
 func Dir() string {
 	once.Do(func() {
 		if base, err := os.UserConfigDir(); err == nil {
+			if trialBuild {
+				dir = filepath.Join(base, trial)
+				return
+			}
 			dir = resolve(base)
 		}
 	})

@@ -8,6 +8,7 @@
 .top-start { gap: 8px; }
 .top-end { justify-content: flex-end; gap: 4px; }
 .top-brand { display: flex; align-items: center; gap: 11px; font-weight: 650; font-size: 17px; letter-spacing: -.01em; text-decoration: none; }
+.trial-tag { padding: 2px 9px; border: 1px solid var(--rule); border-radius: 999px; color: var(--dim); font: 600 12.5px/1.4 var(--sans); letter-spacing: 0; }
 
 .top-ask { display: flex; align-items: center; gap: 10px; min-width: 0; height: 38px; padding: 0 12px 0 14px; border: 1px solid var(--rule); border-radius: 999px; background: var(--bg); color: var(--dim); font: 500 14px var(--sans); cursor: pointer; transition: border-color .15s, color .15s; }
 .top-ask:hover { border-color: var(--dim); color: var(--fg); }

@@ -15,6 +15,8 @@ import (
 
 	"github.com/hoyezkillian/hune/agent/internal/system"
 	"github.com/hoyezkillian/hune/agent/internal/text"
+
+	"github.com/hoyezkillian/hune/agent/internal/procs"
 )
 
 // Action : le bouton proposé à côté d'une cause.
@@ -185,7 +187,7 @@ func blame(f facts, weight func(App) float64, minimum float64, describe func(App
 		if weight(apps[i]) < minimum {
 			break
 		}
-		if b == "" || strings.Contains(b, "idle") || b == "hune" || b == "memory compression" {
+		if b == "" || strings.Contains(b, "idle") || procs.IsHune(b) || b == "memory compression" {
 			continue
 		}
 		top = &apps[i]

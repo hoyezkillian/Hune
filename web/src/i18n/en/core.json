@@ -399,5 +399,7 @@
   "Dans la barre du haut": "In the top bar",
   "Demande à Hune…": "Ask Hune…",
   "à l’instant": "just now",
-  "Courte coupure de connexion pendant le live, 0,1 % d’images perdues en tout. Si ça revient, passe en câble.": "Short connection drop during the stream, 0.1% of frames dropped overall. If it happens again, use a cable."
+  "Courte coupure de connexion pendant le live, 0,1 % d’images perdues en tout. Si ça revient, passe en câble.": "Short connection drop during the stream, 0.1% of frames dropped overall. If it happens again, use a cable.",
+  "Essai": "Trial",
+  "Version d’essai : tes réglages sont une copie, ton Hune habituel ne change pas.": "Trial version: your settings are a copy, your usual Hune does not change."
 }

@@ -52,6 +52,10 @@ jobs:
       - run: go test -v ./internal/shortcuts
       - run: go test -v ./internal/panel ./internal/mixer
       - run: go test -v ./internal/autostart
+      # Version d'essai : un vrai Hune ouvert, l'essai qui demande à le fermer, puis ses réglages copiés.
+      - run: go test -v ./internal/trial
+        env:
+          HUNE_SYSTEM_TESTS: '1'
       - run: go vet ./internal/care
       - run: go test -v ./internal/care
         env:

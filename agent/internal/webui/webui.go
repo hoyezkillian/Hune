@@ -35,7 +35,7 @@ func Fonts() fs.FS {
 	return sub
 }
 
-func Handler(token string) http.Handler {
+func Handler(token string, trial bool) http.Handler {
 	dist, _ := fs.Sub(files, "dist")
 	index, err := fs.ReadFile(dist, "index.html")
 	if err != nil {
@@ -49,6 +49,9 @@ func Handler(token string) http.Handler {
 	// La langue peut changer pendant que Hune tourne : la page est refaite à chaque demande.
 	page := func() []byte {
 		cfg := map[string]any{"lang": i18n.Lang()}
+		if trial {
+			cfg["trial"] = true // la page affiche « Essai » à côté du logo
+		}
 		if token == "" {
 			cfg["login"] = true
 		} else {

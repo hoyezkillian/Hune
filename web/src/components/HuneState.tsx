@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { applyUpdate, checkUpdateNow, isLive, onUpdateChecked, useUpdate } from '../core/api'
+import { applyUpdate, checkUpdateNow, isLive, isTrial, onUpdateChecked, useUpdate } from '../core/api'
 import type { UpdateInfo } from '../core/types'
 import { IconDownload } from './icons'
 
@@ -36,7 +36,7 @@ export function HuneState() {
 
   // Site de démo : pas d'agent, on affiche la dernière version publiée au moment du build.
   const version = isLive ? data?.current : __APP_VERSION__
-  const status = !isLive || !data || data.available ? '' : !data.supported ? 'développement' : checking ? 'vérification…' : data.error ? 'vérification impossible' : 'à jour'
+  const status = !isLive || !data || data.available ? '' : !data.supported ? (isTrial ? '' : 'développement') : checking ? 'vérification…' : data.error ? 'vérification impossible' : 'à jour'
   return (
     <>
       {isLive && data?.available && (

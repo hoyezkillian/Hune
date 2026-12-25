@@ -5,6 +5,7 @@ package procs
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/shirou/gopsutil/v4/process"
@@ -23,6 +24,19 @@ var System = []string{
 	// nous
 	"hune", "dash-safety",
 }
+
+// Le fichier de Hune peut porter un autre nom : « Hune (1).exe », « Hune-Essai.exe ».
+func init() {
+	if exe, err := os.Executable(); err == nil {
+		self = BaseName(filepath.Base(exe))
+		System = append(System, self)
+	}
+}
+
+var self string
+
+// IsHune : ce programme est-il Hune lui-même ?
+func IsHune(name string) bool { b := BaseName(name); return b == "hune" || b == self }
 
 // BaseName : "Chrome.EXE" → "chrome".
 func BaseName(n string) string {

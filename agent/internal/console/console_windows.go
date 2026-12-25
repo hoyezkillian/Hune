@@ -61,3 +61,15 @@ func Alert(title, text string) {
 	m, _ := windows.UTF16PtrFromString(text)
 	procMessageBox.Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), 0x10) // MB_ICONERROR
 }
+
+// CanAsk : peut-on poser une question à l'écran ?
+const CanAsk = true
+
+// Ask pose une question dans une boîte de dialogue, au premier plan. true = Oui ou Réessayer.
+func Ask(title, text string, b Buttons) bool {
+	const foreground, retry, yes = 0x10000, 4, 6
+	t, _ := windows.UTF16PtrFromString(title)
+	m, _ := windows.UTF16PtrFromString(text)
+	r, _, _ := procMessageBox.Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), uintptr(b)|foreground)
+	return r == yes || r == retry
+}
