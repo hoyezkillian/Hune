@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 //go:embed plugin
@@ -142,7 +143,7 @@ func (m *Module) PublicRoutes(add func(string, http.HandlerFunc)) {
 			renamed[from] = to
 		}
 		m.mu.Unlock()
-		httpx.JSON(w, map[string]any{"actions": list, "renamed": renamed})
+		httpx.JSON(w, map[string]any{"lang": i18n.Lang(), "actions": list, "renamed": renamed})
 	}))
 	add("POST /api/deck/press", guard(func(w http.ResponseWriter, r *http.Request) {
 		var in struct {

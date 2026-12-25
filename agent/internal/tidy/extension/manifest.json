@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Hune, onglets rangés",
-  "description": "Met tes onglets de côté et les rouvre quand tu veux, depuis Hune. Rien ne quitte ton PC.",
-  "version": "1.0.0",
+  "name": "__MSG_name__",
+  "description": "__MSG_description__",
+  "default_locale": "en",
+  "version": "1.0.1",
   "minimum_chrome_version": "120",
   "icons": { "128": "icon-128.png" },
   "permissions": ["tabs", "storage", "alarms"],

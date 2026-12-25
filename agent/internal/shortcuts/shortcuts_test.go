@@ -186,7 +186,7 @@ func TestPluginPackage(t *testing.T) {
 	for _, f := range z.File {
 		names = append(names, f.Name)
 	}
-	for _, want := range []string{"manifest.json", "plugin.mjs", "draw.mjs", "choose.html", "choose.js", "imgs/key.svg", "imgs/plugin@2x.png"} {
+	for _, want := range []string{"manifest.json", "plugin.mjs", "draw.mjs", "choose.html", "choose.js", "fr.json", "imgs/key.svg", "imgs/plugin@2x.png"} {
 		if !slices.Contains(names, pluginDir+"/"+want) {
 			t.Errorf("%s absent de %v", want, names)
 		}

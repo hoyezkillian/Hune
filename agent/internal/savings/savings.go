@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 	"github.com/hoyezkillian/hune/agent/internal/sqlitedb"
 )
 
@@ -216,7 +217,7 @@ func (m *Module) Overview(ctx context.Context) (Overview, error) {
 				k := Action{Kind: a.Kind, Instead: a.Instead}
 				s := saved[k]
 				if s == nil {
-					s = &Saved{Name: a.Instead}
+					s = &Saved{Name: i18n.T(a.Instead)}
 					saved[k] = s
 				}
 				if first {

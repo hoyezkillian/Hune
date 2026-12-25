@@ -6,6 +6,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 // Le chat sur le téléphone : tout de suite quand il est calme, regroupé quand il s'anime.
@@ -97,15 +99,15 @@ func (d *ChatDigest) take(now time.Time) (m Message, ok bool) {
 		return m, true
 	}
 	d.sent++
-	m = Message{Title: "Nouveau message dans ton chat", Text: strings.Join(last, "\n"), Tag: "speech_balloon"}
+	m = Message{Title: i18n.T("Nouveau message dans ton chat"), Text: strings.Join(last, "\n"), Tag: "speech_balloon"}
 	if count > 1 {
-		m.Title = fmt.Sprintf("%d nouveaux messages dans ton chat", count)
+		m.Title = i18n.T(fmt.Sprintf("%d nouveaux messages dans ton chat", count))
 	}
 	if count > len(last) {
-		m.Text = "Les derniers :\n" + m.Text
+		m.Text = i18n.T("Les derniers :\n") + m.Text
 	}
 	if d.sent == chatPerDay {
-		m.Text += "\nLe chat s’arrête ici pour aujourd’hui sur ton téléphone."
+		m.Text += i18n.T("\nLe chat s’arrête ici pour aujourd’hui sur ton téléphone.")
 	}
 	return m, true
 }

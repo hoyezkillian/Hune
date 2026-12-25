@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"github.com/shirou/gopsutil/v4/process"
+
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 // Session : une partie, du lancement à la fermeture du jeu.
@@ -196,7 +198,7 @@ func (m *Module) nameOf(ctx context.Context, appID int) string {
 	if n, ok := m.store.Names(ctx)[appID]; ok {
 		return n
 	}
-	return "Jeu " + strconv.Itoa(appID)
+	return i18n.T("Jeu " + strconv.Itoa(appID))
 }
 
 // gameFromProcesses cherche un processus lancé depuis le dossier d'un jeu installé.

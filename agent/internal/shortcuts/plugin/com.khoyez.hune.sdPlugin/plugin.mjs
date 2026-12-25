@@ -5,13 +5,14 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { draw } from './draw.mjs'
 
-const VERSION = '1.1.0.0' // la même que dans manifest.json
+const VERSION = '1.2.0.0' // la même que dans manifest.json
 const arg = (name) => process.argv[process.argv.indexOf(name) + 1]
 const configFile = join(process.env.HUNE_DATA_DIR || join(process.env.APPDATA ?? '', 'hune'), 'deck.json')
 
 const deck = new WebSocket(`ws://127.0.0.1:${arg('-port')}`)
 const keys = new Map() // touche affichée → { action, drawn }
 let state = null // dernière réponse de Hune, null s'il est fermé
+let lang = process.argv.join(' ').includes('"language":"fr') ? 'fr' : 'en' // celle du logiciel Stream Deck, puis celle de Hune
 let panel = null // réglages d'une touche ouverts dans le logiciel
 
 const send = (event, context, payload) => deck.send(JSON.stringify({ event, context, payload }))
@@ -28,22 +29,29 @@ async function hune(path, body) {
   return res.json()
 }
 
+const words = {
+  fr: { choose: 'À choisir', closed: 'Hune fermé', missing: 'Pas trouvé', setup: 'À régler' },
+  en: { choose: 'Choose', closed: 'Hune closed', missing: 'Not found', setup: 'Set up' },
+}
+const hints = () => words[lang]
+
 /** Une scène renommée dans Hune garde sa touche. */
 const follow = (id) => (state?.actions.some((a) => a.id === id) ? id : state?.renamed[id] ?? id)
 
 function show(context, key) {
   const action = state?.actions.find((a) => a.id === follow(key.action))
-  const svg = draw(action ?? null, !key.action ? 'À choisir' : !state ? 'Hune fermé' : /^(scene|sound|live):/.test(key.action) ? 'Pas trouvé' : 'À régler')
+  const svg = draw(action ?? null, !key.action ? hints().choose : !state ? hints().closed : /^(scene|sound|live):/.test(key.action) ? hints().missing : hints().setup)
   if (svg === key.drawn) return
   key.drawn = svg
   send('setImage', context, { image: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, target: 0 })
 }
 
-const list = () => ({ open: state !== null, actions: state?.actions ?? [], renamed: state?.renamed ?? {} })
+const list = () => ({ lang, open: state !== null, actions: state?.actions ?? [], renamed: state?.renamed ?? {} })
 
 async function refresh() {
   const before = JSON.stringify(state)
   state = await hune('/api/deck').catch(() => null)
+  if (words[state?.lang]) lang = state.lang
   for (const [context, key] of keys) show(context, key)
   if (panel && JSON.stringify(state) !== before) send('sendToPropertyInspector', panel, list())
 }

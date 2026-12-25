@@ -1,6 +1,7 @@
 // Ce que contient une sauvegarde, en clair. Les identifiants viennent de l'agent
 // (internal/transfer/files.go et tables.go) ; un test vérifie qu'aucun n'est oublié.
 const names: Record<string, string> = {
+  'language.json': 'Langue',
   'config.json': 'Alertes et téléphone',
   'twitch.json': 'Chaîne Twitch',
   'live.json': 'Mode Live et OBS',

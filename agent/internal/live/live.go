@@ -21,6 +21,7 @@ import (
 
 	"github.com/hoyezkillian/hune/agent/internal/alerts"
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 // Settings : live.json, lisible par toi seul. Mot de passe et webhooks ne repartent jamais vers la page.
@@ -286,10 +287,10 @@ func (m *Module) step(ctx context.Context, tick int) {
 // AnnounceMessage remplit le modèle du message « en live ».
 func AnnounceMessage(tpl, channel, title, game string) string {
 	if strings.TrimSpace(tpl) == "" {
-		tpl = defaultAnnounce
+		tpl = i18n.T(defaultAnnounce)
 	}
 	if game == "" {
-		game = "Discussion"
+		game = i18n.T("Discussion")
 	}
 	link := ""
 	if channel != "" {
@@ -314,28 +315,29 @@ func (m *Module) finish(ctx context.Context, c *current) {
 	s := m.s
 	m.mu.Unlock()
 	if s.Recap && s.RecapWebhook != "" {
-		m.post(ctx, s.RecapWebhook, "Rapport du live · "+r.Title, RecapText(r))
+		m.post(ctx, s.RecapWebhook, i18n.T("Rapport du live")+" · "+r.Title, RecapText(r))
 	}
 }
 
 // RecapText : le rapport en quelques lignes, pour Discord.
 func RecapText(r Report) string {
 	var b strings.Builder
+	line := func(format string, a ...any) { b.WriteString(i18n.T(fmt.Sprintf(format, a...))) }
 	fmt.Fprintf(&b, "**%s** · %s\n", duration(r.Minutes), r.Game)
 	if r.PeakViewers > 0 {
-		fmt.Fprintf(&b, "👀 pic à %d spectateurs, %d en moyenne\n", r.PeakViewers, r.AvgViewers)
+		line("👀 pic à %d spectateurs, %d en moyenne\n", r.PeakViewers, r.AvgViewers)
 	}
 	if r.HasOBS {
-		fmt.Fprintf(&b, "📡 images perdues : %.1f %% réseau · %.1f %% rendu · %.1f %% encodeur\n", r.DroppedPct, r.RenderPct, r.EncodePct)
+		line("📡 images perdues : %.1f %% réseau · %.1f %% rendu · %.1f %% encodeur\n", r.DroppedPct, r.RenderPct, r.EncodePct)
 	}
-	fmt.Fprintf(&b, "🖥️ CPU %.0f %% en moyenne, %.0f %% au plus", r.CPUAvg, r.CPUMax)
+	cpu := fmt.Sprintf("🖥️ CPU %.0f %% en moyenne, %.0f %% au plus", r.CPUAvg, r.CPUMax)
 	if r.GameFPSAvg != nil {
-		fmt.Fprintf(&b, " · jeu à %.0f FPS", *r.GameFPSAvg)
+		cpu += fmt.Sprintf(" · jeu à %.0f FPS", *r.GameFPSAvg)
 	}
-	b.WriteString("\n\n" + r.Verdict)
+	line("%s\n\n%s", cpu, r.Verdict)
 	for _, mo := range r.Moments {
 		if mo.Kind != "peak" {
-			fmt.Fprintf(&b, "\n• à %s : %s (%d spectateurs)", duration(mo.Offset), mo.Text, mo.Viewers)
+			line("\n• à %s : %s (%d spectateurs)", duration(mo.Offset), mo.Text, mo.Viewers)
 		}
 	}
 	return b.String()
@@ -418,7 +420,7 @@ func (m *Module) Overview(ctx context.Context) Overview {
 	ov.Settings = Public{OBSAddr: s.OBSAddr, OBSPassword: s.OBSPassword != "", Announce: s.Announce, AnnounceHint: hint(s.AnnounceWebhook),
 		AnnounceText: s.AnnounceText, Recap: s.Recap, RecapHint: hint(s.RecapWebhook)}
 	if ov.Settings.AnnounceText == "" {
-		ov.Settings.AnnounceText = defaultAnnounce
+		ov.Settings.AnnounceText = i18n.T(defaultAnnounce)
 	}
 	ov.OBS.Configured, ov.OBS.Error, ov.OBS.Stats = s.OBSAddr != "", m.obsErr, m.obsStats
 	ov.OBS.Connected = m.obsStats != nil
@@ -575,9 +577,9 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			}
 		case "announce":
 			ch, title, game, _ := m.deps.Twitch.ChannelInfo()
-			err = sendTest(r.Context(), s.AnnounceWebhook, "(essai) "+AnnounceMessage(s.AnnounceText, ch, title, game))
+			err = sendTest(r.Context(), s.AnnounceWebhook, i18n.T("(essai)")+" "+AnnounceMessage(s.AnnounceText, ch, title, game))
 		case "recap":
-			err = sendTest(r.Context(), s.RecapWebhook, "(essai) Le rapport de tes lives arrivera ici.")
+			err = sendTest(r.Context(), s.RecapWebhook, i18n.T("(essai) Le rapport de tes lives arrivera ici."))
 		default:
 			err = errors.New("essai inconnu")
 		}

@@ -12,7 +12,7 @@ interface Node { type: string; start: number; end: number; [key: string]: unknow
 const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null && typeof (v as Node).type === 'string'
 
 /** Fichiers sans texte à traduire, ou qui parlent français exprès (mots cherchés dans une phrase, arnaques d'essai…). */
-const skipped = [/\.test\.tsx?$/, /\/src\/i18n\//, /\/scam(Sites|Samples)\.ts$/, /[aA]rt\.ts$/, /\/match\.ts$/, /\.d\.ts$/]
+const skipped = [/\.test\.tsx?$/, /\/src\/i18n\//, /\/scam(Sites|Samples)\.ts$/, /[aA]rt\.ts$/, /\/search\/(match|english)\.ts$/, /\.d\.ts$/]
 export const isTranslated = (file: string) => /\/src\/.*\.tsx?$/.test(file) && !skipped.some((re) => re.test(file))
 
 /** Attributs JSX qui ne s'affichent jamais. */

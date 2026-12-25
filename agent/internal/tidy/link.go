@@ -31,7 +31,7 @@ import (
 	"github.com/coder/websocket"
 )
 
-//go:embed extension
+//go:embed all:extension
 var extensionFiles embed.FS
 
 // Tab : un onglet ouvert (http ou https seulement).
@@ -113,18 +113,25 @@ func (l *link) install() error {
 	if err := os.MkdirAll(l.dir, 0o700); err != nil {
 		return err
 	}
-	list, err := fs.ReadDir(extensionFiles, "extension")
+	files, err := fs.Sub(extensionFiles, "extension")
 	if err != nil {
 		return err
 	}
-	for _, f := range list {
-		b, err := extensionFiles.ReadFile("extension/" + f.Name())
+	if err := fs.WalkDir(files, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(l.dir, f.Name()), b, 0o600); err != nil {
+		to := filepath.Join(l.dir, filepath.FromSlash(name))
+		if d.IsDir() {
+			return os.MkdirAll(to, 0o700)
+		}
+		b, err := fs.ReadFile(files, name)
+		if err != nil {
 			return err
 		}
+		return os.WriteFile(to, b, 0o600)
+	}); err != nil {
+		return err
 	}
 	b, _ := json.Marshal(map[string]string{"url": l.url, "key": l.key})
 	return os.WriteFile(filepath.Join(l.dir, "hune.json"), b, 0o600)

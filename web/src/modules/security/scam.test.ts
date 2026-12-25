@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LinkFacts } from '../../core/types'
 import { analyze, extract, impersonates, registrable, withAiDoubt } from './scam'
-import { fakeLinks, honest, honestLinks, scams, tooCautious } from './scamSamples'
+import { englishHonest, englishScams, fakeLinks, honest, honestLinks, scams, tooCautious } from './scamSamples'
 
 const facts = (url: string, over: Partial<LinkFacts> = {}): LinkFacts => ({ url, final: '', domain: '', created: null, blocked: false, missing: false, checked: true, ...over })
 const verdict = (t: string) => analyze(t).verdict
@@ -65,6 +65,14 @@ describe('sample messages', () => {
   it.each(fakeLinks)('sees through %s', (t) => expect(flagged(t)).toBe(true))
   it.each([...honest, ...honestLinks])('leaves alone: %s', (t) => expect(flagged(t)).toBe(false))
   it.each(tooCautious)('never calls it a scam: %s', (t) => expect(verdict(t)).not.toBe('danger'))
+
+  it.each(englishScams)('flags in English: %s', (t) => expect(flagged(t)).toBe(true))
+  it.each(englishHonest)('leaves alone in English: %s', (t) => expect(flagged(t)).toBe(false))
+  it('gives the English examples of the card the right verdict', () => {
+    expect(verdict(englishScams[0])).toBe('danger')
+    expect(verdict('Hi mum, my phone is broken, this is my new number. Text me quickly on WhatsApp')).toBe('danger')
+    expect(verdict('Hey, are you coming to the party tonight?')).toBe('unsure')
+  })
 
   it('never says a message is fine when nothing proves it', () => {
     expect(verdict('Salut, tu viens manger ce soir ?')).toBe('unsure')

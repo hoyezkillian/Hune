@@ -13,6 +13,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 const Supported = true
@@ -176,7 +178,7 @@ func oneTrack(s *object, f func(id, name string, active bool, volume *object)) {
 // owner : à quelle appli est cette piste ?
 func owner(ctl *object) (id, name string) {
 	if hr, _, _ := syscall.SyscallN(ctl.vtbl[15], uintptr(unsafe.Pointer(ctl))); hr == 0 {
-		return SystemID, "Sons de Windows"
+		return SystemID, i18n.T("Sons de Windows")
 	}
 	var pid uint32
 	_ = ctl.call(14, uintptr(unsafe.Pointer(&pid)))

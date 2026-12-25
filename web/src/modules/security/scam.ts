@@ -3,6 +3,7 @@
 // ajoute ce qu'il apprend en ligne sur les liens (LinkFacts, agent/internal/scam).
 // Règle de base : on ne dit jamais « c'est sûr », seulement « rien de suspect trouvé ».
 import type { LinkFacts } from '../../core/types'
+import { englishPlan, englishRules, isEnglish } from './scamEnglish'
 import { knownSites } from './scamSites'
 
 /** unsure : aucun indice, mais rien ne prouve non plus que c'est honnête. calm : seulement des liens officiels connus. */
@@ -87,6 +88,19 @@ const mainBrands: Brand[] = [
   { name: 'SFR', words: ['sfr'], official: ['sfr.fr', 'sfr.com', 'sfr.net'], common: true, said: /\bsfr\b/ },
   { name: 'Free', words: ['free', 'freemobile'], official: ['free.fr', 'free-mobile.fr'], common: true, said: /\bfree mobile\b/ },
   { name: 'Bouygues Telecom', words: ['bouygues', 'bouyguestelecom'], official: ['bouyguestelecom.fr'], common: true, said: /\bbouygues\b/ },
+  { name: 'USPS', words: ['usps'], official: ['usps.com'], common: true, said: /\busps\b/ },
+  { name: 'FedEx', words: ['fedex'], official: ['fedex.com'], common: true, said: /\bfedex\b/ },
+  { name: 'Royal Mail', words: ['royalmail'], official: ['royalmail.com'], said: /\broyal mail\b/ },
+  { name: 'Evri', words: ['evri'], official: ['evri.com'], common: true, said: /\bevri\b/ },
+  { name: 'GOV.UK', words: ['hmrc', 'govuk'], official: ['gov.uk'], common: true, said: /\b(hmrc|gov\.uk)\b/ },
+  { name: 'IRS', words: ['irs'], official: ['irs.gov'], common: true, said: /\birs\b/ },
+  { name: 'E-ZPass', words: ['ezpass', 'ezdrivema'], official: ['e-zpassny.com', 'e-zpassiag.com'], said: /\be-?z ?pass\b/ },
+  { name: 'Chase', words: ['chase'], official: ['chase.com'], common: true, said: /\bchase (bank|account|card|online|fraud|alert)|\bchase:/ },
+  { name: 'Bank of America', words: ['bankofamerica'], official: ['bankofamerica.com'], said: /\bbank of america\b/ },
+  { name: 'Wells Fargo', words: ['wellsfargo'], official: ['wellsfargo.com'], said: /\bwells fargo\b/ },
+  { name: 'Barclays', words: ['barclays'], official: ['barclays.co.uk', 'barclays.com'], common: true, said: /\bbarclays\b/ },
+  { name: 'HSBC', words: ['hsbc'], official: ['hsbc.com', 'hsbc.co.uk', 'hsbc.fr'], common: true, said: /\bhsbc\b/ },
+  { name: 'Lloyds Bank', words: ['lloydsbank'], official: ['lloydsbank.com'], said: /\blloyds\b/ },
   { name: 'EDF', words: ['edf'], official: ['edf.fr', 'edf.com'], common: true, said: /\bedf\b/ },
 ]
 
@@ -104,7 +118,7 @@ function siteLabel(domain: string): string {
 const baitWords = [
   'connexion', 'login', 'signin', 'secur', 'compte', 'account', 'client', 'espace', 'verif', 'update', 'paiement', 'payment',
   'livraison', 'delivery', 'colis', 'suivi', 'tracking', 'support', 'service', 'assistance', 'rembours', 'refund', 'facture', 'reglement',
-  'amende', 'gift', 'nitro', 'promo', 'bonus', 'reward', 'claim', 'trade', 'wallet', 'airdrop', 'renouvel', 'vitale', 'infraction', 'gouv', 'offer',
+  'amende', 'gift', 'nitro', 'promo', 'bonus', 'reward', 'claim', 'trade', 'wallet', 'airdrop', 'renouvel', 'vitale', 'infraction', 'gouv', 'offer', 'parcel', 'toll', 'billing', 'unlock', 'alert',
 ]
 
 /** Liste à garder identique à `shorteners` de agent/internal/scam/scam.go */
@@ -116,7 +130,7 @@ const openHosts = ['sites.google.com', 'docs.google.com', 'forms.gle', 'drive.go
 const contactHosts = ['t.me', 'wa.me', 'discord.gg', 'paypal.me', 'revolut.me']
 
 const riskyTlds = new Set(['top', 'xyz', 'icu', 'shop', 'click', 'cyou', 'sbs', 'cfd', 'buzz', 'rest', 'bond', 'monster', 'quest', 'vip', 'win', 'loan', 'zip', 'mov', 'tk', 'ml', 'ga', 'cf', 'gq', 'lol', 'support', 'live', 'online', 'site', 'store', 'fun', 'space', 'club', 'work', 'life', 'info', 'cc', 'ru', 'su', 'pw'])
-const knownTlds = new Set([...riskyTlds, 'com', 'fr', 'net', 'org', 'eu', 'io', 'co', 'be', 'ch', 'ca', 'uk', 'app', 'dev', 'gg', 'tv', 'ly', 'gd', 'gl', 'biz', 'pro', 'link', 'page', 'cloud', 'tech', 'gift', 'gouv', 'us', 'pl', 'cn', 'in', 'br', 'at', 'cx', 'gy', 'ms'])
+const knownTlds = new Set([...riskyTlds, 'com', 'fr', 'net', 'org', 'eu', 'io', 'co', 'be', 'ch', 'ca', 'uk', 'app', 'dev', 'gg', 'tv', 'ly', 'gd', 'gl', 'biz', 'pro', 'link', 'page', 'cloud', 'tech', 'gift', 'gouv', 'gov', 'us', 'pl', 'cn', 'in', 'br', 'at', 'cx', 'gy', 'ms'])
 const freeMail = new Set(['gmail.com', 'outlook.com', 'outlook.fr', 'hotmail.com', 'hotmail.fr', 'yahoo.com', 'yahoo.fr', 'live.fr', 'laposte.net', 'orange.fr', 'free.fr', 'icloud.com', 'gmx.com', 'gmx.fr', 'proton.me', 'protonmail.com', 'mail.ru', 'aol.com'])
 
 // ── Lecture du message ──────────────────────────────────────
@@ -159,6 +173,7 @@ function officialOwner(host: string): string | null {
   const brand = brands.find((b) => b.official.some((d) => under(host, d)))
   if (brand) return brand.name
   if (/^google\.(com?\.)?[a-z]{2}$/.test(registrable(host))) return 'Google'
+  if (host.endsWith('.gov')) return 'l’administration américaine'
   return under(host, 'gouv.fr') ? 'l’administration française' : null
 }
 
@@ -229,40 +244,40 @@ export function impersonates(host: string): Fake | null {
 
 // ── Ce que dit le message ───────────────────────────────────
 
-interface Rule { re: RegExp; points: number; text: string; why: string; story?: boolean }
+interface Rule { re: RegExp; /** La même arnaque, en anglais */ en?: RegExp; points: number; text: string; why: string; story?: boolean }
 
 const rules: Rule[] = [
-  { re: /\b(maman|papa|mamie|papi|mamy|papy)\b.{0,140}\b(nouveau (numero|num|tel|telephone|portable)|change de|casse|cassee|perdu mon|whatsapp|accident|avocat|\d+ euros|virement|(plus|vole) mon (tel|telephone|portable)|(telephone|portable|tel) est (mort|casse|tombe|hs))\b|\b(c'est|c) (ta fille|ton fils|ton enfant|ton petit|moi)\b.{0,140}\b((nouveau|change|plus).{0,20}(numero|num|tel|telephone|portable)|accident|virement|euros)\b/, points: 65, text: 'Un « proche » avec un nouveau numéro ou un problème urgent', why: 'C’est une arnaque très répandue. Appelle ton proche sur son ancien numéro avant de répondre.' },
-  { re: /\b(carte|code|coupon|recharge|ticket)s? (cadeaux?|pcs|transcash|neosurf|paysafecard|google play|itunes|steam)\b.{0,80}\b(envoi|envoy|donne|code|photo|achet|achat)|\b(achet|envoi|envoy|paye)\w*.{0,60}\b(cartes? (cadeaux?|google|itunes|steam|apple|amazon)|pcs|transcash|neosurf|paysafecard)\b|\b(buy|send).{0,40}\bgift cards?\b/, points: 60, text: 'On te demande de payer en cartes cadeaux ou en coupons', why: 'Aucune entreprise ni administration ne fait payer comme ça : l’argent est impossible à récupérer.' },
+  { re: /\b(maman|papa|mamie|papi|mamy|papy)\b.{0,140}\b(nouveau (numero|num|tel|telephone|portable)|change de|casse|cassee|perdu mon|whatsapp|accident|avocat|\d+ euros|virement|(plus|vole) mon (tel|telephone|portable)|(telephone|portable|tel) est (mort|casse|tombe|hs))\b|\b(c'est|c) (ta fille|ton fils|ton enfant|ton petit|moi)\b.{0,140}\b((nouveau|change|plus).{0,20}(numero|num|tel|telephone|portable)|accident|virement|euros)\b/, en: englishRules.family, points: 65, text: 'Un « proche » avec un nouveau numéro ou un problème urgent', why: 'C’est une arnaque très répandue. Appelle ton proche sur son ancien numéro avant de répondre.' },
+  { re: /\b(carte|code|coupon|recharge|ticket)s? (cadeaux?|pcs|transcash|neosurf|paysafecard|google play|itunes|steam)\b.{0,80}\b(envoi|envoy|donne|code|photo|achet|achat)|\b(achet|envoi|envoy|paye)\w*.{0,60}\b(cartes? (cadeaux?|google|itunes|steam|apple|amazon)|pcs|transcash|neosurf|paysafecard)\b/, en: englishRules.giftCards, points: 60, text: 'On te demande de payer en cartes cadeaux ou en coupons', why: 'Aucune entreprise ni administration ne fait payer comme ça : l’argent est impossible à récupérer.' },
   { re: /\b(nitro (gratuit|offert)|free nitro|nitro (gift )?for free|(gratuit|offert|free).{0,20}nitro)\b/, points: 45, text: 'Une promesse de Discord Nitro gratuit', why: 'Ces messages servent presque toujours à voler ton compte Discord.' },
   { re: /\b(accident\w*|erreur|mistake).{0,60}(report|signal).{0,60}(steam|discord|account|compte)|\b(report|signal)\w*.{0,60}(steam|discord|account|compte).{0,60}(accident|erreur|mistake)/, points: 60, text: 'Quelqu’un dit avoir signalé ton compte par erreur', why: 'C’est une arnaque connue sur Steam et Discord : le faux « administrateur » veut prendre ton compte.' },
-  { re: /\b(vote|voter|votez).{0,40}(for my|pour mon|pour notre|pour ma) (team|equipe|cousin|niece|fille|ami)/, points: 40, text: 'On te demande de voter pour une équipe ou un proche', why: 'La page de vote demande ensuite de te connecter, et vole ton mot de passe.' },
-  { re: /\b(webcam|camera).{0,120}(video|filme|enregistre|record).{0,200}(bitcoin|btc|payer|paie|paye|envoie|pay)|\b(pirate|hacke|hacked).{0,200}(bitcoin|btc)\b/, points: 65, text: 'Une menace de diffuser des images de toi contre de l’argent', why: 'C’est un message envoyé à des milliers de gens. Dans l’immense majorité des cas, la vidéo n’existe pas. Ne paie pas.' },
+  { re: /\b(vote|voter|votez).{0,40}(for my|pour mon|pour notre|pour ma) (team|equipe|cousin|niece|fille|ami)/, en: englishRules.vote, points: 40, text: 'On te demande de voter pour une équipe ou un proche', why: 'La page de vote demande ensuite de te connecter, et vole ton mot de passe.' },
+  { re: /\b(webcam|camera).{0,120}(video|filme|enregistre|record).{0,200}(bitcoin|btc|payer|paie|paye|envoie|pay)|\b(pirate|hacke|hacked).{0,200}(bitcoin|btc)\b/, en: englishRules.blackmail, points: 65, text: 'Une menace de diffuser des images de toi contre de l’argent', why: 'C’est un message envoyé à des milliers de gens. Dans l’immense majorité des cas, la vidéo n’existe pas. Ne paie pas.' },
   { re: /\b(anydesk|teamviewer|rustdesk|ultraviewer)\b/, points: 40, text: 'On te parle d’un logiciel de prise en main à distance', why: 'Avec lui, un inconnu voit ton écran et contrôle ton PC. Ne l’installe jamais à la demande de quelqu’un qui te contacte.' },
-  { re: /\b(virus|infecte|infected)\b.{0,120}\b(appel|call|contact|telephone|support)/, points: 40, text: 'Un faux message de virus qui te dit d’appeler', why: 'Windows et ton antivirus ne te demandent jamais d’appeler un numéro.' },
-  { re: /\b(par|chaque|en) (like|likant)|\b(gagn|earn|remuner)\w*.{0,40}\d+ ?(€|euros?|\$|eur).{0,40}(jour|heure|semaine|day|hour)|\b\d+ ?(€|euros?|\$|eur) (par|\/|a|per) ?(jour|day|heure)\b/, points: 40, text: 'De l’argent facile promis chaque jour', why: 'Les faux emplois finissent par te demander d’avancer de l’argent ou tes papiers.' },
-  { re: /\b(doubl|multipli)\w*.{0,40}(crypto|bitcoin|mise|argent|investissement)|\b(rendement|profit|gain)s? (garanti|assure)|\bguaranteed (profit|return)|\bairdrop\b|\bseed phrase\b|\bphrase (de recuperation|secrete)\b/, points: 45, text: 'Une promesse de gain en crypto ou en investissement', why: 'Un gain garanti n’existe pas. Ne donne jamais la phrase secrète de ton portefeuille.' },
-  { re: /\b(photos?|videos?|images?) (de|sur) (toi|vous)\b|\b(toi|vous) (sur|dans) (cette|la|ce) (video|photo|lien)|\bis this you\b/, points: 30, text: 'On pique ta curiosité avec une photo ou une vidéo de toi', why: 'Le lien mène à une fausse page de connexion. Souvent, le compte de ton ami a été volé : demande-lui autrement.' },
-  { re: /\b(si vous n'avez rien demande|si tu n'as rien demande|si vous n'etes pas (a l'origine|l'auteur)|if (this|it) was(n't| not) you|didn't request).{0,80}(cliqu|contact|appel|rappel|lien|ici|click|call)/, points: 35, text: '« Si ce n’est pas toi, clique ou appelle »', why: 'La peur d’un piratage te fait réagir vite. Un vrai service te dit plutôt de ne rien faire.' },
-  { re: /\b(western union|moneygram|mandat cash)\b|\b(depann\w*|pret(er|e|ez)|avanc(er|e|ez)|envo(yer|ie|yez))\b.{0,40}(\d+ ?(€|euros?)|de l'argent).{0,120}(urgen|rembours|rib|bloque|vole|vite)|\b(bloque|coince|vole).{0,120}(envo(yer|ie|yez)|pret(er|e|ez)) .{0,20}argent/, points: 40, text: 'Une demande d’argent en urgence', why: 'Même si ça vient d’un ami, son compte a pu être volé. Appelle-le avant d’envoyer quoi que ce soit.' },
-  { re: /\b(gendarmerie|police|interpol|europol|brigade|tribunal|procureur|huissier|commissaire de justice)\b.{0,160}\b(convocation|convoque\w*|infraction|poursuites?|mandat|plainte|saisie|pedo\w*|mineurs?|reglez|payer|payez)\b/, points: 45, text: 'Une fausse police ou une fausse justice', why: 'La police et la justice ne font jamais payer en ligne pour arrêter une plainte, et ne te menacent pas par SMS ou e-mail.' },
+  { re: /\b(virus|infecte|infected)\b.{0,120}\b(appel|call|contact|telephone|support)/, en: englishRules.virus, points: 40, text: 'Un faux message de virus qui te dit d’appeler', why: 'Windows et ton antivirus ne te demandent jamais d’appeler un numéro.' },
+  { re: /\b(par|chaque|en) (like|likant)|\b(gagn|earn|remuner)\w*.{0,40}\d+ ?(€|euros?|\$|eur).{0,40}(jour|heure|semaine|day|hour)|\b\d+ ?(€|euros?|\$|eur) (par|\/|a|per) ?(jour|day|heure)\b/, en: englishRules.easyMoney, points: 40, text: 'De l’argent facile promis chaque jour', why: 'Les faux emplois finissent par te demander d’avancer de l’argent ou tes papiers.' },
+  { re: /\b(doubl|multipli)\w*.{0,40}(crypto|bitcoin|mise|argent|investissement)|\b(rendement|profit|gain)s? (garanti|assure)|\bguaranteed (profit|return)|\bairdrop\b|\bseed phrase\b|\bphrase (de recuperation|secrete)\b/, en: englishRules.crypto, points: 45, text: 'Une promesse de gain en crypto ou en investissement', why: 'Un gain garanti n’existe pas. Ne donne jamais la phrase secrète de ton portefeuille.' },
+  { re: /\b(photos?|videos?|images?) (de|sur) (toi|vous)\b|\b(toi|vous) (sur|dans) (cette|la|ce) (video|photo|lien)|\bis this you\b/, en: englishRules.curiosity, points: 30, text: 'On pique ta curiosité avec une photo ou une vidéo de toi', why: 'Le lien mène à une fausse page de connexion. Souvent, le compte de ton ami a été volé : demande-lui autrement.' },
+  { re: /\b(si vous n'avez rien demande|si tu n'as rien demande|si vous n'etes pas (a l'origine|l'auteur)|if (this|it) was(n't| not) you|didn't request).{0,80}(cliqu|contact|appel|rappel|lien|ici|click|call)/, en: englishRules.notYou, points: 35, text: '« Si ce n’est pas toi, clique ou appelle »', why: 'La peur d’un piratage te fait réagir vite. Un vrai service te dit plutôt de ne rien faire.' },
+  { re: /\b(western union|moneygram|mandat cash)\b|\b(depann\w*|pret(er|e|ez)|avanc(er|e|ez)|envo(yer|ie|yez))\b.{0,40}(\d+ ?(€|euros?)|de l'argent).{0,120}(urgen|rembours|rib|bloque|vole|vite)|\b(bloque|coince|vole).{0,120}(envo(yer|ie|yez)|pret(er|e|ez)) .{0,20}argent/, en: englishRules.urgentMoney, points: 40, text: 'Une demande d’argent en urgence', why: 'Même si ça vient d’un ami, son compte a pu être volé. Appelle-le avant d’envoyer quoi que ce soit.' },
+  { re: /\b(gendarmerie|police|interpol|europol|brigade|tribunal|procureur|huissier|commissaire de justice)\b.{0,160}\b(convocation|convoque\w*|infraction|poursuites?|mandat|plainte|saisie|pedo\w*|mineurs?|reglez|payer|payez)\b/, en: englishRules.police, points: 45, text: 'Une fausse police ou une fausse justice', why: 'La police et la justice ne font jamais payer en ligne pour arrêter une plainte, et ne te menacent pas par SMS ou e-mail.' },
   { re: /\b(gratuit\w*|offert\w*|free|gagne\w*)\b.{0,40}\b(skins?|robux|v-?bucks|cle steam|abonnes|followers|bits|gift ?cards?)\b|\b(skins?|robux|v-?bucks|followers|gift ?cards?)\b.{0,40}\b(gratuit\w*|offert\w*|free|giving away)\b/, points: 40, text: 'Des skins, des clés ou de la monnaie de jeu gratuits', why: 'Ces sites demandent ton compte Steam, Discord ou Roblox, puis le volent.' },
-  { re: /\b(sponsor|partenariat|collaboration)\w*\b.{0,160}\b(download|telecharg\w*|zip|rar|contract here|contrat ici)\b/, points: 45, text: 'Un faux sponsor qui fait télécharger un fichier', why: 'Les streamers reçoivent souvent ce piège : le « contrat » est un virus qui vole la chaîne. Demande un appel et un PDF.' },
-  { re: /\bqr ?code\b.{0,80}\b(recevoir|recuperer|fonds|argent|paiement|payer)\b|\b(scann\w*).{0,60}\b(fonds|argent|paiement)\b/, points: 40, text: 'Un QR code à scanner pour de l’argent', why: 'Un QR code cache un lien. Pour recevoir de l’argent, tu n’as jamais rien à scanner.' },
-  { re: /\b(soldat|militaire|veuve|orpheline?|diplomate|general)\b.{0,200}\b(or|argent|fonds|relation|colis|aide)\b/, points: 40, text: 'Une histoire touchante d’un inconnu loin de chez toi', why: 'C’est le scénario classique de l’arnaque aux sentiments : la demande d’argent arrive ensuite.' },
+  { re: /\b(sponsor|partenariat|collaboration)\w*\b.{0,160}\b(download|telecharg\w*|zip|rar|contract here|contrat ici)\b/, en: englishRules.sponsor, points: 45, text: 'Un faux sponsor qui fait télécharger un fichier', why: 'Les streamers reçoivent souvent ce piège : le « contrat » est un virus qui vole la chaîne. Demande un appel et un PDF.' },
+  { re: /\bqr ?code\b.{0,80}\b(recevoir|recuperer|fonds|argent|paiement|payer)\b|\b(scann\w*).{0,60}\b(fonds|argent|paiement)\b/, en: englishRules.qrCode, points: 40, text: 'Un QR code à scanner pour de l’argent', why: 'Un QR code cache un lien. Pour recevoir de l’argent, tu n’as jamais rien à scanner.' },
+  { re: /\b(soldat|militaire|veuve|orpheline?|diplomate|general)\b.{0,200}\b(or|argent|fonds|relation|colis|aide)\b/, en: englishRules.stranger, points: 40, text: 'Une histoire touchante d’un inconnu loin de chez toi', why: 'C’est le scénario classique de l’arnaque aux sentiments : la demande d’argent arrive ensuite.' },
   { re: /\b(placez|investissez|misez)\b.{0,60}\b(recuper|recev|touch|gagn)\w*/, points: 45, text: 'Un placement qui rapporte trop', why: 'Un gain rapide et sûr n’existe pas.' },
   { re: /\b(trompe|mauvais)\w* de (numero|destinataire)\b|\bwrong number\b/, points: 25, text: 'Un inconnu qui se trompe de numéro et veut discuter', why: 'C’est souvent le début d’une arnaque aux sentiments ou aux faux placements. Tu peux ne pas répondre.' },
-  { re: /\b(paiement|payer|paye|payez|regler|virement|versez|payment|depot|acompte|garantie)\b.{0,60}\b(pcs|transcash|neosurf|paysafecard|bitcoin|crypto|usdt|cartes? cadeaux?|par mandat|western union)\b/, points: 40, text: 'Un paiement impossible à récupérer', why: 'Mandats, coupons et cryptos ne sont pas remboursables. C’est pour ça que les escrocs les demandent.' },
-  { re: /\b(transporteur|coursier|livreur)\b.{0,100}\b(lien|paiement|payer|recevoir)\b|\b(votre|ton) annonce\b.{0,160}\b(lien|transporteur|coursier|mandat)\b/, points: 40, text: 'Un acheteur ou un livreur qui veut passer par un lien ou un transporteur', why: 'Sur Leboncoin ou Vinted, paie et fais-toi payer seulement dans l’appli. Pour recevoir de l’argent, tu n’as jamais de lien à ouvrir.' },
-  { re: /\b(succession|heritage|legue|leguer|defunt|decede|inheritance)\b.{0,160}(\d[\d ]{3,}|million|euros?|€|\$)|\b(don|heritage) de \d[\d ]{4,}/, points: 60, text: 'Un héritage ou un don venu d’un inconnu', why: 'On te demandera d’abord des « frais » à payer. L’argent promis n’existe pas.' },
-  { re: /\b(invest|trading|crypto|bitcoin)\w*.{0,100}(par (jour|semaine|mois)|touche[rz]?|garanti|gagne|multipli|benefice|rendement|sans risque)/, points: 45, text: 'Un placement qui rapporte trop', why: 'Un gain rapide et sûr n’existe pas. Les faux sites montrent de faux bénéfices pour te faire verser plus.' },
-  { re: /\b(vous avez|tu as|you have|you've) (ete (tire|selectionne|choisi)|gagne (un|une|le gros|\d)|won|been selected)|\b(heureux|grand|le|la) gagnante?\b|\b(tirage|tiree?) au sort\b|\bvous gagnez\b|\b(cadeau|lot|recompense|prix|carte|bon) .{0,40}(vous|t')( ?)attend|\breclame[rz]? (votre|ton) (prix|cadeau|gain)|\bclaim your (prize|reward|gift)/, points: 35, text: 'On t’annonce un gain ou un cadeau', why: 'Si tu n’as joué à rien, tu n’as rien gagné.' },
-  { re: /\b(operation|paiement|achat|virement|transaction|prelevement|commande|commandee|e-?sim|connexion)s?\b.{0,80}\b(si (ce n'est|ce n'etait|vous n'etes|tu n'es) pas|s'il ne s'agit pas|si (cela|ca) ne vient pas|si vous ne reconnaiss|pas a l'origine|non reconnu|contacte|appele|rappele)/, points: 40, text: 'Un paiement inconnu pour te faire appeler ou cliquer', why: 'Un faux conseiller bancaire utilise la peur. Appelle ta banque avec le numéro au dos de ta carte, pas celui du message.', story: true },
+  { re: /\b(paiement|payer|paye|payez|regler|virement|versez|payment|depot|acompte|garantie)\b.{0,60}\b(pcs|transcash|neosurf|paysafecard|bitcoin|crypto|usdt|cartes? cadeaux?|par mandat|western union)\b/, en: englishRules.untraceable, points: 40, text: 'Un paiement impossible à récupérer', why: 'Mandats, coupons et cryptos ne sont pas remboursables. C’est pour ça que les escrocs les demandent.' },
+  { re: /\b(transporteur|coursier|livreur)\b.{0,100}\b(lien|paiement|payer|recevoir)\b|\b(votre|ton) annonce\b.{0,160}\b(lien|transporteur|coursier|mandat)\b/, en: englishRules.buyer, points: 40, text: 'Un acheteur ou un livreur qui veut passer par un lien ou un transporteur', why: 'Sur Leboncoin ou Vinted, paie et fais-toi payer seulement dans l’appli. Pour recevoir de l’argent, tu n’as jamais de lien à ouvrir.' },
+  { re: /\b(succession|heritage|legue|leguer|defunt|decede|inheritance)\b.{0,160}(\d[\d ]{3,}|million|euros?|€|\$)|\b(don|heritage) de \d[\d ]{4,}/, en: englishRules.inheritance, points: 60, text: 'Un héritage ou un don venu d’un inconnu', why: 'On te demandera d’abord des « frais » à payer. L’argent promis n’existe pas.' },
+  { re: /\b(invest|trading|crypto|bitcoin)\w*.{0,100}(par (jour|semaine|mois)|touche[rz]?|garanti|gagne|multipli|benefice|rendement|sans risque)/, en: englishRules.invest, points: 45, text: 'Un placement qui rapporte trop', why: 'Un gain rapide et sûr n’existe pas. Les faux sites montrent de faux bénéfices pour te faire verser plus.' },
+  { re: /\b(vous avez|tu as|you have|you've) (ete (tire|selectionne|choisi)|gagne (un|une|le gros|\d)|won|been selected)|\b(heureux|grand|le|la) gagnante?\b|\b(tirage|tiree?) au sort\b|\bvous gagnez\b|\b(cadeau|lot|recompense|prix|carte|bon) .{0,40}(vous|t')( ?)attend|\breclame[rz]? (votre|ton) (prix|cadeau|gain)|\bclaim your (prize|reward|gift)/, en: englishRules.prize, points: 35, text: 'On t’annonce un gain ou un cadeau', why: 'Si tu n’as joué à rien, tu n’as rien gagné.' },
+  { re: /\b(operation|paiement|achat|virement|transaction|prelevement|commande|commandee|e-?sim|connexion)s?\b.{0,80}\b(si (ce n'est|ce n'etait|vous n'etes|tu n'es) pas|s'il ne s'agit pas|si (cela|ca) ne vient pas|si vous ne reconnaiss|pas a l'origine|non reconnu|contacte|appele|rappele)/, en: englishRules.unknownPayment, points: 40, text: 'Un paiement inconnu pour te faire appeler ou cliquer', why: 'Un faux conseiller bancaire utilise la peur. Appelle ta banque avec le numéro au dos de ta carte, pas celui du message.', story: true },
   { re: /\b(colis|livraison|livreur|package|parcel|delivery)\b/, points: 8, text: 'Le message parle d’un colis', why: 'Le faux colis est l’arnaque par SMS la plus courante. Vérifie ton suivi depuis le site où tu as acheté.', story: true },
-  { re: /\b(frais|taxe|supplement|affranchissement|douane|customs|fee)s?\b.{0,60}\d+([.,]\d+)? ?(€|eur|euros?|\$)|\b(frais de (livraison|port|douane|dossier)).{0,60}(regl|pay)/, points: 25, text: 'Une petite somme à payer', why: 'Quelques euros paraissent sans danger : le but est de récupérer ton numéro de carte.', story: true },
-  { re: /\b(amende|contravention|infraction|antai|stationnement)s?\b/, points: 12, text: 'Le message parle d’une amende', why: 'Une vraie amende se vérifie et se paie seulement sur amendes.gouv.fr ou antai.gouv.fr.', story: true },
-  { re: /\b(carte vitale|ameli|cpam|cpf|compte formation|vignette crit'?air|crit'?air|la caf|dgfip|remboursement|refund)\b/, points: 12, text: 'Le message parle d’une aide, d’un remboursement ou d’une administration', why: 'Connecte-toi toi-même au site officiel : si c’est vrai, tu y trouveras le même message.', story: true },
-  { re: /\b(urgent|immediatement|dans les (24|48|12) ?h|sous (24|48|12) ?h|derniers? (rappel|avis|delai)|avant (ce soir|minuit)|au plus vite|des maintenant|immediately|within (24|48) hours|last warning|final notice)/, points: 12, text: 'On te met la pression', why: 'Les escrocs veulent que tu agisses avant d’avoir réfléchi.' },
+  { re: /\b(frais|taxe|supplement|affranchissement|douane|customs|fee)s?\b.{0,60}\d+([.,]\d+)? ?(€|eur|euros?|\$)|\b(frais de (livraison|port|douane|dossier)).{0,60}(regl|pay)/, en: englishRules.fees, points: 25, text: 'Une petite somme à payer', why: 'Quelques euros paraissent sans danger : le but est de récupérer ton numéro de carte.', story: true },
+  { re: /\b(amende|contravention|infraction|antai|stationnement)s?\b/, en: englishRules.fine, points: 12, text: 'Le message parle d’une amende', why: 'Une vraie amende se vérifie et se paie seulement sur amendes.gouv.fr ou antai.gouv.fr.', story: true },
+  { re: /\b(carte vitale|ameli|cpam|cpf|compte formation|vignette crit'?air|crit'?air|la caf|dgfip|remboursement|refund)\b/, en: englishRules.publicAid, points: 12, text: 'Le message parle d’une aide, d’un remboursement ou d’une administration', why: 'Connecte-toi toi-même au site officiel : si c’est vrai, tu y trouveras le même message.', story: true },
+  { re: /\b(urgent|immediatement|dans les (24|48|12) ?h|sous (24|48|12) ?h|derniers? (rappel|avis|delai)|avant (ce soir|minuit)|au plus vite|des maintenant|immediately|within (24|48) hours|last warning|final notice)/, en: englishRules.pressure, points: 12, text: 'On te met la pression', why: 'Les escrocs veulent que tu agisses avant d’avoir réfléchi.' },
   { re: /\b(0 ?8 ?9[0-9])[ .]?(\d[ .]?){5,6}\b/, points: 20, text: 'Un numéro de téléphone qui coûte cher', why: 'Les numéros en 089 sont surtaxés.' },
 ]
 
@@ -301,13 +316,15 @@ export function analyze(text: string, facts: LinkFacts[] = [], now = Date.now())
   }
 
   // Le message
+  const en = isEnglish(message)
+  const says = (part: 'yours' | 'problem' | 'action' | 'click' | 'details' | 'refund') => plan[part].test(message) || (en && englishPlan[part].test(message))
   let story = false
   for (const r of rules) {
-    if (!r.re.test(message)) continue
+    if (!r.re.test(message) && !(en && r.en?.test(message))) continue
     add(r.points, r.text, r.why)
     story ||= !!r.story
   }
-  if (message.split(/[.!?\n]/).some((s) => secretRule.re.test(s) && !forbids.test(s))) add(secretRule.points, secretRule.text, secretRule.why)
+  if (message.split(/[.!?\n]/).some((s) => (secretRule.re.test(s) || (en && englishPlan.secret.test(s))) && !forbids.test(s))) add(secretRule.points, secretRule.text, secretRule.why)
 
   const hosts = urls.map((u) => new URL(facts.find((x) => x.url === u)?.final || unwrap(u)).hostname.replace(/^www\./, ''))
   const allOfficial = hosts.length > 0 && hosts.every((h) => officialOwner(h) !== null && !contactHosts.includes(h))
@@ -315,22 +332,26 @@ export function analyze(text: string, facts: LinkFacts[] = [], now = Date.now())
   const w = allOfficial ? 0.3 : 1
   const saidBrands = brands.filter((b) => b.said?.test(message))
   // « SG Banque : connexion suspecte, vérifiez ici » : la marque suffit, sans « votre ».
-  const acts = plan.action.test(message) || plan.click.test(message)
-  const yours = plan.yours.test(message) || ((saidBrands.length > 0 || /\bbanque\b/.test(message)) && acts)
-  const hasClick = plan.click.test(message) || (urls.length > 0 && message.trim().length > 12)
-  const trouble = yours && plan.problem.test(message) && acts
+  const acts = says('action') || says('click')
+  const yours = says('yours') || ((saidBrands.length > 0 || /\bbanque\b/.test(message)) && acts)
+  const hasClick = says('click') || (urls.length > 0 && message.trim().length > 12)
+  const trouble = yours && says('problem') && acts
   const money = /\brecu (un|une) (virement|transfert|paiement|somme)\b/.test(message)
-  const refund = (money || plan.refund.test(message)) && acts && (yours || hasClick)
+  const refund = (money || says('refund')) && acts && (yours || hasClick)
   if (trouble) add(35 * w, 'On t’annonce un problème et on te demande d’agir', 'C’est le plan de presque tous les faux messages. Va voir toi-même dans l’appli ou sur le site officiel.')
   const hurry = /\b(sous|dans|avant) (les )?\d+ ?h|\b(urgent|depech\w*|vite|places? limitees?|offre limitee|avant (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)|dernier (jour|avertissement|rappel)|aujourd'hui|immediate|demain|au plus vite)/.test(message)
-  const problems = new Set([...message.matchAll(new RegExp(plan.problem, 'g'))].map((m) => m[0].slice(0, 5))).size
+    || (en && englishPlan.hurry.test(message))
+  const problems = new Set([...message.matchAll(new RegExp(plan.problem, 'g')), ...(en ? message.matchAll(new RegExp(englishPlan.problem, 'g')) : [])].map((m) => m[0].slice(0, 5))).size
   if (yours && !trouble && ((hurry && problems > 0) || problems > 1)) add(28 * w, 'On cherche à t’inquiéter', 'Vérifie toi-même dans l’appli ou sur le site officiel avant de faire quoi que ce soit.')
   // Une entreprise ou une administration qui réclame une somme précise par message
   const company = /\b(vous|votre|vos)\b/.test(message) || saidBrands.length > 0
-  if (company && /\d ?(€|euros?|eur)\b|\d ?€/.test(message) && /\b(pay(er|ez)|regl(er|ez)|manque|rembourse[rz]|command(er|ez)|majoration|frais|affranchissement)\b/.test(message)) add(28 * w, 'On te réclame une somme par message', 'Avant de payer, vérifie dans ton espace client ou au numéro que tu connais déjà.')
+  const asksMoney = company && /\d ?(€|euros?|eur)\b|\d ?€/.test(message) && /\b(pay(er|ez)|regl(er|ez)|manque|rembourse[rz]|command(er|ez)|majoration|frais|affranchissement)\b/.test(message)
+    || (en && yours && englishPlan.asksMoney.test(message))
+  if (asksMoney) add(28 * w, 'On te réclame une somme par message', 'Avant de payer, vérifie dans ton espace client ou au numéro que tu connais déjà.')
   if (refund) add(35 * w, 'On te promet de l’argent à récupérer', 'Un vrai remboursement arrive tout seul, sans lien à ouvrir ni carte à donner.')
   const bankDetails = /\b(coordonnees bancaires|rib|iban|cryptogramme|cvv|numero de (la |ta |votre )?carte|card (number|details)|moyens? de paiement)\b/.test(message)
-  if ((yours || bankDetails) && acts && plan.details.test(message) && !forbids.test(message)) add((bankDetails ? 35 : 25) * w, 'On te demande tes informations personnelles', 'Ne les donne jamais en suivant un lien reçu par message.')
+    || (en && englishPlan.bankDetails.test(message))
+  if ((yours || bankDetails) && acts && says('details') && !forbids.test(message)) add((bankDetails ? 35 : 25) * w, 'On te demande tes informations personnelles', 'Ne les donne jamais en suivant un lien reçu par message.')
   if (hasClick && (trouble || refund || story)) add(20 * w, 'On te pousse à ouvrir un lien', 'Tape toi-même l’adresse du site officiel, tu verras tout de suite si c’est vrai.')
   if (plan.stranger.test(message) && acts) add(10 * w, 'Le message ne t’appelle pas par ton nom', '« Cher client » permet d’envoyer le même message à des milliers de gens.')
   story ||= trouble || refund

@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/hoyezkillian/hune/agent/internal/env"
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 	"maps"
 	"net/http"
 	"os"
@@ -234,7 +235,7 @@ func (n *Notifier) Test(ctx context.Context) error {
 	}
 	err := n.send(ctx, hook, message{
 		Username: "Hune",
-		Content:  fmt.Sprintf("✅ Test réussi : les alertes de **%s** arriveront dans ce salon.", n.machine),
+		Content:  i18n.T(fmt.Sprintf("✅ Test réussi : les alertes de **%s** arriveront dans ce salon.", n.machine)),
 	})
 	n.record(&n.discord, err)
 	return err
@@ -299,12 +300,12 @@ func buildMessage(machine string, events []security.Event) message {
 		}
 		var details []string
 		if e.User != "" {
-			details = append(details, "compte `"+e.User+"`")
+			details = append(details, i18n.T("compte `"+e.User+"`"))
 		}
 		if e.SourceIP != "" {
-			details = append(details, "depuis `"+e.SourceIP+"`")
+			details = append(details, i18n.T("depuis `"+e.SourceIP+"`"))
 		}
-		desc := e.Message
+		desc := i18n.T(e.Message)
 		if len(details) > 0 {
 			desc += "\n" + strings.Join(details, " · ")
 		}

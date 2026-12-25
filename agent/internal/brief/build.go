@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 // Item : un point du brief.
@@ -170,7 +172,7 @@ func ago(now, t time.Time) string {
 // plain : le brief en texte simple (Discord sans IA, et base donnée à l'IA).
 func (b Brief) plain() string {
 	var sb strings.Builder
-	sb.WriteString(b.Headline + "\n")
+	sb.WriteString(i18n.T(b.Headline) + "\n")
 	for _, i := range b.Items {
 		mark := "•"
 		switch i.Level {
@@ -179,7 +181,7 @@ func (b Brief) plain() string {
 		case "warning":
 			mark = "🟠"
 		}
-		sb.WriteString(mark + " " + i.Text + "\n")
+		sb.WriteString(mark + " " + i18n.T(i.Text) + "\n")
 	}
 	return strings.TrimSpace(sb.String())
 }

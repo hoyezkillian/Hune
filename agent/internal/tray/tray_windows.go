@@ -8,6 +8,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 // Appels directs à l'API Windows (user32 / shell32), sans bibliothèque extérieure.
@@ -241,8 +243,8 @@ func showMenu() {
 	}
 	item(mfString|mfGrayed, 0, opts.Tooltip)
 	item(mfSeparator, 0, "")
-	item(mfString, cmdOpen, "Ouvrir Hune")
-	item(mfString, cmdQuit, "Quitter")
+	item(mfString, cmdOpen, i18n.T("Ouvrir Hune"))
+	item(mfString, cmdQuit, i18n.T("Quitter"))
 	procSetMenuDefaultItem.Call(menu, cmdOpen, 0) // en gras, comme le clic sur l'icône
 
 	var pt struct{ X, Y int32 }

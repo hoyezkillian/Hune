@@ -31,6 +31,7 @@ type source struct {
 // sources : les réglages repris. Un nouveau fichier de réglages s'ajoute ici, ou dans leftOut :
 // un test (cmd/hune) refuse un fichier oublié.
 var sources = []source{
+	{name: "language.json"},
 	{name: "config.json"},
 	{name: "twitch.json"},
 	{name: "live.json", only: []string{"settings", "reports"}, lists: []string{"reports"}},

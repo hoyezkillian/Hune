@@ -39,6 +39,7 @@ import (
 	"fmt"
 	"github.com/hoyezkillian/hune/agent/internal/appdir"
 	"github.com/hoyezkillian/hune/agent/internal/env"
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 	"log"
 	"net"
 	"net/http"
@@ -113,12 +114,13 @@ func main() {
 	origins := strings.Split(envOr("HUNE_ALLOWED_ORIGINS", "http://localhost:5173"), ",")
 	dataDir := envOr("HUNE_DATA_DIR", filepath.Dir(tokenFile))
 	authFile := filepath.Join(dataDir, "auth.json")
+	i18n.Load(dataDir)
 
 	if *setPassword {
 		if err := askPassword(authFile); err != nil {
 			fail("mot de passe : %v", err)
 		}
-		fmt.Println("Mot de passe enregistré. Relance l'agent : la page demandera désormais de se connecter.")
+		fmt.Println(i18n.T("Mot de passe enregistré. Relance l'agent : la page demandera désormais de se connecter."))
 		return
 	}
 
@@ -153,7 +155,7 @@ func main() {
 			return // déjà lancé : au démarrage de Windows, on n'ouvre rien
 		}
 		if isLoopback(addr) && !*restart {
-			fmt.Println("Hune semble déjà lancé : ouverture du dashboard.")
+			fmt.Println(i18n.T("Hune semble déjà lancé : ouverture du dashboard."))
 			if passwordMode {
 				_ = launcher.OpenBrowser("http://" + addr)
 			} else {
@@ -166,6 +168,7 @@ func main() {
 
 	// Réglages retrouvés depuis un fichier : à poser avant que les modules ne lisent les leurs.
 	restored := transfer.Apply(dataDir)
+	i18n.Load(dataDir) // la langue fait partie des réglages retrouvés
 
 	// ctx est annulé quand on fait Ctrl + C : tout s'arrête proprement.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -358,7 +361,7 @@ func main() {
 		if err := cmd.Start(); err != nil {
 			return err
 		}
-		fmt.Println("  Hune redémarre.")
+		fmt.Println(i18n.T("  Hune redémarre."))
 		go func() { time.Sleep(300 * time.Millisecond); stop() }()
 		return nil
 	}
@@ -409,7 +412,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, transferMod, autostart.New(version), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
+			Modules:        []api.Module{i18n.Module{Dir: dataDir}, homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, transferMod, autostart.New(version), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
 			Watch:          savingsMod.Watch(savingsRules(func() bool { return twitchMod.LiveNow() != nil })),
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
@@ -423,7 +426,7 @@ func main() {
 				}
 				err := elevate.Relaunch([]string{"-restart", "-addr", addr, "-token-file", tokenFile})
 				if err == nil {
-					fmt.Println("  Relance en administrateur : cette fenêtre va se fermer.")
+					fmt.Println(i18n.T("  Relance en administrateur : cette fenêtre va se fermer."))
 					go func() {
 						time.Sleep(300 * time.Millisecond) // le temps d'envoyer la réponse à la page
 						stop()
@@ -443,9 +446,9 @@ func main() {
 
 	url := "http://" + addr
 	fmt.Println()
-	fmt.Println("  Hune est lancé.")
+	fmt.Println(i18n.T("  Hune est lancé."))
 	fmt.Printf("  Dashboard : %s\n", url)
-	fmt.Println("  Pour l'arrêter : clic droit sur son icône près de l'horloge > Quitter (ou Ctrl + C ici).")
+	fmt.Println(i18n.T("  Pour l'arrêter : clic droit sur son icône près de l'horloge > Quitter (ou Ctrl + C ici)."))
 	fmt.Println()
 
 	// Icône près de l'horloge Windows : clic = rouvrir le dashboard, clic droit = Quitter.
@@ -458,7 +461,7 @@ func main() {
 		defer close(trayDone)
 		tray.Run(ctx, tray.Options{
 			Tooltip: "Hune " + version,
-			Notice:  notice,
+			Notice:  i18n.T(notice),
 			OnOpen: func() {
 				if passwordMode {
 					_ = launcher.OpenBrowser(url)
@@ -558,7 +561,7 @@ func allowedHosts(addr string) []string {
 // askPassword demande le mot de passe deux fois, sans l'afficher à l'écran.
 func askPassword(path string) error {
 	read := func(prompt string) (string, error) {
-		fmt.Print(prompt)
+		fmt.Print(i18n.T(prompt))
 		if term.IsTerminal(int(os.Stdin.Fd())) {
 			b, err := term.ReadPassword(int(os.Stdin.Fd()))
 			fmt.Println()
@@ -584,7 +587,7 @@ func askPassword(path string) error {
 	} else if err != nil {
 		return err
 	}
-	fmt.Printf("Enregistré dans %s\n", path)
+	fmt.Println(i18n.T(fmt.Sprintf("Enregistré dans %s", path)))
 	return nil
 }
 
@@ -613,17 +616,17 @@ func startUI(url string) {
 		err = launcher.OpenBrowser(url)
 	}
 	if err != nil {
-		fmt.Printf("  Ouvre %s dans ton navigateur.\n", url)
+		fmt.Println(i18n.T(fmt.Sprintf("  Ouvre %s dans ton navigateur.", url)))
 	}
 }
 
 // fail affiche l'erreur et attend Entrée : en double-clic, la fenêtre ne se ferme pas avant qu'on ait pu lire.
 func fail(format string, args ...any) {
-	log.Printf(format, args...)
+	log.Print(i18n.T(fmt.Sprintf(format, args...)))
 	// Sans terminal (double-clic sur le .exe), l'erreur s'affiche dans une boîte de dialogue.
-	console.Alert("Hune", fmt.Sprintf(format, args...))
+	console.Alert("Hune", i18n.T(fmt.Sprintf(format, args...)))
 	if runtime.GOOS == "windows" && term.IsTerminal(int(os.Stdin.Fd())) {
-		fmt.Println("Appuie sur Entrée pour fermer.")
+		fmt.Println(i18n.T("Appuie sur Entrée pour fermer."))
 		_, _ = fmt.Scanln()
 	}
 	os.Exit(1)

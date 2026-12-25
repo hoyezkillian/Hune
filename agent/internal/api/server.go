@@ -18,6 +18,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/alerts"
 	"github.com/hoyezkillian/hune/agent/internal/auth"
 	"github.com/hoyezkillian/hune/agent/internal/elevate"
+	"github.com/hoyezkillian/hune/agent/internal/httpx"
 	"github.com/hoyezkillian/hune/agent/internal/security"
 	"github.com/hoyezkillian/hune/agent/internal/system"
 )
@@ -114,9 +115,9 @@ func NewHandler(src Source, cfg Config) http.Handler {
 			case err == nil:
 				w.WriteHeader(http.StatusNoContent)
 			case errors.Is(err, auth.ErrTooMany):
-				http.Error(w, `{"error":"Trop d’essais : réessaie dans 15 minutes."}`, http.StatusTooManyRequests)
+				httpx.Error(w, http.StatusTooManyRequests, "Trop d’essais : réessaie dans 15 minutes.")
 			case errors.Is(err, auth.ErrInvalid):
-				http.Error(w, `{"error":"Mot de passe incorrect."}`, http.StatusUnauthorized)
+				httpx.Error(w, http.StatusUnauthorized, "Mot de passe incorrect.")
 			default:
 				log.Printf("login: %v", err)
 				http.Error(w, `{"error":"login failed"}`, http.StatusInternalServerError)
@@ -212,9 +213,7 @@ func NewHandler(src Source, cfg Config) http.Handler {
 		test := func(send func(context.Context) error) http.HandlerFunc {
 			return func(w http.ResponseWriter, r *http.Request) {
 				if err := send(r.Context()); err != nil {
-					w.Header().Set("Content-Type", "application/json")
-					w.WriteHeader(http.StatusBadGateway)
-					_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+					httpx.Error(w, http.StatusBadGateway, err.Error())
 					return
 				}
 				w.WriteHeader(http.StatusNoContent)
@@ -362,13 +361,7 @@ func cors(allowed []string, next http.Handler) http.Handler {
 	})
 }
 
-func writeJSON(w http.ResponseWriter, v any) {
-	// charset explicite : sinon certains clients (PowerShell 5) lisent les accents de travers.
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	if err := json.NewEncoder(w).Encode(v); err != nil {
-		log.Printf("encode json: %v", err)
-	}
-}
+func writeJSON(w http.ResponseWriter, v any) { httpx.JSON(w, v) }
 
 // ExternalURL : un lien web absolu (http ou https, avec un hôte), rien d'autre. Évite qu'un
 // appel à /api/open lance un fichier local ou un protocole comme ms-settings: ou file:.

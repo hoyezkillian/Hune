@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 // Writer : ce qu'on demande à une IA (gaming.AISettings convient).
@@ -52,7 +54,7 @@ func (m *Module) read(ctx context.Context, text string) Reading {
 	text = strings.NewReplacer("<message>", "", "</message>", "").Replace(text)
 	ctx, cancel := context.WithTimeout(ctx, aiTimeout)
 	defer cancel()
-	out, err := ai.Generate(ctx, readSystem, "<message>\n"+text+"\n</message>")
+	out, err := ai.Generate(ctx, i18n.Prompt(readSystem), "<message>\n"+text+"\n</message>")
 	if err != nil {
 		log.Printf("arnaque, relecture par l'IA : %v", err)
 		return Reading{}

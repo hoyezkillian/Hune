@@ -37,6 +37,7 @@ import (
 	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 // Endpoints : adresses des plateformes (remplacées dans les tests).
@@ -591,8 +592,8 @@ func callbackPage(w http.ResponseWriter, ok bool, msg string) {
 		title = "Connexion impossible"
 		w.WriteHeader(http.StatusBadRequest)
 	}
-	fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><title>Hune</title><body style="font:16px system-ui;background:#0b0b0a;color:#ecebe4;display:grid;place-items:center;height:100vh;margin:0"><div style="text-align:center"><h1 style="font-size:22px">%s</h1><p>%s</p><p>Tu peux fermer cet onglet et revenir dans Hune.</p></div>`,
-		html.EscapeString(title), html.EscapeString(msg))
+	fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><title>Hune</title><body style="font:16px system-ui;background:#0b0b0a;color:#ecebe4;display:grid;place-items:center;height:100vh;margin:0"><div style="text-align:center"><h1 style="font-size:22px">%s</h1><p>%s</p><p>%s</p></div>`,
+		html.EscapeString(i18n.T(title)), html.EscapeString(i18n.T(msg)), i18n.T("Tu peux fermer cet onglet et revenir dans Hune."))
 }
 
 func (m *Module) publishCallbacks(add func(string, http.HandlerFunc)) {

@@ -9,6 +9,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/alerts"
 	"github.com/hoyezkillian/hune/agent/internal/clips"
 	"github.com/hoyezkillian/hune/agent/internal/editor"
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 	"github.com/hoyezkillian/hune/agent/internal/twitch"
 )
 
@@ -32,9 +33,9 @@ func phoneLive(ctx context.Context, n *alerts.Notifier, tw *twitch.Module) func(
 			text = strings.TrimPrefix(title+" · "+game, " · ")
 		}
 		if text == "" {
-			text = "C’est parti !"
+			text = i18n.T("C’est parti !")
 		}
-		go n.SendPhone(ctx, alerts.KindLive, alerts.Message{Title: "Ton live a démarré", Text: text, Link: twitchLink(channel), Tag: "red_circle"})
+		go n.SendPhone(ctx, alerts.KindLive, alerts.Message{Title: i18n.T("Ton live a démarré"), Text: text, Link: twitchLink(channel), Tag: "red_circle"})
 	}
 }
 
@@ -49,11 +50,11 @@ func phoneUpload(ctx context.Context, n *alerts.Notifier) func(editor.UploadResu
 func uploadMessage(r editor.UploadResult) alerts.Message {
 	switch {
 	case !r.OK:
-		return alerts.Message{Title: "Envoi raté sur " + r.Platform, Text: r.Name + "\nOuvre Hune sur ton PC pour voir pourquoi.", Tag: "x"}
+		return alerts.Message{Title: i18n.T("Envoi raté sur " + r.Platform), Text: r.Name + i18n.T("\nOuvre Hune sur ton PC pour voir pourquoi."), Tag: "x"}
 	case r.Platform == "TikTok": // TikTok la range dans les brouillons : il reste à la publier
-		return alerts.Message{Title: "Vidéo envoyée sur TikTok", Text: r.Name + "\nElle t’attend dans l’appli TikTok : il reste à la publier.", Tag: "white_check_mark"}
+		return alerts.Message{Title: i18n.T("Vidéo envoyée sur TikTok"), Text: r.Name + i18n.T("\nElle t’attend dans l’appli TikTok : il reste à la publier."), Tag: "white_check_mark"}
 	default:
-		return alerts.Message{Title: "Vidéo envoyée sur " + r.Platform, Text: r.Name, Link: r.Link, Tag: "white_check_mark"}
+		return alerts.Message{Title: i18n.T("Vidéo envoyée sur " + r.Platform), Text: r.Name, Link: r.Link, Tag: "white_check_mark"}
 	}
 }
 

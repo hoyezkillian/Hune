@@ -18,6 +18,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 // Rect : place d'un élément, en fractions de l'image.
@@ -812,7 +814,7 @@ func (o *OBS) Add(ctx context.Context, scene string, n NewItem) (Added, error) {
 	}
 	a := Added{}
 	for i := 1; ; i++ { // les noms sont uniques dans OBS : Écran, Écran 2, Écran 3…
-		a.Name = numbered(baseNames[n.Kind], i)
+		a.Name = numbered(i18n.T(baseNames[n.Kind]), i)
 		var v struct {
 			ID int `json:"sceneItemId"`
 		}
@@ -953,7 +955,7 @@ func (o *OBS) CreateScene(ctx context.Context, tpl, name string) (created string
 		return "", nil, errors.New("modèle de scène inconnu")
 	}
 	if name = strings.TrimSpace(name); name == "" {
-		name = t.name
+		name = i18n.T(t.name)
 	}
 	kinds, err := o.kinds(ctx)
 	if err != nil {
@@ -971,7 +973,7 @@ func (o *OBS) CreateScene(ctx context.Context, tpl, name string) (created string
 		break
 	}
 	for _, it := range t.items {
-		it.Auto = true
+		it.Auto, it.Text = true, i18n.T(it.Text)
 		if it.Kind == "game" && kinds["game"] == "" { // hors Windows, OBS n'a pas de capture de jeu
 			it.Kind = "screen"
 		}

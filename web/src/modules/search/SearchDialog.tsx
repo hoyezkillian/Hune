@@ -13,7 +13,8 @@ import { editMenu } from '../../components/menuEditing'
 import { recipient } from '../gaming/aiPrivacy'
 import { choices, toPicks, type Pick } from './aiAsk'
 import { AskPanel } from './AskPanel'
-import { understand, wantsApps, wantsSound, type Ask, type AskContext } from './asks'
+import type { Ask, AskContext } from './asks'
+import { grasp, speaksOfApps, speaksOfSound } from './english'
 import { showGuide } from '../setup/guide'
 import { actionCommands, pages, staticCommands, suggestedIds, type Command, type IconName } from './commands'
 import { search, tokenize } from './match'
@@ -84,7 +85,7 @@ function SearchBody({ close }: { close: () => void }) {
   // La liste des applis prend une à trois secondes à Windows : seulement si on parle d'ouvrir ou de fermer.
   const [appsWanted, setAppsWanted] = useState(false)
   const apps = useAppsWhen(appsWanted)
-  const sound = useSoundWhen(wantsSound(query))
+  const sound = useSoundWhen(speaksOfSound(query))
   const panel = usePanel().data?.available ?? false
   const modes = useModes().data
   const live = useLive().data
@@ -118,10 +119,10 @@ function SearchBody({ close }: { close: () => void }) {
 
   const typing = query.trim() !== ''
   const context: AskContext = { modes, choices: apps.data, obs, live, backups: jobs, games, now: sound, panel, tidy }
-  const { asks, note } = understand(query, context)
+  const { asks, note } = grasp(query, context)
   const replaced = new Set(asks.flatMap((a) => a.replaces ?? []))
   const found = search(query, entries).filter((e) => !replaced.has(e.id))
-  const waiting = appsWanted && !apps.data && !apps.failed && modes?.available === true && wantsApps(query) && !asks.length
+  const waiting = appsWanted && !apps.data && !apps.failed && modes?.available === true && speaksOfApps(query) && !asks.length
 
   // L'IA ne sert que si Hune n'a pas compris, et seulement quand on la choisit.
   const ai = gaming?.settings
@@ -131,7 +132,7 @@ function SearchBody({ close }: { close: () => void }) {
     ? [{ id: 'ask-ai', title: act.busy ? 'L’IA cherche…' : 'Demander à l’IA', sub: to ? `Ta phrase est envoyée à ${to}` : 'Ta phrase reste sur ton PC', words: '', icon: 'help', toAi: true }] : []
   const fromAi = (answered?.picks ?? []).flatMap((p): Entry[] => {
     if ('command' in p) return entries.filter((e) => e.id === p.command)
-    const own = understand(p.phrase, context).asks.map(askEntry)
+    const own = grasp(p.phrase, context).asks.map(askEntry)
     return own.length ? own : search(p.phrase, entries, 1) // mode pas encore réglé, OBS fermé…
   }).filter((e, i, all) => all.findIndex((x) => x.id === e.id) === i)
   const suggested = suggestedIds.flatMap((id) => entries.find((e) => e.id === id) ?? [])
@@ -157,7 +158,7 @@ function SearchBody({ close }: { close: () => void }) {
     setQuery(text)
     setActive(0)
     act.clear()
-    if (wantsApps(text)) setAppsWanted(true)
+    if (speaksOfApps(text)) setAppsWanted(true)
   }
 
   async function choose(e: Entry) {

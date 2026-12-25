@@ -13,6 +13,8 @@ import (
 	"mime"
 	"net/http"
 	"strings"
+
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 //go:embed all:dist
@@ -40,25 +42,28 @@ func Handler(token string) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			w.WriteHeader(http.StatusNotFound)
-			_, _ = w.Write([]byte("Interface non incluse dans ce binaire.\nConstruis-la avec scripts/build.sh, ou télécharge le .exe depuis la page Releases du dépôt.\n"))
+			_, _ = w.Write([]byte(i18n.T("Interface non incluse dans ce binaire.\nConstruis-la avec scripts/build.sh, ou télécharge le .exe depuis la page Releases du dépôt.\n")))
 		})
 	}
 
-	var cfg []byte
-	if token == "" {
-		cfg, _ = json.Marshal(map[string]bool{"login": true})
-	} else {
-		cfg, _ = json.Marshal(map[string]string{"token": token})
+	// La langue peut changer pendant que Hune tourne : la page est refaite à chaque demande.
+	page := func() []byte {
+		cfg := map[string]any{"lang": i18n.Lang()}
+		if token == "" {
+			cfg["login"] = true
+		} else {
+			cfg["token"] = token
+		}
+		b, _ := json.Marshal(cfg)
+		return bytes.Replace(index, []byte("</head>"), []byte("<script>window.__HUNE__="+string(b)+"</script></head>"), 1)
 	}
-	script := []byte("<script>window.__HUNE__=" + string(cfg) + "</script>")
-	page := bytes.Replace(index, []byte("</head>"), append(script, []byte("</head>")...), 1)
 
 	static := http.FileServerFS(dist)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-store") // la page contient le jeton : jamais en cache
-			_, _ = w.Write(page)
+			_, _ = w.Write(page())
 			return
 		}
 		if strings.HasPrefix(r.URL.Path, "/assets/") {

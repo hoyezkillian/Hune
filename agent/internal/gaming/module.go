@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 // Settings : gaming.json, lisible par toi seul. Les clés ne repartent jamais vers la page.
@@ -208,11 +209,11 @@ func (m *Module) refresh(ctx context.Context) {
 		switch {
 		case g.Name != "":
 		case g.AppID < 0: // raccourci vers un jeu ajouté à la main dans Steam
-			g.Name, g.HeaderURL = "Jeu hors Steam", ""
+			g.Name, g.HeaderURL = i18n.T("Jeu hors Steam"), ""
 		case g.AppID == 480: // appli de test de Steam, utilisée par des jeux non officiels
-			g.Name = "Spacewar (jeu non officiel)"
+			g.Name = i18n.T("Spacewar (jeu non officiel)")
 		default:
-			g.Name = "Jeu " + strconv.Itoa(g.AppID)
+			g.Name = i18n.T("Jeu " + strconv.Itoa(g.AppID))
 		}
 		lib = append(lib, *g)
 	}
@@ -665,7 +666,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		if game == "" {
 			game = m.gameName(in.AppID)
 		}
-		text, err := ai.Generate(r.Context(), tutorSystem, TutorialPrompt(game, m.playtime(in.AppID), in.Question, goals, in.Sources))
+		text, err := ai.Generate(r.Context(), i18n.Prompt(tutorSystem), TutorialPrompt(game, m.playtime(in.AppID), in.Question, goals, in.Sources))
 		if err != nil {
 			httpx.Error(w, http.StatusBadGateway, err.Error())
 			return

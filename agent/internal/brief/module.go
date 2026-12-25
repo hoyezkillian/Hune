@@ -14,6 +14,7 @@ import (
 
 	"github.com/hoyezkillian/hune/agent/internal/alerts"
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 // Writer : l'IA branchée par l'utilisateur (celle de HUNE Gaming).
@@ -136,7 +137,7 @@ func (m *Module) Make(ctx context.Context, send bool) (Brief, error) {
 		}
 		facts, _ := json.Marshal(f)
 		prompt := fmt.Sprintf("Date : %s\nPoints relevés :\n%s\n\nDonnées brutes :\n%s", f.Now.Format("Monday 2 January 2006, 15:04"), Build(f).plain(), facts)
-		if txt, err := w.Generate(ctx, system, prompt); err != nil {
+		if txt, err := w.Generate(ctx, i18n.Prompt(system), prompt); err != nil {
 			b.AIError = err.Error()
 		} else {
 			b.AIText, b.Model = strings.TrimSpace(txt), model
@@ -158,7 +159,7 @@ func (m *Module) send(ctx context.Context, hook string, b Brief) {
 	if desc == "" {
 		desc = b.plain()
 	}
-	title := "Brief du " + frenchDate(b.GeneratedAt.Local())
+	title := i18n.T("Brief du ") + frenchDate(b.GeneratedAt.Local())
 	err := alerts.Post(ctx, hook, title, desc, 0x8b8a84)
 	m.mu.Lock()
 	m.discordErr = ""
@@ -172,6 +173,9 @@ var days = []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi
 var months = []string{"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"}
 
 func frenchDate(t time.Time) string {
+	if i18n.Lang() == i18n.English {
+		return t.Format("Monday, January 2")
+	}
 	return fmt.Sprintf("%s %d %s", days[t.Weekday()], t.Day(), months[t.Month()-1])
 }
 

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 // Ranger les téléchargements : les fichiers posés en vrac dans Téléchargements vont dans des
@@ -39,7 +40,7 @@ var families = []struct {
 func familyOf(name string) string {
 	for _, f := range families {
 		if is(name, f.exts) {
-			return f.name
+			return i18n.T(f.name)
 		}
 	}
 	return ""
@@ -82,9 +83,10 @@ func (m *Module) preview(now time.Time) ([]Family, error) {
 	}
 	out := []Family{}
 	for _, f := range families {
-		g := Family{Name: f.name, Files: []string{}}
+		name := i18n.T(f.name)
+		g := Family{Name: name, Files: []string{}}
 		for _, l := range files {
-			if l.family != f.name {
+			if l.family != name {
 				continue
 			}
 			g.Count++

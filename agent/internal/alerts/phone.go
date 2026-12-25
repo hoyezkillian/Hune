@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 	"github.com/hoyezkillian/hune/agent/internal/security"
 )
 
@@ -106,19 +107,19 @@ func (n *Notifier) SendPhone(ctx context.Context, kind string, m Message) {
 // ntfy limite le nombre de messages par jour, et dix alertes d'un coup ne se lisent pas.
 // `events` vient de Pick : les plus graves d'abord.
 func buildPush(topic, machine string, events []security.Event) push {
-	p := push{Topic: topic, Title: "À surveiller sur " + machine, Tags: []string{"warning"}, Priority: 3}
+	p := push{Topic: topic, Title: i18n.T("À surveiller sur " + machine), Tags: []string{"warning"}, Priority: 3}
 	if events[0].Severity == "critical" {
-		p.Title, p.Tags, p.Priority = "Urgence sur "+machine, []string{"rotating_light"}, 4
+		p.Title, p.Tags, p.Priority = i18n.T("Urgence sur "+machine), []string{"rotating_light"}, 4
 	}
 	for i, e := range events {
 		if i == 3 {
-			p.Message += fmt.Sprintf("\n… et %d de plus, à voir dans Hune", len(events)-3)
+			p.Message += i18n.T(fmt.Sprintf("\n… et %d de plus, à voir dans Hune", len(events)-3))
 			break
 		}
 		if i > 0 {
 			p.Message += "\n"
 		}
-		p.Message += e.Message
+		p.Message += i18n.T(e.Message)
 	}
 	return p
 }
@@ -151,8 +152,8 @@ func (n *Notifier) TestPhone(ctx context.Context) error {
 	if t == "" {
 		return ErrPhoneOff
 	}
-	err := n.sendPhone(ctx, push{Topic: t, Delay: TestDelay.String(), Title: "Hune est relié à ce téléphone", Priority: 4, Tags: []string{"white_check_mark"},
-		Message: "Les alertes de " + n.machine + " arriveront ici."})
+	err := n.sendPhone(ctx, push{Topic: t, Delay: TestDelay.String(), Title: i18n.T("Hune est relié à ce téléphone"), Priority: 4, Tags: []string{"white_check_mark"},
+		Message: i18n.T("Les alertes de " + n.machine + " arriveront ici.")})
 	n.record(&n.phone, err)
 	return err
 }

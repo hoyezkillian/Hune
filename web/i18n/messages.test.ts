@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catalogue } from './missing.ts'
+import { catalogue, report } from './missing.ts'
 import { translate } from './messages.ts'
 
 const read = (code: string) => {
@@ -34,6 +34,10 @@ describe('repérage des textes', () => {
 })
 
 describe('traductions', () => {
+  it('sont complètes : chaque texte a son anglais (liste : npm run i18n)', () => {
+    const { missing, unused } = report()
+    expect({ missing, unused }).toEqual({ missing: [], unused: [] })
+  })
   it('n’inventent pas de {0} absent du français', () => {
     const holes = (s: string) => [...s.matchAll(/\{\d+\}/g)].map((m) => m[0])
     expect([...catalogue()].filter(([fr, en]) => holes(en).some((h) => !holes(fr).includes(h)))).toEqual([])

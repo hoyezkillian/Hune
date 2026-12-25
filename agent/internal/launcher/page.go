@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"os"
 	"strings"
+
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 // Handler sert la fenêtre d'accueil (GET /launcher) où l'on choisit comment ouvrir le dashboard.
@@ -13,12 +15,46 @@ import (
 func Handler(token, version string) http.Handler {
 	host, _ := os.Hostname()
 	cfg, _ := json.Marshal(map[string]any{"token": token, "canApp": CanOpenApp(), "version": version, "host": host})
-	page := strings.Replace(pageHTML, "/*CONFIG*/", "window.__HUNE__="+string(cfg)+";", 1)
+	french := strings.Replace(pageHTML, "/*CONFIG*/", "window.__HUNE__="+string(cfg)+";", 1)
+	english := inEnglish.Replace(french)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
+		page := french
+		if i18n.Lang() == i18n.English {
+			page = english
+		}
 		_, _ = w.Write([]byte(page))
 	})
+}
+
+// inEnglish : les textes de la page, avec leur version anglaise.
+// Un test vérifie que chacun est bien dans la page : en changer un oblige à le changer ici aussi.
+var inEnglish = strings.NewReplacer(launcherTexts...)
+
+var launcherTexts = []string{
+	`<html lang="fr">`, `<html lang="en">`,
+	`Lancement · Hune`, `Starting · Hune`,
+	`Hune est actif`, `Hune is running`,
+	`>Bienvenue<`, `>Welcome<`,
+	`Tout est prêt.`, `All set.`,
+	`Où veux-tu l'ouvrir&nbsp;?`, `Where should it open?`,
+	`Hune veille déjà sur ton PC. Choisis comment l'afficher : tu pourras changer la prochaine fois.`, `Hune is already watching over your PC. Choose how to show it: you can change next time.`,
+	`Sa propre fenêtre, comme un logiciel installé.`, `Its own window, like any installed app.`,
+	`<b>Navigateur</b>`, `<b>Browser</b>`,
+	`Un onglet dans ton navigateur habituel.`, `A tab in your usual browser.`,
+	`local uniquement`, `this PC only`,
+	`'Bonne nuit'`, `'Good night'`,
+	`'Bonjour'`, `'Good morning'`,
+	`'Bon après-midi'`, `'Good afternoon'`,
+	`'Bonsoir'`, `'Good evening'`,
+	`Indisponible : ni Edge ni Chrome trouvé sur ce PC.`, `Not available: neither Edge nor Chrome was found on this PC.`,
+	`> ouverture…`, `> opening…`,
+	`> c’est ouvert, cette fenêtre va se fermer.`, `> it is open, this window will close.`,
+	`> échec de l’ouverture (`, `> could not open it (`,
+	`' j '`, `' d '`,
+	`' %'`, `'%'`,
+	`' Go'`, `' GB'`,
 }
 
 // pageHTML reprend la page d'accueil du site : gros titre sur deux tons, boutons blancs,
@@ -49,6 +85,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;-webkit
 .mark{display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--rule);border-radius:50%;font:600 10px var(--mono);color:var(--fg)}
 .top .live{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--dim);font:500 12px var(--mono)}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 18%,transparent);animation:pulse 2.4s ease-in-out infinite}
+.lang{display:flex;margin-left:12px;padding:2px;border:1px solid var(--rule);border-radius:8px}
+.lang button{min-width:32px;padding:3px 8px;border:0;border-radius:6px;background:none;color:var(--dim);font:500 12px var(--sans);cursor:pointer}
+.lang button:hover,.lang button:focus-visible{color:var(--fg)}
+.lang button[aria-pressed=true]{background:var(--panel-2);color:var(--fg)}
 @keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--green) 0%,transparent)}}
 main{position:relative;z-index:1;padding:clamp(28px,7vh,64px) 32px 0;max-width:900px}
 .eyebrow{margin:0 0 12px;color:var(--dim);font-size:14px}
@@ -78,6 +118,7 @@ button.choice[disabled]{opacity:.45;cursor:not-allowed;transform:none}
 <header class="top">
   <span class="mark" aria-hidden="true">H</span>Hune
   <span class="live"><span class="dot" aria-hidden="true"></span><span id="live">Hune est actif</span></span>
+  <span class="lang" role="group" aria-label="Langue / Language"><button type="button" data-lang="fr" lang="fr" title="Français">FR</button><button type="button" data-lang="en" lang="en" title="English">EN</button></span>
 </header>
 <main>
   <p class="eyebrow" id="eyebrow">Bienvenue</p>
@@ -138,6 +179,16 @@ async function launch(mode) {
     status.textContent = '> échec de l’ouverture (' + e.message + ').';
   }
 }
+// Langue : gardée par Hune (alertes, icône) et dans cette fenêtre, que l'application partage.
+document.querySelectorAll('[data-lang]').forEach((b) => {
+  b.setAttribute('aria-pressed', String(b.dataset.lang === document.documentElement.lang));
+  b.addEventListener('click', async () => {
+    const res = await fetch('/api/language', { method: 'PUT', headers: { Authorization: 'Bearer ' + cfg.token }, body: JSON.stringify({ language: b.dataset.lang }) }).catch(() => null);
+    if (!res || !res.ok) return;
+    try { localStorage.setItem('hune-lang', b.dataset.lang); } catch {}
+    location.reload();
+  });
+});
 document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => launch(b.dataset.mode)));
 addEventListener('keydown', (e) => {
   if (e.key === '1' && !appButton.disabled) launch('app');

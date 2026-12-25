@@ -1,0 +1,9 @@
+{
+  "Name": "Hune",
+  "Description": "Change de scène OBS, coupe ton micro ou lance ton live avec Hune.",
+  "Category": "Hune",
+  "com.khoyez.hune.action": {
+    "Name": "Bouton Hune",
+    "Tooltip": "Scène, micro, live, enregistrement ou mode : à toi de choisir"
+  }
+}

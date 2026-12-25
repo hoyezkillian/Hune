@@ -745,7 +745,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			httpx.Error(w, http.StatusNotFound, "sous-titres introuvables")
 			return
 		}
-		httpx.JSON(w, caps)
+		httpx.Raw(w, caps) // les paroles de l'utilisateur
 	})
 	add("POST /api/editor/jobs/{id}/cancel", func(w http.ResponseWriter, r *http.Request) {
 		m.mu.Lock()

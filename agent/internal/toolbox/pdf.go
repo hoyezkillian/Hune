@@ -16,6 +16,8 @@ import (
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/types"
+
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 )
 
 // Les PDF sont traités par pdfcpu (Go pur, licence Apache 2.0) : rien à installer.
@@ -110,9 +112,9 @@ func (m *Module) pdf(files []string, pages string) (Job, error) {
 	name := stem(ins[0].name)
 	switch {
 	case pages != "":
-		name += " (pages choisies)"
+		name += i18n.T(" (pages choisies)")
 	case len(ins) > 1:
-		name += " (assemblé)"
+		name += i18n.T(" (assemblé)")
 	}
 	return m.start("pdf", name+".pdf", ins, false, func(ctx context.Context, j *Job, dir string) (result, error) {
 		out := filepath.Join(dir, "out.pdf")

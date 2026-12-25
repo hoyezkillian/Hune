@@ -397,3 +397,103 @@ export const tooCautious = lines(`
 Bonjour, l'amende pour retard de la bibliothèque est de 2 €, à régler à l'accueil.
 Votre abonnement de salle de sport arrive à échéance le 31, passez à l'accueil pour renouveler.
 `)
+
+// ── Messages en anglais (règles de scamEnglish.ts) ──────────
+
+/** Doivent être signalés, comme les arnaques françaises */
+export const englishScams = lines(`
+Your DHL parcel is on hold. Please pay the $1.99 delivery fee within 24h: https://dhl-tracking.top/us
+USPS: Your package could not be delivered due to an incomplete address. Update your details here: https://usps-redelivery.xyz
+Royal Mail: your parcel has a £2.99 shipping fee. Pay now at royalmail-fee.com or it will be returned.
+Evri: we missed you! Reschedule your delivery here: https://evri-parcel.info/re
+Hi mum, my phone is broken, this is my new number. Text me quickly on WhatsApp
+Hey dad it's me, I dropped my phone in the toilet. This is my temporary number, message me on WhatsApp
+Grandma, I've been in an accident and I need a lawyer. Please don't tell mom
+Your account has been suspended due to suspicious activity. Verify your identity here: [link]
+Your Netflix membership has expired. Update your payment details to continue: https://netflix-billing.support
+Dear customer, we have detected unusual activity on your bank account. Please confirm your information.
+Your Apple ID has been locked. Sign in to restore access: http://appleid-verify.com
+IRS: You have a pending tax refund of $1,400. Submit your information to claim it: https://irs-refund.info
+HMRC: you are due a tax refund of £326.10. Claim here: https://hmrc-refund.co
+E-ZPass: you have an unpaid toll of $6.99. Pay now to avoid late fees: https://ezpass-toll.vip
+You have an outstanding parking charge. Pay within 24 hours to avoid further penalties: https://parking-pcn.online
+Congratulations! You've won a $1000 Walmart gift card. Click here to claim your prize
+You have been selected to receive a free iPhone 17. Claim your reward now!
+Are you at your desk? I need you to buy some gift cards for a client and send me the codes. I'm in a meeting.
+Can you pick up 4 Steam cards, scratch the back and send me photos of the codes?
+A payment of $899 to BestBuy was made. If this wasn't you call 1-800-555-0199 immediately
+Your order of $499.99 is confirmed. To cancel the order, call our support at +1 888 555 0123
+Your computer is infected with a virus! Call Microsoft support now, toll-free
+This is Microsoft technical support, please install AnyDesk so we can fix your PC
+I hacked your device and recorded you through your webcam. Send $900 in bitcoin or I will share the video with all your contacts
+Earn $300 a day working from home, no experience needed. Message us on Telegram
+We pay you to like YouTube videos. Make $200 daily, contact me on WhatsApp
+I turned $500 into $5,000 in a week trading crypto, guaranteed profits, DM me
+Double your bitcoin in 24 hours, risk free
+To validate your wallet, please enter your recovery phrase
+Is this you in this video? https://bit.ly/3xyz
+omg look what they said about you https://insta-view.top/ab
+Hey, can you send me the 6 digit code you just received? I sent it to you by mistake
+Please reply with your password so we can keep your mailbox active
+Your mailbox is almost full. Click below to upgrade your storage or your messages will be deleted
+I'm stranded in London, my wallet was stolen. Can you send me some money by Western Union?
+This is Officer Smith with the Social Security Administration. There is a warrant for your arrest, call us back immediately
+Final notice: legal action will be taken by the IRS and a warrant has been issued. Pay immediately
+Vote for my team please, you just have to log in with Steam: https://steam-vote.club
+Hi, I accidentally reported your Steam account for fraud, please contact this admin on Discord
+Free Discord Nitro for 3 months! https://discord-gifts.top
+Get 10,000 free Robux here https://robux-free.fun
+Hello, we want to sponsor your channel. Download the contract here (password 1234)
+I am interested in your item. My shipping agent will pick it up, I will send you a link to receive the payment
+I am the lawyer of a deceased client who left 8.5 million dollars and you are the beneficiary
+I am a US Army soldier in Syria and I need your help to move a box of gold and money
+You are entitled to compensation of £3,200. Reply with your bank details to receive it
+Your Chase account is locked. Verify now: https://chase-secure-login.com
+Bank of America alert: did you make this purchase? If not you, click here to dispute it
+Your subscription will be renewed for $399. To cancel, call us at 1 800 555 0142
+Your windows license has expired. Renew now to avoid losing your data
+Your Facebook page violated our copyright policy and will be deleted. Appeal here: https://meta-appeal.netlify.app
+Pay the deposit in bitcoin and I will keep the apartment for you
+Sorry, wrong number! But you seem nice, where are you from?
+You received a payment of $250. Click here to accept the transfer
+`)
+
+/** Ne doivent pas être signalés : la vie de tous les jours, et de vrais messages d'entreprises */
+export const englishHonest = lines(`
+Hey, are you coming to the party tonight?
+Hi mum, I'll be home at 7, can you save me some dinner?
+Mom, my phone is almost dead, I'll call you when I get home
+Your verification code is 482913. Don't share this code with anyone.
+G-482913 is your Google verification code.
+Your Amazon order has shipped and will arrive tomorrow.
+Your package was delivered. It was left at the front door.
+Your parcel arrives today between 2 and 4 pm. Track it: https://www.dhl.com/track?id=5
+Reminder: your dentist appointment is on Monday at 10 am. Reply to this message to confirm.
+Can you pay me back the $20 for the tickets when you have time?
+Thanks for the birthday gift, the card was so sweet!
+Let's buy her a gift card for her birthday, what do you think?
+I just won the match, you should have seen it!
+Congratulations on the new job, you deserve it!
+Did you see the video of the cat I sent you?
+The library book is due on Friday, please bring it back
+Meeting moved to 3 pm, the link is in the calendar
+I lost my keys, can you open the door for me?
+Your table for two is booked for Saturday at 8 pm. See you soon!
+The police closed the road, so I'll be late
+We can invest some time in the garden this weekend
+Your monthly statement is ready. Log in to your account to view it.
+Thank you for your payment. Your receipt is attached.
+Your train to London leaves at 9:42 from platform 4
+Do you want to play Fortnite with us tonight?
+Stream starts at 9 tonight, come say hi: https://www.twitch.tv/keywoz
+I finished the report, can you review it before Thursday?
+Your password was changed successfully.
+Your subscription has been renewed. Thank you for being with us.
+Happy birthday grandma! We love you and we will visit you on Sunday
+Your prescription is ready to pick up at the pharmacy
+Look at this recipe, it's great: https://www.youtube.com/watch?v=abc
+How to pay your taxes online: https://www.irs.gov/payments
+Renew your vehicle tax at https://www.gov.uk/vehicle-tax
+The dog has been to the vet and he is fine
+I got paid today, dinner is on me
+`)
