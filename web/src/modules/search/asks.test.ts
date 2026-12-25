@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest'
+import { homeOverview } from '../../core/mock'
+import { gamingOverview } from '../../core/mockGaming'
+import { liveOverview } from '../../core/mockLive'
+import { modeChoices, modesOverview } from '../../core/mockModes'
+import { demoObs } from '../../core/mockObs'
+import { choices, doablePhrases, toPicks } from './aiAsk'
+import { understand, type AskContext } from './asks'
+import { staticCommands } from './commands'
+
+const ctx: AskContext = { modes: modesOverview, choices: modeChoices, obs: demoObs.state, live: liveOverview, backups: homeOverview.backups, games: gamingOverview.library }
+const obs = (o: Partial<typeof demoObs.state>): AskContext => ({ ...ctx, obs: { ...demoObs.state, ...o } })
+const off = obs({ connected: false, running: false })
+const onAir = obs({ streaming: true })
+const ids = (q: string, c = ctx) => understand(q, c).asks.map((a) => a.id)
+const title = (q: string, c = ctx) => understand(q, c).asks[0]?.title
+
+describe('understand', () => {
+  it.each([
+    ['prépare mon live', 'ask-prepare-live'],
+    ['tu peux préparer le stream stp', 'ask-prepare-live'],
+    ['je vais streamer', 'ask-prepare-live'],
+    ['mon pc rame', 'ask-slow'],
+    ['pourquoi mon ordi est si lent ?', 'ask-slow'],
+    ['nettoie mon pc', 'ask-clean'],
+    ['fais de la place', 'ask-clean'],
+    ['vide la corbeille', 'ask-empty-bin'],
+    ['ouvre la corbeille', 'ask-open-bin'],
+    ['redémarre mon pc', 'ask-restart'],
+    ['mode jeu', 'ask-mode-game'],
+    ['je veux jouer', 'ask-mode-game'],
+    ['passe en mode travail', 'ask-mode-work'],
+    ['lance mon live', 'ask-live-start'],
+    ['mets la scène pause', 'ask-scene'],
+    ['passe sur mon écran', 'ask-scene'],
+    ['coupe mon micro', 'ask-sound-Micro'],
+    ['coupe mon micro en live', 'ask-sound-Micro'],
+    ['change le titre du live en On finit Malenia et on ferme Chrome', 'ask-title'],
+    ['note une idée de stream : soirée horreur', 'ask-idea'],
+    ['lance la sauvegarde photos', 'ask-backup'],
+    ['lance elden ring', 'ask-game-1245620'],
+    ['ouvre youtube', 'ask-apps'],
+  ])('« %s » propose %s', (q, id) => expect(ids(q)[0]).toBe(id))
+
+  it('retrouve les applis par leur nom, à une faute près', () => {
+    expect(title('ouvre spotify')).toBe('Ouvrir Spotify')
+    expect(title('ouvre spotfy')).toBe('Ouvrir Spotify')
+    expect(title('ferme chrome')).toBe('Fermer Google Chrome')
+    expect(title('ferme discord, teams et chrome')).toBe('Fermer Discord, Microsoft Teams et Google Chrome')
+    expect(title('ferme chrome et ouvre spotify')).toBe('Ouvrir Spotify, fermer Google Chrome')
+    expect(title('ouvre netflix.com')).toBe('Ouvrir netflix.com')
+    expect(understand('ferme spotify', ctx)).toEqual({ asks: [], note: 'Spotify n’est pas ouvert en ce moment.' })
+  })
+
+  // Le plus important : ne jamais proposer d'agir à contresens.
+  it.each([
+    'ne ferme pas chrome', 'ferme tout sauf chrome', 'comment fermer chrome', 'chrome', 'antivirus', 'réglages', 'à quoi je joue ce soir', 'prévoir un live', 'lancer une vidéo de mon ancien live',
+    'ne vide pas la corbeille', 'comment redémarrer mon pc', 'recevoir une notification quand mon live commence', 'couper une vidéo', 'thème sombre', 'mode soirée', 'changer le titre', 'ferme', 'ouvre', '',
+  ])('« %s » ne propose rien', (q) => expect(ids(q)).toEqual([]))
+
+  it('demande un accord avant de fermer, supprimer, redémarrer ou passer en direct', () => {
+    const risky = ['mode', 'prepare-live', 'live-start', 'live-stop', 'empty-bin', 'restart', 'title', 'obs-quit']
+    const asks = ['mode jeu', 'prépare mon live', 'lance mon live', 'vide la corbeille', 'redémarre mon pc', 'ferme chrome', 'ferme chrome et ouvre spotify', 'ferme obs', 'change le titre en Test'].flatMap((q) => understand(q, ctx).asks)
+      .concat(understand('arrête le live', onAir).asks)
+    expect(asks.length).toBeGreaterThanOrEqual(10)
+    for (const a of asks) if (risky.includes(a.job.kind) || (a.job.kind === 'apps' && a.job.close.length)) expect(a.confirm, a.id).toBeDefined()
+    expect(understand('ouvre spotify', ctx).asks[0].confirm).toBeUndefined()
+    expect(understand('ferme chrome', ctx).asks[0].confirm?.warning).toContain('onglets')
+  })
+
+  it('suit l’état d’OBS', () => {
+    expect(ids('lance mon live', off)).toEqual(['ask-prepare-live'])
+    expect(understand('prépare mon live', off).asks[0].job).toMatchObject({ launchObs: true, close: [{ label: 'Google Chrome' }, { label: 'Epic Games Launcher' }] })
+    expect(ids('lance obs', off)).toEqual(['ask-obs'])
+    expect(understand('lance obs', ctx)).toEqual({ asks: [], note: 'OBS est déjà ouvert.' })
+    expect(ids('arrête le live')).toEqual([])
+    expect(ids('arrête le live', onAir)).toEqual(['ask-live-stop'])
+    expect(ids('lance mon live', onAir)).toEqual([])
+    expect(ids('ferme obs', onAir)).toEqual([])
+    expect(ids('coupe mon micro', off)).toEqual([])
+  })
+
+  it('ne propose rien d’impossible hors de Windows ou avant d’avoir lu le PC', () => {
+    const none: AskContext = { modes: { available: false, modes: [], last: null }, choices: null, obs: null, live: null, backups: [], games: [] }
+    for (const q of ['ouvre youtube', 'ferme chrome', 'mode jeu', 'coupe mon micro', 'lance elden ring']) expect(ids(q, none), q).toEqual([])
+    expect(understand('prépare mon live', { ...ctx, modes: none.modes }).asks[0].confirm?.close).toEqual([])
+  })
+
+  it('remplace des résultats qui existent', () => {
+    const known = new Set([...staticCommands.map((c) => c.id), ...ctx.backups.map((b) => `backup-${b.id}`), ...ctx.games.map((g) => `game-${g.appId}`)])
+    for (const c of [ctx, off, onAir]) for (const q of [...doablePhrases, 'lance obs', 'ferme obs', 'lance la sauvegarde photos', 'lance elden ring', 'ouvre la corbeille', 'mets la scène pause']) {
+      for (const id of understand(q, c).asks.flatMap((a) => a.replaces ?? [])) expect(known, id).toContain(id)
+    }
+  })
+})
+
+describe('AI picks', () => {
+  it('ne garde que des places de la liste', () => {
+    expect(toPicks([0, 999, -1])).toEqual([{ phrase: 'mon pc rame' }])
+    expect(toPicks([choices.length - 1])).toEqual([{ command: staticCommands.at(-1)?.id }])
+    expect(choices.length).toBeLessThanOrEqual(200) // limite de l'agent (ask.go)
+  })
+  it('chaque phrase est comprise dans au moins une situation', () => {
+    const muted = obs({ sounds: [{ name: 'Micro', kind: 'mic', muted: true, volume: 80 }] })
+    const evening: AskContext = { ...ctx, modes: { ...modesOverview, modes: modesOverview.modes.map((m) => ({ ...m, configured: true })) } }
+    for (const p of doablePhrases) expect([ctx, onAir, muted, evening].some((c) => understand(p, c).asks.length > 0), p).toBe(true)
+  })
+})

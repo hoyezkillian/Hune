@@ -38,6 +38,7 @@ type desktop interface {
 //
 //	opened, already (déjà ouverte), failed
 //	closed, waiting (elle attend une réponse, sûrement « Enregistrer ? »), refused
+//	spared (protégée, voir once)
 type Result struct {
 	Name   string `json:"name"`
 	Action string `json:"action"`

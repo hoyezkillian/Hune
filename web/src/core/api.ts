@@ -22,7 +22,7 @@ import { savingsOverview } from './mockSavings'
 import { twitchOverview } from './mockTwitch'
 import { clipsOverview, editorOverview, publishStatus } from './mockEditor'
 import { careDiagnosis, careOverview } from './mockCare'
-import type { Savings, ClipsOverview, CareCleanResult, CareDiagnosis, CareOverview, ActionsState, LinkFacts, TwitchChat, Mode, ModeChoices, ModeId, ModeResult, ModesOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
+import type { Savings, ClipsOverview, CareCleanResult, CareDiagnosis, CareOverview, ActionsState, LinkFacts, TwitchChat, Mode, ModeChoices, ModeId, ModeItem, ModeProgram, ModeResult, ModesOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
   interface Window {
@@ -477,6 +477,9 @@ export const useBrief = () => usePolled<BriefOverview>('/api/brief', briefOvervi
 export const getAIStatus = () => fetchJSON<GamingSettings>('/api/gaming/ai')
 export const pullModel = (model = '') => send('POST', '/api/gaming/ai/pull', { model })
 
+/** L'IA cherche laquelle de ces actions répond à la demande ; elle n'en fait aucune. Renvoie des places dans la liste. */
+export const askAi = async (text: string, choices: string[]) => (await send<{ picks: number[] }>('POST', '/api/ask', { text, choices })).picks
+
 export const useGaming = (intervalMs = 60_000) => usePolled<GamingOverview>('/api/gaming', gamingOverview, intervalMs)
 
 /** Promos de la liste de souhaits Steam */
@@ -514,8 +517,22 @@ export const useSavings = () => usePolled<Savings>('/api/savings', savingsOvervi
 
 export const useModes = () => usePolled<ModesOverview>('/api/modes', modesOverview)
 /** Applis installées et ouvertes : la première lecture prend quelques secondes */
+/** on = false : ne demande rien à Windows (la recherche n'en a pas toujours besoin) */
+export function useAppsWhen(on: boolean): { data: ModeChoices | null; failed: boolean } {
+  const [data, setData] = useState<ModeChoices | null>(isLive ? null : modeChoices)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!on || !isLive) return
+    let cancelled = false
+    fetchJSON<ModeChoices>('/api/modes/choices').then((d) => { if (!cancelled) setData(d) }, () => { if (!cancelled) setFailed(true) })
+    return () => { cancelled = true }
+  }, [on])
+  return { data, failed }
+}
 export const useModeChoices = () => usePolled<ModeChoices>('/api/modes/choices', modeChoices)
 export const saveMode = (id: ModeId, m: Pick<Mode, 'open' | 'close'>) => send<Mode>('PUT', `/api/modes/${id}`, m)
+/** Ouvre et ferme des applis une seule fois, sans rien enregistrer (demande dans Ctrl+K) */
+export const runOnce = (open: ModeItem[], close: ModeProgram[]) => send<{ results: ModeResult[] }>('POST', '/api/modes/once', { open, close })
 export const runMode = (id: ModeId) => send<{ results: ModeResult[] }>('POST', `/api/modes/${id}/run`)
 
 // ── HUNE Editor ───────────────────────────────────────────

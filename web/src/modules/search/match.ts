@@ -14,7 +14,7 @@ export function tokenize(s: string): string[] {
 }
 
 // Mots qui n'aident pas à choisir : ignorés, sauf si on n'a tapé que ça.
-const filler = new Set(tokenize(`je j tu il on me m mon ma mes ton ta tes un une le la les l de du des d au aux a et ou où en y
+export const filler = new Set(tokenize(`je j tu il on me m mon ma mes ton ta tes un une le la les l de du des d au aux a et ou où en y
   ce c ca cette ces est sont ai as qui que qu quoi quel quelle quels quelles comment pourquoi quand si se s sur dans pour par avec sans ne n pas plus
   veux veut voudrais peux peut faut faire fais fait aller voir va vais mettre avoir etre tout toute tous trop tres bien stp svp merci
   pc ordi ordinateur hune`))

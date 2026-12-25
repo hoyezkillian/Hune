@@ -1135,6 +1135,14 @@ select.input { font-family: var(--sans); }
 .search-text b { font-size: 14.5px; }
 .search-text span { color: var(--dim); font-size: 12.5px; }
 .search-none { margin: 0; padding: 14px 16px 4px; font-size: 14px; }
+.ask-panel { max-height: 70vh; max-height: 70dvh; padding: 22px; overflow-y: auto; }
+.ask-panel h2 { margin: 0 0 12px; font-size: 18px; overflow-wrap: anywhere; }
+.ask-panel p { margin: 0 0 10px; overflow-wrap: anywhere; }
+.ask-steps { display: grid; gap: 6px; margin: 0 0 14px; padding-left: 18px; overflow-wrap: anywhere; }
+.ask-panel fieldset { display: grid; gap: 2px; margin: 0 0 14px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 9px; }
+.ask-panel legend { padding: 0 6px; color: var(--dim); font-size: 12.5px; }
+.ask-panel .check { min-height: 34px; cursor: pointer; }
+.ask-panel .row-buttons { flex-wrap: wrap; justify-content: flex-end; margin-top: 18px; }
 .search-help { display: flex; gap: 18px; margin: 0; padding: 10px 16px; border-top: 1px solid var(--rule); color: var(--dim); font-size: 12.5px; }
 .search-help kbd { padding: 1px 6px; border: 1px solid var(--rule); border-radius: 5px; font: 11px var(--mono); }
 /* Endroit où la recherche vient d'emmener : entouré un instant */

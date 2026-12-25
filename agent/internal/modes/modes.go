@@ -80,7 +80,7 @@ type Module struct {
 	path string
 	desk desktop
 
-	// OnDone reçoit ce qui est arrivé à chaque appli, après un mode lancé. Optionnel.
+	// OnDone reçoit ce qui est arrivé à chaque appli, après un mode ou une demande. Optionnel.
 	OnDone func([]Result)
 
 	run  sync.Mutex // un seul mode à la fois
@@ -346,6 +346,37 @@ func (m *Module) Start(ctx context.Context, id string) ([]Result, error) {
 	return res, nil
 }
 
+// once ouvre et ferme des applis tout de suite, avec les mêmes règles qu'un mode.
+// Un programme protégé (Windows, OBS, Hune) est laissé ouvert et annoncé comme tel.
+func (m *Module) once(ctx context.Context, in Mode) ([]Result, int, error) {
+	spared := []Result{}
+	ask := Mode{Open: in.Open}
+	for _, p := range in.Close {
+		if isProtected(baseName(p.Name)) {
+			spared = append(spared, Result{Name: p.Label, Action: "spared"})
+		} else {
+			ask.Close = append(ask.Close, p)
+		}
+	}
+	md, err := m.check(ctx, "", ask)
+	if err != nil {
+		return nil, http.StatusBadRequest, err
+	}
+	if !m.run.TryLock() {
+		return nil, http.StatusConflict, ErrBusy
+	}
+	defer m.run.Unlock()
+	res, err := m.apply(context.WithoutCancel(ctx), md)
+	if err != nil {
+		log.Printf("modes : %v", err)
+		return nil, http.StatusBadGateway, errors.New("impossible de lire les programmes ouverts")
+	}
+	if m.OnDone != nil {
+		m.OnDone(res)
+	}
+	return append(res, spared...), http.StatusOK, nil
+}
+
 func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 	add("GET /api/modes", func(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, m.Overview())
@@ -392,6 +423,19 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		httpx.JSON(w, m.modeLocked(id))
+	}))
+	// Une demande tapée dans la recherche (« ferme Chrome, ouvre Spotify ») : rien n'est enregistré.
+	add("POST /api/modes/once", onPC(func(w http.ResponseWriter, r *http.Request) {
+		var in Mode
+		if !httpx.Decode(w, r, 64<<10, &in) {
+			return
+		}
+		res, status, err := m.once(r.Context(), in)
+		if err != nil {
+			httpx.Error(w, status, err.Error())
+			return
+		}
+		httpx.JSON(w, map[string]any{"results": res})
 	}))
 	add("POST /api/modes/{id}/run", onPC(func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")

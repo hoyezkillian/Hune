@@ -685,7 +685,7 @@ export interface ModeChoices {
 
 export interface ModeResult {
   name: string
-  action: 'opened' | 'already' | 'failed' | 'closed' | 'waiting' | 'refused'
+  action: 'opened' | 'already' | 'failed' | 'closed' | 'waiting' | 'refused' | 'spared'
 }
 
 /** Ce que l'agent apprend en ligne sur un lien (agent/internal/scam). Vide = on ne sait pas. */

@@ -1,11 +1,12 @@
-// Tout ce que la recherche (Ctrl+K) sait trouver.
+// Tout ce que la recherche (Ctrl+K) sait trouver. Ce que Hune fait lui-même quand on le
+// demande (« ferme Chrome ») est dans asks.ts.
 // Pour une nouvelle page, carte ou action : ajouter une ligne ici, avec un titre qui dit
 // ce qu'on veut FAIRE, et dans `words` les mots que quelqu'un taperait sans connaître le
 // vocabulaire de l'outil (« rame », « lent »…). Accents, pluriels et fautes sont gérés par match.ts.
 import type { Route } from '../../App'
 import type { Prefs } from '../../core/prefs'
 
-export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt'
+export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt' | 'help'
 export type ActionName = 'theme' | 'text' | 'text-small' | 'menu' | 'motion' | 'ascii' | 'hints'
 
 export interface Command {
