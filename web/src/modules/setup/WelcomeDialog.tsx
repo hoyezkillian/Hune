@@ -7,19 +7,13 @@ import { setPrefs, usePrefs } from '../../core/prefs'
 import { applyProfileLayout } from '../overview/layout'
 import { showGuide } from './guide'
 import { hiddenFor, layoutFor, profileOf, profiles, savedProfile, saveProfile, type ProfileId } from './profiles'
+import { ProfileDrawing } from './SceneView'
 import { closeWelcome, welcomeHidden } from './steps'
 import './setup.css'
 
 // Première question de Hune : « Tu fais quoi avec ton PC ? ». La réponse se voit tout de suite
 // derrière la fenêtre (menu et couleurs) ; fermer sans valider remet tout comme avant.
 // <dialog> natif : focus gardé dans la fenêtre, Échap pour fermer, fond assombri.
-
-const drawings: Record<ProfileId, string> = {
-  games: ' ╭───────────╮\n │ ✚      ○ ○│\n │  ╭─────╮  │\n ╰──╯     ╰──╯',
-  stream: '  ╭───────╮\n  │  ▶ ●  │ ))\n  ╰───┬───╯\n    ──┴──',
-  work: '  ┌───────┐\n  │ ▤ ▤ ▤ │\n  │ ▤ ▤   │\n ▔▔▔▔▔▔▔▔▔▔▔',
-  all: '  ┌──┐ ┌──┐\n  │▶ │ │▤ │\n  ├──┤ ├──┤\n  │✚ │ │● │',
-}
 
 const paletteName = (id: PaletteId) => palettes.find((p) => p.id === id)?.label ?? 'Mes couleurs'
 
@@ -73,7 +67,7 @@ export function WelcomeDialog() {
       <div className="profile-grid" role="group" aria-labelledby="welcome-title">
         {profiles.map((p) => (
           <button key={p.id} type="button" className="profile" aria-pressed={chosen === p.id} onClick={() => choose(p.id)}>
-            <pre aria-hidden>{drawings[p.id]}</pre>
+            <ProfileDrawing id={p.id} />
             <b>{p.label}{chosen === null && known === p.id && <span className="tag">ton choix</span>}</b>
             <span className="muted">{p.sub}</span>
           </button>

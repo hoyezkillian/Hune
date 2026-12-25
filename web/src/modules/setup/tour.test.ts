@@ -1,8 +1,11 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { moduleIds, type ModuleId } from '../../core/menu'
 import { applyProfileLayout, defaultLayout, STORAGE_KEY } from '../overview/layout'
 import { placeBubble, visible } from './place'
 import { hiddenFor, layoutFor, profileOf, profileIds, profiles, savedProfile, saveProfile } from './profiles'
+import { scenes } from './scenes'
 import { allSteps, stepsFor } from './tourSteps'
 
 const sources = Object.values(import.meta.glob<string>('../**/*.tsx', { query: '?raw', import: 'default', eager: true })).join('\n')
@@ -67,13 +70,12 @@ describe('visite guidée', () => {
     }
   })
 
-  it('garde des dessins qui tiennent dans la bulle', () => {
-    for (const s of allSteps) {
-      for (const frame of s.frames) {
-        const lines = frame.split('\n')
-        expect(lines.length, s.id).toBe(4)
-        for (const l of lines) expect(l.length, `${s.id} : ${l}`).toBeLessThanOrEqual(30)
-      }
+  it('dessine chaque instant de chaque petite scène', () => {
+    for (const { id } of allSteps) {
+      const images = Array.from({ length: scenes[id].steps }, (_, s) => renderToStaticMarkup(createElement('svg', null, scenes[id].draw(s))))
+      expect(images.length, id).toBeGreaterThan(2)
+      expect(images.join(), id).not.toMatch(/NaN|undefined/)
+      expect(new Set(images).size, id).toBe(images.length) // chaque instant montre quelque chose de nouveau
     }
   })
 })

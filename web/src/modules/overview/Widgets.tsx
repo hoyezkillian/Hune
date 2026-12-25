@@ -28,7 +28,7 @@ export function EmptyArt({ art, text, action }: { art: string; text: ReactNode; 
 const Loading = () => <p className="empty muted">Chargement…</p>
 
 const artCalm = String.raw`  .  *  .
- *  (‿)  .
+ *  (_)  .
   .  *  .`
 
 // ── Machines ────────────────────────────────────────────────

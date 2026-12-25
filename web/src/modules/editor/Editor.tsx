@@ -234,7 +234,7 @@ export function Editor({ media, data, onClose, onExported }: { media: Opened; da
             ) : (
               <div className="editor-placeholder" ref={placeholder}>
                 <pre aria-hidden>{String.raw`   ┌──────────┐
-   │  ▶  ▮▮   │
+   │  ▶  ▌▌   │
    └──────────┘`}</pre>
                 <p className="muted small">{isLive ? (loadError || (streaming ? 'Connexion à Twitch… (un peu plus long la première fois)' : 'Chargement de la vidéo…')) : 'Démo : essaie la découpe avec la barre ci-dessous.'}</p>
               </div>

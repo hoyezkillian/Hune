@@ -1,5 +1,8 @@
 /* Hune : couleurs et touches "terminal" du portfolio khoyez.me,
    mise en page inspirée d'Hermes (barre latérale, cartes arrondies, en-tête daté, gros titre d'accueil). */
+/* Police des dessins en caractères, livrée avec Hune : avec celles du PC, un trait ou un pavé pris
+   dans une autre police n'a pas la même largeur, et les cadres se décalent. */
+@font-face { font-family: "Hune ASCII"; src: url("./fonts/hune-ascii.woff2") format("woff2"); font-display: block; }
 :root {
   color-scheme: dark;
   --bg: #0b0b0a;
@@ -19,6 +22,7 @@
   --card-x: 20px;
   --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --ascii: "Hune ASCII", "JetBrains Mono", Consolas, monospace;
   --w: 1160px;
 }
 :root[data-theme="light"] {
@@ -239,7 +243,7 @@ table.compact th, table.compact td { padding: 7px 10px 7px 0; }
 .ascii-backdrop { position: absolute; top: 0; right: 0; z-index: 0; width: min(78%, 900px); height: 206px; overflow: hidden; pointer-events: none; user-select: none; color: var(--fg); opacity: .3; -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 96%), linear-gradient(to right, transparent 0, #000 40%); mask-image: linear-gradient(to bottom, #000 30%, transparent 96%), linear-gradient(to right, transparent 0, #000 40%); -webkit-mask-composite: source-in; mask-composite: intersect; }
 :root[data-theme="light"] .ascii-backdrop { opacity: .4; }
 .ascii-backdrop + .page-head { min-height: 148px; }
-.ascii-backdrop pre { margin: 0; padding: 10px 220px 0 0; font: 11.5px/1.25 var(--mono); text-align: left; float: right; }
+.ascii-backdrop pre { margin: 0; padding: 10px 220px 0 0; font: 11.5px/1.25 var(--ascii); text-align: left; float: right; }
 .ascii-backdrop .led { font-style: normal; animation: led var(--led-speed, 1.6s) steps(2, jump-none) infinite; }
 /* Le dessin se place entre la phrase et les réglages de la page, sans passer dessous ni dessus */
 [data-route="overview"] .ascii-backdrop pre { padding-right: 420px; }
@@ -672,7 +676,7 @@ select.input { font-family: var(--sans); }
 
 /* États vides illustrés (petit dessin ASCII + phrase + action) */
 .empty-art { display: grid; justify-items: center; gap: 8px; padding: 18px 16px 20px; text-align: center; }
-.empty-art pre { margin: 0; color: var(--dim); font: 12px/1.25 var(--mono); opacity: .8; }
+.empty-art pre { margin: 0; color: var(--dim); font: 12px/1.25 var(--ascii); opacity: .8; }
 .empty-art p { max-width: 40ch; margin: 0; color: var(--dim); font-size: 14px; }
 .card-body:not(.flush) > .empty-art { padding-top: 6px; }
 .widget-hint { margin: 12px 0 0; color: var(--dim); font-size: 13px; }
@@ -758,7 +762,7 @@ select.input { font-family: var(--sans); }
 .quick-links a span:nth-child(2) { flex: 1; }
 .quick-links svg { flex: none; color: var(--dim); }
 .overview-empty { display: grid; justify-items: center; gap: 12px; padding: 40px 20px; text-align: center; }
-.overview-empty pre { margin: 0; color: var(--dim); font: 13px/1.25 var(--mono); }
+.overview-empty pre { margin: 0; color: var(--dim); font: 13px/1.25 var(--ascii); }
 .overview-empty p { margin: 0; }
 
 @media (max-width: 980px) {
@@ -880,7 +884,7 @@ select.input { font-family: var(--sans); }
 .editor-player { position: relative; overflow: hidden; background: #000; }
 .editor-player video { display: block; width: 100%; max-height: 62vh; background: #000; }
 .editor-placeholder { display: grid; place-items: center; gap: 8px; aspect-ratio: 16 / 9; padding: 20px; background: var(--panel-2); text-align: center; }
-.editor-placeholder pre { margin: 0; color: var(--dim); font: 13px/1.2 var(--mono); }
+.editor-placeholder pre { margin: 0; color: var(--dim); font: 13px/1.2 var(--ascii); }
 .editor-pad { display: grid; gap: 10px; padding: 14px var(--card-x); }
 .editor-pad p { margin: 0; }
 .timeline { position: relative; height: 34px; overflow: hidden; border: 1px solid var(--rule); border-radius: 6px; background: repeating-linear-gradient(90deg, var(--panel-2) 0 1px, transparent 1px 10%), var(--bg); cursor: pointer; }
@@ -1439,7 +1443,7 @@ summary:not(.fold > *, .care-section > *)::before { content: ""; display: inline
 .drop-zone { display: grid; justify-items: center; gap: 12px; padding: 28px 18px; border: 1.5px dashed var(--rule); border-radius: 12px; text-align: center; transition: border-color .15s, background .15s; }
 .drop-zone.is-over { border-color: var(--fg); background: var(--panel-2); }
 .drop-zone.is-small { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 10px 14px; }
-.drop-zone pre { margin: 0; color: var(--dim); font: 13.5px/1.25 var(--mono); text-align: left; }
+.drop-zone pre { margin: 0; color: var(--dim); font: 13.5px/1.25 var(--ascii); text-align: left; }
 .drop-zone p { display: grid; gap: 4px; margin: 0; }
 .drop-ideas { margin-top: 12px; justify-content: center; }
 .drop-ideas .chip { font: 14px var(--sans); }

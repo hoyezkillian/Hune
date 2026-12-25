@@ -1,0 +1,22 @@
+/* Petites scènes animées de la visite et de la première question (SVG, donc jamais décalées
+   d'un PC à l'autre). Seuls `transform` et `opacity` bougent : léger, même sur un PC modeste. */
+.scene { display: block; width: 100%; height: auto; border-radius: 9px; background: var(--panel-2); color: var(--fg); animation: scene-in .3s ease-out; }
+.scene :is(g, rect, path, circle, text) { transition: transform .5s ease, opacity .35s ease, fill .25s, stroke .25s; }
+.scene text { fill: var(--fg); font: 500 11.5px var(--sans); }
+.scene .s-dim { fill: var(--dim); }
+.scene .s-mid { text-anchor: middle; }
+.scene .s-box { fill: var(--panel); stroke: var(--scene-line); }
+.scene .s-line { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.scene .s-soft { fill: var(--scene-line); }
+.scene .s-on { fill: var(--fg); }
+.scene .s-off { fill: var(--panel); }
+.scene .s-on-text { fill: var(--panel); }
+.scene .s-hot { fill: var(--warn); }
+.scene .s-hot-line { fill: none; stroke: var(--warn); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.scene .s-live { fill: var(--green); }
+.scene .s-dash { fill: none; stroke: var(--dim); stroke-dasharray: 4 4; }
+.scene .s-arrow { fill: var(--fg); stroke: var(--panel); stroke-width: 1.4; stroke-linejoin: round; }
+.scene .s-click { fill: none; stroke: var(--fg); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; animation: scene-click .6s .35s ease-out; }
+.scene, .profile-scene { --scene-line: color-mix(in srgb, var(--fg) 24%, var(--panel)); }
+@keyframes scene-in { from { opacity: 0; } }
+@keyframes scene-click { from { opacity: .9; transform: scale(.4); } to { opacity: 0; transform: scale(1.7); } }
