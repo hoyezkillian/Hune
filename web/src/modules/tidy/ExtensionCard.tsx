@@ -20,6 +20,7 @@ export function ExtensionCard({ browsers }: { browsers: TidyBrowser[] }) {
   const browser = missing.find((b) => b.name === name) ?? missing[0]
   if (!browser) return null
   const page = pageOf[browser.name]
+  const fromStore = browser.name === 'msedge' && edgeExtension !== ''
   const copy = () => navigator.clipboard.writeText(page).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }).catch(() => {})
   return (
     <Card title="Range aussi tes onglets" anchor="tidy-tabs" className="mt">
@@ -29,7 +30,7 @@ export function ExtensionCard({ browsers }: { browsers: TidyBrowser[] }) {
           {missing.map((b) => <button key={b.name} type="button" className="button button-sm" aria-pressed={b === browser} onClick={() => setName(b.name)}>{b.label}</button>)}
         </div>
       )}
-      {browser.name === 'msedge' && edgeExtension ? (
+      {fromStore ? (
         <ol className="tidy-steps">
           <li><a className="button button-primary button-sm" href={edgeExtension} target="_blank" rel="noopener noreferrer">Ajouter à Edge</a></li>
           <li><span>Reviens ici et clique sur <b>Accepter</b>, en haut de cette page.</span></li>
@@ -44,7 +45,8 @@ export function ExtensionCard({ browsers }: { browsers: TidyBrowser[] }) {
         <li><span>Active <b>Mode développeur</b> sur cette page.</span></li>
         <li><span>Glisse le dossier <b>extension-navigateur</b> sur la page. S’il ne s’ajoute pas, clique sur <b>Charger l’extension non empaquetée</b> et choisis ce dossier.</span></li>
       </ol>}
-      <p className="muted small">Tes onglets restent sur ton PC. L’extension ne lit pas le contenu des pages et ne voit pas la navigation privée. Garde son dossier : sans lui, elle s’arrête. Ton navigateur peut te rappeler que le mode développeur est actif.</p>
+      <p className="muted small">Tes onglets restent sur ton PC. L’extension ne lit pas le contenu des pages et ne voit pas la navigation privée.</p>
+      {!fromStore && <p className="muted small">Garde son dossier : sans lui, elle s’arrête. Ton navigateur peut te rappeler que le mode développeur est actif.</p>}
       {!isLive && <p className="muted small">Démo : l’extension s’ajoute depuis l’application.</p>}
       {prepare.msg && !prepare.msg.ok && <p className="accent-text-warn small">{prepare.msg.text}</p>}
     </Card>

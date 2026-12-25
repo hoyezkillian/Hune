@@ -118,6 +118,7 @@ Pour l'ouvrir depuis ton téléphone, en HTTPS et avec un mot de passe (Tailscal
 |---|---|
 | [`web/`](web/) | L'interface (React + TypeScript). Voir [web/README.md](web/README.md). |
 | [`agent/`](agent/) | L'agent Go : mesure la machine, expose l'API et sert l'interface. Voir [agent/README.md](agent/README.md). |
+| [`store/`](store/LISEZMOI.md) | Le paquet du Microsoft Store et l'extension pour la boutique d'Edge (en préparation, rien n'est encore en ligne). |
 | `scripts/build.sh` | Construit l'interface, l'embarque dans l'agent et produit les binaires dans `dist/`. |
 
 Publier une nouvelle version : sur GitHub, *Actions > Release > Run workflow* avec le numéro (ex. `v0.2.0`), ou `git tag v0.2.0 && git push origin v0.2.0`. La CI construit et publie les binaires.
