@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { AgentError, DemoBadge } from '../../components/AgentStatus'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
+import { DismissButton } from '../../components/DismissButton'
 import { Help } from '../../components/Help'
 import { Card, PageHero } from '../../components/ui'
 import { useAction } from '../../components/useAction'
-import { cancelEditorJob, deleteEditorMedia, downloadVod, isLive, saveEditorSettings, useEditor, usePublish } from '../../core/api'
+import { useDismiss } from '../../components/useDismiss'
+import { cancelEditorJob, deleteEditorMedia, dismissEditorJob, downloadVod, isLive, saveEditorSettings, useEditor, usePublish } from '../../core/api'
 import { PublishAccounts, PublishForm } from './Publish'
 import type { EditorJob, EditorMedia, EditorOverview, EditorVod, PublishStatus } from '../../core/types'
 import { EmptyArt } from '../overview/Widgets'
@@ -55,7 +57,7 @@ export function EditorPage() {
       <AsciiBackdrop art={editorArt} speed={running.length ? 1.6 : 1} />
       {head}
       <AgentError error={error} />
-      {data.jobs.length > 0 && <Jobs jobs={data.jobs} onChange={reload} />}
+      <Jobs jobs={data.jobs} onChange={reload} />
       <ClipsCard onOpen={setOpened} />
       <div className="grid-main mt">
         <Card anchor="editor-vods" title="Tes rediffusions Twitch" help="vod" className="editor-vods">
@@ -82,14 +84,18 @@ export function EditorPage() {
 
 function Jobs({ jobs, onChange }: { jobs: EditorJob[]; onChange: () => void }) {
   const cancel = useAction(onChange)
+  const { shown, finished, error, dismiss } = useDismiss(jobs, dismissEditorJob)
+  if (shown.length === 0) return null
   return (
-    <Card title="En cours" className="mt">
+    <Card title={finished.length < shown.length ? 'En cours' : 'Terminé'} className="mt"
+      action={finished.length > 1 && <button type="button" className="button button-sm" title="Vider la liste. Rien n’est supprimé de ton PC." onClick={() => dismiss(finished)}>Tout retirer</button>}>
       <ul className="items editor-jobs">
-        {jobs.slice(0, 5).map((j) => (
+        {shown.slice(0, 5).map((j) => (
           <li key={j.id} className={j.state === 'error' ? 'accent-warning' : j.state === 'done' ? 'accent-ok' : ''}>
             <div className="editor-job-line">
               <b>{({ download: 'Téléchargement', captions: 'Sous-titres', upload: 'Envoi', export: 'Export' } as const)[j.kind]} · {j.title}</b>
               {j.state === 'running' && <button type="button" className="button button-sm" disabled={cancel.busy || !isLive} onClick={() => cancel.run(() => cancelEditorJob(j.id))}>Annuler</button>}
+              {j.state !== 'running' && <DismissButton name={j.title} onClick={() => dismiss([j.id])} />}
             </div>
             {j.state === 'running' && <progress className="editor-progress" value={j.progress} max={1} aria-label="Avancement" />}
             <span className="muted small">
@@ -99,6 +105,8 @@ function Jobs({ jobs, onChange }: { jobs: EditorJob[]; onChange: () => void }) {
           </li>
         ))}
       </ul>
+      {error && <p className="small accent-text-warn editor-dir" role="status">{error}</p>}
+      {finished.length > 0 && <p className="muted small editor-dir">La croix retire la ligne d’ici, tes vidéos restent sur ton PC.</p>}
     </Card>
   )
 }

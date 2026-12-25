@@ -1505,6 +1505,7 @@ select.input { font-family: var(--sans); }
 .link-button { padding: 0; border: 0; background: none; color: var(--fg); font: inherit; text-decoration: underline; cursor: pointer; }
 .job-list li { display: grid; gap: 6px; }
 .job-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.job-line .row-buttons { align-items: center; }
 .job-name { display: grid; flex: 1 1 220px; min-width: 0; }
 .job-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .job-preview { max-width: min(100%, 420px); border: 1px solid var(--rule); border-radius: 8px; }

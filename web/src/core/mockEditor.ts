@@ -15,7 +15,9 @@ export const editorOverview: EditorOverview = {
   recordings: [{ id: 'rec/2026-12-20 21-04-11.mkv', name: '2026-12-20 21-04-11.mkv', sizeMb: 2310, modTime: ago(38) }],
   music: [{ id: 'music/lofi-chill.mp3', name: 'lofi-chill.mp3', sizeMb: 4.2, modTime: ago(400) }, { id: 'music/epic-boss.mp3', name: 'epic-boss.mp3', sizeMb: 6.8, modTime: ago(500) }],
   exports: [{ id: 'out/Best of Malenia.mp4', name: 'Best of Malenia.mp4', sizeMb: 212, modTime: ago(19) }],
-  jobs: [{ id: 'demo1', kind: 'download', title: 'Terraria : on attaque le Mur de chair', target: '2298', state: 'running', step: 'téléchargement depuis Twitch…', progress: 0.42, error: '', started: ago(0.1) }],
+  jobs: [
+    { id: 'demo1', kind: 'download', title: 'Terraria : on attaque le Mur de chair', target: '2298', state: 'running', step: 'téléchargement depuis Twitch…', progress: 0.42, error: '', started: ago(0.1) },
+    { id: 'demo2', kind: 'export', title: 'Best of Malenia', target: 'out/Best of Malenia.mp4', state: 'done', step: 'terminé', progress: 1, error: '', started: ago(19) }],
 }
 
 export const publishStatus: PublishStatus = {

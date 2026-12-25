@@ -377,6 +377,22 @@ func (m *Module) done(id string) (string, bool) {
 	return "", false
 }
 
+// forget retire une tâche finie de la liste, sans toucher à son fichier. Déjà partie = rien à faire.
+// Renvoie false si elle tourne encore : il faut d'abord l'annuler.
+func (m *Module) forget(id string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	i := slices.IndexFunc(m.jobs, func(j *Job) bool { return j.ID == id })
+	if i < 0 {
+		return true
+	}
+	if m.jobs[i].State == "running" {
+		return false
+	}
+	m.jobs = slices.Delete(m.jobs, i, i+1)
+	return true
+}
+
 func reply(w http.ResponseWriter, v any, err error) {
 	if err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
@@ -476,6 +492,14 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		}
 		if err != nil {
 			httpx.Error(w, http.StatusNotImplemented, err.Error())
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	// Croix de la liste : la tâche finie est oubliée, son fichier reste dans le dossier.
+	add("DELETE /api/toolbox/jobs/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if !m.forget(r.PathValue("id")) {
+			httpx.Error(w, http.StatusConflict, "Cette tâche est encore en cours.")
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)

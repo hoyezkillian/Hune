@@ -454,6 +454,8 @@ export const fetchVideoLink = (url: string, allowed: boolean) => send<ToolJob>('
 export const captureScreen = (delay: number) => send<ToolJob>('POST', '/api/toolbox/capture', { delay })
 export const captureZone = () => send('POST', '/api/toolbox/snip')
 export const toolJobAction = (id: string, action: 'cancel' | 'open' | 'copy') => send('POST', `/api/toolbox/jobs/${id}/${action}`)
+/** Retire une tâche finie de la liste. Son fichier reste dans le dossier. */
+export const dismissToolJob = async (id: string) => { if (isLive) await send('DELETE', `/api/toolbox/jobs/${id}`) }
 /** Lien direct vers un résultat, pour le récupérer depuis un autre appareil (session par cookie) */
 export const toolFileUrl = (id: string) => `${API_URL ?? ''}/api/toolbox/jobs/${id}/file`
 export async function toolFileBlob(id: string): Promise<Blob> {
@@ -649,6 +651,8 @@ export const saveEditorSettings = (s: EditorSettings) => send('PUT', '/api/edito
 export const downloadVod = (id: string, title: string, quality = 'source') => send<EditorJob>('POST', '/api/editor/download', { id, title, quality })
 export const exportVideo = (e: EditorExport) => send<EditorJob>('POST', '/api/editor/export', e)
 export const cancelEditorJob = (id: string) => send('POST', `/api/editor/jobs/${encodeURIComponent(id)}/cancel`)
+/** Retire une tâche finie de la liste. Les vidéos restent sur le PC. */
+export const dismissEditorJob = async (id: string) => { if (isLive) await send('DELETE', `/api/editor/jobs/${encodeURIComponent(id)}`) }
 export const startCaptions = (c: EditorCaptionInput) => send<EditorJob>('POST', '/api/editor/captions', c)
 export const jobCaptions = (id: string) => fetchJSON<EditorCaption[]>(`/api/editor/jobs/${encodeURIComponent(id)}/captions`)
 export const usePublish = () => usePolled<PublishStatus>('/api/editor/publish', publishStatus, 3_000)
