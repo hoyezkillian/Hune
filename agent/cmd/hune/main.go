@@ -76,6 +76,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/system"
 	"github.com/hoyezkillian/hune/agent/internal/tidy"
 	"github.com/hoyezkillian/hune/agent/internal/toolbox"
+	"github.com/hoyezkillian/hune/agent/internal/transfer"
 	"github.com/hoyezkillian/hune/agent/internal/tray"
 	"github.com/hoyezkillian/hune/agent/internal/twitch"
 	"github.com/hoyezkillian/hune/agent/internal/update"
@@ -161,6 +162,9 @@ func main() {
 		}
 		fail("impossible d'écouter sur %s : %v", addr, err)
 	}
+
+	// Réglages retrouvés depuis un fichier : à poser avant que les modules ne lisent les leurs.
+	restored := transfer.Apply(dataDir)
 
 	// ctx est annulé quand on fait Ctrl + C : tout s'arrête proprement.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -348,15 +352,35 @@ func main() {
 		time.Sleep(time.Minute) // l'ancienne copie (.old) doit d'abord s'être arrêtée
 		update.Cleanup()
 	}()
-	updateMod := &update.Module{Version: version, Restart: func(exe string) error {
+	relaunch := func(exe string) error {
 		cmd := exec.Command(exe, "-restart", "-addr", addr, "-token-file", tokenFile)
 		if err := cmd.Start(); err != nil {
 			return err
 		}
-		fmt.Println("  Mise à jour installée : redémarrage.")
+		fmt.Println("  Hune redémarre.")
 		go func() { time.Sleep(300 * time.Millisecond); stop() }()
 		return nil
-	}}
+	}
+	updateMod := &update.Module{Version: version, Restart: relaunch}
+
+	// Sauvegarder ses réglages et les retrouver ailleurs : le retour se fait au redémarrage.
+	transferMod := &transfer.Module{Dir: dataDir, Version: version, Last: restored,
+		Busy: func() string {
+			switch {
+			case liveMod.IsLive():
+				return "Un live est en cours. Réessaie quand il sera terminé."
+			case editorMod.Working() || toolboxMod.Working():
+				return "Une vidéo ou un fichier est en préparation. Réessaie quand ce sera fini."
+			}
+			return ""
+		},
+		Restart: func() error {
+			exe, err := os.Executable()
+			if err != nil {
+				return err
+			}
+			return relaunch(exe)
+		}}
 
 	// En mode mot de passe, la page ne reçoit pas le jeton, et la fenêtre de choix
 	// (qui le contient aussi) n'est pas servie : elle ne sert que sur le PC lui-même.
@@ -384,7 +408,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
+			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, transferMod, autostart.New(version), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
 			Watch:          savingsMod.Watch(savingsRules(func() bool { return twitchMod.LiveNow() != nil })),
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)

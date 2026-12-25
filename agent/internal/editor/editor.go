@@ -316,6 +316,13 @@ func (m *Module) update(j *Job, step string, progress float64) {
 	m.mu.Unlock()
 }
 
+// Working dit si une tâche est en cours : redémarrer Hune la couperait.
+func (m *Module) Working() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return slices.ContainsFunc(m.jobs, func(j *Job) bool { return j.State == "running" })
+}
+
 func (m *Module) running(kind, target string) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
