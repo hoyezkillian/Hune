@@ -11,6 +11,7 @@ import { defaultLayout, saveLayout } from '../overview/layout'
 import { showGuide } from '../setup/guide'
 import { PhoneCard } from '../phone/PhoneCard'
 import { ReportCard } from '../report/ReportCard'
+import { TransferCard } from '../transfer/TransferCard'
 import { ColorsCard } from './ColorsCard'
 import { Choice, Row } from './fields'
 import { settingsArt } from './art'
@@ -110,6 +111,8 @@ export function SettingsPage() {
             </Row>
           </ul>
         </Card>
+
+        <TransferCard />
 
         <ReportCard />
       </div>

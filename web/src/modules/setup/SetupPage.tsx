@@ -3,6 +3,7 @@ import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { Help } from '../../components/Help'
 import { Card, PageHero } from '../../components/ui'
 import { getAlertSettings, isLive, useGaming, useSecurity, useSystem, useTwitch } from '../../core/api'
+import { goTo } from '../../core/goto'
 import { GamingSettingsCard } from '../gaming/GamingSettingsCard'
 import { PhoneCard } from '../phone/PhoneCard'
 import { AlertsCard } from '../security/AlertsCard'
@@ -115,6 +116,7 @@ function StepContent({ step, status, twitch, gaming }: {
           </ul>
           <p><button type="button" className="button button-sm" onClick={() => showGuide({ view: 'ask' })}>Faire la visite guidée</button></p>
           <p className="muted small">Tes mots de passe et tes codes restent sur ton PC.</p>
+          <p className="small">Tu as déjà Hune ailleurs ? <button type="button" className="linklike" onClick={() => goTo('settings', ['transfer'])}>Retrouver mes réglages</button></p>
         </Card>
       )
     case 'admin':
