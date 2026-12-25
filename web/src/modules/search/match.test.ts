@@ -32,6 +32,9 @@ describe('search', () => {
     ['montage', 'editor'],
     ['à quoi je joue ce soir', 'tonight'],
     ['jeux en promo', 'deals'],
+    ['tout ranger', 'tidy'],
+    ['trop d’onglets ouverts', 'tidy'],
+    ['retrouver mes onglets', 'tidy-back'],
   ])('« %s » mène à %s', (query, id) => expect(first(query)).toBe(id))
 
   it('tolère les fautes de frappe', () => {

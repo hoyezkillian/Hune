@@ -653,6 +653,23 @@ export interface ModeProgram { name: string; label: string }
 
 export interface Mode { id: ModeId; open: ModeItem[]; close: ModeProgram[]; configured: boolean }
 
+// ── « Tu as économisé » (agent/internal/savings) ──
+
+/** days : nombre de jours où elle a été évitée, sur les 7 derniers */
+export interface SavedApp { name: string; days: number; did: string[] }
+export interface SavingsDay { day: string; apps: number; tabs: number }
+export interface SavingsTotals { apps: number; tabs: number; closedApps: number; closedTabs: number }
+export interface Savings {
+  /** 7 derniers jours, aujourd'hui compris */
+  week: SavingsTotals
+  /** depuis `since` ('' si rien n'est encore compté) */
+  total: SavingsTotals
+  since: string
+  days: SavingsDay[]
+  apps: SavedApp[]
+  tabs: SavedApp[]
+}
+
 export interface ModesOverview {
   /** false ailleurs que sous Windows */
   available: boolean
@@ -668,7 +685,7 @@ export interface ModeChoices {
 
 export interface ModeResult {
   name: string
-  action: 'opened' | 'already' | 'failed' | 'closed' | 'waiting' | 'refused'
+  action: 'opened' | 'already' | 'failed' | 'closed' | 'waiting' | 'refused' | 'spared'
 }
 
 /** Ce que l'agent apprend en ligne sur un lien (agent/internal/scam). Vide = on ne sait pas. */

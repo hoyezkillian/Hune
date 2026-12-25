@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/hoyezkillian/hune/agent/internal/ask"
 	"github.com/hoyezkillian/hune/agent/internal/brief"
 	"github.com/hoyezkillian/hune/agent/internal/gaming"
 	"github.com/hoyezkillian/hune/agent/internal/history"
@@ -163,5 +164,13 @@ func localAI(g *gaming.Module) scam.LocalAI {
 	return func() (scam.Writer, bool) {
 		a, _, ok := g.AI()
 		return a, ok && a.OnThisPC()
+	}
+}
+
+// askAI : l'IA réglée, en ligne ou non. La page prévient avant d'envoyer la phrase.
+func askAI(g *gaming.Module) ask.AI {
+	return func() (ask.Writer, bool) {
+		a, _, ok := g.AI()
+		return a, ok
 	}
 }

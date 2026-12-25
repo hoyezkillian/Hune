@@ -217,3 +217,24 @@ func TestUnavailableWithoutDesktop(t *testing.T) {
 		t.Errorf("run: %d", w.Code)
 	}
 }
+
+func TestOnceActsWithoutSaving(t *testing.T) {
+	d := &fakeDesk{
+		apps:  []App{{"Spotify.App", "Spotify"}},
+		procs: []Proc{{PID: 1, Name: "chrome.exe", Windowed: true}, {PID: 2, Name: "obs64.exe", Windowed: true}},
+	}
+	m, do := testModule(t, d)
+	w := do("POST", "/api/modes/once", `{"open":[{"kind":"app","id":"Spotify.App","name":"x"}],"close":[{"name":"chrome.exe","label":"Google Chrome"},{"name":"obs64.exe","label":"OBS"}]}`)
+	if want := `{"results":[{"name":"Spotify","action":"opened"},{"name":"Google Chrome","action":"closed"},{"name":"OBS","action":"spared"}]}`; w.Code != 200 || strings.TrimSpace(w.Body.String()) != want {
+		t.Errorf("%d %s", w.Code, w.Body)
+	}
+	if !reflect.DeepEqual(d.asked, []string{"chrome"}) || len(d.killed) != 0 {
+		t.Errorf("asked = %v, killed = %v", d.asked, d.killed)
+	}
+	if w := do("POST", "/api/modes/once", `{"open":[{"kind":"app","id":"C:\\evil.exe","name":"x"}]}`); w.Code != http.StatusBadRequest {
+		t.Errorf("app outside the start menu: %d", w.Code)
+	}
+	if ov := m.Overview(); ov.Last != nil || ov.Modes[0].Configured {
+		t.Errorf("nothing must be saved: %+v", ov)
+	}
+}

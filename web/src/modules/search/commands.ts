@@ -1,11 +1,12 @@
-// Tout ce que la recherche (Ctrl+K) sait trouver.
+// Tout ce que la recherche (Ctrl+K) sait trouver. Ce que Hune fait lui-même quand on le
+// demande (« ferme Chrome ») est dans asks.ts.
 // Pour une nouvelle page, carte ou action : ajouter une ligne ici, avec un titre qui dit
 // ce qu'on veut FAIRE, et dans `words` les mots que quelqu'un taperait sans connaître le
 // vocabulaire de l'outil (« rame », « lent »…). Accents, pluriels et fautes sont gérés par match.ts.
 import type { Route } from '../../App'
 import type { Prefs } from '../../core/prefs'
 
-export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt'
+export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt' | 'help'
 export type ActionName = 'theme' | 'text' | 'text-small' | 'menu' | 'motion' | 'ascii' | 'hints'
 
 export interface Command {
@@ -66,6 +67,7 @@ const places: Command[] = [
   { id: 'discord-alerts', title: 'Recevoir les alertes sur Discord', sub: 'Security', words: 'notification prevenir message webhook avertir salon', icon: 'shield', route: 'security', anchors: ['alerts'] },
   // Mon PC
   { id: 'slow', title: 'Trouver pourquoi mon PC rame', sub: 'Mon PC', words: 'ramer lent lente lenteur ralentit ralenti lag bug bloque accelerer rapide redemarrer fermer programme', icon: 'broom', route: 'care', anchors: ['slow'] },
+  { id: 'savings', title: 'Voir ce que Hune m’a fait économiser', sub: 'Mon PC', words: 'economie economiser evite eviter applis applications logiciels onglets compteur bilan semaine gagner gain', icon: 'broom', route: 'care', anchors: ['savings'] },
   { id: 'bin', title: 'Récupérer un fichier supprimé', sub: 'Mon PC', words: 'corbeille ouvrir voir recuperer restaurer retrouver efface erreur annuler', icon: 'broom', route: 'care', anchors: ['bin', 'clean'] },
   { id: 'clean', title: 'Nettoyer mon PC, faire de la place', sub: 'Mon PC', words: 'nettoyage supprimer effacer vider corbeille fichiers temporaires doublons double telechargements disque plein liberer espace menage', icon: 'broom', route: 'care', anchors: ['clean'] },
   // Network

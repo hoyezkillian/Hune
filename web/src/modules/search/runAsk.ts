@@ -1,0 +1,73 @@
+// Faire ce que l'utilisateur a choisi dans Ctrl+K (voir asks.ts), et le raconter en phrases simples.
+import { addStreamIdea, emptyRecycleBin, isLive, launchObs, openRecycleBin, reopenStash, restartComputer, runBackup, runMode, runOnce, send, sendObs, tidyUp } from '../../core/api'
+import type { ModeItem, ModeProgram, ModeResult } from '../../core/types'
+import { demoResults, summary } from '../modes/modes'
+import { reopenSummary, tidySummary } from '../tidy/tidy'
+import type { Job } from './asks'
+
+export interface Outcome {
+  ok: boolean
+  lines: string[]
+  /** Suite logique, proposée sur un bouton */
+  next?: { label: string; route: 'stream'; anchors: string[] }
+}
+
+async function apps(open: ModeItem[], close: ModeProgram[]): Promise<ModeResult[]> {
+  return isLive ? (await runOnce(open, close)).results : demoResults({ id: 'game', configured: true, open, close })
+}
+
+const done = (line: string): Outcome => ({ ok: true, lines: [line] })
+
+async function perform(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
+  switch (job.kind) {
+    case 'mode': return summary(isLive ? (await runMode(job.mode.id)).results : demoResults(job.mode))
+    case 'apps': return summary(await apps(job.open, job.close))
+    case 'prepare-live': {
+      const lines: string[] = []
+      let ok = true
+      // Une étape qui échoue n'empêche pas les autres.
+      const step = async (f: () => Promise<{ ok: boolean; lines: string[] }>) => {
+        try {
+          const r = await f()
+          ok = ok && r.ok
+          lines.push(...r.lines)
+        } catch (e) {
+          ok = false
+          lines.push((e as Error).message)
+        }
+      }
+      if (job.close.length) await step(async () => summary(await apps([], job.close)))
+      if (job.launchObs) await step(async () => done(await launchObs()))
+      if (!lines.length) lines.push('OBS est ouvert, tout est prêt.')
+      return { ok, lines, next: { label: 'Aller au Mode Live', route: 'stream', anchors: ['live', 'twitch-needed'] } }
+    }
+    case 'obs-launch': return done(await launchObs())
+    case 'obs-quit': await sendObs('POST', '/quit'); return done('OBS est fermé.')
+    case 'live-start': {
+      const { warnings } = await send<{ warnings: string[] }>('POST', '/api/live/start', { title: '', gameId: '', startObs: true })
+      return { ok: !warnings.length, lines: ['C’est parti : tu passes en direct.', ...warnings], next: { label: 'Suivre mon live', route: 'stream', anchors: ['live', 'twitch-needed'] } }
+    }
+    case 'live-stop': await send('POST', '/api/live/stop'); return done('Ton live est arrêté. Le rapport arrive dans HUNE Studio.')
+    case 'scene': await sendObs('POST', '/switch', { scene: job.name }); return done(`La scène « ${job.name} » est affichée.`)
+    case 'sound': await sendObs('PUT', '/sound', { name: job.name, muted: job.muted }); return done(job.muted ? `« ${job.name} » est coupé.` : `« ${job.name} » est remis.`)
+    case 'title': await send('POST', '/api/live/channel', { title: job.title, gameId: '' }); return done('Le titre est changé sur Twitch.')
+    case 'idea': await addStreamIdea({ title: job.title, notes: '', tags: [] }); return done('Idée notée dans HUNE Studio.')
+    case 'tidy': return tidySummary(await tidyUp(job.request))
+    case 'tidy-back': return reopenSummary(await reopenStash(job.id))
+    case 'empty-bin': await emptyRecycleBin(); return done('La corbeille est vide.')
+    case 'open-bin': await openRecycleBin(); return done('La corbeille est ouverte.')
+    case 'restart': await restartComputer(); return done('Ton PC va redémarrer.')
+    case 'backup': await runBackup(job.id); return done(`La sauvegarde « ${job.name} » est lancée. Son résultat s’affiche dans HUNE Network.`)
+    case 'game': window.location.href = `steam://rungameid/${job.appId}`; return done(`Steam lance ${job.name}.`)
+  }
+}
+
+// Ce qui se manipule aussi en démo : fausses scènes, faux sons, faux programmes.
+const inDemo = ['mode', 'apps', 'prepare-live', 'scene', 'sound', 'tidy', 'tidy-back']
+
+export async function runAsk(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
+  if (!isLive && !inDemo.includes(job.kind)) return done('Démo : dans l’application, Hune l’aurait fait pour de vrai.')
+  const out = await perform(job)
+  if (!isLive) out.lines.push('Démo : rien n’a bougé sur ton PC.')
+  return out
+}

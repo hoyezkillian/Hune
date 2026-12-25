@@ -88,9 +88,9 @@ export function Sidebar({ current }: { current: Route }) {
           {menu ? <IconMenuHide /> : <IconMenuShow />}
         </button>
       </div>
-      <button type="button" className="side-search" onClick={openSearch} aria-label="Rechercher" aria-haspopup="dialog">
+      <button type="button" className="side-search" onClick={openSearch} aria-label="Demander ou chercher" aria-haspopup="dialog">
         <IconSearch />
-        <span>Rechercher</span>
+        <span>Demander</span>
         <span className="kbd">{shortcutLabel}</span>
       </button>
       <nav aria-label="Modules">
