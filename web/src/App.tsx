@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { LandingHeader } from './components/LandingHeader'
 import { Sidebar } from './components/Sidebar'
 import { hasSession, isLive, needsLogin } from './core/api'
+import { PanelPage } from './modules/panel/PanelPage'
 import { PhonePage } from './modules/phone/PhonePage'
 import { topicFromHash } from './modules/phone/link'
 import { LoginPage } from './modules/login/LoginPage'
@@ -44,6 +45,7 @@ export default function App() {
   if (topic) return <PhonePage topic={topic} />
   if (session === 'checking') return null
   if (session === 'out') return <LoginPage onDone={() => setSession('in')} />
+  if (window.location.hash === '#/panel') return <PanelPage /> // dans la fenêtre par-dessus le jeu
   return <Dashboard />
 }
 

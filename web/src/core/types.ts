@@ -736,7 +736,45 @@ export interface ObsItemChange { visible?: boolean; rect?: ObsRect; move?: 1 | -
 
 // ── Raccourcis clavier et Stream Deck ─────────────────────
 
-export type ShortcutGroup = 'scene' | 'sound' | 'live' | 'mode'
+// ── Panneau par-dessus le jeu (agent/internal/panel et mixer) ──
+
+export interface PanelSettings {
+  /** Une version discrète reste affichée quand on referme le panneau */
+  keep: boolean
+  keepChat: boolean
+  /** Absent des captures d'écran, donc du live */
+  hidden: boolean
+}
+
+export interface PanelOverview {
+  available: boolean
+  state: 'open' | 'kept' | 'closed'
+  /** Le jeu s'est réduit en ouvrant le panneau (plein écran exclusif) */
+  minimized: boolean
+  error: string
+  settings: PanelSettings
+}
+
+/** En %, sauf gpuTemp (°C) et fps ; null : inconnu */
+export interface PanelStats {
+  cpu: number
+  ram: number
+  gpu: number | null
+  gpuTemp: number | null
+  fps: number | null
+  game: string
+  needsAdmin: boolean
+}
+
+export interface PanelSound {
+  /** null : aucune sortie audio */
+  master: { volume: number; muted: boolean } | null
+  apps: { id: string; name: string; volume: number; muted: boolean; active: boolean }[]
+}
+
+export interface PanelNow { stats: PanelStats; sound: PanelSound | null }
+
+export type ShortcutGroup = 'panel' | 'scene' | 'sound' | 'live' | 'mode'
 
 export interface ShortcutAction {
   id: string

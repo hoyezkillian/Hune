@@ -14,9 +14,11 @@ const groups: { id: ShortcutGroup; title: string }[] = [
   { id: 'sound', title: 'Couper ou remettre un son' },
   { id: 'live', title: 'Live et enregistrement' },
   { id: 'mode', title: 'Modes' },
+  { id: 'panel', title: 'Par-dessus le jeu' },
 ]
 
 const hints: Record<string, string> = {
+  'panel:toggle': 'L’ouvre, ou te ramène au jeu.',
   'live:stream': 'Le lance ou l’arrête. Appuie deux fois, pour éviter les accidents.',
   'live:record': 'Le lance ou l’arrête.',
   'live:replay': 'Enregistre les dernières secondes dans une vidéo.',
@@ -68,7 +70,7 @@ function Keyboard({ data, reload }: { data: ShortcutsOverview; reload: () => voi
   )
 }
 
-function ActionRow({ action: a, enabled, choosing, busy, onChoose, onCancel, onSave }: {
+export function ActionRow({ action: a, enabled, choosing, busy, onChoose, onCancel, onSave }: {
   action: ShortcutAction; enabled: boolean; choosing: boolean; busy: boolean; onChoose: () => void; onCancel: () => void; onSave: (keys: string) => void
 }) {
   const note = a.error || (a.missing ? 'Introuvable : OBS est fermé, ou elle a été supprimée.' : hints[a.id])

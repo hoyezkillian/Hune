@@ -7,6 +7,7 @@ const action = (group: ShortcutGroup, id: string, label: string, keys = '', more
 let state: ShortcutsOverview = {
   keyboard: true,
   actions: [
+    action('panel', 'toggle', 'Panneau Hune'),
     action('scene', 'Ça commence', 'Ça commence', 'Ctrl+Shift+1'),
     action('scene', 'En jeu', 'En jeu', 'Ctrl+Shift+2', { on: true }),
     action('scene', 'Mon écran', 'Mon écran'),
@@ -29,6 +30,15 @@ const listeners = new Set<() => void>()
 export const demoShortcuts = {
   get state() { return state },
   subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } },
+  /** Montrer une scène, couper un son, lancer un enregistrement : seul l'affichage change. */
+  run(id: string) {
+    const a = state.actions.find((x) => x.id === id)
+    if (!a || id === 'live:replay') return a ? 'moment enregistré' : ''
+    const on = a.group === 'scene' || !a.on
+    state = { ...state, actions: state.actions.map((x) => (x.id === id ? { ...x, on } : a.group === 'scene' && x.group === 'scene' ? { ...x, on: false } : x)) }
+    listeners.forEach((l) => l())
+    return a.group === 'scene' ? 'affichée' : a.group === 'sound' ? (on ? 'son coupé' : 'son remis') : on ? 'lancé' : 'arrêté'
+  },
   save(keys: Record<string, string>) {
     for (const [id, k] of Object.entries(keys)) {
       const other = k && state.actions.find((a) => a.keys === k && a.id !== id)

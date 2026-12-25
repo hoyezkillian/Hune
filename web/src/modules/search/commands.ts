@@ -92,6 +92,8 @@ const places: Command[] = [
   { id: 'vods', title: 'Revoir mes anciens lives', sub: 'Studio', words: 'rediffusions vod replay videos clips passes', icon: 'twitch', route: 'stream', anchors: ['vods'] },
   { id: 'twitch-setup', title: 'Connecter ma chaîne Twitch', sub: 'Studio', words: 'brancher compte regler reglages lier', icon: 'twitch', route: 'stream', anchors: ['twitch-setup'] },
   // Gaming
+  { id: 'panel', title: 'Afficher Hune par-dessus mon jeu', sub: 'Gaming, En jeu', words: 'overlay superposition panneau dessus devant fenetre jeu alt tab raccourci fps performances', icon: 'gamepad', route: 'gaming', anchors: ['panel'] },
+  { id: 'mixer', title: 'Régler le son de chaque appli', sub: 'Gaming, En jeu', words: 'volume mixer melangeur baisser monter couper musique spotify discord son bruit application', icon: 'gamepad', route: 'gaming', anchors: ['panel'] },
   { id: 'tonight', title: 'Choisir à quoi jouer ce soir', sub: 'Gaming', words: 'joue idee suggestion ennui quel jeu proposer conseil', icon: 'gamepad', route: 'gaming', anchors: ['tonight'] },
   { id: 'deals', title: 'Voir les promos de mes envies Steam', sub: 'Gaming', words: 'promo promotion solde soldes reduction prix pas cher acheter liste souhaits wishlist jeux', icon: 'gamepad', route: 'gaming', anchors: ['deals'] },
   { id: 'library', title: 'Voir tous mes jeux', sub: 'Gaming', words: 'bibliotheque steam liste jeu', icon: 'gamepad', route: 'gaming', anchors: ['library'] },

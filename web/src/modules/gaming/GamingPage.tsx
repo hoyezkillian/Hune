@@ -11,6 +11,7 @@ import { timeAgo } from '../../core/format'
 import type { Game, Tutorial } from '../../core/types'
 import { gamingArt } from './art'
 import { hoursOf } from './format'
+import { PanelCard } from '../panel/PanelCard'
 import { DealsCard } from './DealsCard'
 import { GamePanel } from './GamePanel'
 import { GamingSettingsCard } from './GamingSettingsCard'
@@ -90,6 +91,9 @@ export function GamingPage() {
                 <DealsCard />
               </div>
             </>,
+          },
+          {
+            id: 'ingame', label: 'En jeu', content: <PanelCard />,
           },
           {
             id: 'games', label: 'Mes jeux et tutos', content: <>

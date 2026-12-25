@@ -17,6 +17,8 @@ import { demoObs, demoShot, demoSource } from './mockObs'
 import type { ObsSource, ObsState } from './types'
 import { demoShortcuts } from './mockShortcuts'
 import type { ShortcutsOverview } from './types'
+import { demoPanel } from './mockPanel'
+import type { PanelNow, PanelOverview, PanelSettings } from './types'
 import { modeChoices, modesOverview } from './mockModes'
 import { twitchOverview } from './mockTwitch'
 import { clipsOverview, editorOverview, publishStatus } from './mockEditor'
@@ -466,7 +468,29 @@ export function useShortcuts() {
 export const saveShortcuts = async (keys: Record<string, string>) => (isLive ? send('PUT', '/api/shortcuts', { keys }) : demoShortcuts.save(keys))
 /** Rend les touches au clavier pendant qu'on en choisit de nouvelles */
 export const pauseShortcuts = async (on: boolean) => { if (isLive) await send('POST', '/api/shortcuts/pause', { on }) }
+/** Fait une action de raccourci, et dit ce qui s'est passé */
+export const runShortcut = async (id: string) => (isLive ? (await send<{ message: string }>('POST', '/api/shortcuts/run', { id })).message : demoPanel.run(id))
 export const installDeckPlugin = () => send('POST', '/api/shortcuts/deck')
+
+// ── Panneau par-dessus le jeu ─────────────────────────────
+
+export function usePanel() {
+  const live = usePolled<PanelOverview>('/api/panel', demoPanel.overview, 3_000)
+  const demo = useSyncExternalStore(demoPanel.subscribe, () => demoPanel.overview)
+  return isLive ? live : { ...live, data: demo }
+}
+/** Performances, et son des applis quand le panneau est ouvert */
+export function usePanelNow(sound: boolean) {
+  const live = usePolled<PanelNow>(`/api/panel/now${sound ? '?sound=1' : ''}`, demoPanel.now, sound ? 1_000 : 2_000)
+  const demo = useSyncExternalStore(demoPanel.subscribe, () => demoPanel.now)
+  return isLive ? live : { ...live, data: demo }
+}
+export const savePanel = async (s: Partial<PanelSettings>) => { if (isLive) await send('PUT', '/api/panel', s); else demoPanel.save(s) }
+export const openPanel = () => send('POST', '/api/panel/open')
+/** id : '' pour tout le PC */
+export const setSound = async (c: { id: string; volume?: number; muted?: boolean }) => { if (isLive) await send('PUT', '/api/panel/sound', c); else demoPanel.sound(c) }
+/** Ouvre Hune en grand sur ce PC */
+export const openHune = () => send('POST', '/api/launch?mode=app')
 
 export const searchCategories = (q: string) =>
   isLive ? fetchJSON<TwitchCategory[]>(`/api/twitch/categories?q=${encodeURIComponent(q)}`) : Promise.resolve(q ? [{ id: '1245620', name: 'ELDEN RING', boxArtUrl: '' }] : [])
