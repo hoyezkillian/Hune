@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moduleIds, type ModuleId } from '../../core/prefs'
+import { moduleIds, type ModuleId } from '../../core/menu'
 import { applyProfileLayout, defaultLayout, STORAGE_KEY } from '../overview/layout'
 import { placeBubble, visible } from './place'
 import { hiddenFor, layoutFor, profileOf, profileIds, profiles, savedProfile, saveProfile } from './profiles'

@@ -17,7 +17,7 @@ export interface TourStep {
   frames: readonly string[]
 }
 
-const anchor = (id: string) => `#contenu [data-anchor="${id}"]`
+const anchor = (id: string) => '#contenu [data-anchor="' + id + '"]'
 
 const stops = {
   menu: {

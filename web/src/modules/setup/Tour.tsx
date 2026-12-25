@@ -1,7 +1,8 @@
 // La visite guidée : la page s'assombrit, le vrai bouton est encadré, une bulle dit à quoi il sert.
 // Tout est dans un <dialog> natif : la page derrière ne peut pas être cliquée par erreur
 // (« Lancer le live »…), le clavier reste dans la bulle, Échap quitte la visite.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { closeMenuEditing } from '../../components/menuEditing'
 import { usePrefs } from '../../core/prefs'
 import { showGuide } from './guide'
 import { placeBubble, visible, type Rect } from './place'
@@ -51,7 +52,9 @@ function useTarget(step: TourStep): Target | null {
       if (area && main && settled < 5) {
         settled++
         const fits = area.offsetHeight < window.innerHeight * 0.6
-        ;(fits ? area : main).scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+        // Le menu reste en place : inutile de faire bouger la page derrière lui.
+        const block = area.closest('.sidebar') ? 'nearest' : 'center'
+        ;(fits ? area : main).scrollIntoView({ block, inline: 'nearest', behavior: 'instant' })
       }
       if (!area && Date.now() - started < GIVE_UP_MS) return
       const next: Target = { step: step.id, area: area && rectOf(area), button: main && rectOf(main) }
@@ -98,13 +101,17 @@ export function Tour({ steps }: { steps: TourStep[] }) {
   const last = i === steps.length - 1
 
   useEffect(() => {
+    closeMenuEditing(true) // le menu en cours de rangement n'a plus ses liens
     if (!dialog.current?.open) dialog.current?.showModal()
   }, [])
   useEffect(() => next.current?.focus({ preventScroll: true }), [i])
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = bubble.current
-    if (el && (el.offsetWidth !== size.w || el.offsetHeight !== size.h)) setSize({ w: el.offsetWidth, h: el.offsetHeight })
-  })
+    if (!el) return
+    const measure = new ResizeObserver(() => setSize({ w: el.offsetWidth, h: el.offsetHeight }))
+    measure.observe(el)
+    return () => measure.disconnect()
+  }, [])
 
   const quit = () => showGuide(null)
   const go = (d: 1 | -1) => (d === 1 && last ? quit() : setI(Math.max(0, i + d)))

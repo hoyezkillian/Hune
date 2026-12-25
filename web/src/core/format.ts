@@ -25,7 +25,7 @@ export function formatGb(gb: number) {
   return gb >= 1000 ? `${dec(gb / 1000)} To` : `${dec(gb, gb < 10 ? 1 : 0)} Go`
 }
 
-const rtf = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' })
+const rtf = new Intl.RelativeTimeFormat('fr-FR', { numeric: 'auto' })
 export function timeAgo(iso: string) {
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60_000)
   if (minutes < 60) return rtf.format(-minutes, 'minute')

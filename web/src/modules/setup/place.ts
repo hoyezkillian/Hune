@@ -23,15 +23,20 @@ export function visible(r: Rect, screen: { w: number; h: number }, pad: number):
 export function placeBubble(area: Rect | null, button: Rect | null, bubble: { w: number; h: number }, screen: { w: number; h: number }): { x: number; y: number; side: Side } {
   const maxX = screen.w - bubble.w - MARGIN
   const maxY = screen.h - bubble.h - MARGIN
-  for (const r of [area, button]) {
-    if (!r) continue
-    const midX = clamp(r.x + r.w / 2 - bubble.w / 2, MARGIN, maxX)
-    const midY = clamp(r.y + r.h / 2 - bubble.h / 2, MARGIN, maxY)
-    if (r.x + r.w + GAP <= maxX) return { x: r.x + r.w + GAP, y: midY, side: 'right' }
-    if (r.y + r.h + GAP <= maxY) return { x: midX, y: r.y + r.h + GAP, side: 'below' }
-    if (r.y - GAP - bubble.h >= MARGIN) return { x: midX, y: r.y - GAP - bubble.h, side: 'above' }
-    if (r.x - GAP - bubble.w >= MARGIN) return { x: r.x - GAP - bubble.w, y: midY, side: 'left' }
+  const around = (r: Rect, order: Exclude<Side, 'over'>[], centered: boolean) => {
+    const x = clamp(centered ? r.x + r.w / 2 - bubble.w / 2 : r.x, MARGIN, maxX)
+    const y = clamp(r.y + r.h / 2 - bubble.h / 2, MARGIN, maxY)
+    const spots = {
+      right: { x: r.x + r.w + GAP, y, fits: r.x + r.w + GAP <= maxX },
+      left: { x: r.x - GAP - bubble.w, y, fits: r.x - GAP - bubble.w >= MARGIN },
+      below: { x, y: r.y + r.h + GAP, fits: r.y + r.h + GAP <= maxY },
+      above: { x, y: r.y - GAP - bubble.h, fits: r.y - GAP - bubble.h >= MARGIN },
+    }
+    const side = order.find((s) => spots[s].fits)
+    return side && { x: spots[side].x, y: spots[side].y, side }
   }
+  const spot = (area && around(area, ['right', 'below', 'above', 'left'], true)) || (button && around(button, ['below', 'right', 'above', 'left'], false))
+  if (spot) return spot
   const target = button ?? area
   // Aucune place autour (petit écran) : le bas de l'écran, ou le haut si le bouton est en bas.
   if (target) return { x: clamp(screen.w - bubble.w - MARGIN, MARGIN, maxX), y: target.y + target.h / 2 > screen.h / 2 ? MARGIN : Math.max(MARGIN, maxY), side: 'over' }

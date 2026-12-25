@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultPrefs, parsePrefs } from './prefs'
+import { defaultPrefs, menuWidth, parsePrefs } from './prefs'
 
 describe('parsePrefs', () => {
   it('falls back to the defaults when nothing or garbage is saved', () => {
@@ -10,7 +10,7 @@ describe('parsePrefs', () => {
 
   it('keeps valid values and replaces invalid ones', () => {
     expect(parsePrefs(JSON.stringify({ icons: 12, text: 'large', menuHints: false, motion: 'no', ascii: false })))
-      .toEqual({ ...defaultPrefs, icons: 12, text: 'large', menuHints: false, motion: true, ascii: false, menu: true, hidden: [] })
+      .toEqual({ ...defaultPrefs, icons: 12, text: 'large', menuHints: false, ascii: false })
     expect(parsePrefs(JSON.stringify({ text: 'small', menu: false }))).toEqual({ ...defaultPrefs, text: 'small', menu: false })
     expect(parsePrefs(JSON.stringify({ icons: 18, text: 'huge' }))).toEqual(defaultPrefs)
   })
@@ -24,5 +24,11 @@ describe('parsePrefs', () => {
   it('keeps only known modules in the hidden list', () => {
     expect(parsePrefs(JSON.stringify({ hidden: ['stream', 'nope', 'stream', 3] })).hidden).toEqual(['stream'])
     expect(parsePrefs(JSON.stringify({ hidden: 'stream' })).hidden).toEqual([])
+  })
+
+  it('reads the menu choices and refuses impossible ones', () => {
+    expect(parsePrefs(JSON.stringify({ menuSpace: 'airy', menuWidth: 9000, iconFrames: false, footHidden: ['theme', 'settings'] })))
+      .toEqual({ ...defaultPrefs, menuSpace: 'airy', menuWidth: menuWidth.max, iconFrames: false, footHidden: ['theme'] })
+    expect(parsePrefs(JSON.stringify({ menuSpace: 'huge', menuWidth: '300', footHidden: 'theme' }))).toEqual(defaultPrefs)
   })
 })

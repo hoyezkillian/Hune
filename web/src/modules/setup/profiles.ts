@@ -1,6 +1,6 @@
 // « Tu fais quoi avec ton PC ? » : chaque réponse règle le menu, les couleurs proposées et la
 // vue d'ensemble. Rien n'est supprimé : tout se change ensuite dans les Réglages.
-import { moduleIds, type ModuleId } from '../../core/prefs'
+import { moduleIds, type ModuleId } from '../../core/menu'
 import type { PaletteId } from '../../core/palettes'
 import { catalog, type Placed, type WidgetId } from '../overview/layout'
 

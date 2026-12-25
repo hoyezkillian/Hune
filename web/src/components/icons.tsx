@@ -32,3 +32,14 @@ export const IconScissors = () => <svg {...base}><circle cx="6" cy="6" r="3" /><
 export const IconGrip = () => <svg {...base} strokeWidth={2.6}><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" /></svg>
 export const IconClose = () => <svg {...base}><path d="M6 6l12 12M18 6 6 18" /></svg>
 export const IconPlus = () => <svg {...base}><path d="M12 5v14M5 12h14" /></svg>
+// Icônes au choix dans « Personnaliser le menu »
+export const IconStar = () => <svg {...base}><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z" /></svg>
+export const IconHeart = () => <svg {...base}><path d="M12 20s-8-4.7-8-10.6A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.4C20 15.3 12 20 12 20Z" /></svg>
+export const IconFolder = () => <svg {...base}><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2.5 3h8A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11Z" /></svg>
+export const IconMusic = () => <svg {...base}><path d="M9 18V5l11-2v13" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></svg>
+export const IconCamera = () => <svg {...base}><rect x="3" y="7" width="13" height="11" rx="2" /><path d="m16 11 5-3v9l-5-3" /></svg>
+export const IconChat = () => <svg {...base}><path d="M4 5h16v11H11l-4 4v-4H4V5Z" /><path d="M8 9h8M8 12.5h5" /></svg>
+export const IconRocket = () => <svg {...base}><path d="M9 15c0-6 4-11 11-11 0 7-5 11-11 11Zm0 0-3-3 2.5-3.5M9 15l3 3 3.5-2.5M7 17l-3 3" /><circle cx="14.5" cy="9.5" r="1.4" /></svg>
+export const IconCup = () => <svg {...base}><path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5V9ZM17 10h1.5a2.5 2.5 0 0 1 0 5H17M9 3v2.5M13 3v2.5" /></svg>
+export const IconEye = () => <svg {...base}><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.8" /></svg>
+export const IconEyeOff = () => <svg {...base}><path d="M9.5 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.7 3.4M6 7.5A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.200-1M4 4l16 16" /></svg>

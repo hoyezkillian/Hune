@@ -2,13 +2,15 @@
 import { useState } from 'react'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { Card, PageHero } from '../../components/ui'
+import { iconSizes, menuSpaces } from '../../components/menuChoices'
+import { editMenu } from '../../components/menuEditing'
 import { setAutostart, useAutostart } from '../../core/api'
 import { goTo } from '../../core/goto'
-import { moduleGroups } from '../../core/modules'
-import { defaultPrefs, setPrefs, usePrefs, type IconSize } from '../../core/prefs'
+import { defaultPrefs, setPrefs, usePrefs } from '../../core/prefs'
 import { defaultLayout, saveLayout } from '../overview/layout'
 import { showGuide } from '../setup/guide'
 import { PhoneCard } from '../phone/PhoneCard'
+import { ReportCard } from '../report/ReportCard'
 import { ColorsCard } from './ColorsCard'
 import { Choice, Row } from './fields'
 import { settingsArt } from './art'
@@ -57,21 +59,10 @@ export function SettingsPage() {
 
         <ColorsCard />
 
-        <Card title="Taille">
-          <ul className="settings-list">
-            <Row label="Taille des icônes du menu" hint="Les icônes de la barre de gauche.">
-              <Choice<IconSize> label="Taille des icônes" value={prefs.icons} options={[{ value: 20, text: '20 px' }, { value: 16, text: '16 px' }, { value: 12, text: '12 px' }]} onChange={(icons) => setPrefs({ icons })} />
-            </Row>
-            <Row label="Taille du texte" hint="Dans les pages et dans le menu.">
-              <Choice label="Taille du texte" value={prefs.text} options={[{ value: 'small', text: 'Petit' }, { value: 'normal', text: 'Normal' }, { value: 'large', text: 'Grand' }]} onChange={(text) => setPrefs({ text })} />
-            </Row>
-          </ul>
-        </Card>
-
         <Card title="Confort">
           <ul className="settings-list">
-            <Row label="Explications dans le menu" hint="La petite ligne sous chaque module.">
-              <Choice label="Explications dans le menu" value={prefs.menuHints} options={onOff} onChange={(menuHints) => setPrefs({ menuHints })} />
+            <Row label="Taille du texte" hint="Dans les pages et dans le menu.">
+              <Choice label="Taille du texte" value={prefs.text} options={[{ value: 'small', text: 'Petit' }, { value: 'normal', text: 'Normal' }, { value: 'large', text: 'Grand' }]} onChange={(text) => setPrefs({ text })} />
             </Row>
             <Row label="Animations" hint="« Non » pour un affichage plus calme.">
               <Choice label="Animations" value={prefs.motion} options={onOff} onChange={(motion) => setPrefs({ motion })} />
@@ -82,24 +73,21 @@ export function SettingsPage() {
           </ul>
         </Card>
 
-        <Card anchor="menu-modules" title="Mes modules" className="module-card">
-          <p className="muted small customize-help">Décoche ce qui ne te sert pas : le menu devient plus court. Rien n’est supprimé, et la recherche le retrouve toujours.</p>
-          <div className="module-choices">
-            {moduleGroups.map((g) => (
-              <fieldset key={g.title} className="module-choice">
-                <legend className="side-title">{g.title}</legend>
-                {g.modules.map((m) => {
-                  const on = !prefs.hidden.includes(m.id)
-                  return (
-                    <label key={m.id} className="check">
-                      <input type="checkbox" checked={on} onChange={() => setPrefs({ hidden: on ? [...prefs.hidden, m.id] : prefs.hidden.filter((id) => id !== m.id) })} />
-                      <span><b>{m.label}</b><span className="muted small">{m.sub}</span></span>
-                    </label>
-                  )
-                })}
-              </fieldset>
-            ))}
-          </div>
+        <Card anchor="menu-modules" title="Menu de gauche">
+          <ul className="settings-list">
+            <Row label="Ton menu" hint="Déplace, renomme ou masque ce que tu veux. Rien n’est supprimé.">
+              <button type="button" className="button button-sm button-primary" onClick={editMenu}>Personnaliser le menu</button>
+            </Row>
+            <Row label="Espace entre les lignes" hint="Plus d’air, ou plus de lignes à l’écran.">
+              <Choice label="Espace entre les lignes" value={prefs.menuSpace} options={menuSpaces} onChange={(menuSpace) => setPrefs({ menuSpace })} />
+            </Row>
+            <Row label="Taille des icônes" hint="Les icônes du menu.">
+              <Choice label="Taille des icônes" value={prefs.icons} options={iconSizes} onChange={(icons) => setPrefs({ icons })} />
+            </Row>
+            <Row label="Explications" hint="La petite ligne sous chaque module.">
+              <Choice label="Explications dans le menu" value={prefs.menuHints} options={onOff} onChange={(menuHints) => setPrefs({ menuHints })} />
+            </Row>
+          </ul>
         </Card>
 
         <Card title="Vue d’ensemble" action={<a href="#/overview">Ouvrir</a>}>
@@ -122,10 +110,13 @@ export function SettingsPage() {
             </Row>
           </ul>
         </Card>
+
+        <ReportCard />
       </div>
 
+      {/* Le rangement du menu est gardé : il a son propre « Tout remettre par défaut » */}
       <p className="settings-reset">
-        <button type="button" className="linklike" onClick={() => setPrefs(defaultPrefs)}>Remettre l’affichage par défaut</button>
+        <button type="button" className="linklike" onClick={() => setPrefs({ ...defaultPrefs, families: prefs.families, names: prefs.names, moduleIcons: prefs.moduleIcons, hidden: prefs.hidden, footHidden: prefs.footHidden })}>Remettre l’affichage par défaut</button>
       </p>
     </>
   )

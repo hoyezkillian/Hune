@@ -32,6 +32,7 @@ export function WelcomeDialog() {
 
   useEffect(() => {
     if (!ref.current?.open) ref.current?.showModal()
+    ref.current?.focus() // et pas la première carte, qui aurait l'air déjà choisie
   }, [])
 
   const choose = (id: ProfileId) => {
@@ -59,7 +60,7 @@ export function WelcomeDialog() {
   const colors: PaletteId[] = [...new Set<PaletteId>([before.palette, suggested ?? 'hune', 'hune'])]
 
   return (
-    <dialog ref={ref} className="welcome" aria-labelledby="welcome-title" onCancel={(e) => { e.preventDefault(); cancel() }}>
+    <dialog ref={ref} className="welcome" tabIndex={-1} aria-labelledby="welcome-title" onCancel={(e) => { e.preventDefault(); cancel() }}>
       <div className="welcome-head">
         <img src={logoUrl} alt="" width={44} height={44} />
         <div>
