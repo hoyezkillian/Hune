@@ -83,10 +83,12 @@ func trash(path string) error {
 	return nil
 }
 
-func binInfo() Bin     { return Bin{} }
-func openBin() error   { return errors.New("non géré") }
-func emptyBin() error  { return errors.New("à vider depuis le bureau") }
-func restartPC() error { return errors.New("non géré") }
+func binInfo() Bin              { return Bin{} }
+func openBin() error            { return errors.New("non géré") }
+func emptyBin() error           { return errors.New("à vider depuis le bureau") }
+func restartPC() error          { return errors.New("non géré") }
+func shutdownPC() error         { return errors.New("non géré") }
+func openSettings(string) error { return errors.New("non géré") }
 
 func askClose(_ context.Context, pids []int32) {
 	for _, p := range pids {

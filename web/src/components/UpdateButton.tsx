@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { applyUpdate, checkUpdateNow, isLive, useUpdate } from '../core/api'
+import { useEffect, useState } from 'react'
+import { applyUpdate, checkUpdateNow, isLive, onUpdateChecked, useUpdate } from '../core/api'
 import { setPrefs } from '../core/prefs'
 import type { UpdateInfo } from '../core/types'
 import { IconDownload } from './icons'
@@ -13,6 +13,7 @@ export function UpdateButton() {
   const [checking, setChecking] = useState(false)
   const [state, setState] = useState<{ busy: boolean; error: string }>({ busy: false, error: '' })
   const data = checked ?? polled
+  useEffect(() => onUpdateChecked(setChecked), [])
 
   // Site de démo : pas d'agent, on affiche la dernière version publiée au moment du build.
   if (!isLive) {
@@ -24,7 +25,7 @@ export function UpdateButton() {
   async function verify() {
     setChecking(true)
     try {
-      setChecked(await checkUpdateNow())
+      await checkUpdateNow()
     } catch {
       /* l'agent ne répond pas : on garde l'affichage actuel */
     } finally {

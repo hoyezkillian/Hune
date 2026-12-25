@@ -178,3 +178,21 @@ func askClose(ctx context.Context, pids []int32) {
 func restartPC() error {
 	return hidden(context.Background(), "shutdown.exe", "/r", "/t", "0").Run()
 }
+
+// shutdownPC : délai 0 pour la même raison. Un travail non enregistré retient l'extinction.
+func shutdownPC() error {
+	return hidden(context.Background(), "shutdown.exe", "/s", "/t", "0").Run()
+}
+
+// openSettings ouvre une page des Paramètres de Windows (adresse prise dans settingsPages).
+func openSettings(uri string) error {
+	dir, err := windows.GetWindowsDirectory()
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(filepath.Join(dir, "explorer.exe"), uri)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	return cmd.Process.Release()
+}

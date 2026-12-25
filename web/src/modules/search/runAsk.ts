@@ -1,5 +1,5 @@
 // Faire ce que l'utilisateur a choisi dans Ctrl+K (voir asks.ts), et le raconter en phrases simples.
-import { addStreamIdea, closePanel, emptyRecycleBin, isLive, launchObs, openPanel, openRecycleBin, reopenStash, restartComputer, runBackup, runMode, runOnce, send, sendObs, setSound, tidyUp } from '../../core/api'
+import { addStreamIdea, checkUpdateNow, closePanel, emptyRecycleBin, isLive, launchObs, openPanel, openRecycleBin, openWindowsSettings, readGpuTemp, reopenStash, restartComputer, runBackup, runMode, runOnce, send, sendObs, setSound, shutdownComputer, tidyUp } from '../../core/api'
 import type { ModeItem, ModeProgram, ModeResult } from '../../core/types'
 import { demoResults, summary } from '../modes/modes'
 import { reopenSummary, tidySummary } from '../tidy/tidy'
@@ -17,6 +17,9 @@ async function apps(open: ModeItem[], close: ModeProgram[]): Promise<ModeResult[
 }
 
 const done = (line: string): Outcome => ({ ok: true, lines: [line] })
+
+// Repères prudents : une carte graphique récente ralentit d'elle-même vers 85 à 90 °C.
+const hot = (t: number) => (t >= 85 ? 'C’est très chaud. Vérifie que l’air circule bien et enlève la poussière.' : t >= 75 ? 'C’est chaud, mais normal pendant un jeu.' : 'Tout va bien.')
 
 async function perform(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
   switch (job.kind) {
@@ -63,17 +66,33 @@ async function perform(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
     case 'empty-bin': await emptyRecycleBin(); return done('La corbeille est vide.')
     case 'open-bin': await openRecycleBin(); return done('La corbeille est ouverte.')
     case 'restart': await restartComputer(); return done('Ton PC va redémarrer.')
+    case 'shutdown': await shutdownComputer(); return done('Ton PC va s’éteindre.')
+    case 'windows-settings': await openWindowsSettings(job.page); return done(job.page === 'update' ? 'Les mises à jour de Windows sont ouvertes.' : 'Les imprimantes sont ouvertes dans Windows.')
+    case 'check-update': {
+      const u = await checkUpdateNow()
+      if (u.error) return { ok: false, lines: ['Impossible de vérifier : regarde ta connexion Internet, puis réessaie.'] }
+      if (!u.supported) return done('Cette copie de Hune est une version de développement : rien à mettre à jour.')
+      return done(u.available ? `Hune ${u.latest} est sortie. Clique sur « Mettre à jour » en bas du menu.` : `Hune est à jour (${u.current}).`)
+    }
+    case 'temperature': {
+      const t = await readGpuTemp()
+      if (t === null) return { ok: false, lines: ['Hune ne peut pas lire la température de ce PC. Pour l’instant, il lit seulement les cartes graphiques NVIDIA.'] }
+      const lines = [`Carte graphique : ${Math.round(t)} °C.`, hot(t)]
+      if (!isLive) lines.push('Démo : ce chiffre est un exemple.')
+      return { ok: true, lines }
+    }
     case 'backup': await runBackup(job.id); return done(`La sauvegarde « ${job.name} » est lancée. Son résultat s’affiche dans HUNE Network.`)
     case 'game': window.location.href = `steam://rungameid/${job.appId}`; return done(`Steam lance ${job.name}.`)
   }
 }
 
 // Ce qui se manipule aussi en démo : fausses scènes, faux sons, faux programmes.
-const inDemo = ['mode', 'apps', 'prepare-live', 'scene', 'sound', 'volume', 'tidy', 'tidy-back']
+const inDemo = ['mode', 'apps', 'prepare-live', 'scene', 'sound', 'volume', 'tidy', 'tidy-back', 'temperature']
 
 export async function runAsk(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
   if (!isLive && !inDemo.includes(job.kind)) return done('Démo : dans l’application, Hune l’aurait fait pour de vrai.')
   const out = await perform(job)
+  if (job.kind === 'temperature') return out
   if (!isLive) out.lines.push('Démo : rien n’a bougé sur ton PC.')
   return out
 }
