@@ -8,7 +8,7 @@ La **hune**, c'est la plateforme en haut du mât d'un navire, d'où l'on surveil
 |---|---|
 | **Mon PC** | « Pourquoi mon PC rame ? » et « Nettoyer mon PC » (fichiers temporaires, vieux téléchargements, doublons) |
 | **HUNE Security** | « C'est une arnaque ? », connexions, ports, antivirus, pare-feu, score de risque, historique |
-| **HUNE Network** | processeur, mémoire, disques, réseau, programmes gourmands, sauvegardes |
+| **HUNE Network** | processeur (et sa température, si ton PC la donne), mémoire, disques, réseau, programmes gourmands, sauvegardes |
 | **Tout ranger** | Les applis et les onglets qui traînent, rangés en un clic et rouverts quand tu veux |
 | **Outils** | Alléger une vidéo pour Discord, convertir, assembler des PDF, capturer l'écran, ranger tes téléchargements |
 | **Modes** | Jeu, Travail ou Soirée : tes applis s'ouvrent et se ferment en un clic |
