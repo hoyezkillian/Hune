@@ -48,7 +48,7 @@ jobs:
       - run: go test -v ./internal/actions
         env:
           HUNE_SYSTEM_TESTS: '1'
-      - run: go test ./internal/live ./internal/savings ./cmd/hune
+      - run: go test ./internal/live ./internal/savings ./internal/transfer ./cmd/hune
       - run: go test -v ./internal/shortcuts
       - run: go test -v ./internal/panel ./internal/mixer
       - run: go test -v ./internal/autostart
