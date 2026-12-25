@@ -53,6 +53,10 @@ describe('visite guidée', () => {
     }
   })
 
+  it('saute une page retirée du menu', () => {
+    expect(stepsFor('games', ['gaming']).map((s) => s.id)).toEqual(['menu', 'ask', 'gameMode', 'yours', 'settings'])
+  })
+
   it('vise des cartes qui existent encore', () => {
     for (const area of allSteps.flatMap((s) => [s.area, ...(s.setup ? [s.setup.area] : [])])) {
       const id = /data-anchor="([^"]+)"/.exec(area)?.[1]

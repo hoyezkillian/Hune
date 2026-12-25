@@ -106,7 +106,10 @@ const middle: Record<ProfileId, readonly StopId[]> = {
   all: ['slow', 'files', 'scam'],
 }
 
-export const stepsFor = (id: ProfileId): TourStep[] =>
-  (['menu', 'ask', ...middle[id], 'yours', 'settings'] as const).map((s) => stops[s])
+/** Une page que la personne vient de retirer de son menu n'est pas visitée. */
+export const stepsFor = (id: ProfileId, hidden: readonly string[] = []): TourStep[] =>
+  (['menu', 'ask', ...middle[id], 'yours', 'settings'] as const)
+    .map((s): TourStep => stops[s])
+    .filter((s) => !s.route || !hidden.includes(s.route))
 
 export const allSteps: TourStep[] = Object.values(stops)

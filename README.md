@@ -63,6 +63,7 @@ Ce que fait le module HUNE Security :
 
 Les autres modules :
 
+- **Premier lancement guidé** : dis ce que tu fais avec ton PC (jeux, stream, travail ou un peu de tout) et Hune règle son menu et ses couleurs. Une courte visite encadre ensuite les vrais boutons et dit à quoi ils servent. À refaire quand tu veux depuis *Réglages* ;
 - **Vue d'ensemble personnalisable** : le bouton *Personnaliser* permet de déplacer les blocs directement sur la page, d'en ajouter ou d'en masquer (guide « Par où commencer », brief, machines, score de sécurité, espace disque, alertes, à traiter, vérificateur d'arnaque, stream, semaine de jeu, sauvegardes, raccourcis, compteur « Tu as économisé ») et de les mettre en demi ou pleine largeur. Le choix reste dans le navigateur.
 - **Demander à Hune (Ctrl+K)** : tape ce que tu veux avec tes mots. « Prépare mon live », « mon PC rame », « ferme Chrome et ouvre Spotify », « coupe mon micro » : Hune le fait. Il montre d'abord ce qu'il va faire et attend ton ok avant de fermer, supprimer, redémarrer ou passer en direct. Sinon, il ouvre la bonne page, au bon endroit. Tout est compris sur ton PC, sans IA ; si une phrase lui échappe et que ton IA est réglée, tu peux choisir « Demander à l'IA ».
 - **Mon PC** : « Pourquoi mon PC rame ? » donne les raisons en mots simples, avec un bouton pour chacune. « Nettoyer mon PC » trouve la place à gagner ; rien n'est supprimé sans ton accord, et les téléchargements et doublons vont dans la corbeille.

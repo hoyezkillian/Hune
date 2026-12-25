@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import type { Route } from '../../App'
 import { isLive } from '../../core/api'
+import { getPrefs } from '../../core/prefs'
 import { showGuide, useGuide } from './guide'
 import { stepsFor } from './tourSteps'
 import { shouldShowWelcome } from './steps'
@@ -25,6 +26,6 @@ export function FirstRun({ route }: { route: Route }) {
   }, [right])
 
   if (guide?.view === 'ask') return <WelcomeDialog />
-  if (guide?.view === 'tour') return <Tour steps={stepsFor(guide.profile)} />
+  if (guide?.view === 'tour') return <Tour steps={stepsFor(guide.profile, getPrefs().hidden)} />
   return null
 }
