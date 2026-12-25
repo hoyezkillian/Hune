@@ -515,7 +515,7 @@ select.input { font-family: var(--sans); }
 .setup-nav button:hover { background: var(--panel-2); color: var(--fg); }
 .setup-nav button[aria-current="step"] { border-color: var(--rule); background: var(--panel); color: var(--fg); }
 .setup-num { color: var(--dim); font-size: 13px; }
-.setup-check { margin-left: auto; color: var(--ok); font-weight: 700; }
+.setup-check { margin-left: auto; color: var(--dim); font-weight: 700; }
 .setup-body { display: grid; gap: 16px; }
 .setup-explain { margin: 0; color: var(--dim); line-height: 1.6; }
 .setup-list { display: grid; gap: 8px; margin: 0 0 12px; padding-left: 18px; line-height: 1.55; }

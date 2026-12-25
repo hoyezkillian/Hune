@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 // Dernière version publiée (tag git v*), affichée dans la barre latérale du site de démo.
 // Dans le .exe, c'est l'agent qui donne sa propre version via /api/update.
@@ -17,5 +17,6 @@ function lastTag(): string {
 export default defineConfig({
   plugins: [react()],
   base: './',
+  test: { css: true }, // css.test.ts relit les feuilles de style
   define: { __APP_VERSION__: JSON.stringify(lastTag()) },
 })
