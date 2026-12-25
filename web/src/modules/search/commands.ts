@@ -45,6 +45,7 @@ const places: Command[] = [
   { id: 'brief', title: 'Lire mon brief du matin', sub: 'Vue d’ensemble', words: 'resume journee jour actualiser nouvelles', icon: 'grid', route: 'overview', anchors: ['brief'] },
   { id: 'brief-setup', title: 'Changer l’heure du brief du matin', sub: 'Vue d’ensemble', words: 'regler reglages horaire discord', icon: 'grid', route: 'overview', anchors: ['brief-setup', 'brief'] },
   { id: 'menu-modules', title: 'Choisir les modules du menu', sub: 'Réglages', words: 'masquer cacher afficher enlever retirer remettre ranger organiser module menu barre gauche', icon: 'gear', route: 'settings', anchors: ['menu-modules'] },
+  { id: 'colors', title: 'Changer les couleurs de Hune', sub: 'Réglages', words: 'theme themes fond arriere plan degrade palette couleur bleu violet rose rouge orange vert ocean aurore personnaliser apparence', icon: 'theme', route: 'settings', anchors: ['colors'] },
   { id: 'autostart', title: 'Lancer Hune au démarrage de Windows', sub: 'Réglages', words: 'demarrer demarrage automatique automatiquement tout seul allumer allumage ordinateur pc session ouvrir', icon: 'gear', route: 'settings', anchors: ['startup'] },
   // Modes
   { id: 'mode-game', title: 'Passer mon PC en mode Jeu', sub: 'Modes', words: 'jouer gaming lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-game'] },
