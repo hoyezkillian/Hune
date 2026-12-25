@@ -46,7 +46,7 @@ const stops = {
     frames: art.panel,
   },
   live: {
-    id: 'live', route: 'stream', area: anchor('live'), button: '.live-go',
+    id: 'live', route: 'stream', area: `${anchor('live')}, ${anchor('twitch-needed')}`, button: '.live-go',
     title: 'Lance ton live d’ici', text: 'Titre, jeu, annonce : tout se règle au-dessus. Puis ce bouton te fait passer en direct.',
     frames: art.live,
   },

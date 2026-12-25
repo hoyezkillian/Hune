@@ -64,7 +64,7 @@ export function WelcomeDialog() {
       <div className="welcome-head">
         <img src={logoUrl} alt="" width={44} height={44} />
         <div>
-          <h2 id="welcome-title">Tu fais quoi avec ton PC ?</h2>
+          <h2 id="welcome-title">Tu fais quoi avec ton PC&nbsp;?</h2>
           <p className="muted">Hune s’arrange autour de toi. Tu pourras tout changer plus tard.</p>
         </div>
       </div>
