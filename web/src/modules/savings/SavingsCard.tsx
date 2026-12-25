@@ -19,7 +19,7 @@ function Week({ days }: { days: SavingsDay[] }) {
             {Array.from({ length: d.tabs }, (_, n) => <i key={`t${n}`} className="is-tab" />)}
             {Array.from({ length: d.apps }, (_, n) => <i key={`a${n}`} />)}
           </span>
-          <span className="mono">{dayName(d.day, 'short')}</span>
+          <span>{dayName(d.day, 'short')}</span>
         </div>
       ))}
     </div>

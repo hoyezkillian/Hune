@@ -5,7 +5,7 @@ import { Chart, CoreGrid } from '../../components/Chart'
 import { Fold } from '../../components/Help'
 import { Boxes, Card, Meter, PageHero, Stat, StatusDot } from '../../components/ui'
 import { useHardware, useHome, useSecurity, useSystem } from '../../core/api'
-import { formatGb, formatRate, formatUptime, levelFor, niceCeilBytes, pct } from '../../core/format'
+import { dec, formatGb, formatRate, formatUptime, levelFor, niceCeilBytes, pct } from '../../core/format'
 import { BackupsCard } from './BackupsCard'
 import { ProcessesCard } from './ProcessesCard'
 import { HardwareCard } from './HardwareCard'
@@ -26,7 +26,7 @@ export function HomePage() {
     return (
       <>
         <AsciiBackdrop art={rackArt} />
-        <PageHero path="home" title="HUNE Network" />
+        <PageHero title="HUNE Network" />
         <AgentError error={error} />
         {loading && <p className="empty">Chargement…</p>}
       </>
@@ -46,7 +46,6 @@ export function HomePage() {
       {/* les LED de la baie clignotent plus vite quand le CPU travaille */}
       <AsciiBackdrop art={rackArt} speed={0.5 + m.cpuPercent / 40} />
       <PageHero
-        path={`home/${machine.name}`}
         title="HUNE Network"
         intro="Vois ce que ton PC a dans le ventre, et mets tes dossiers à l’abri."
         aside={
@@ -67,7 +66,7 @@ export function HomePage() {
 
       <Boxes>
         <Stat label="Processeur" help="cpu" value={`${m.cpuPercent} %`} status={levelFor(m.cpuPercent)} sub={hw ? `${hw.cpu.cores} cœurs` : undefined} />
-        <Stat label="Mémoire" help="ram" value={`${m.ramUsedGb} / ${m.ramTotalGb} Go`} status={levelFor(ramPct)} sub={`${Math.round(ramPct)} % utilisés`} />
+        <Stat label="Mémoire" help="ram" value={`${dec(m.ramUsedGb)} / ${m.ramTotalGb.toLocaleString('fr-FR')} Go`} status={levelFor(ramPct)} sub={`${Math.round(ramPct)} % utilisés`} />
         <Stat label="Allumé depuis" value={formatUptime(machine.uptimeSeconds)} sub={machine.os} />
         <Stat label="Tâches en cours" help="tasks" value={m.processes} />
       </Boxes>
@@ -78,9 +77,9 @@ export function HomePage() {
       </Card>
 
       <div className="grid-2 mt">
-        <Card anchor="memory" title="Mémoire" help="ram" action={<span className="mono muted">{m.ramUsedGb} / {m.ramTotalGb} Go</span>}>
+        <Card anchor="memory" title="Mémoire" help="ram" action={<span className="mono muted">{dec(m.ramUsedGb)} / {m.ramTotalGb.toLocaleString('fr-FR')} Go</span>}>
           <p className="kv-row">
-            <span>libre <b>{(m.ramTotalGb - m.ramUsedGb).toFixed(1)} Go</b></span>
+            <span>libre <b>{dec(m.ramTotalGb - m.ramUsedGb)} Go</b></span>
           </p>
           <Chart series={[{ label: 'RAM', values: m.ramHistory }]} max={100} format={percent} intervalSeconds={step} height={110} ticks={2} />
         </Card>

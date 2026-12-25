@@ -50,7 +50,7 @@ export function StreamPage() {
     return (
       <>
         <AsciiBackdrop art={streamArt} />
-        <PageHero path="stream" title="HUNE Studio" />
+        <PageHero title="HUNE Studio" />
         <AgentError error={error} />
         {!error && <p className="empty">Chargement…</p>}
       </>
@@ -62,10 +62,9 @@ export function StreamPage() {
     <>
       <AsciiBackdrop art={streamArt} speed={live ? 1.6 : 1} />
       <PageHero
-        path={`stream/${tw.channel || 'twitch'}`}
         title="HUNE Studio"
         intro="Toute ta régie sur un seul écran : tes scènes, ton chat, ton live."
-        lede={tw.user ? tw.user.displayName : undefined}
+        who={tw.user ? tw.user.displayName : undefined}
         aside={
           <>
             {live ? <span className="pill"><span className="status-dot" aria-hidden />en direct · {live.viewerCount}</span> : tw.configured && <span className="pill">hors ligne</span>}
@@ -131,7 +130,7 @@ export function StreamPage() {
           {
             id: 'results', label: 'Revoir', content: <>
               <Boxes>
-                <Stat label="Lives · 30 j" value={tw.stats.streams30d} sub={`${tw.stats.hours30d} h de live`} />
+                <Stat label="Lives · 30 j" value={tw.stats.streams30d} sub={`${tw.stats.hours30d.toLocaleString('fr-FR')} h de live`} />
                 <Stat label="Vues des rediffusions · 30 j" value={tw.stats.views30d} sub={`${tw.vods.length} en ligne`} />
                 <Stat label="Spectateurs en moyenne" value={tw.stats.avgViewers30d || '—'} sub="sur 30 jours" />
                 <Stat label="Record de spectateurs" value={tw.stats.peakViewers30d || '—'} sub="sur 30 jours" />

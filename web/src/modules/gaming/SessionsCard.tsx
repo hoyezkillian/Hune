@@ -58,7 +58,7 @@ export function SessionsCard({ sessions, current, stats, fps, onSelect }: {
           {stats.daysMinutes.map((m, i) => (
             <div key={days[i]} className={`week-bar ${i === today ? 'is-today' : ''}`} title={`${days[i]} : ${duration(m)}`}>
               <span className="week-fill" style={{ height: `${(m / top) * 100}%` }} />
-              <span className="week-day mono">{days[i]}</span>
+              <span className="week-day">{days[i]}</span>
             </div>
           ))}
         </div>
@@ -73,7 +73,7 @@ export function SessionsCard({ sessions, current, stats, fps, onSelect }: {
               <li key={s.id}>
                 <button type="button" className="item-top rowbtn" onClick={() => onSelect(s.appId)}>
                   <span><b>{s.name}</b> <span className="muted small">· {when(s.start, now)}</span></span>
-                  <span className="mono small">{duration(s.minutes)}</span>
+                  <span className="small">{duration(s.minutes)}</span>
                 </button>
                 <details className="session-detail muted small"><summary>{comfort(s)}</summary>{details(s)}</details>
               </li>

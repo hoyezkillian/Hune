@@ -1,3 +1,4 @@
+import { dec } from '../../core/format'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Chart } from '../../components/Chart'
 import { DiscordHowTo, Help, HowTo } from '../../components/Help'
@@ -113,7 +114,7 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
                 <label className="check">
                   <input type="checkbox" checked={isChecked(h.name, h.checked)} onChange={() => toggle(h.name, h.checked)} />
                   <b>{h.name.replace(/\.exe$/i, '')}</b>
-                  <span className="muted small mono">{h.count > 1 ? `${h.count} fenêtres · ` : ''}processeur {h.cpuPercent.toFixed(0)} % · mémoire {Math.round(h.ramMb)} Mo</span>
+                  <span className="muted small">{h.count > 1 ? `${h.count} fenêtres · ` : ''}processeur {h.cpuPercent.toFixed(0)} % · mémoire {Math.round(h.ramMb)} Mo</span>
                 </label>
               </li>
             ))}
@@ -191,7 +192,7 @@ function LiveNow({ live }: { live: LiveOverview }) {
       <div className="live-tiles">
         <div><span className="stat-label">Spectateurs</span><b>{n?.viewers ?? 0}</b><Sparkline values={recent.map((x) => x.viewers)} max={Math.max(10, ...recent.map((x) => x.viewers))} height={28} /></div>
         <div><span className="stat-label">Processeur</span><b>{Math.round(n?.cpu ?? 0)} %</b><Sparkline values={recent.map((x) => x.cpu)} height={28} /></div>
-        {st && <div><span className="stat-label">Images perdues <Help term="droppedFrames" /></span><b className={dropped >= 1 ? 'accent-text-warn' : ''}>{dropped.toFixed(1)} %</b><span className="muted small">{st.droppedFrames} / {st.totalFrames}</span></div>}
+        {st && <div><span className="stat-label">Images perdues <Help term="droppedFrames" /></span><b className={dropped >= 1 ? 'accent-text-warn' : ''}>{dec(dropped)} %</b><span className="muted small">{st.droppedFrames} / {st.totalFrames}</span></div>}
         {st && <div><span className="stat-label">OBS</span><b>{Math.round(st.fps)} FPS</b><span className="muted small">{n?.kbps ? `${Math.round(n.kbps)} kb/s` : ''}{st.reconnecting ? ' · reconnexion…' : ''}</span></div>}
         {n?.gameFps != null && <div><span className="stat-label">{n.game ?? 'Jeu'}</span><b>{Math.round(n.gameFps)} FPS</b>{n.gpuTemp != null && <span className="muted small">carte graphique {Math.round(n.gpuTemp)} °C</span>}</div>}
       </div>
@@ -216,7 +217,7 @@ function Reports({ reports }: { reports: LiveReport[] }) {
       <p className={`notice small accent-${last.level}`}><StatusDot status={last.level} label={last.verdict} /></p>
       <div className="live-tiles">
         <div><span className="stat-label">Record</span><b>{last.peakViewers}</b><span className="muted small">{last.avgViewers} en moyenne</span></div>
-        {last.hasObs && <div><span className="stat-label">Images perdues <Help term="droppedFrames" /></span><b>{last.droppedPct.toFixed(1)} %</b><span className="muted small">{last.droppedPct < 1 ? 'invisible pour le public' : 'le live a pu saccader'}</span></div>}
+        {last.hasObs && <div><span className="stat-label">Images perdues <Help term="droppedFrames" /></span><b>{dec(last.droppedPct)} %</b><span className="muted small">{last.droppedPct < 1 ? 'invisible pour le public' : 'le live a pu saccader'}</span></div>}
         <div><span className="stat-label">Processeur</span><b>{Math.round(last.cpuAvg)} %</b><span className="muted small">max {Math.round(last.cpuMax)} %</span></div>
         {last.gameFpsAvg != null && <div><span className="stat-label">Jeu</span><b>{Math.round(last.gameFpsAvg)} FPS</b>{last.gpuTempMax != null && <span className="muted small">carte graphique {Math.round(last.gpuTempMax)} °C max</span>}</div>}
       </div>
@@ -230,7 +231,7 @@ function Reports({ reports }: { reports: LiveReport[] }) {
         <ul className="items moments">
           {last.moments.map((m) => (
             <li key={m.kind + m.at} className={`accent-${m.level}`}>
-              <div className="item-top"><span><span className="mono muted small">{duration(m.offsetMinutes)}</span> {m.text}</span><span className="muted small">{m.viewers} spectateurs</span></div>
+              <div className="item-top"><span><span className="muted small">{duration(m.offsetMinutes)}</span> {m.text}</span><span className="muted small">{m.viewers} spectateurs</span></div>
             </li>
           ))}
         </ul>
@@ -241,7 +242,7 @@ function Reports({ reports }: { reports: LiveReport[] }) {
           <ul className="items">
             {older.map((r) => (
               <li key={r.id} className={`accent-${r.level}`}>
-                <div className="item-top"><span><b>{r.title || 'Live'}</b> <span className="muted small">· {when(r.start)} · {duration(r.minutes)}</span></span><span className="muted small">pic {r.peakViewers}{r.hasObs ? ` · ${r.droppedPct.toFixed(1)} % perdues` : ''}</span></div>
+                <div className="item-top"><span><b>{r.title || 'Live'}</b> <span className="muted small">· {when(r.start)} · {duration(r.minutes)}</span></span><span className="muted small">pic {r.peakViewers}{r.hasObs ? ` · ${dec(r.droppedPct)} % perdues` : ''}</span></div>
               </li>
             ))}
           </ul>

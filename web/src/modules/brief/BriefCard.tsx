@@ -47,7 +47,7 @@ function BriefBody({ brief, showList, setShowList, aiReady }: { brief: Brief; sh
     <ul className="items brief-items">
       {brief.items.map((i) => (
         <li key={i.module + i.text} className={`accent-${i.level}`}>
-          <a href={i.href}><span className="mono muted small">{moduleName[i.module]}</span> {i.text}</a>
+          <a href={i.href}><span className="muted small">{moduleName[i.module]}</span> {i.text}</a>
         </li>
       ))}
     </ul>
