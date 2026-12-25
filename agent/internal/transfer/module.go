@@ -158,7 +158,7 @@ type Summary struct {
 	PC      string    `json:"pc"`
 	Version string    `json:"version"`
 	Locked  bool      `json:"locked"` // des comptes et des clés sont chiffrés dedans
-	Items   []string  `json:"items"`
+	Items   []string  `json:"items"`  // noms de fichiers et de tables
 	// Backups : les dossiers que ces réglages feront copier, à relire avant d'accepter.
 	Backups []string `json:"backups"`
 }
@@ -170,11 +170,11 @@ func (f *File) summary() Summary {
 		if list, isList := doc.([]any); !ok || isList && len(list) == 0 {
 			continue
 		}
-		s.Items = append(s.Items, x.label)
+		s.Items = append(s.Items, x.name)
 	}
 	for _, t := range tables {
 		if len(f.Tables[t.key()]) > 0 {
-			s.Items = append(s.Items, t.label)
+			s.Items = append(s.Items, t.key())
 		}
 	}
 	jobs, _ := f.Files["backups.json"].([]any)

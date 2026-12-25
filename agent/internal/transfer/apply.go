@@ -26,8 +26,15 @@ const (
 // Result : ce qui s'est passé au dernier retour, à montrer dans la page.
 type Result struct {
 	At time.Time `json:"at"`
-	// Skipped : ce qui n'a pas pu être repris, en clair.
-	Skipped []string `json:"skipped"`
+	// Skipped : ce qui n'a pas pu être repris.
+	Skipped []Skipped `json:"skipped"`
+}
+
+// Skipped : Item est le nom d'un fichier ou d'une table ("" = tout). Name précise lequel, pour une
+// sauvegarde de dossier dont le dossier n'existe pas ici.
+type Skipped struct {
+	Item string `json:"item"`
+	Name string `json:"name"`
 }
 
 // pending : une sauvegarde déjà vérifiée et déverrouillée. Écrite pour quelques secondes,
@@ -50,11 +57,11 @@ func Apply(dir string) *Result {
 		log.Printf("retour des réglages : %v", err)
 		return nil
 	}
-	res := &Result{At: time.Now(), Skipped: []string{}}
+	res := &Result{At: time.Now(), Skipped: []Skipped{}}
 	var p pending
 	if err := decode(b, &p); err != nil {
 		log.Printf("retour des réglages : %v", err)
-		res.Skipped = append(res.Skipped, "Tous les réglages : la sauvegarde est illisible")
+		res.Skipped = append(res.Skipped, Skipped{})
 		return res
 	}
 	before := filepath.Join(dir, beforeDir)
@@ -71,7 +78,7 @@ func Apply(dir string) *Result {
 		res.Skipped = append(res.Skipped, skipped...)
 		if err != nil {
 			log.Printf("retour des réglages, %s : %v", s.name, err)
-			res.Skipped = append(res.Skipped, s.label)
+			res.Skipped = append(res.Skipped, Skipped{Item: s.name})
 		}
 	}
 	for _, t := range tables {
@@ -86,13 +93,13 @@ func Apply(dir string) *Result {
 		}
 		if err != nil {
 			log.Printf("retour des réglages, %s : %v", t.key(), err)
-			res.Skipped = append(res.Skipped, t.label)
+			res.Skipped = append(res.Skipped, Skipped{Item: t.key()})
 		}
 	}
 	return res
 }
 
-func restoreFile(dir, before, oldHome string, s source, saved any) (skipped []string, err error) {
+func restoreFile(dir, before, oldHome string, s source, saved any) (skipped []Skipped, err error) {
 	path := filepath.Join(dir, s.name)
 	var local any
 	if b, err := os.ReadFile(path); err == nil {
@@ -155,8 +162,8 @@ func write(path string, b []byte) error {
 
 // fit adapte un réglage à ce PC et refait les contrôles des modules : le fichier vient de
 // l'extérieur, il a pu être modifié.
-func fit(name string, doc any, oldHome string) (any, []string) {
-	var skipped []string
+func fit(name string, doc any, oldHome string) (any, []Skipped) {
+	var skipped []Skipped
 	m, _ := doc.(map[string]any)
 	switch name {
 	case "editor.json": // un dossier absent ici : Hune reprend celui par défaut
@@ -183,7 +190,7 @@ func fit(name string, doc any, oldHome string) (any, []string) {
 			in.Source, in.Destination = moveHome(in.Source, oldHome), moveHome(in.Destination, oldHome)
 			in, err := home.Validate(in)
 			if err != nil {
-				skipped = append(skipped, "Sauvegarde « "+in.Name+" » : "+err.Error())
+				skipped = append(skipped, Skipped{Item: name, Name: in.Name})
 				continue
 			}
 			job["source"], job["destination"], job["everyHours"], job["keep"] = in.Source, in.Destination, in.EveryHours, in.Keep

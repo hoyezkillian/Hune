@@ -14,16 +14,16 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/sqlitedb"
 )
 
-type table struct{ db, name, label string }
+type table struct{ db, name string }
 
 var tables = []table{
-	{"twitch.db", "plans", "Planning des lives"},
-	{"twitch.db", "ideas", "Idées de live"},
-	{"twitch.db", "sessions", "Historique des lives"},
-	{"gaming.db", "goals", "Objectifs de jeu"},
-	{"gaming.db", "notes", "Notes de jeu"},
-	{"gaming.db", "tutorials", "Tutos de jeu"},
-	{"gaming.db", "sessions", "Parties jouées"},
+	{"twitch.db", "plans"},
+	{"twitch.db", "ideas"},
+	{"twitch.db", "sessions"},
+	{"gaming.db", "goals"},
+	{"gaming.db", "notes"},
+	{"gaming.db", "tutorials"},
+	{"gaming.db", "sessions"},
 }
 
 func (t table) key() string { return t.db + "/" + t.name }

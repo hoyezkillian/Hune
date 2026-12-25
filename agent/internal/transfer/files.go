@@ -17,8 +17,7 @@ import (
 
 // source : un fichier de réglages d'un module.
 type source struct {
-	name  string // nom du fichier, à côté du jeton
-	label string // ce que lit l'utilisateur
+	name string // nom du fichier, à côté du jeton ; son texte est dans web/src/modules/transfer/items.ts
 	// only : les seules parties reprises. Vide = tout le fichier : une nouvelle option d'un module
 	// est alors sauvegardée toute seule.
 	only []string
@@ -32,18 +31,18 @@ type source struct {
 // sources : les réglages repris. Un nouveau fichier de réglages s'ajoute ici, ou dans leftOut :
 // un test (cmd/hune) refuse un fichier oublié.
 var sources = []source{
-	{name: "config.json", label: "Alertes et téléphone"},
-	{name: "twitch.json", label: "Chaîne Twitch"},
-	{name: "live.json", label: "Mode Live et OBS", only: []string{"settings", "reports"}, lists: []string{"reports"}},
-	{name: "gaming.json", label: "Steam et IA"},
-	{name: "brief.json", label: "Brief du matin", only: []string{"settings"}},
-	{name: "modes.json", label: "Modes Jeu, Travail et Soirée", only: []string{"modes"}},
-	{name: "shortcuts.json", label: "Raccourcis"},
-	{name: "panel.json", label: "Panneau en jeu"},
-	{name: "tidy.json", label: "Choix de « Tout ranger »", only: []string{"choices"}},
-	{name: "editor.json", label: "Dossiers de HUNE Editor"},
-	{name: "publish.json", label: "Comptes YouTube et TikTok", secret: true},
-	{name: "backups.json", label: "Sauvegardes de dossiers", lists: []string{""}},
+	{name: "config.json"},
+	{name: "twitch.json"},
+	{name: "live.json", only: []string{"settings", "reports"}, lists: []string{"reports"}},
+	{name: "gaming.json"},
+	{name: "brief.json", only: []string{"settings"}},
+	{name: "modes.json", only: []string{"modes"}},
+	{name: "shortcuts.json"},
+	{name: "panel.json"},
+	{name: "tidy.json", only: []string{"choices"}},
+	{name: "editor.json"},
+	{name: "publish.json", secret: true},
+	{name: "backups.json", lists: []string{""}},
 }
 
 // leftOut : les fichiers laissés sur chaque PC, et pourquoi.

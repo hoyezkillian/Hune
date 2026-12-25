@@ -809,6 +809,22 @@ select.input { font-family: var(--sans); }
 .settings .row-buttons { flex-wrap: wrap; }
 .settings-reset { margin: 16px 0 0; text-align: right; font-size: 13.5px; }
 
+/* Carte « Mes réglages me suivent » (modules/transfer) */
+.transfer-card { grid-column: 1 / -1; }
+.transfer-card p { max-width: 72ch; }
+.transfer-card .card-body > p:first-of-type { margin-top: 0; }
+.transfer-card .row-buttons + p { margin: 14px 0 0; }
+.transfer-card .notice ul { margin: 6px 0 0; padding-left: 18px; }
+.transfer-form { display: grid; gap: 14px; }
+.transfer-form p, .transfer-form ul { margin: 0; }
+.transfer-form .check { align-items: flex-start; cursor: pointer; }
+.transfer-form .check input { margin-top: 4px; accent-color: var(--fg); }
+.transfer-form .check > span { display: grid; gap: 1px; }
+.transfer-form .check b { font-size: 13.5px; font-weight: 500; }
+.transfer-password { display: grid; gap: 6px; max-width: 380px; font-size: 13.5px; }
+.transfer-items { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
+.transfer-items li { padding: 4px 10px; border: 1px solid var(--rule); border-radius: 999px; font-size: 13px; }
+
 /* Carte « Un souci ? » (modules/report) : le message à gauche, ce qui part à droite */
 .report-card { grid-column: 1 / -1; }
 .report-intro { margin: 0 0 14px; }

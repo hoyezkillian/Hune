@@ -871,3 +871,23 @@ export interface ShortcutsOverview {
   last: { at: string; label: string; text: string; ok: boolean } | null
   deck: { app: boolean; connected: boolean; outdated: boolean }
 }
+
+// ── Sauvegarder et retrouver ses réglages (agent/internal/transfer) ──
+
+/** Le fichier .hune : la page n'en lit que les réglages d'affichage. */
+export interface SettingsFile { app: 'hune'; browser: Record<string, string> | null }
+
+/** Ce que contient un fichier, montré avant de remplacer quoi que ce soit */
+export interface SettingsSummary {
+  at: string
+  pc: string
+  version: string
+  /** Comptes et clés chiffrés par un mot de passe */
+  locked: boolean
+  items: string[]
+  backups: string[]
+}
+
+export interface TransferState {
+  last: { at: string; skipped: { item: string; name: string }[] } | null
+}

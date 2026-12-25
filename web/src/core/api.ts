@@ -28,6 +28,7 @@ import { clipsOverview, editorOverview, publishStatus } from './mockEditor'
 import { toolboxOverview, demoDownloads } from './mockTools'
 import type { DownloadFamily, SortResult, ToolboxOverview, ToolJob } from './types'
 import { careDiagnosis, careOverview } from './mockCare'
+import type { SettingsFile, SettingsSummary, TransferState } from './types'
 import type { Savings, ClipsOverview, CareCleanResult, CareDiagnosis, CareOverview, ActionsState, LinkFacts, TwitchChat, Mode, ModeChoices, ModeId, ModeItem, ModeProgram, ModeResult, ModesOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
@@ -343,6 +344,26 @@ export async function send<T = void>(method: 'POST' | 'PUT' | 'DELETE', path: st
   }
   const text = await res.text()
   return (text ? JSON.parse(text) : undefined) as T
+}
+
+// ── Sauvegarder et retrouver ses réglages ─────────────────────
+
+export const useTransfer = () => usePolled<TransferState>('/api/transfer', { last: null })
+/** password vide : sans les comptes ni les clés. Renvoie le fichier à enregistrer. */
+export const saveSettings = (browser: Record<string, string>, password: string) => send<SettingsFile>('POST', '/api/transfer/save', { browser, password })
+export const checkSettings = (file: unknown) => send<SettingsSummary>('POST', '/api/transfer/check', { file })
+
+/** Hune redémarre avec ces réglages. `place` pose ceux de la page, juste avant de la recharger. */
+export async function restoreSettings(file: unknown, password: string, place: () => void) {
+  const before = (await fetchJSON<TransferState>('/api/transfer')).last?.at
+  await send('POST', '/api/transfer/restore', { file, password })
+  await reloadWhenAgentIsBack(60_000, async () => {
+    const res = await fetch(`${API_URL}/api/transfer`, { headers: auth(), cache: 'no-store' })
+    // Accès par mot de passe : le redémarrage a fermé la session, il faudra se reconnecter.
+    const back = res.status === 401 || (res.ok && ((await res.json()) as TransferState).last?.at !== before)
+    if (back) place()
+    return back
+  })
 }
 
 /** Vérificateur d'arnaque : ce que l'agent apprend en ligne sur ces liens (5 au plus) */

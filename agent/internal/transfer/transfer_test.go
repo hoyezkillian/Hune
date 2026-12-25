@@ -220,7 +220,7 @@ func TestHostileFile(t *testing.T) {
 	dir := t.TempDir()
 	exec(t, dir, "twitch.db", ideas)
 	res := restore(t, dir, f, "un long mot de passe")
-	if len(res.Skipped) != 1 || !strings.Contains(res.Skipped[0], "absent") {
+	if len(res.Skipped) != 1 || res.Skipped[0] != (Skipped{"backups.json", "absent"}) {
 		t.Errorf("laissé de côté : %v", res.Skipped)
 	}
 	open := get(t, dir, "modes.json")["modes"].(map[string]any)["game"].(map[string]any)["open"].([]any)
