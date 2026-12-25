@@ -28,7 +28,7 @@ func TestOnlineAI(t *testing.T) {
 	defer srv.Close()
 	old := onlineAIs["groq"]
 	defer func() { onlineAIs["groq"] = old }()
-	onlineAIs["groq"] = onlineAI{Name: "Groq", BaseURL: srv.URL, Model: "m", Effort: "low"}
+	onlineAIs["groq"] = onlineAI{Name: "Groq", BaseURL: srv.URL, Model: "m", Effort: "low", KeyStart: "gsk_", KeySite: "console.groq.com"}
 
 	// L'adresse réglée avant (« Autre IA ») ne doit pas détourner la clé
 	ai := AISettings{Kind: "groq", APIKey: "cle", BaseURL: "http://127.0.0.1:1"}
@@ -38,10 +38,97 @@ func TestOnlineAI(t *testing.T) {
 	if out, err := ai.Generate(t.Context(), "s", "q"); err != nil || out != "ok" {
 		t.Fatalf("%q %v", out, err)
 	}
-	for code, want := range map[int]string{401: "refusée", 413: "trop longue", 429: "limite gratuite"} {
+	for code, want := range map[int]string{401: "gsk_", 402: "solde", 403: "autorise-le", 413: "trop longue", 429: "d'un coup", 503: "en panne"} {
 		status = code
 		if _, err := ai.Generate(t.Context(), "s", "q"); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%d : %v", code, err)
+		}
+	}
+}
+
+func TestOnlineAIExplains(t *testing.T) {
+	for _, c := range []struct {
+		ai, body, perMinute string
+		code                int
+		want                string
+	}{
+		// Une clé Mistral valable, sans crédits
+		{"mistral", `{"message":"You need a subscription to access this API."}`, "", 402, "pas de crédits"},
+		{"mistral", `{"message":"Rate limit exceeded"}`, "0", 429, "pas de crédits"},
+		{"mistral", `{"detail":"Invalid API Key"}`, "", 401, "console.mistral.ai"},
+		{"groq", `error code: 1010`, "", 403, "VPN"},
+		{"groq", `{"error":{"type":"permissions_error"}}`, "", 403, "autorise-le"},
+		{"groq", `{"error":{"message":"Rate limit reached on requests per day (RPD)"}}`, "", 429, "demain"},
+		{"openrouter", `{"error":{"message":"Rate limit exceeded: free-models-per-day"}}`, "", 429, "demain"},
+		{"openrouter", `{"error":{"message":"No endpoints found matching your data policy"}}`, "", 404, "settings/privacy"},
+		{"openrouter", `{}`, "", 418, "418"},
+	} {
+		rec := httptest.NewRecorder()
+		if c.perMinute != "" {
+			rec.Header().Set("X-Ratelimit-Limit-Req-Minute", c.perMinute)
+		}
+		rec.WriteHeader(c.code)
+		rec.WriteString(c.body)
+		if err := onlineAIs[c.ai].explain(rec.Result(), "m"); !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s %d : %v", c.ai, c.code, err)
+		}
+	}
+}
+
+func TestOpenRouterTriesOtherModelsAndWaits(t *testing.T) {
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		json.NewDecoder(r.Body).Decode(&body)
+		models, _ := body["models"].([]any)
+		if calls++; calls == 3 { // la liste a été refusée : le service choisit
+			if body["model"] != "openrouter/free" || models != nil {
+				t.Errorf("demande inattendue : %v", body)
+			}
+			w.Write([]byte(`{"choices":[{"message":{"content":"ok"}}]}`))
+			return
+		}
+		if len(models) != 3 || body["model"] != nil || r.UserAgent() != "Hune" || r.Header.Get("Authorization") != "Bearer sk-or-x" {
+			t.Errorf("demande inattendue : %v, %v", body, r.Header)
+		}
+		if calls == 1 {
+			w.Header().Set("Retry-After", "0.01")
+			w.WriteHeader(429)
+			return
+		}
+		w.WriteHeader(400)
+	}))
+	defer srv.Close()
+	old := onlineAIs["openrouter"]
+	defer func() { onlineAIs["openrouter"] = old }()
+	local := old
+	local.BaseURL = srv.URL
+	onlineAIs["openrouter"] = local
+
+	m, _ := New(filepath.Join(t.TempDir(), "gaming.json"), filepath.Join(t.TempDir(), "gaming.db"))
+	mux := http.NewServeMux()
+	m.Routes(func(p string, h http.HandlerFunc) { mux.HandleFunc(p, h) })
+	do := func(method, path, body string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(method, path, strings.NewReader(body)))
+		return rec
+	}
+	if rec := do("PUT", "/api/gaming/settings", `{"ai":{"kind":"openrouter"}}`); rec.Code != 200 {
+		t.Fatal(rec.Body)
+	}
+	if rec := do("POST", "/api/gaming/ai/test", ""); rec.Code != http.StatusConflict {
+		t.Fatalf("sans clé : %d", rec.Code)
+	}
+	do("PUT", "/api/gaming/settings", `{"ai":{"kind":"openrouter","apiKey":" sk-or-x\n"}}`)
+	if rec := do("POST", "/api/gaming/ai/test", ""); rec.Code != http.StatusNoContent || calls != 3 {
+		t.Fatalf("%d après %d appels : %s", rec.Code, calls, rec.Body)
+	}
+}
+
+func TestCleanKey(t *testing.T) {
+	for _, in := range []string{" gsk_abc\r\n", "Bearer gsk_abc", `"gsk_abc"`, "gsk_\n abc\u200b"} {
+		if got := cleanKey(in); got != "gsk_abc" {
+			t.Errorf("%q : %q", in, got)
 		}
 	}
 }

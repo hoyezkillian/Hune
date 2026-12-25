@@ -1,18 +1,19 @@
 import { HowTo } from '../../components/Help'
 import type { AiKind, ClaudeCodeStatus } from '../../core/types'
-import { freeAIs, isFreeAI, recipient, type FreeAI } from './aiPrivacy'
+import { onlineAIs, isOnlineAI, recipient, type OnlineAI } from './aiPrivacy'
 
-/** Choix d'une IA en ligne gratuite, avec les étapes pour obtenir sa clé. */
-export function FreeAIChoice({ kind, onPick }: { kind: FreeAI; onPick: (k: FreeAI) => void }) {
-  const ai = freeAIs[kind]
+/** Choix d'une IA en ligne, avec les étapes pour obtenir sa clé. */
+export function OnlineAIChoice({ kind, onPick }: { kind: OnlineAI; onPick: (k: OnlineAI) => void }) {
+  const ai = onlineAIs[kind]
   return (
     <>
-      <div className="segmented" role="group" aria-label="IA gratuite">
-        {(Object.keys(freeAIs) as FreeAI[]).map((k) => (
-          <button key={k} type="button" className={kind === k ? 'is-active' : ''} aria-pressed={kind === k} onClick={() => onPick(k)}>{freeAIs[k].name}</button>
+      <div className="segmented" role="group" aria-label="IA en ligne">
+        {(Object.keys(onlineAIs) as OnlineAI[]).map((k) => (
+          <button key={k} type="button" className={kind === k ? 'is-active' : ''} aria-pressed={kind === k} onClick={() => onPick(k)}>{onlineAIs[k].name}</button>
         ))}
       </div>
       <p className="muted small">{ai.pitch}</p>
+      <p className="muted small">Ton PC a une bonne carte graphique ? Choisis plutôt « Automatique » : gratuite, sans clé et sans limite.</p>
       <HowTo title="Où trouver ma clé ?">
         <ol>
           <li>Ouvre <a href={ai.keyUrl} target="_blank" rel="noopener noreferrer">{ai.keySite}</a> et crée un compte.</li>
@@ -52,7 +53,7 @@ export function AIPrivacy({ kind, baseUrl }: { kind: AiKind; baseUrl: string }) 
         <li>Dans l’Assistant, après ton accord : les questions auxquelles Hune ne sait pas répondre seul, les réponses de l’IA, et cette même liste.</li>
       </ul>
       <p className="muted">Jamais tes fichiers, tes mots de passe, une adresse IP ou les messages du vérificateur d’arnaque.</p>
-      {isFreeAI(kind) && <p className="muted">{freeAIs[kind].data}</p>}
+      {isOnlineAI(kind) && <p className="muted">{onlineAIs[kind].data}</p>}
       {kind === 'claude-code' && <p className="muted">Ton réglage de confidentialité se trouve dans ton compte Claude.</p>}
     </div>
   )

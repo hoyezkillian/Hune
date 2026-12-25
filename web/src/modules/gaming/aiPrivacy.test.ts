@@ -11,6 +11,7 @@ describe('recipient', () => {
   })
   it('names who receives the texts otherwise', () => {
     expect(recipient('mistral', 'http://localhost:1234')).toBe('Mistral')
+    expect(recipient('openrouter', '')).toBe('OpenRouter')
     expect(recipient('groq', '')).toBe('Groq')
     expect(recipient('claude-code', '')).toContain('Anthropic')
     expect(recipient('openai', 'https://api.openai.com/v1')).toBe('api.openai.com')

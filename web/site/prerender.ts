@@ -27,7 +27,7 @@ try {
   const { renderToStaticMarkup } = await import('react-dom/server')
   const { LandingScreen } = await vite.ssrLoadModule('/src/modules/landing/LandingScreen.tsx')
   const { landingTitle } = await vite.ssrLoadModule('/src/modules/landing/title.ts')
-  page = renderToStaticMarkup(createElement(LandingScreen)).replaceAll('src="/', 'src="./')
+  page = renderToStaticMarkup(createElement(LandingScreen)).replaceAll(/(src|href)="\/(?!\/)/g, '$1="./')
   title = landingTitle
 } finally {
   await vite.close()

@@ -618,6 +618,8 @@ export const searchCategories = (q: string) =>
 export const useBrief = () => usePolled<BriefOverview>('/api/brief', briefOverview, 300_000)
 
 export const getAIStatus = () => fetchJSON<GamingSettings>('/api/gaming/ai')
+/** Une toute petite demande à l'IA réglée : rejette avec la raison si elle ne répond pas. */
+export const testAI = () => send('POST', '/api/gaming/ai/test', {})
 export const pullModel = (model = '') => send('POST', '/api/gaming/ai/pull', { model })
 
 /** L'IA cherche laquelle de ces actions répond à la demande ; elle n'en fait aucune. Renvoie des places dans la liste. */

@@ -2,16 +2,15 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Help, HowTo } from '../../components/Help'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
-import { saveGamingSettings } from '../../core/api'
+import { saveGamingSettings, testAI } from '../../core/api'
 import type { AiKind, GamingSettings } from '../../core/types'
-import { isFreeAI } from './aiPrivacy'
+import { isOnlineAI } from './aiPrivacy'
 import { AutoAI } from './AutoAI'
-import { AIPrivacy, FreeAIChoice, MyClaude } from './OnlineAI'
+import { AIPrivacy, OnlineAIChoice, MyClaude } from './OnlineAI'
 
 const presets: Record<string, { baseUrl: string; model: string }> = {
   lmstudio: { baseUrl: 'http://localhost:1234/v1', model: '' },
   openai: { baseUrl: 'https://api.openai.com/v1', model: '' },
-  mistral: { baseUrl: 'https://api.mistral.ai/v1', model: 'mistral-large-latest' },
 }
 
 /**
@@ -24,21 +23,28 @@ export function GamingSettingsCard({ s, onSaved }: { s: GamingSettings; onSaved:
   const [ytKey, setYtKey] = useState('')
   const [ai, setAi] = useState({ kind: s.aiKind, baseUrl: s.aiBaseUrl, model: s.aiModel, apiKey: '' })
   const { busy, msg, run } = useAction(onSaved)
+  const trial = useAction()
+  const tryAI = () => trial.run(testAI, 'Ton IA répond, tout est prêt.')
 
-  // « Gratuite » regroupe Mistral et Groq, « Claude » la clé API et Claude Code.
-  const tabs: [AiKind, string][] = [['', 'Automatique'], ['mistral', 'Gratuite en ligne'], ['anthropic', 'Claude'], ['openai', 'Autre IA'], ['off', 'Aucune']]
-  const tab: AiKind = isFreeAI(ai.kind) ? 'mistral' : ai.kind === 'claude-code' ? 'anthropic' : ai.kind
+  // « En ligne » regroupe OpenRouter, Groq et Mistral, « Claude » la clé API et Claude Code.
+  const tabs: [AiKind, string][] = [['', 'Automatique'], ['openrouter', 'En ligne'], ['anthropic', 'Claude'], ['openai', 'Autre IA'], ['off', 'Aucune']]
+  const tab: AiKind = isOnlineAI(ai.kind) ? 'openrouter' : ai.kind === 'claude-code' ? 'anthropic' : ai.kind
   // Changer de service vide la clé tapée : elle ne doit pas partir chez un autre.
   const pick = (kind: AiKind) => { if (kind !== ai.kind) setAi({ ...ai, kind, model: kind === s.aiKind ? s.aiModel : '', apiKey: '' }) }
 
-  const save = (e: FormEvent) => {
+  // L'IA a changé ? On l'essaie tout de suite : une clé refusée se voit ici, pas plus tard dans l'assistant.
+  const save = async (e: FormEvent) => {
     e.preventDefault()
-    run(() => saveGamingSettings({
+    trial.clear()
+    const changed = ai.kind !== s.aiKind || ai.baseUrl !== s.aiBaseUrl || ai.model !== s.aiModel || ai.apiKey.trim() !== ''
+    const hasKey = ai.apiKey.trim() !== '' || (s.aiKeySet && ai.kind === s.aiKind)
+    const saved = await run(() => saveGamingSettings({
       steamId,
       ...(steamKey.trim() ? { steamApiKey: steamKey } : {}),
       ...(ytKey.trim() ? { youtubeApiKey: ytKey } : {}),
       ai: { kind: ai.kind, baseUrl: ai.baseUrl, model: ai.model, ...(ai.apiKey.trim() ? { apiKey: ai.apiKey } : {}) },
     }).then(() => { setSteamKey(''); setYtKey(''); setAi((a) => ({ ...a, apiKey: '' })) }), 'Réglages enregistrés.')
+    if (saved && changed && ai.kind !== '' && ai.kind !== 'off' && (hasKey || ai.kind === 'openai' || ai.kind === 'claude-code')) await tryAI()
   }
   const remove = (field: 'steamApiKey' | 'youtubeApiKey') => run(() => saveGamingSettings({ [field]: '' }), 'Clé retirée.')
 
@@ -81,7 +87,7 @@ export function GamingSettingsCard({ s, onSaved }: { s: GamingSettings; onSaved:
               <button key={k} type="button" className={tab === k ? 'is-active' : ''} aria-pressed={tab === k} onClick={() => pick(k)}>{label}</button>
             ))}
           </div>
-          {isFreeAI(ai.kind) && <FreeAIChoice kind={ai.kind} onPick={pick} />}
+          {isOnlineAI(ai.kind) && <OnlineAIChoice kind={ai.kind} onPick={pick} />}
           {tab === 'anthropic' && s.claudeCode.allowed && (
             <div className="segmented" role="group" aria-label="Accès à Claude">
               {([['claude-code', 'Mon abonnement'], ['anthropic', 'Clé API']] as [AiKind, string][]).map(([k, label]) => (
@@ -104,17 +110,22 @@ export function GamingSettingsCard({ s, onSaved }: { s: GamingSettings; onSaved:
           {(ai.kind === 'anthropic' || ai.kind === 'openai') && (
             <label>Modèle<input className="input" value={ai.model} onChange={(e) => setAi({ ...ai, model: e.target.value })} placeholder={ai.kind === 'anthropic' ? 'claude-opus-5-5 (par défaut)' : 'llama3.1, gpt-…, mistral-large-latest'} /></label>
           )}
-          {(ai.kind === 'anthropic' || ai.kind === 'openai' || isFreeAI(ai.kind)) && (
+          {(ai.kind === 'anthropic' || ai.kind === 'openai' || isOnlineAI(ai.kind)) && (
             <>
-              <label>{isFreeAI(ai.kind) ? 'Ta clé' : 'Clé API'} {s.aiKeySet && ai.kind === s.aiKind && <span className="muted">réglée</span>}
-                <input className="input" type="password" value={ai.apiKey} onChange={(e) => setAi({ ...ai, apiKey: e.target.value })} placeholder={isFreeAI(ai.kind) ? 'Colle ta clé ici' : ai.kind === 'anthropic' ? 'console.anthropic.com' : 'vide pour une IA locale'} autoComplete="new-password" />
+              <label>{isOnlineAI(ai.kind) ? 'Ta clé' : 'Clé API'} {s.aiKeySet && ai.kind === s.aiKind && <span className="muted">réglée</span>}
+                <input className="input" type="password" value={ai.apiKey} onChange={(e) => setAi({ ...ai, apiKey: e.target.value })} placeholder={s.aiKeySet && ai.kind === s.aiKind ? '•••••••• (laisser vide pour garder)' : isOnlineAI(ai.kind) ? 'Colle ta clé ici' : ai.kind === 'anthropic' ? 'console.anthropic.com' : 'vide pour une IA locale'} autoComplete="new-password" />
               </label>
               <p className="muted small">Ta clé reste sur ce PC. Elle ne sert qu’à parler à cette IA.</p>
             </>
           )}
+          {trial.busy && <p className="muted small" role="status">J’essaie ton IA…</p>}
+          {trial.msg && <p className={`small ${trial.msg.ok ? '' : 'accent-text-warn'}`} role="status">{trial.msg.text}</p>}
+          {s.aiReady && ai.kind === s.aiKind && ai.kind !== '' && ai.kind !== 'off' && !ai.apiKey && !trial.busy && (
+            <button type="button" className="button button-sm" onClick={tryAI}>Essayer mon IA</button>
+          )}
           <AIPrivacy kind={ai.kind} baseUrl={ai.baseUrl} />
         </fieldset>
-        <button type="submit" className="button button-primary button-sm" disabled={busy}>Enregistrer</button>
+        <button type="submit" className="button button-primary button-sm" disabled={busy || trial.busy}>Enregistrer</button>
         {msg && <p className={`small ${msg.ok ? 'muted' : 'accent-text-warn'}`} role="status">{msg.text}</p>}
       </form>
     </Card>
