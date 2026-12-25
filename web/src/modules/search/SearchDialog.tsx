@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { IconArchive, IconBolt, IconBroom, IconGamepad, IconGear, IconGrid, IconHelp, IconScissors, IconSearch, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from '../../components/icons'
 import { useTheme } from '../../components/theme'
 import { useAction } from '../../components/useAction'
-import { askAi, isLive, runBackup, useAppsWhen, useGaming, useHome, useLive, useModes, useObs, usePanel, useSoundWhen } from '../../core/api'
+import { askAi, isLive, runBackup, useAppsWhen, useGaming, useHome, useLive, useModes, useObs, usePanel, useSoundWhen, useTidy } from '../../core/api'
 import { goTo, selectGame } from '../../core/goto'
 import { setPrefs, usePrefs } from '../../core/prefs'
 import { recipient } from '../gaming/aiPrivacy'
@@ -33,7 +33,7 @@ interface Entry extends Command {
 }
 
 const askEntry = (a: Ask): Entry => ({ id: a.id, title: a.title, sub: a.sub, words: '', icon: a.icon, ask: a })
-const examples: Entry[] = ['Prépare mon live', 'Mon PC rame', 'Ouvre YouTube', 'Vide la corbeille'].map((title, i) =>
+const examples: Entry[] = ['Prépare mon live', 'Mon PC rame', 'Range tout', 'Ouvre YouTube', 'Vide la corbeille'].map((title, i) =>
   ({ id: `example-${i}`, title: `« ${title} »`, sub: 'Exemple de demande', words: '', icon: 'bolt', example: title }))
 
 export function SearchDialog() {
@@ -85,6 +85,7 @@ function SearchBody({ close }: { close: () => void }) {
   const modes = useModes().data
   const live = useLive().data
   const obs = useObs().data
+  const tidy = useTidy().data
 
   const actions = {
     theme: toggleTheme,
@@ -109,7 +110,7 @@ function SearchBody({ close }: { close: () => void }) {
   ]
 
   const typing = query.trim() !== ''
-  const context: AskContext = { modes, choices: apps.data, obs, live, backups: jobs, games, now: sound, panel }
+  const context: AskContext = { modes, choices: apps.data, obs, live, backups: jobs, games, now: sound, panel, tidy }
   const { asks, note } = understand(query, context)
   const replaced = new Set(asks.flatMap((a) => a.replaces ?? []))
   const found = search(query, entries).filter((e) => !replaced.has(e.id))

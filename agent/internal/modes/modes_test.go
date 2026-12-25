@@ -60,6 +60,10 @@ func (f *fakeDesk) Kill(p Proc) error {
 	return nil
 }
 func (f *fakeDesk) Launch(id string) error { f.launched = append(f.launched, id); return nil }
+func (f *fakeDesk) LaunchFile(exe string) error {
+	f.launched = append(f.launched, exe)
+	return nil
+}
 func (f *fakeDesk) OpenURL(u string) error { f.urls = append(f.urls, u); return nil }
 
 func testModule(t *testing.T, d desktop) (*Module, func(method, path, body string) *httptest.ResponseRecorder) {

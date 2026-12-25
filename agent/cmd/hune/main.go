@@ -74,6 +74,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/security"
 	"github.com/hoyezkillian/hune/agent/internal/shortcuts"
 	"github.com/hoyezkillian/hune/agent/internal/system"
+	"github.com/hoyezkillian/hune/agent/internal/tidy"
 	"github.com/hoyezkillian/hune/agent/internal/tray"
 	"github.com/hoyezkillian/hune/agent/internal/twitch"
 	"github.com/hoyezkillian/hune/agent/internal/update"
@@ -285,6 +286,13 @@ func main() {
 	panelDone := make(chan struct{})
 	go func() { defer close(panelDone); panelMod.Run(ctx) }()
 
+	// Tout ranger : fermer ce qui traîne, mettre les onglets de côté, tout rouvrir plus tard.
+	tidyMod := tidy.New(filepath.Join(dataDir, "tidy.json"), localURL(addr), tidy.Deps{
+		Apps: modesMod, OpenURL: launcher.OpenBrowser, Live: liveMod.IsLive, GameExes: gamingMod.CurrentExes,
+	})
+	tidyMod.OnTidied = savingsMod.Closed
+	go tidyMod.Run(ctx)
+
 	// Raccourcis clavier et Stream Deck : les actions viennent du Mode Live et des modes.
 	shortcutsMod := shortcuts.New(filepath.Join(dataDir, "shortcuts.json"), filepath.Join(dataDir, "deck.json"), localURL(addr),
 		panelShortcuts{panelMod}, liveShortcuts{liveMod}, modeShortcuts{modesMod})
@@ -370,7 +378,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, shortcutsMod, editorMod, clipsMod, careMod, savingsMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
+			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, savingsMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
 			Watch:          savingsMod.Watch(savingsRules(func() bool { return twitchMod.LiveNow() != nil })),
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)

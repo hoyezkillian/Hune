@@ -34,6 +34,9 @@ describe('search', () => {
     ['jeux en promo', 'deals'],
     ['overlay en jeu', 'panel'],
     ['baisser le son de spotify', 'mixer'],
+    ['tout ranger', 'tidy'],
+    ['trop d’onglets ouverts', 'tidy'],
+    ['retrouver mes onglets', 'tidy-back'],
   ])('« %s » mène à %s', (query, id) => expect(first(query)).toBe(id))
 
   it('tolère les fautes de frappe', () => {

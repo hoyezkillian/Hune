@@ -1,7 +1,8 @@
 // Faire ce que l'utilisateur a choisi dans Ctrl+K (voir asks.ts), et le raconter en phrases simples.
-import { addStreamIdea, closePanel, emptyRecycleBin, isLive, launchObs, openPanel, openRecycleBin, restartComputer, runBackup, runMode, runOnce, send, sendObs, setSound } from '../../core/api'
+import { addStreamIdea, closePanel, emptyRecycleBin, isLive, launchObs, openPanel, openRecycleBin, reopenStash, restartComputer, runBackup, runMode, runOnce, send, sendObs, setSound, tidyUp } from '../../core/api'
 import type { ModeItem, ModeProgram, ModeResult } from '../../core/types'
 import { demoResults, summary } from '../modes/modes'
+import { reopenSummary, tidySummary } from '../tidy/tidy'
 import type { Job } from './asks'
 
 export interface Outcome {
@@ -57,6 +58,8 @@ async function perform(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
     case 'panel': await (job.open ? openPanel() : closePanel()); return done(job.open ? 'Le panneau est ouvert.' : 'Le panneau est fermé.')
     case 'title': await send('POST', '/api/live/channel', { title: job.title, gameId: '' }); return done('Le titre est changé sur Twitch.')
     case 'idea': await addStreamIdea({ title: job.title, notes: '', tags: [] }); return done('Idée notée dans HUNE Studio.')
+    case 'tidy': return tidySummary(await tidyUp(job.request))
+    case 'tidy-back': return reopenSummary(await reopenStash(job.id))
     case 'empty-bin': await emptyRecycleBin(); return done('La corbeille est vide.')
     case 'open-bin': await openRecycleBin(); return done('La corbeille est ouverte.')
     case 'restart': await restartComputer(); return done('Ton PC va redémarrer.')
@@ -66,7 +69,7 @@ async function perform(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
 }
 
 // Ce qui se manipule aussi en démo : fausses scènes, faux sons, faux programmes.
-const inDemo = ['mode', 'apps', 'prepare-live', 'scene', 'sound', 'volume']
+const inDemo = ['mode', 'apps', 'prepare-live', 'scene', 'sound', 'volume', 'tidy', 'tidy-back']
 
 export async function runAsk(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
   if (!isLive && !inDemo.includes(job.kind)) return done('Démo : dans l’application, Hune l’aurait fait pour de vrai.')

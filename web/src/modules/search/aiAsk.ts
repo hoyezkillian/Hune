@@ -7,6 +7,8 @@ import { staticCommands } from './commands'
 const doable: { title: string; phrase: string }[] = [
   { title: 'Chercher pourquoi le PC rame, chauffe ou fait du bruit', phrase: 'mon pc rame' },
   { title: 'Chercher ce qui prend de la place sur le PC', phrase: 'nettoie mon pc' },
+  { title: 'Ranger : fermer les applis et les onglets qui traînent', phrase: 'range tout' },
+  { title: 'Rouvrir les applis et les onglets mis de côté', phrase: 'rouvre mes onglets' },
   { title: 'Vider la corbeille', phrase: 'vide la corbeille' },
   { title: 'Redémarrer le PC', phrase: 'redemarre mon pc' },
   { title: 'Préparer le live : ouvrir OBS, fermer ce qui ralentit', phrase: 'prepare mon live' },

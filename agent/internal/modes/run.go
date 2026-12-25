@@ -31,6 +31,7 @@ type desktop interface {
 	AskClose(p Proc) error   // comme un clic sur la croix de ses fenêtres
 	Kill(p Proc) error
 	Launch(id string) error
+	LaunchFile(exe string) error // un .exe absent du menu Démarrer
 	OpenURL(url string) error
 }
 

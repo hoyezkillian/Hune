@@ -7,6 +7,7 @@ import { useHome, useSecurity, useSystem, useTwitch, useUpdate } from '../../cor
 import { ActionsProvider } from '../actions/ActionsProvider'
 import { BriefCard } from '../brief/BriefCard'
 import { ModesWidget } from '../modes/ModesWidget'
+import { TidyWidget } from '../tidy/TidyWidget'
 import { SavingsCard } from '../savings/SavingsCard'
 import { ScamCard } from '../security/ScamCard'
 import { findIssues } from '../security/issues'
@@ -57,6 +58,7 @@ export function OverviewPage() {
   const render: Record<WidgetId, () => ReactNode> = {
     start: () => <GettingStarted onHide={() => change(toggleWidget(layout, 'start'))} />,
     brief: () => <BriefCard />,
+    tidy: () => <TidyWidget />,
     modes: () => <ModesWidget />,
     machines: () => <MachinesWidget machines={machines} metrics={metrics} />,
     risk: () => <RiskWidget reports={reportList} machines={machines} />,

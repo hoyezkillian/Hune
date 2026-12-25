@@ -28,7 +28,7 @@ jobs:
 
   # Essais pour de vrai sur un Windows jetable, car rien de tout ça n'existe sous Linux :
   # actions depuis les alertes (pare-feu, services, relance en admin), modes (fenêtres),
-  # panneau par-dessus les jeux et nettoyage du PC (corbeille).
+  # panneau par-dessus les jeux, nettoyage du PC (corbeille) et « Tout ranger » (extension dans un vrai Edge).
   windows:
     runs-on: windows-latest
     defaults:
@@ -41,6 +41,9 @@ jobs:
           go-version-file: agent/go.mod
           cache-dependency-path: agent/go.sum
       - run: go test -v ./internal/modes
+      - run: go test -v ./internal/tidy
+        env:
+          HUNE_TEST_BROWSER: 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
       - run: go test -v ./internal/actions
         env:
           HUNE_SYSTEM_TESTS: '1'

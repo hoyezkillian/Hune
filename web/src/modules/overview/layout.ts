@@ -4,7 +4,7 @@
 
 export type WidgetId =
   | 'start' | 'brief' | 'machines' | 'risk' | 'disks' | 'alerts' | 'todo'
-  | 'modes' | 'scam' | 'live' | 'gaming' | 'backups' | 'shortcuts' | 'savings'
+  | 'tidy' | 'modes' | 'scam' | 'live' | 'gaming' | 'backups' | 'shortcuts' | 'savings'
 
 export type WidgetSize = 'half' | 'full'
 
@@ -21,6 +21,7 @@ export interface WidgetInfo {
 export const catalog: WidgetInfo[] = [
   { id: 'start', name: 'Par où commencer', hint: 'Tout ce que Hune peut faire pour toi.', size: 'full', byDefault: true },
   { id: 'brief', name: 'Brief du matin', hint: 'Ta journée en quelques lignes : sécurité, PC, lives et jeux.', size: 'full', byDefault: true },
+  { id: 'tidy', name: 'Tout ranger', hint: 'Ce qui traîne à l’écran, à ranger en un clic.', size: 'full', byDefault: true },
   { id: 'modes', name: 'Modes', hint: 'Jeu, Travail ou Soirée : un clic, et ton PC est prêt.', size: 'full', byDefault: true },
   { id: 'savings', name: 'Tu as économisé', hint: 'Les applis et les onglets que Hune t’évite d’ouvrir.', size: 'full', byDefault: true },
   { id: 'machines', name: 'Machines', hint: 'Processeur et mémoire de chaque machine, en direct.', size: 'full', byDefault: true },

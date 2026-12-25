@@ -137,6 +137,13 @@ func newID() string {
 	return hex.EncodeToString(b)
 }
 
+// IsLive dit si un live est en cours.
+func (m *Module) IsLive() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.cur != nil
+}
+
 // Run suit OBS et Twitch toutes les 5 s, démarre et termine les lives tout seul.
 func (m *Module) Run(ctx context.Context) {
 	t := time.NewTicker(5 * time.Second)

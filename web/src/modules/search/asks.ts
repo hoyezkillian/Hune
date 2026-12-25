@@ -5,8 +5,9 @@
 // Règles à garder :
 //  - ce qui ferme, supprime, redémarre ou passe en direct porte un `confirm` ;
 //  - dans le doute (négation, « sauf », question « comment… »), on ne propose pas d'agir.
-import type { BackupJob, Game, LiveOverview, Mode, ModeChoices, ModeItem, ModeProgram, ModesOverview, ObsState, PanelNow } from '../../core/types'
+import type { BackupJob, Game, LiveOverview, Mode, ModeChoices, ModeItem, ModeProgram, ModesOverview, ObsState, PanelNow, TidyOverview, TidyRequest } from '../../core/types'
 import { isBrowser, modeInfo, parseSite } from '../modes/modes'
+import { buildRequest, count, requestSize, stashTabs } from '../tidy/tidy'
 import type { IconName } from './commands'
 import type { Route } from '../../App'
 import { filler, tokenize, typos } from './match'
@@ -24,6 +25,7 @@ export type Job =
   | { kind: 'panel'; open: boolean }
   | { kind: 'title'; title: string }
   | { kind: 'idea'; title: string }
+  | { kind: 'tidy'; request: TidyRequest } | { kind: 'tidy-back'; id: string }
   | { kind: 'empty-bin' } | { kind: 'open-bin' } | { kind: 'restart' }
   | { kind: 'backup'; id: string; name: string }
   | { kind: 'game'; appId: number; name: string }
@@ -62,6 +64,7 @@ export interface AskContext {
   now: PanelNow | null
   /** Le panneau par-dessus le jeu existe ici (Windows) */
   panel: boolean
+  tidy: TidyOverview | null
 }
 
 /** note : pourquoi rien n'est proposé, quand Hune a compris la demande */
@@ -334,6 +337,44 @@ function panelAsks(t: string[], ctx: AskContext): Ask[] {
   }]
 }
 
+const TIDY = words('range ranger rangez')
+const BACK = words('rouvre rouvrir reouvre reouvrir retrouve retrouver remets remettre ramene ramener')
+const ALL = words('tout tous toutes')
+const TABS = words('onglet onglets')
+const THINGS = words('appli applis application applications logiciel logiciels programme programmes fenetre fenetres bureau ecran bazar bordel')
+const LEFTOVERS = words('traine trainent ouvert ouverts ouvertes cote range ranges rangees')
+
+/** « range tout », « ferme mes onglets », « rouvre mes onglets ». Un mot de plus (« sauf Chrome », « mes photos ») et on ne propose rien. */
+function tidyAsks(t: string[], ctx: AskContext): Understood | null {
+  const { tidy } = ctx
+  if (!tidy?.available || any(t, 'sauf', 'excepte', 'sans')) return null
+  const [wanted, tabs, things] = [t.some((w) => ALL.has(w)), has(t, TABS), has(t, THINGS)]
+  const known = [TIDY, BACK, CLOSE, ALL, TABS, THINGS, LEFTOVERS]
+  if (!(wanted || tabs || things) || t.some((w) => !filler.has(w) && !known.some((s) => has([w], s)))) return null
+
+  if (has([t[0]], BACK)) {
+    const last = tidy.stashes.find((s) => !s.openedAt && (!tabs || stashTabs(s) > 0))
+    if (!last) return { asks: [], note: 'Rien n’est mis de côté en ce moment.' }
+    return { asks: [{ id: 'ask-tidy-back', title: `Rouvrir ${count(last.apps.length, stashTabs(last))}`, sub: 'Ton dernier rangement', icon: 'archive', job: { kind: 'tidy-back', id: last.id }, replaces: ['tidy-back'] }] }
+  }
+  const tidying = has(t, TIDY)
+  // « ferme les applis » sans « toutes » reste trop vague.
+  if (!tidying && !(has(t, CLOSE) && (wanted || tabs))) return null
+  if (tidy.live) return { asks: [], note: 'Tu es en live : choisis toi-même quoi fermer dans « Tout ranger ».' }
+  const all = buildRequest(tidy, {})
+  const request: TidyRequest = { ...all, apps: tabs && !things ? [] : all.apps, tabs: things && !tabs ? [] : all.tabs }
+  const size = requestSize(request)
+  if (!size.apps && !size.tabs) return { asks: [], note: tabs && !tidy.tabs.length ? 'Pour tes onglets, ajoute d’abord l’extension dans « Tout ranger ».' : 'Rien ne traîne : tout ce qui est ouvert vient de servir.' }
+  const names = tidy.apps.filter((a) => request.apps.includes(a.name)).map((a) => a.label)
+  return { asks: [{
+    id: 'ask-tidy', title: `Ranger ${count(size.apps, size.tabs)}`, sub: 'Tu pourras tout rouvrir', icon: 'archive', job: { kind: 'tidy', request }, replaces: ['tidy', 'tidy-now'],
+    confirm: {
+      steps: [...(names.length ? [`Fermer ${list(names)}`] : []), ...(size.tabs ? [`Mettre ${count(0, size.tabs)} de côté`] : []), 'Garder la liste dans « Tout ranger », pour tout rouvrir'],
+      close: [], warning: 'Si un travail n’est pas enregistré, l’appli te le demande d’abord. Pour choisir, ouvre la page « Tout ranger ».', button: 'Ranger',
+    },
+  }] }
+}
+
 // Sites que l'on ouvre par leur nom, quand aucune appli ne porte ce nom.
 const sites: Record<string, string> = {
   youtube: 'youtube.com', netflix: 'netflix.com', twitch: 'twitch.tv', tiktok: 'tiktok.com', gmail: 'mail.google.com', google: 'google.com', instagram: 'instagram.com',
@@ -412,5 +453,5 @@ export function understand(raw: string, ctx: AskContext): Understood {
     if (has(t, CLOSE) && ctx.obs?.streaming) return { asks: [], note: 'Tu es en live : OBS reste ouvert.' }
     return { asks: [] }
   }
-  return appAsks(text, ctx)
+  return tidyAsks(t, ctx) ?? appAsks(text, ctx)
 }

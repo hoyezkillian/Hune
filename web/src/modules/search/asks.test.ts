@@ -3,13 +3,14 @@ import { homeOverview } from '../../core/mock'
 import { gamingOverview } from '../../core/mockGaming'
 import { liveOverview } from '../../core/mockLive'
 import { modeChoices, modesOverview } from '../../core/mockModes'
+import { demoTidy } from '../../core/mockTidy'
 import { demoObs } from '../../core/mockObs'
 import { demoPanel } from '../../core/mockPanel'
 import { choices, doablePhrases, toPicks } from './aiAsk'
 import { understand, type AskContext } from './asks'
 import { staticCommands } from './commands'
 
-const ctx: AskContext = { modes: modesOverview, choices: modeChoices, obs: demoObs.state, live: liveOverview, backups: homeOverview.backups, games: gamingOverview.library, now: demoPanel.now, panel: true }
+const ctx: AskContext = { modes: modesOverview, choices: modeChoices, obs: demoObs.state, live: liveOverview, backups: homeOverview.backups, games: gamingOverview.library, now: demoPanel.now, panel: true, tidy: demoTidy.state }
 const obs = (o: Partial<typeof demoObs.state>): AskContext => ({ ...ctx, obs: { ...demoObs.state, ...o } })
 const off = obs({ connected: false, running: false })
 const onAir = obs({ streaming: true })
@@ -41,6 +42,12 @@ describe('understand', () => {
     ['lance la sauvegarde photos', 'ask-backup'],
     ['lance elden ring', 'ask-game-1245620'],
     ['ouvre youtube', 'ask-apps'],
+    ['range tout', 'ask-tidy'],
+    ['ferme tout ce qui traîne', 'ask-tidy'],
+    ['ferme mes onglets', 'ask-tidy'],
+    ['range mon bureau', 'ask-tidy'],
+    ['rouvre mes onglets', 'ask-tidy-back'],
+    ['rouvre tout', 'ask-tidy-back'],
   ])('« %s » propose %s', (q, id) => expect(ids(q)[0]).toBe(id))
 
   it('retrouve les applis par leur nom, à une faute près', () => {
@@ -82,18 +89,27 @@ describe('understand', () => {
 
   // Le plus important : ne jamais proposer d'agir à contresens.
   it.each([
-    'ne ferme pas chrome', 'ferme tout sauf chrome', 'comment fermer chrome', 'chrome', 'antivirus', 'réglages', 'à quoi je joue ce soir', 'prévoir un live', 'lancer une vidéo de mon ancien live',
+    'ne ferme pas chrome', 'ferme tout sauf chrome', 'range tout sauf chrome', 'ne range pas mes onglets', 'comment ranger mes onglets', 'range mes photos', 'ferme tous les jeux', 'onglets', 'comment fermer chrome', 'chrome', 'antivirus', 'réglages', 'à quoi je joue ce soir', 'prévoir un live', 'lancer une vidéo de mon ancien live',
     'ne vide pas la corbeille', 'comment redémarrer mon pc', 'recevoir une notification quand mon live commence', 'couper une vidéo', 'thème sombre', 'mode soirée', 'changer le titre', 'ferme', 'ouvre', '',
   ])('« %s » ne propose rien', (q) => expect(ids(q)).toEqual([]))
 
   it('demande un accord avant de fermer, supprimer, redémarrer ou passer en direct', () => {
-    const risky = ['mode', 'prepare-live', 'live-start', 'live-stop', 'empty-bin', 'restart', 'title', 'obs-quit']
-    const asks = ['mode jeu', 'prépare mon live', 'lance mon live', 'vide la corbeille', 'redémarre mon pc', 'ferme chrome', 'ferme chrome et ouvre spotify', 'ferme obs', 'change le titre en Test'].flatMap((q) => understand(q, ctx).asks)
+    const risky = ['mode', 'prepare-live', 'live-start', 'live-stop', 'empty-bin', 'restart', 'title', 'obs-quit', 'tidy']
+    const asks = ['mode jeu', 'prépare mon live', 'lance mon live', 'vide la corbeille', 'redémarre mon pc', 'range tout', 'ferme chrome', 'ferme chrome et ouvre spotify', 'ferme obs', 'change le titre en Test'].flatMap((q) => understand(q, ctx).asks)
       .concat(understand('arrête le live', onAir).asks)
     expect(asks.length).toBeGreaterThanOrEqual(10)
     for (const a of asks) if (risky.includes(a.job.kind) || (a.job.kind === 'apps' && a.job.close.length)) expect(a.confirm, a.id).toBeDefined()
     expect(understand('ouvre spotify', ctx).asks[0].confirm).toBeUndefined()
     expect(understand('ferme chrome', ctx).asks[0].confirm?.warning).toContain('onglets')
+  })
+
+  it('range ce qui est proposé, et rien d’autre', () => {
+    const job = (q: string, c = ctx) => understand(q, c).asks[0]?.job
+    expect(job('range tout')).toMatchObject({ kind: 'tidy', request: { apps: ['winword', 'epicgameslauncher', 'ms-teams', 'notepad'], choices: {} } })
+    expect(job('ferme mes onglets')).toMatchObject({ request: { apps: [] } })
+    expect(job('range mes applis')).toMatchObject({ request: { tabs: [] } })
+    expect(understand('range tout', { ...ctx, tidy: { ...demoTidy.state, live: true } })).toMatchObject({ asks: [], note: expect.stringContaining('live') })
+    expect(understand('rouvre tout', { ...ctx, tidy: { ...demoTidy.state, stashes: [] } })).toMatchObject({ asks: [], note: expect.stringContaining('Rien') })
   })
 
   it('suit l’état d’OBS', () => {
@@ -109,7 +125,7 @@ describe('understand', () => {
   })
 
   it('ne propose rien d’impossible hors de Windows ou avant d’avoir lu le PC', () => {
-    const none: AskContext = { modes: { available: false, modes: [], last: null }, choices: null, obs: null, live: null, backups: [], games: [], now: null, panel: false }
+    const none: AskContext = { modes: { available: false, modes: [], last: null }, choices: null, obs: null, live: null, backups: [], games: [], now: null, panel: false, tidy: null }
     for (const q of ['ouvre youtube', 'ferme chrome', 'mode jeu', 'coupe mon micro', 'lance elden ring', 'baisse spotify', 'baisse le son', 'ouvre le panneau']) expect(ids(q, none), q).toEqual([])
     expect(understand('prépare mon live', { ...ctx, modes: none.modes }).asks[0].confirm?.close).toEqual([])
   })

@@ -1,7 +1,7 @@
 // La liste des modules, rangés par familles : source unique du menu, du guide « Par où
 // commencer », de la fenêtre de bienvenue et du choix des modules (page Réglages).
 import type { ReactNode } from 'react'
-import { IconBolt, IconBroom, IconGamepad, IconGrid, IconScissors, IconServer, IconShield, IconTwitch } from '../components/icons'
+import { IconArchive, IconBolt, IconBroom, IconGamepad, IconGrid, IconScissors, IconServer, IconShield, IconTwitch } from '../components/icons'
 import type { ModuleId } from './prefs'
 
 export interface ModuleInfo {
@@ -26,6 +26,7 @@ export const moduleGroups: ModuleGroup[] = [
   {
     title: 'Ton ordinateur',
     modules: [
+      { id: 'tidy', label: 'Tout ranger', name: 'Tout ranger', sub: 'Applis et onglets', icon: <IconArchive />, can: ['Fermer d’un clic ce qui traîne', 'Retrouver tes onglets quand tu veux'] },
       { id: 'care', label: 'Mon PC', name: 'Mon PC', sub: 'Nettoyer, accélérer', icon: <IconBroom />, can: ['Découvrir ce qui ralentit ton PC', 'Récupérer de la place en quelques clics'] },
       { id: 'security', label: 'Security', name: 'HUNE Security', sub: 'Protection, arnaques', icon: <IconShield />, can: ['Repérer les arnaques avant de cliquer', 'Voir si ton PC est bien protégé'] },
       { id: 'home', label: 'Network', name: 'HUNE Network', sub: 'Mesures, sauvegardes', icon: <IconServer />, can: ['Mettre tes dossiers à l’abri, sans y penser', 'Voir la santé de ton PC en direct'] },
