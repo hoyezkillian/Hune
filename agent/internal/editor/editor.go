@@ -97,6 +97,8 @@ type Module struct {
 
 	// OnUpload est appelé à la fin d'un envoi sur YouTube ou TikTok, sauf s'il est annulé.
 	OnUpload func(UploadResult)
+	// OnDone est appelé quand une tâche a réussi (« download », « export », « captions », « upload »).
+	OnDone func(kind string)
 
 	path     string // editor.json
 	vodDir   string // VOD téléchargées
@@ -266,6 +268,9 @@ func (m *Module) startJob(kind, title, target string, run func(ctx context.Conte
 	go func() {
 		defer cancel()
 		err := run(ctx, j)
+		if err == nil && ctx.Err() == nil && m.OnDone != nil {
+			m.OnDone(kind)
+		}
 		m.mu.Lock()
 		defer m.mu.Unlock()
 		switch {

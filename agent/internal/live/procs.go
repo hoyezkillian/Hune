@@ -56,22 +56,37 @@ func Propose(running []ProcInfo, spare []string) []Heavy {
 	return out
 }
 
-// Close ferme tous les processus portant ces noms. Les noms protégés sont refusés.
-// Renvoie le nombre de processus fermés.
+// Close ferme tous les processus portant ces noms et renvoie leur nombre.
 func Close(ctx context.Context, names []string) (int, error) {
+	closed, _, err := ClosePrograms(ctx, names)
+	return closed, err
+}
+
+// ClosePrograms ferme tous les processus portant ces noms. Les noms protégés sont refusés.
+// Renvoie le nombre de processus et de programmes fermés (Chrome : un programme, des dizaines de processus).
+func ClosePrograms(ctx context.Context, names []string) (closed, programs int, err error) {
 	for _, n := range names {
 		if procs.In(n, protected) {
-			return 0, errors.New("« " + n + " » ne peut pas être fermé d'ici")
+			return 0, 0, errors.New("« " + n + " » ne peut pas être fermé d'ici")
 		}
 	}
-	closed, lastErr, err := procs.Kill(ctx, names)
-	if err != nil {
-		return 0, err
+	var refused error
+	for _, name := range names {
+		n, lastErr, err := procs.Kill(ctx, []string{name})
+		if err != nil {
+			return closed, programs, err
+		}
+		if n > 0 {
+			closed += n
+			programs++
+		} else if lastErr != nil {
+			refused = lastErr
+		}
 	}
-	if closed == 0 && lastErr != nil {
-		return 0, errors.New("fermeture refusée par Windows (programme lancé en administrateur ?)")
+	if closed == 0 && refused != nil {
+		return 0, 0, errors.New("fermeture refusée par Windows (programme lancé en administrateur ?)")
 	}
-	return closed, nil
+	return closed, programs, nil
 }
 
 // Protected dit si un programme ne doit jamais être fermé par Hune (système, OBS, Hune…).

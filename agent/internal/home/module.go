@@ -19,6 +19,9 @@ type MetricsSource interface {
 
 // Module réunit les morceaux de HUNE Network et déclare ses routes d'API.
 type Module struct {
+	// OnBackup est appelé après chaque sauvegarde réussie. Optionnel, à poser avant Run.
+	OnBackup func()
+
 	Procs   *ProcSampler
 	Backups *Backups
 	metrics MetricsSource
@@ -53,6 +56,9 @@ func (m *Module) Run(ctx context.Context) {
 }
 
 func (m *Module) backupDone(j Job) {
+	if j.LastStatus == "success" && m.OnBackup != nil {
+		m.OnBackup()
+	}
 	if m.emit == nil {
 		return
 	}
