@@ -1,5 +1,6 @@
 // Page d'accueil publique (khoyez.me/Hune) : présente l'outil et propose
 // de tester la démo dans le navigateur ou de télécharger l'application.
+import { language } from '../../i18n'
 import { AsciiHorizon } from './AsciiHorizon'
 
 const RELEASES = 'https://github.com/hoyezkillian/Hune/releases/latest'
@@ -101,7 +102,7 @@ export function LandingPage() {
           <div className="shots">
             {shots.map((s) => (
               <a key={s.src} className="shot" href={s.href}>
-                <img src={s.src} alt={`Capture de la page ${s.title} (données de démonstration)`} width={1440} height={900} loading="lazy" />
+                <img src={language === 'en' ? s.src.replace('captures/', 'captures/en/').replace('.jpg', '.webp') : s.src} alt={`Capture de la page ${s.title} (données de démonstration)`} width={1440} height={900} loading="lazy" />
                 <b>{s.title}</b>
                 <span>{s.text}</span>
               </a>

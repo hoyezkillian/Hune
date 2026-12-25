@@ -17,7 +17,7 @@
   "Depuis le {0} : {1}.": "Since {0}: {1}.",
   "rien": "nothing",
   "jour{0}": "day{0}",
-  "ouverture{0} d’appli évitée{1}": "app launch{0} saved",
+  "ouverture{0} d’appli évitée{1}": "app opening{0} saved",
   "onglet{0} évité{1}": "tab{0} saved",
   "et": "and"
 }

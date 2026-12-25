@@ -328,6 +328,7 @@ table.compact th, table.compact td { padding: 7px 10px 7px 0; }
   .app-inner { width: min(100% - 28px, 1040px); padding-top: 20px; }
   .grid-2, .boxes-2 { grid-template-columns: 1fr; }
   .header-tools .button:not(.button-primary) { display: none; }
+  .header-tools .button { white-space: nowrap; }
   .roadmap li { grid-template-columns: 70px 1fr; }
   .roadmap .state { display: none; }
 }
@@ -1056,6 +1057,8 @@ select.input { font-family: var(--sans); }
 .frame-handle.h-ne { right: -9px; top: -9px; cursor: nesw-resize; }
 .frame-handle.h-sw { left: -9px; bottom: -9px; cursor: nesw-resize; }
 .caption-head .linkbtn { white-space: nowrap; }
+
+@media (max-width: 420px) { .header-tools .button { display: none !important; } } /* le même bouton est juste dessous */
 
 /* ================= Textes courts : aide à la demande (déc. 2026) ================= */
 /* Bulle « ? » : petite à l'œil, mais zone de clic agrandie par ::after pour le doigt */
