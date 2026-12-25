@@ -1,10 +1,11 @@
+import { language } from '../i18n'
 import type { Status } from './types'
 
 /** Nombre à la française : 5.9 → « 5,9 » */
 export const dec = (n: number, digits = 1) => n.toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 
 /** Accorde les « (s) » et « (x) » avec le nombre : agree(2, '2 alerte(s)') → « 2 alertes » */
-export const agree = (n: number, text: string) => text.replace(/\((s|x)\)/g, n > 1 ? '$1' : '')
+export const agree = (n: number, text: string) => text.replace(/\((s|x)\)/g, n > 1 || (n === 0 && language === 'en') ? '$1' : '')
 
 export const pct = (used: number, total: number) => (total === 0 ? 0 : (used / total) * 100)
 

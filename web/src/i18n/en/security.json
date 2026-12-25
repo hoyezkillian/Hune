@@ -32,7 +32,6 @@
   "Mots de passe ratés": "Failed passwords",
   "réseau local": "local network",
   "bloquée": "blocked",
-  "essai{0} raté": "failed attempt{0}",
   "· comptes essayés :": "· accounts tried:",
   "a fini par se connecter": "ended up getting in",
   "Clique sur « Oui » dans la fenêtre de Windows…": "Click “Yes” in the Windows prompt…",
@@ -102,7 +101,6 @@
   "Programme installé :": "Program installed:",
   "t’accompagne gratuitement, jour et nuit.": "helps you for free, day and night (in France).",
   "Besoin d’aide :": "Need help:",
-  "Ton message n’est envoyé à personne": "Your message isn’t sent to anyone",
   "La vérification en ligne n’a pas répondu : cet avis se base seulement sur le texte.": "The online check didn’t answer: this verdict is based on the text only.",
   "Dans l’application, Hune vérifie aussi en ligne l’âge du site et s’il est déjà signalé.": "In the app, Hune also checks online how old the website is and whether it has already been reported.",
   ": seuls le nom du site et les liens raccourcis sont vérifiés en ligne, sans ouvrir le site.": ": only the website’s name and shortened links are checked online, without opening the website.",
@@ -311,5 +309,10 @@
   "Elle peut se tromper : vérifie avant de répondre.": "It can be wrong: check before you reply.",
   "actives": "on",
   "faible": "low",
-  "hier": "yesterday"
+  "hier": "yesterday",
+  "essai{0} raté{1}": "failed attempt{0}",
+  "7 j": "7 d",
+  "30 j": "30 d",
+  "90 j": "90 d",
+  "Ton message n’est envoyé à personne{0}": "Your message isn’t sent to anyone{0}"
 }

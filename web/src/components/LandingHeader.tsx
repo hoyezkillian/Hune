@@ -1,4 +1,5 @@
 // En-tête du site public : liens d'ancre + boutons « Tester » et « Ouvrir la démo », comme Hermes.
+import { LanguagePicker } from './LanguagePicker'
 import { IconGithub, IconMoon, IconSun } from './icons'
 import { useTheme } from './theme'
 import { logoUrl } from './logo'
@@ -22,6 +23,7 @@ export function LandingHeader() {
           <a href="https://github.com/hoyezkillian/Hune" target="_blank" rel="noopener noreferrer" className="with-icon"><IconGithub />GitHub</a>
         </nav>
         <div className="header-tools">
+          <LanguagePicker short />
           <button className="icon-button" type="button" onClick={toggle} aria-label={theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'}>
             {theme === 'dark' ? <IconSun /> : <IconMoon />}
           </button>

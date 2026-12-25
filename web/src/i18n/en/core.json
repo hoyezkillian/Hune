@@ -395,5 +395,10 @@
   "Découverte Blue Prince": "First look at Blue Prince",
   "maintenant": "now",
   "propre": "clean",
-  "moi": "me"
+  "moi": "me",
+  "o/s": "B/s",
+  "Ko/s": "KB/s",
+  "Mo/s": "MB/s",
+  "Go/s": "GB/s",
+  "Bloc-notes": "Notepad"
 }

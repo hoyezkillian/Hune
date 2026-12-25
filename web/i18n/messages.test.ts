@@ -18,6 +18,12 @@ describe('repérage des textes', () => {
     expect(r.code.replaceAll(' ,', ',')).toBe('const a = <p>{__x("Va dans {0} pour {1} choses.", <b>{__t("Réglages")}</b>, (n))}</p>')
   })
 
+  it('garde la marque du pluriel et l’espace d’avant les signes', () => {
+    const r = read('const a = <p><b>{n}</b> : onglet{s} évité{s}</p>')
+    expect(r.texts).toEqual([': onglet{0} évité{1}'])
+    expect(r.code.replaceAll(' ,', ',')).toBe('const a = <p><b>{n}</b>{__x(" : onglet{0} évité{1}", (s), (s))}</p>')
+  })
+
   it('laisse ce qui ne se lit pas', () => {
     expect(read('const a = <a className="button button-sm" href="#/x" data-x="Un mot">{x === "Un mot" ? 1 : f(`${n}px`)}</a>').texts).toEqual([])
   })

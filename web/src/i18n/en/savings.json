@@ -1,12 +1,9 @@
 {
   "Évités jour par jour : {0}": "Saved day by day: {0}",
-  "jour": "day",
   "7 derniers jours": "last 7 days",
   "Rien ces 7 derniers jours.": "Nothing in the last 7 days.",
   "Chaque appli et chaque onglet que Hune t’évite d’ouvrir s’affichera ici.": "Every app and every tab Hune saves you from opening will show up here.",
   "Ces 7 derniers jours :": "In the last 7 days:",
-  "ouverture{0} d’appli évitée": "app launch{0} saved",
-  "onglet{0} évité": "tab{0} saved",
   "Et Hune a fait le ménage pour toi :": "And Hune cleaned up for you:",
   "Applis": "Apps",
   "Onglets": "Tabs",
@@ -18,5 +15,9 @@
   "{0} onglet{1}": "{0} tab{1}",
   "{0} fermé{1}{2}": "{0} closed",
   "Depuis le {0} : {1}.": "Since {0}: {1}.",
-  "rien": "nothing"
+  "rien": "nothing",
+  "jour{0}": "day{0}",
+  "ouverture{0} d’appli évitée{1}": "app launch{0} saved",
+  "onglet{0} évité{1}": "tab{0} saved",
+  "et": "and"
 }

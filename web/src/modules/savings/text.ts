@@ -4,7 +4,7 @@ const s = (n: number) => (n > 1 ? 's' : '')
 
 /** « 12 applis et 9 onglets », sans jamais écrire « 0 onglet ». */
 export function countText(apps: number, tabs: number): string {
-  return [apps > 0 && `${apps} appli${s(apps)}`, tabs > 0 && `${tabs} onglet${s(tabs)}`].filter(Boolean).join(' et ')
+  return [apps > 0 && `${apps} appli${s(apps)}`, tabs > 0 && `${tabs} onglet${s(tabs)}`].filter(Boolean).join(` ${'et'} `)
 }
 
 /** « 1 appli fermée », « 3 applis et 5 onglets fermés » */

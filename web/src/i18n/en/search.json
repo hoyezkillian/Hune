@@ -353,5 +353,9 @@
   "Steam lance {0}.": "Steam is starting {0}.",
   "Démo : dans l’application, Hune l’aurait fait pour de vrai.": "Demo: in the app, Hune would really have done it.",
   "Démo : rien n’a bougé sur ton PC.": "Demo: nothing moved on your PC.",
-  "remis": "back on"
+  "remis": "back on",
+  "Mettre Hune en anglais ou en français": "Switch Hune to English or French",
+  "langue langues changer anglais francais english french language traduire traduction": "language languages change english french francais anglais langue translate translation",
+  "Sauvegarder ou retrouver mes réglages": "Save or restore my settings",
+  "sauvegarde enregistrer exporter importer export import recuperer restaurer transferer copier nouveau pc ordinateur portable changer appareil reinstaller desinstaller configuration profil synchroniser compte": "backup save export import recover restore transfer copy new pc computer laptop change device reinstall uninstall configuration profile sync account"
 }

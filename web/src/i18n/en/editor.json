@@ -33,7 +33,6 @@
   "Tu es en live. Les clips proposés arriveront ici quand tu auras fini.": "You’re live. Suggested clips will show up here once you’re done.",
   "Rien à proposer pour l’instant : le chat est resté calme, ou tu as tout trié.": "Nothing to suggest for now: chat stayed calm, or you’ve sorted everything.",
   "Tes meilleurs moments, repérés pour toi : après ton prochain live, ceux où ton chat s’emballe arriveront ici.": "Your best moments, spotted for you: after your next stream, the ones where chat went wild will show up here.",
-  "Lives précédents ({0} clip": "Previous streams ({0} clip",
   "Clip écarté.": "Clip dismissed.",
   "Comment Hune choisit": "How Hune chooses",
   "Pendant ton live, Hune compte les messages du chat. Quand plusieurs personnes réagissent d’un coup, il garde le moment juste avant.": "While you’re live, Hune counts chat messages. When several people react at once, it keeps the moment just before.",
@@ -294,5 +293,7 @@
   "Normale": "Normal",
   "{0} (montage)": "{0} (edit)",
   "manuscrit": "handwritten",
-  "compromis": "in between"
+  "compromis": "in between",
+  "Lives précédents ({0} clip{1}": "Previous streams ({0} clip{1}",
+  "Sous-titres": "Subtitles"
 }

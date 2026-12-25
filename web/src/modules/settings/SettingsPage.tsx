@@ -1,6 +1,7 @@
 // Page Réglages : l'affichage de l'outil, réglé par chacun. Tout est gardé dans ce navigateur.
 import { useState } from 'react'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
+import { LanguagePicker } from '../../components/LanguagePicker'
 import { Card, PageHero } from '../../components/ui'
 import { iconSizes, menuSpaces } from '../../components/menuChoices'
 import { editMenu } from '../../components/menuEditing'
@@ -61,8 +62,11 @@ export function SettingsPage() {
 
         <ColorsCard />
 
-        <Card title="Confort">
+        <Card anchor="language" title="Langue et confort">
           <ul className="settings-list">
+            <Row label="Langue" hint="Hune se recharge dans la langue choisie.">
+              <LanguagePicker />
+            </Row>
             <Row label="Taille du texte" hint="Dans les pages et dans le menu.">
               <Choice label="Taille du texte" value={prefs.text} options={[{ value: 'small', text: 'Petit' }, { value: 'normal', text: 'Normal' }, { value: 'large', text: 'Grand' }]} onChange={(text) => setPrefs({ text })} />
             </Row>

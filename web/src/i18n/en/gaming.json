@@ -15,7 +15,6 @@
   "Je ne vois aucun jeu dans ta liste de souhaits Steam.": "I don’t see any game on your Steam wishlist.",
   "Si elle n’est pas vide, c’est que ton profil la cache. Sur Steam, ouvre la page de confidentialité et mets « Détails des jeux » sur « Public ».": "If it isn’t empty, your profile is hiding it. On Steam, open the privacy page and set “Game details” to “Public”.",
   "Ouvrir la page Steam": "Open the Steam page",
-  "Steam ne répond pas pour l’instant": "Steam isn’t responding right now",
   ": voici les dernières promos vues.": ": here are the last deals we saw.",
   ". Réessaie dans un moment.": ". Try again in a moment.",
   "Rien en promo en ce moment. Je revérifie toutes les 3 heures.": "Nothing on sale right now. I check again every 3 hours.",
@@ -152,7 +151,6 @@
   "Pour savoir si ton jeu est fluide, relance Hune en admin (page HUNE Security).": "To know if your game runs smoothly, restart Hune as admin (HUNE Security page).",
   "Images par seconde indisponibles pour ce jeu.": "Frames per second unavailable for this game.",
   "Tes parties": "Your sessions",
-  "cette semaine : {0} · {1} partie": "this week: {0} · {1} session",
   "En jeu :": "In game:",
   "depuis": "since",
   "Images par seconde indisponibles : {0}": "Frames per second unavailable: {0}",
@@ -168,7 +166,6 @@
   "Ne plus proposer": "Don’t suggest again",
   "Plus aucun jeu à proposer.": "No more games to suggest.",
   "Aucun jeu installé pour l’instant. Avec 2 h ou plus, je te propose aussi des jeux à installer.": "No game installed yet. With 2 h or more, I also suggest games to install.",
-  "jeu{0} jamais proposé": "hidden from suggestions",
   "tout remettre": "reset",
   "IA française, sans carte bancaire à donner.": "French AI, no credit card needed.",
   "Avec l’offre gratuite, Mistral peut se servir de tes textes pour entraîner son IA. Tu peux le refuser dans ton compte Mistral, rubrique Privacy.": "With the free plan, Mistral may use your texts to train its AI. You can refuse in your Mistral account, under Privacy.",
@@ -204,5 +201,8 @@
   "jeu": "Thu",
   "ven": "Fri",
   "sam": "Sat",
-  "dim": "Sun"
+  "dim": "Sun",
+  "Steam ne répond pas pour l’instant{0}": "Steam isn’t responding right now{0}",
+  "cette semaine : {0} · {1} partie{2}": "this week: {0} · {1} session{2}",
+  "jeu{0} jamais proposé{1}": "hidden from suggestions"
 }

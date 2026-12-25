@@ -30,7 +30,7 @@
   "Élevé": "High",
   "Score de risque": "Risk score",
   "Analyse en cours…": "Checking…",
-  "risque": "risk",
+  "risque": "risk:",
   "Risque {0}": "Risk {0}",
   "Alertes récentes": "Recent alerts",
   "Tout voir": "See all",
@@ -55,7 +55,6 @@
   "spectateurs en moy.": "avg. viewers",
   "Semaine de jeu": "Gaming week",
   "Lance un jeu : ta partie apparaît ici.": "Start a game: your session shows up here.",
-  "cette semaine · {0} partie": "this week · {0} session",
   "· surtout {0}": "· mostly {0}",
   "Voir qui se connecte à mon PC": "See who signs in to my PC",
   "Vérifier un message louche": "Check a suspicious message",
@@ -94,5 +93,7 @@
   "Ton live en cours ou le prochain prévu.": "Your current stream or the next one planned.",
   "Ton temps de jeu jour par jour.": "Your play time, day by day.",
   "L’état de tes sauvegardes planifiées.": "The state of your scheduled backups.",
-  "Les actions les plus courantes, en un clic.": "The most common actions, in one click."
+  "Les actions les plus courantes, en un clic.": "The most common actions, in one click.",
+  ": {0} · {1} spectateurs": ": {0} · {1} viewers",
+  "cette semaine · {0} partie{1}": "this week · {0} session{1}"
 }

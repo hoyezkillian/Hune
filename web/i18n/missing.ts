@@ -1,7 +1,7 @@
 // `npm run i18n` : les textes de l'interface sans version anglaise, et les traductions qui ne servent plus.
 import { globSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { isTranslated, translate } from './messages.ts'
+import { isPunctuation, isTranslated, translate } from './messages.ts'
 
 const root = join(import.meta.dirname, '..')
 const read = (f: string): unknown => JSON.parse(readFileSync(f, 'utf8'))
@@ -33,7 +33,7 @@ export const same = () => new Set(read(join(root, 'src/i18n/same.json')) as stri
 export function report() {
   const [messages, en, kept] = [allMessages(), catalogue(), same()]
   return {
-    missing: [...messages].filter(([text]) => !en.has(text) && !kept.has(text)),
+    missing: [...messages].filter(([text]) => !isPunctuation(text) && !en.has(text) && !kept.has(text)),
     unused: [...en.keys(), ...kept].filter((text) => !messages.has(text)),
   }
 }

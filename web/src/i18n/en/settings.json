@@ -19,7 +19,6 @@
   "Se règle dans l’application Hune, sur un PC Windows.": "Set this up in the Hune app, on a Windows PC.",
   "Hune démarre sans ouvrir de fenêtre et te prévient en cas de problème. Il t’attend près de l’horloge.": "Hune starts without opening a window and warns you if there’s a problem. It waits for you near the clock.",
   "Mets Hune à ton goût, et relie ton téléphone.": "Make Hune your own, and connect your phone.",
-  "Confort": "Comfort",
   "Taille du texte": "Text size",
   "Dans les pages et dans le menu.": "In the pages and in the menu.",
   "Petit": "Small",
@@ -42,5 +41,7 @@
   "Afficher": "Show",
   "Discord, Twitch, Steam, IA": "Discord, Twitch, Steam, AI",
   "Brancher ou changer tes services, étape par étape.": "Connect or change your services, step by step.",
-  "Remettre l’affichage par défaut": "Reset the display"
+  "Remettre l’affichage par défaut": "Reset the display",
+  "Langue et confort": "Language and comfort",
+  "Hune se recharge dans la langue choisie.": "Hune reloads in the language you pick."
 }

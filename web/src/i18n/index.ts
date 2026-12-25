@@ -41,11 +41,14 @@ export async function loadLanguage() {
   if (language === 'en') words = (await import('./en')).default
 }
 
+/** « {0} : {1} » → “{0}: {1}” : l'anglais ne met pas d'espace avant ces signes. */
+const punctuation = (s: string) => s.replace(/«[ \u00a0\u202f]?/g, '“').replace(/[ \u00a0\u202f]?»/g, '”').replace(/[ \u00a0\u202f]([:;!?%])/g, '$1')
+
 function find(text: string): string {
   if (!words) return text
   const [, before, key, after] = /^(\s*)([^]*?)(\s*)$/.exec(text)!
   const en = words.get(key.replace(/[\u00a0\u202f]/g, ' '))
-  return en === undefined ? text : before + en + after
+  return (/^[:;!?%»]/.test(key) ? '' : before) + (en ?? punctuation(key)) + after
 }
 
 type Value = string | number | bigint | boolean | null | undefined
