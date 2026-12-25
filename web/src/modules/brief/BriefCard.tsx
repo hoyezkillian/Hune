@@ -4,6 +4,7 @@ import { Markdown } from '../../components/Markdown'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { isLive, send, useBrief } from '../../core/api'
+import { useBlock } from '../overview/blockContext'
 import type { Brief, BriefSettings } from '../../core/types'
 
 const moduleName = { security: 'Sécurité', home: 'PC', stream: 'Stream', gaming: 'Jeux' } as const
@@ -43,6 +44,7 @@ export function BriefCard() {
 }
 
 function BriefBody({ brief, showList, setShowList, aiReady }: { brief: Brief; showList: boolean; setShowList: (f: (v: boolean) => boolean) => void; aiReady: boolean }) {
+  const details = useBlock().shows('details')
   const list = (
     <ul className="items brief-items">
       {brief.items.map((i) => (
@@ -55,16 +57,21 @@ function BriefBody({ brief, showList, setShowList, aiReady }: { brief: Brief; sh
   return (
     <>
       <p className="brief-hello">{brief.greeting}. <b>{brief.headline}</b></p>
-      {brief.aiText ? (
+      {!details ? (
+        <>
+          <button type="button" className="linklike small" onClick={() => setShowList((v) => !v)} aria-expanded={showList}>{showList ? 'Masquer le détail' : 'Voir le détail'}</button>
+          {showList && list}
+        </>
+      ) : brief.aiText ? (
         <>
           <div className="brief-ai"><Markdown text={brief.aiText} /></div>
           <button type="button" className="linklike small" onClick={() => setShowList((v) => !v)} aria-expanded={showList}>{showList ? 'Masquer le détail' : 'Voir le détail'}</button>
           {showList && list}
         </>
       ) : list}
-      {brief.aiError && <p className="muted small">L’IA n’a pas répondu, voici la version simple. ({brief.aiError})</p>}
-      {!aiReady && !brief.aiText && <p className="muted small">Envie d’un vrai texte ? Installe <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">Ollama</a>, une IA gratuite. <Help term="localAi" /></p>}
-      {brief.model && <p className="muted small">écrit par {brief.model}</p>}
+      {details && brief.aiError && <p className="muted small">L’IA n’a pas répondu, voici la version simple. ({brief.aiError})</p>}
+      {details && !aiReady && !brief.aiText && <p className="muted small">Envie d’un vrai texte ? Installe <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">Ollama</a>, une IA gratuite. <Help term="localAi" /></p>}
+      {details && brief.model && <p className="muted small">écrit par {brief.model}</p>}
     </>
   )
 }

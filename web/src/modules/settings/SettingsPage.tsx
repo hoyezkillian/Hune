@@ -8,7 +8,7 @@ import { editMenu } from '../../components/menuEditing'
 import { setAutostart, useAutostart } from '../../core/api'
 import { goTo } from '../../core/goto'
 import { defaultPrefs, setPrefs, usePrefs } from '../../core/prefs'
-import { defaultLayout, saveLayout } from '../overview/layout'
+import { defaultBoard, saveBoard } from '../overview/layout'
 import { showGuide } from '../setup/guide'
 import { PhoneCard } from '../phone/PhoneCard'
 import { ReportCard } from '../report/ReportCard'
@@ -98,7 +98,7 @@ export function SettingsPage() {
         <Card title="Vue d’ensemble" action={<a href="#/overview">Ouvrir</a>}>
           <div className="row-buttons">
             <button type="button" className="button button-sm" onClick={() => goTo('overview', ['customize'])}>Personnaliser mes widgets</button>
-            <button type="button" className="button button-sm" onClick={() => { saveLayout(defaultLayout()); setLayoutReset(true) }}>
+            <button type="button" className="button button-sm" onClick={() => { saveBoard(defaultBoard()); setLayoutReset(true) }}>
               {layoutReset ? 'Widgets remis par défaut' : 'Remettre les widgets par défaut'}
             </button>
           </div>

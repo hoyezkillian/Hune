@@ -1,11 +1,20 @@
-// Bandeau d'un bloc pendant le rangement : poignée (flèches du clavier), largeur, masquer.
-import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
+// Bandeau d'un bloc pendant le rangement (poignée, « Régler », masquer), et le coin à tirer.
+import { useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { IconClose, IconGrip } from '../../components/icons'
-import { catalog, moveWidget, resizeWidget, toggleWidget, type Placed } from './layout'
+import { moveWidget, resizeWidget, toggleWidget, type Placed } from './layout'
 
-export function WidgetHandle({ widget, layout, onChange }: { widget: Placed; layout: Placed[]; onChange: (l: Placed[]) => void }) {
-  const { id, size } = widget
-  const name = catalog.find((c) => c.id === id)!.name
+const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+
+interface HandleProps {
+  widget: Placed
+  name: string
+  layout: Placed[]
+  onChange: (l: Placed[]) => void
+  onSettings: () => void
+}
+
+export function WidgetHandle({ widget, name, layout, onChange, onSettings }: HandleProps) {
+  const { id } = widget
   const grip = useRef<HTMLButtonElement>(null)
   const refocus = useRef(false)
 
@@ -18,10 +27,10 @@ export function WidgetHandle({ widget, layout, onChange }: { widget: Placed; lay
   }, [layout])
 
   const onKeyDown = (e: KeyboardEvent) => {
-    const delta = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : 0
-    if (!delta) return
+    const arrow = arrows[e.key]
+    if (!arrow) return
     e.preventDefault()
-    const next = moveWidget(layout, id, delta)
+    const next = moveWidget(layout, id, arrow[0] + arrow[1] < 0 ? -1 : 1)
     if (next === layout) return
     refocus.current = true
     onChange(next)
@@ -34,12 +43,35 @@ export function WidgetHandle({ widget, layout, onChange }: { widget: Placed; lay
         <IconGrip />
       </button>
       <b>{name}</b>
-      <button type="button" className="button widget-size" aria-label={`${size === 'full' ? 'Réduire' : 'Élargir'} ${name}`} onClick={() => onChange(resizeWidget(layout, id, size === 'full' ? 'half' : 'full'))}>
-        {size === 'full' ? 'Réduire' : 'Élargir'}
-      </button>
+      <button type="button" className="button" aria-label={`Régler ${name}`} onClick={onSettings}>Régler</button>
       <button type="button" className="icon-button" aria-label={`Masquer ${name}`} title="Masquer" onClick={() => onChange(toggleWidget(layout, id))}>
         <IconClose />
       </button>
     </div>
+  )
+}
+
+/** Le coin en bas à droite : on le tire, ou on utilise les flèches du clavier. */
+export function WidgetCorner({ widget, name, layout, pulled, onGrab, onChange }: {
+  widget: Placed
+  name: string
+  layout: Placed[]
+  /** Le coin est tenu : la taille s'affiche */
+  pulled: boolean
+  onGrab: (e: PointerEvent<HTMLElement>) => void
+  onChange: (l: Placed[]) => void
+}) {
+  const { id, w, h } = widget
+  const onKeyDown = (e: KeyboardEvent) => {
+    const arrow = arrows[e.key]
+    if (!arrow) return
+    e.preventDefault()
+    onChange(resizeWidget(layout, id, { w: w + arrow[0], h: h + arrow[1] }))
+  }
+  return (
+    <>
+      {pulled && <span className="widget-measure" role="status">{w} × {h}</span>}
+      <button type="button" className="widget-corner" aria-label={`Taille de ${name} : ${w} en largeur, ${h} en hauteur. Flèches pour changer.`} title="Tire pour changer la taille" onPointerDown={onGrab} onKeyDown={onKeyDown} />
+    </>
   )
 }

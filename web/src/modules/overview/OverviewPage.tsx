@@ -1,25 +1,41 @@
 import { mark } from '../../core/format'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { AgentError } from '../../components/AgentStatus'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
+import { CardLook } from '../../components/cardLook'
 import { IconPencil } from '../../components/icons'
 import { PageHero, StatusDot } from '../../components/ui'
-import { useHome, useSecurity, useSystem, useTwitch, useUpdate } from '../../core/api'
+import { useHome, useModes, useSecurity, useSystem, useTwitch, useUpdate } from '../../core/api'
 import { ActionsProvider } from '../actions/ActionsProvider'
 import { BriefCard } from '../brief/BriefCard'
+import { modeInfo } from '../modes/modes'
 import { ModesWidget } from '../modes/ModesWidget'
 import { TidyWidget } from '../tidy/TidyWidget'
 import { SavingsCard } from '../savings/SavingsCard'
 import { ScamCard } from '../security/ScamCard'
 import { findIssues } from '../security/issues'
 import { findAttention } from './attention'
+import { BlockContext, blockView } from './blockContext'
+import { BlockSettings, type PickItem } from './BlockSettings'
 import { CustomizeBar } from './CustomizeBar'
 import { GettingStarted } from './GettingStarted'
-import { catalog, loadLayout, onLayoutApplied, saveLayout, toggleWidget, type Placed, type WidgetId } from './layout'
+import { catalog, loadBoard, onLayoutApplied, resizeWidget, saveBoard, toggleWidget, type Board, type Placed, type WidgetId } from './layout'
 import { networkArt } from './networkArt'
+import { ClockWidget, LinksWidget, NoteWidget } from './ownBlocks'
+import { shortcuts } from './shortcuts'
 import { useWidgetDrag } from './useWidgetDrag'
-import { WidgetHandle } from './WidgetHandle'
-import { AlertsWidget, BackupsWidget, DisksWidget, GamingWidget, LiveWidget, MachinesWidget, RiskWidget, ShortcutsWidget, TodoWidget } from './Widgets'
+import { useWidgetResize } from './useWidgetResize'
+import { WidgetCorner, WidgetHandle } from './WidgetHandle'
+import { AlertsWidget, BackupsWidget, DisksWidget, GamingWidget, LiveWidget, MachinesWidget, readDisks, RiskWidget, ShortcutsWidget, TodoWidget } from './Widgets'
+
+/** Sujets de « À traiter » (topicOf, attention.ts) */
+const topics: PickItem[] = [
+  { id: 'security', label: 'Security' },
+  { id: 'home', label: 'Network et sauvegardes' },
+  { id: 'care', label: 'Disques et mémoire' },
+  { id: 'stream', label: 'Lives' },
+  { id: 'hune', label: 'Nouvelles versions de Hune' },
+]
 
 export function OverviewPage() {
   const { machines, metrics, error } = useSystem()
@@ -33,32 +49,39 @@ export function OverviewPage() {
   const home = useHome(30_000)
   const twitch = useTwitch()
   const update = useUpdate()
+  const modes = useModes()
   const [now] = useState(() => new Date()) // heure d'ouverture de la page : assez précis pour « dans les 24 h »
   const todo = findAttention({ machines, metrics, issues, home: home.data, twitch: twitch.data, update: update.data, now })
   const problems = todo.filter((t) => t.level !== 'ok').length
   const logClosed = reportList.find((r) => !r.events.available)
 
-  const [layout, setLayout] = useState<Placed[]>(loadLayout)
-  useEffect(() => onLayoutApplied(() => setLayout(loadLayout())), [])
-  // Rangement d'avant « Personnaliser », pour « Annuler ». null : la page s'affiche normalement.
-  const [before, setBefore] = useState<Placed[] | null>(null)
+  const [board, setBoard] = useState<Board>(loadBoard)
+  const layout = board.widgets
+  useEffect(() => onLayoutApplied(() => setBoard(loadBoard())), [])
+  // La page d'avant « Personnaliser », pour « Annuler ». null : elle s'affiche normalement.
+  const [before, setBefore] = useState<Board | null>(null)
+  const [settingsOf, setSettingsOf] = useState<WidgetId | null>(null)
   const editing = before !== null
-  const change = (next: Placed[]) => {
-    setLayout(next)
-    saveLayout(next)
-  }
-  const { gridRef, dragging, base, startDrag, wasDragged } = useWidgetDrag({ layout, editing, preview: setLayout, commit: change })
+  const change = useCallback((next: Partial<Board>) => {
+    const full = { ...board, ...next }
+    setBoard(full)
+    saveBoard(full)
+  }, [board])
+  const place = useCallback((widgets: Placed[]) => change({ widgets }), [change])
+  const preview = useCallback((widgets: Placed[]) => setBoard((b) => ({ ...b, widgets })), [])
+  const { gridRef, dragging, base, startDrag, wasDragged } = useWidgetDrag({ layout, editing, preview, commit: place })
+  const { resizing, startResize } = useWidgetResize({ gridRef, layout, preview, commit: place })
   // Pendant un glisser, les blocs gardent leur place dans le HTML et bougent avec la propriété CSS
   // « order » : le navigateur ne perd ni le doigt ni la souris en route.
   const placed = base ? [...base, ...layout.filter((w) => !base.some((b) => b.id === w.id))] : layout
 
   const add = (id: WidgetId) => {
-    change(toggleWidget(layout, id))
+    place(toggleWidget(layout, id))
     requestAnimationFrame(() => gridRef.current?.querySelector(`[data-widget="${id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
   }
 
   const render: Record<WidgetId, () => ReactNode> = {
-    start: () => <GettingStarted onHide={() => change(toggleWidget(layout, 'start'))} />,
+    start: () => <GettingStarted onHide={() => place(toggleWidget(layout, 'start'))} />,
     brief: () => <BriefCard />,
     tidy: () => <TidyWidget />,
     modes: () => <ModesWidget />,
@@ -73,7 +96,31 @@ export function OverviewPage() {
     backups: () => <BackupsWidget home={home.data} />,
     shortcuts: () => <ShortcutsWidget />,
     savings: () => <SavingsCard />,
+    clock: () => <ClockWidget />,
+    note: () => <NoteWidget />,
+    links: () => <LinksWidget />,
   }
+  /** Un bloc avec ses réglages (nom, ce qu'il montre) */
+  const block = (w: Placed) => {
+    const view = blockView(w, board.options[w.id])
+    return (
+      <BlockContext.Provider value={view}>
+        <CardLook.Provider value={view}>{render[w.id]()}</CardLook.Provider>
+      </BlockContext.Provider>
+    )
+  }
+  const machineItems = machines.map((m) => ({ id: m.id, label: m.name }))
+  const items: Partial<Record<WidgetId, PickItem[]>> = {
+    todo: topics,
+    machines: machineItems,
+    risk: machineItems.filter((m) => reports[m.id]),
+    disks: readDisks(machines, metrics).map((d) => ({ id: d.key, label: `${d.mount} · ${d.machine}` })),
+    modes: (modes.data?.modes ?? []).map((m) => ({ id: m.id, label: modeInfo[m.id].name })),
+    shortcuts: shortcuts.map((x) => ({ id: x.id, label: x.text })),
+  }
+  const infoOf = (id: WidgetId) => catalog.find((c) => c.id === id)!
+  const nameOf = (id: WidgetId) => board.options[id]?.title ?? infoOf(id).name
+  const chosen = layout.find((w) => w.id === settingsOf)
 
   return (
     <ActionsProvider onDone={home.reload}>
@@ -88,7 +135,7 @@ export function OverviewPage() {
               {problems ? `${problems} point${mark(problems)} à vérifier` : 'Tout va bien'}
             </span>
             {!editing && (
-              <button type="button" className="button button-sm" data-opens="customize" onClick={() => setBefore(layout)}>
+              <button type="button" className="button button-sm" data-opens="customize" onClick={() => setBefore(board)}>
                 <IconPencil /> Personnaliser
               </button>
             )}
@@ -98,6 +145,7 @@ export function OverviewPage() {
       <AgentError error={error} />
       {editing && (
         <CustomizeBar
+          board={board}
           hidden={catalog.filter((c) => !(base ?? layout).some((p) => p.id === c.id))}
           dragging={dragging}
           onGrab={startDrag}
@@ -116,30 +164,48 @@ export function OverviewPage() {
   |                 |
   '-----------------'`}</pre>
           <p>Cette page est à toi. Ajoute ce que tu veux voir en premier.</p>
-          <button type="button" className="button button-primary" onClick={() => setBefore(layout)}>Choisir mes widgets</button>
+          <button type="button" className="button button-primary" onClick={() => setBefore(board)}>Choisir mes widgets</button>
         </section>
       ) : (
-        <div className="widgets-room">
+        <div className="widgets-room" data-space={board.space} data-cols={board.cols || undefined}>
         <div ref={gridRef} className={`widgets ${editing ? 'is-editing' : ''}`}>
           {editing && layout.length === 0 && <p className="widgets-drop muted">Glisse un bloc ici.</p>}
           {placed.map((w) => {
             const index = layout.findIndex((p) => p.id === w.id)
+            const size = layout[index] ?? w
             return (
               <div
                 key={w.id}
                 data-widget={w.id}
-                className={`widget widget-${w.size} widget-${w.id} ${dragging === w.id ? 'is-dragged' : ''}`}
-                style={base ? { order: index, display: index < 0 ? 'none' : undefined } : undefined}
+                data-rows={size.h}
+                data-tint={board.options[w.id]?.tint}
+                className={`widget widget-${w.id} ${dragging === w.id ? 'is-dragged' : ''} ${resizing === w.id ? 'is-resized' : ''}`}
+                style={{ '--w': size.w, '--h': size.h, ...(base && { order: index, display: index < 0 ? 'none' : undefined }) } as CSSProperties}
                 onPointerDown={editing ? (e) => startDrag(e, w.id) : undefined}
+                onClick={editing ? (e) => { if (!wasDragged() && !(e.target as HTMLElement).closest('button')) setSettingsOf(w.id) } : undefined}
               >
-                {editing && <WidgetHandle widget={w} layout={layout} onChange={change} />}
+                {editing && <WidgetHandle widget={w} name={nameOf(w.id)} layout={layout} onChange={place} onSettings={() => setSettingsOf(w.id)} />}
                 {/* inert : pendant le rangement, on déplace le bloc sans cliquer sur ce qu'il contient */}
-                <div className="widget-body" inert={editing}>{render[w.id]()}</div>
+                <div className="widget-body" inert={editing}>{block(w)}</div>
+                {editing && <WidgetCorner widget={size} name={nameOf(w.id)} layout={layout} pulled={resizing === w.id} onGrab={(e) => startResize(e, w.id)} onChange={place} />}
               </div>
             )
           })}
         </div>
         </div>
+      )}
+      {editing && chosen && (
+        <BlockSettings
+          key={chosen.id}
+          info={infoOf(chosen.id)}
+          widget={chosen}
+          options={board.options[chosen.id] ?? {}}
+          items={items[chosen.id] ?? []}
+          preview={<div className="widgets" inert><div className={`widget widget-${chosen.id}`} data-tint={board.options[chosen.id]?.tint}><div className="widget-body">{block(chosen)}</div></div></div>}
+          onSize={(s) => place(resizeWidget(layout, chosen.id, s))}
+          onOptions={(o) => change({ options: { ...board.options, [chosen.id]: o } })}
+          onClose={() => setSettingsOf(null)}
+        />
       )}
     </ActionsProvider>
   )

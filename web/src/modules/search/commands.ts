@@ -42,7 +42,9 @@ export const pages: Command[] = [
 
 const places: Command[] = [
   // Vue d'ensemble
-  { id: 'customize', title: 'Choisir ce que j’affiche à l’accueil', sub: 'Vue d’ensemble', words: 'personnaliser widgets cartes blocs deplacer glisser ranger ordre masquer ajouter', icon: 'grid', route: 'overview', anchors: ['customize'] },
+  { id: 'customize', title: 'Choisir ce que j’affiche à l’accueil', sub: 'Vue d’ensemble', words: 'personnaliser widgets cartes blocs deplacer glisser ranger ordre masquer ajouter agrandir reduire taille couleur renommer colonnes espace horloge heure', icon: 'grid', route: 'overview', anchors: ['customize'] },
+  { id: 'note', title: 'Noter quelque chose', sub: 'Vue d’ensemble', words: 'note pense bete memo liste courses rappel', icon: 'grid', route: 'overview', anchors: ['note', 'customize'] },
+  { id: 'links', title: 'Ouvrir mes sites préférés', sub: 'Vue d’ensemble', words: 'liens favoris sites raccourcis internet adresse ajouter', icon: 'grid', route: 'overview', anchors: ['links', 'customize'] },
   { id: 'brief', title: 'Lire mon brief du matin', sub: 'Vue d’ensemble', words: 'resume journee jour actualiser nouvelles', icon: 'grid', route: 'overview', anchors: ['brief'] },
   { id: 'brief-setup', title: 'Changer l’heure du brief du matin', sub: 'Vue d’ensemble', words: 'regler reglages horaire discord', icon: 'grid', route: 'overview', anchors: ['brief-setup', 'brief'] },
   { id: 'colors', title: 'Changer les couleurs de Hune', sub: 'Réglages', words: 'theme themes fond arriere plan degrade palette couleur bleu violet rose rouge orange vert ocean aurore personnaliser apparence', icon: 'theme', route: 'settings', anchors: ['colors'] },

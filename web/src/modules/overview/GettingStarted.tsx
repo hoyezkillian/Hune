@@ -4,9 +4,11 @@ import { isLive } from '../../core/api'
 import { visibleGroups } from '../../core/modules'
 import { editMenu } from '../../components/menuEditing'
 import { usePrefs } from '../../core/prefs'
+import { useBlock } from './blockContext'
 
 export function GettingStarted({ onHide }: { onHide: () => void }) {
   const groups = visibleGroups(usePrefs())
+  const hints = useBlock().shows('hints')
   return (
     <section className="card start" aria-labelledby="start-title">
       <div className="start-head">
@@ -23,7 +25,7 @@ export function GettingStarted({ onHide }: { onHide: () => void }) {
           <li key={m.id}>
             <a href={`#/${m.id}`} title={m.can.join('. ')}>
               <span className="start-icon">{m.icon}</span>
-              <span className="start-text"><b>{m.label}</b><span>{m.sub}</span></span>
+              <span className="start-text"><b>{m.label}</b>{hints && <span>{m.sub}</span>}</span>
             </a>
           </li>
         ))}

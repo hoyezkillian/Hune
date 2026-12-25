@@ -1,9 +1,10 @@
 // Composants d'interface de l'outil : mélange de la DA d'Hermes (cartes arrondies, en-tête daté)
 // et de celle du portfolio (couleurs, accent vert, touches de terminal).
-import { useEffect, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { levelFor } from '../core/format'
 import type { Term } from '../core/glossary'
 import type { Status } from '../core/types'
+import { CardLook } from './cardLook'
 import { Help } from './Help'
 
 /** Heure qui avance toute seule */
@@ -50,11 +51,12 @@ export function Card({ title, help, action, children, className = '', flush = fa
   /** Repère pour y être emmené par la recherche (core/goto.ts) */
   anchor?: string
 }) {
+  const look = useContext(CardLook)
   return (
     <section className={`card ${className}`} data-anchor={anchor}>
-      {title && (
+      {title && !look.bare && (
         <header className="card-head">
-          <div className="card-title"><h2>{title}</h2>{help && <Help term={help} />}</div>
+          <div className="card-title"><h2>{look.title ?? title}</h2>{help && <Help term={help} />}</div>
           {action && <div className="card-action">{action}</div>}
         </header>
       )}

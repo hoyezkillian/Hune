@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Card } from '../../components/ui'
 import { askLocalAi, checkLinks, isLive } from '../../core/api'
+import { useBlock } from '../overview/blockContext'
 import { analyze, withAiDoubt, type ScamReport, type Verdict } from './scam'
 
 // « C'est une arnaque ? » : on colle un message ou un lien, Hune répond en mots simples.
@@ -54,6 +55,7 @@ const examples = [
 type State = { report: ScamReport; online: 'none' | 'checking' | 'done' | 'offline'; ai?: 'reading' | 'done' }
 
 export function ScamCard({ className }: { className?: string }) {
+  const examplesOn = useBlock().shows('examples')
   const [text, setText] = useState('')
   const [state, setState] = useState<State | null>(null)
   const run = useRef(0) // numéro de la vérification en cours : une réponse en retard est ignorée
@@ -113,7 +115,7 @@ export function ScamCard({ className }: { className?: string }) {
           <button type="submit" className="button button-primary" disabled={!text.trim()}>Vérifier</button>
           {text
             ? <button type="button" className="button" onClick={() => change('')}>Effacer</button>
-            : (
+            : examplesOn && (
               <span className="small muted scam-examples">
                 Essayer :
                 {examples.map((x) => (

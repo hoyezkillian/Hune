@@ -2,7 +2,7 @@
 // vue d'ensemble. Rien n'est supprimé : tout se change ensuite dans les Réglages.
 import { moduleIds, type ModuleId } from '../../core/menu'
 import type { PaletteId } from '../../core/palettes'
-import { catalog, type Placed, type WidgetId } from '../overview/layout'
+import { catalog, freshWidget, type Placed, type WidgetId } from '../overview/layout'
 
 export const profileIds = ['games', 'stream', 'work', 'all'] as const
 export type ProfileId = (typeof profileIds)[number]
@@ -48,8 +48,7 @@ export const profileOf = (id: ProfileId): Profile => profiles.find((p) => p.id =
 /** Les modules à masquer pour ce choix */
 export const hiddenFor = (p: Profile): ModuleId[] => moduleIds.filter((id) => !p.modules.includes(id))
 
-export const layoutFor = (p: Profile): Placed[] =>
-  p.widgets.map((id) => ({ id, size: catalog.find((w) => w.id === id)?.size ?? 'full' }))
+export const layoutFor = (p: Profile): Placed[] => p.widgets.map(freshWidget)
 
 // ── Réponse gardée dans le navigateur ──
 const KEY = 'hune-profile'

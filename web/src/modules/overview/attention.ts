@@ -16,6 +16,9 @@ export interface Attention {
   heavy?: Proc[]
 }
 
+/** Sujet d'une ligne : la page où elle mène, « hune » pour une mise à jour. Sert à en masquer. */
+export const topicOf = (t: Attention) => (t.href.startsWith('#/') ? t.href.slice(2) : 'hune')
+
 export interface AttentionInput {
   machines: Machine[]
   metrics: Record<string, Metrics>

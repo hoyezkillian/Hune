@@ -2,7 +2,7 @@
 // (souris, doigt et stylet passent par le même code), une copie du bloc qui suit le pointeur,
 // et les autres blocs qui s'écartent en direct. Le calcul de la place est dans layout.ts.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { catalog, dropWidget, type Placed, type WidgetId } from './layout'
+import { dropWidget, freshWidget, type GridSize, type Placed, type WidgetId } from './layout'
 
 const START_PX = 5 // en dessous, c'est un clic
 const EDGE_PX = 70 // près du bord de l'écran, la page défile toute seule
@@ -21,6 +21,16 @@ const motionOff = () =>
 
 /** Échelle posée par la propriété CSS zoom (taille du texte dans les Réglages). */
 const zoomOf = (el: HTMLElement) => (el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1)
+
+/** Mesures de la grille à l'écran, en mode édition. */
+export function gridSizeOf(grid: HTMLElement): GridSize {
+  const style = getComputedStyle(grid)
+  const scale = zoomOf(grid)
+  const gap = parseFloat(style.columnGap) * scale
+  const cols = style.gridTemplateColumns.split(' ').length
+  const width = grid.getBoundingClientRect().width
+  return { cols, gap, colWidth: (width - gap * (cols - 1)) / cols, rowHeight: parseFloat(style.gridAutoRows) * scale }
+}
 
 export function useWidgetDrag({ layout, editing, preview, commit }: Options) {
   const gridRef = useRef<HTMLDivElement>(null)
@@ -42,7 +52,7 @@ export function useWidgetDrag({ layout, editing, preview, commit }: Options) {
     if (e.pointerType === 'touch' && !target.closest('.widget-handle, .widget-chip')) return
 
     const base = layout
-    const widget = base.find((w) => w.id === id) ?? { id, size: catalog.find((c) => c.id === id)!.size }
+    const widget = base.find((w) => w.id === id) ?? freshWidget(id)
     const isNew = !base.includes(widget)
     const pointerId = e.pointerId
     const startX = e.clientX
@@ -62,13 +72,8 @@ export function useWidgetDrag({ layout, editing, preview, commit }: Options) {
       const grid = gridRef.current
       if (!grid) return
       const box = grid.getBoundingClientRect()
-      const style = getComputedStyle(grid)
-      const scale = zoomOf(grid)
-      const gap = parseFloat(style.columnGap) * scale
-      const cols = style.gridTemplateColumns.split(' ').length
-      const size = { cols, gap, colWidth: (box.width - gap * (cols - 1)) / cols, rowHeight: parseFloat(style.gridAutoRows) * scale }
       // Un bloc venu de la barre n'est ajouté que si on le tient au-dessus de la page.
-      const next = isNew && y < box.top ? base : dropWidget(live, widget, x - box.left, y - box.top, size)
+      const next = isNew && y < box.top ? base : dropWidget(live, widget, x - box.left, y - box.top, gridSizeOf(grid))
       if (next.length === live.length && next.every((w, i) => w.id === live[i].id)) return
       live = next
       preview(next)

@@ -168,7 +168,6 @@
   "Brancher tes services pas à pas": "Connect your services step by step",
   "installer configurer configuration brancher connecter commencer assistant aide discord twitch steam ia": "install configure setup connect start wizard assistant help discord twitch steam ai",
   "Choisir ce que j’affiche à l’accueil": "Choose what I show on the overview",
-  "personnaliser widgets cartes blocs deplacer glisser ranger ordre masquer ajouter": "customize personalize widgets cards blocks move drag arrange order hide add",
   "Lire mon brief du matin": "Read my morning brief",
   "resume journee jour actualiser nouvelles": "summary day today refresh news",
   "Changer l’heure du brief du matin": "Change the time of the morning brief",
@@ -391,5 +390,10 @@
   "Hune est à jour ({0}).": "Hune is up to date ({0}).",
   "Hune ne peut pas lire la température de ce PC. Pour l’instant, il lit seulement les cartes graphiques NVIDIA.": "Hune can’t read this PC’s temperature. For now, it only reads NVIDIA graphics cards.",
   "Carte graphique : {0} °C.": "Graphics card: {0} °C.",
-  "Démo : ce chiffre est un exemple.": "Demo: this number is an example."
+  "Démo : ce chiffre est un exemple.": "Demo: this number is an example.",
+  "Noter quelque chose": "Write something down",
+  "Ouvrir mes sites préférés": "Open my favourite sites",
+  "personnaliser widgets cartes blocs deplacer glisser ranger ordre masquer ajouter agrandir reduire taille couleur renommer colonnes espace horloge heure": "customize personalize widgets cards blocks move drag arrange order hide add resize bigger smaller size color rename columns spacing clock time",
+  "note pense bete memo liste courses rappel": "note sticky memo list shopping reminder",
+  "liens favoris sites raccourcis internet adresse ajouter": "links favorites bookmarks sites web address add"
 }

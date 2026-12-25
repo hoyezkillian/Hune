@@ -4,6 +4,7 @@ import { Card } from '../../components/ui'
 import { useSavings } from '../../core/api'
 import { goTo } from '../../core/goto'
 import type { SavedApp, SavingsDay } from '../../core/types'
+import { useBlock } from '../overview/blockContext'
 import { closedText, countText, isEmpty, totalText } from './text'
 
 const dayName = (day: string, weekday: 'short' | 'long') =>
@@ -48,6 +49,7 @@ function List({ title, tab, items }: { title: string; tab?: boolean; items: Save
 /** « Tu as économisé » : les applis et les onglets que Hune a évité d'ouvrir. full : avec la liste. */
 export function SavingsCard({ full = false }: { full?: boolean }) {
   const { data, error } = useSavings()
+  const block = useBlock()
   const closed = data ? closedText(data.week) : ''
   const total = data ? totalText(data) : ''
   return (
@@ -69,9 +71,9 @@ export function SavingsCard({ full = false }: { full?: boolean }) {
               <p><b>{data.week.apps}</b><span><i aria-hidden />ouverture{mark(data.week.apps)} d’appli évitée{mark(data.week.apps)}</span></p>
               <p><b>{data.week.tabs}</b><span><i className="is-tab" aria-hidden />onglet{mark(data.week.tabs)} évité{mark(data.week.tabs)}</span></p>
             </div>
-            <Week days={data.days} />
+            {block.shows('week') && <Week days={data.days} />}
           </div>
-          {closed && <p className="saved-line">Et Hune a fait le ménage pour toi : <b>{closed}</b>.</p>}
+          {closed && block.shows('closed') && <p className="saved-line">Et Hune a fait le ménage pour toi : <b>{closed}</b>.</p>}
           {full && (
             <>
               <div className="saved-lists">
