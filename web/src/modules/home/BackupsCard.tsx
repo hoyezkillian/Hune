@@ -2,10 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { DemoBadge } from '../../components/AgentStatus'
 import { Card, StatusDot } from '../../components/ui'
 import { createBackup, deleteBackup, isLive, runBackup } from '../../core/api'
-import { timeAgo } from '../../core/format'
+import { agree, dec, timeAgo } from '../../core/format'
 import type { BackupJob } from '../../core/types'
 
-const formatSize = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} Go` : b >= 1024 ** 2 ? `${(b / 1024 ** 2).toFixed(1)} Mo` : `${Math.max(1, Math.round(b / 1024))} Ko`)
+const formatSize = (b: number) => (b >= 1024 ** 3 ? `${dec(b / 1024 ** 3)} Go` : b >= 1024 ** 2 ? `${dec(b / 1024 ** 2)} Mo` : `${Math.max(1, Math.round(b / 1024))} Ko`)
 const every = (h: number) => (h === 0 ? 'à la main' : h % 168 === 0 ? `toutes les ${h / 168 > 1 ? `${h / 168} ` : ''}semaines` : h % 24 === 0 ? (h === 24 ? 'chaque jour' : `tous les ${h / 24} jours`) : `toutes les ${h} h`)
 const until = (iso: string) => {
   const min = Math.round((new Date(iso).getTime() - Date.now()) / 60_000)
@@ -92,7 +92,7 @@ export function BackupsCard({ jobs, onChange }: { jobs: BackupJob[]; onChange: (
                   {every(j.everyHours)} · {j.keep} copies gardées
                   {j.lastStatus === 'success' && ` · ${formatSize(j.lastSizeBytes)}`}
                   {j.nextRun && j.lastStatus !== 'running' && ` · prochaine ${until(j.nextRun)}`}
-                  {j.lastSkipped > 0 && ` · ${j.lastSkipped} fichier(s) non copié(s)`}
+                  {j.lastSkipped > 0 && agree(j.lastSkipped, ` · ${j.lastSkipped} fichier(s) non copié(s)`)}
                 </span>
                 {j.lastError && <span className="small accent-text-warn">{j.lastError}</span>}
                 {isLive && (

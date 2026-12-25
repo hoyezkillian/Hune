@@ -1,3 +1,4 @@
+import { dec } from '../../core/format'
 import { useState } from 'react'
 import { AgentError, DemoBadge } from '../../components/AgentStatus'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
@@ -14,7 +15,7 @@ import { Editor, type Opened } from './Editor'
 import { estimateSize, fmtTime, openedKey, QUALITIES, type Quality } from './segments'
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
-const size = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} Go` : `${Math.round(mb)} Mo`)
+const size = (mb: number) => (mb >= 1024 ? `${dec(mb / 1024)} Go` : `${Math.round(mb)} Mo`)
 
 /** HUNE Editor : choisir une vidéo, puis l'ouvrir dans l'éditeur. */
 export function EditorPage() {
@@ -24,7 +25,7 @@ export function EditorPage() {
   const publish = usePublish()
 
   const head = (
-    <PageHero path="editor" title="HUNE Editor" lede="découpe et montage"
+    <PageHero title="HUNE Editor"
       intro="Choisis tes meilleurs moments, Hune en fait une vidéo."
       aside={!isLive && <DemoBadge />} />
   )
@@ -129,7 +130,7 @@ function Vods({ data, onOpen, onChange }: { data: EditorOverview; onOpen: (o: Op
                   <>
                     <button type="button" className="button button-primary button-sm" title="Éditer pendant le téléchargement : la vidéo se lit depuis Twitch"
                       onClick={() => onOpen({ id: `twitch/${v.id}`, title: v.title, duration: v.durationSeconds })}>Éditer</button>
-                    <span className="muted small mono">{Math.round(j.progress * 100)} %</span>
+                    <span className="muted small">{Math.round(j.progress * 100)} %</span>
                   </>
                 )
                   : v.media ? (

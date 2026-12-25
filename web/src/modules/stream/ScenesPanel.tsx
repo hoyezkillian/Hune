@@ -259,7 +259,7 @@ function SoundRow({ sound, run }: { sound: ObsSound; run: (c: { muted?: boolean;
       <button type="button" className="icon-button" aria-pressed={sound.muted} title={sound.muted ? 'Remettre le son' : 'Couper le son'} aria-label={`${sound.muted ? 'Remettre' : 'Couper'} ${sound.name}`} onClick={() => run({ muted: !sound.muted })}><Icon off={sound.muted} /></button>
       <span className="sound-name">{sound.name}</span>
       <input type="range" min={0} max={100} value={volume} aria-label={`Volume ${sound.name}`} onChange={(e) => setDraft(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
-      <span className="mono small muted">{sound.muted ? 'coupé' : `${volume} %`}</span>
+      <span className="small muted">{sound.muted ? 'coupé' : `${volume} %`}</span>
       {sound.kind !== 'media' && <DevicePicker sound={sound} onPick={(device) => run({ device })} />}
     </li>
   )

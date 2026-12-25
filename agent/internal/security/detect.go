@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/hoyezkillian/hune/agent/internal/text"
 )
 
 // Detection : ce que l'agent a repéré, plus le score de risque global.
@@ -173,7 +175,11 @@ func ScoreRisk(r Report) Risk {
 	var f []RiskFactor
 	add := func(points int, format string, args ...any) {
 		if points > 0 {
-			f = append(f, RiskFactor{Points: points, Text: fmt.Sprintf(format, args...)})
+			n := 0
+			if len(args) > 0 {
+				n, _ = args[0].(int)
+			}
+			f = append(f, RiskFactor{Points: points, Text: text.Agree(n, fmt.Sprintf(format, args...))})
 		}
 	}
 	capAt := func(n, max int) int { return min(n, max) }
@@ -216,7 +222,7 @@ func ScoreRisk(r Report) Risk {
 			breached++
 		}
 	}
-	add(capAt(30*breached, 40), "%d source(s) ont réussi à se connecter après des échecs", breached)
+	add(capAt(30*breached, 40), "%d connexion(s) réussie(s) après des échecs", breached)
 	add(capAt(20*brute, 40), "%d attaque(s) par essais de mots de passe", brute)
 	if failures > 0 && brute == 0 {
 		add(capAt(2+failures/5, 10), "%d échec(s) de connexion", failures)

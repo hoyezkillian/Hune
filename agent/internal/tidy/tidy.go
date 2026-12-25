@@ -15,7 +15,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -27,6 +26,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
 	"github.com/hoyezkillian/hune/agent/internal/modes"
 	"github.com/hoyezkillian/hune/agent/internal/procs"
+	"github.com/hoyezkillian/hune/agent/internal/text"
 )
 
 const (
@@ -517,7 +517,7 @@ func (m *Module) Reopen(ctx context.Context, id string) (Reopened, error) {
 		n := m.reopenTabs(ctx, b)
 		rep.Tabs += n
 		if missing := b.count() - n; missing > 0 {
-			rep.Failed = append(rep.Failed, fmt.Sprintf("%d onglet(s) de %s", missing, b.Label))
+			rep.Failed = append(rep.Failed, text.Count(missing, "%d onglet(s) de ")+b.Label)
 		}
 	}
 	if rep.Apps+rep.Tabs > 0 {

@@ -1,5 +1,11 @@
 import type { Status } from './types'
 
+/** Nombre à la française : 5.9 → « 5,9 » */
+export const dec = (n: number, digits = 1) => n.toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+
+/** Accorde les « (s) » et « (x) » avec le nombre : agree(2, '2 alerte(s)') → « 2 alertes » */
+export const agree = (n: number, text: string) => text.replace(/\((s|x)\)/g, n > 1 ? '$1' : '')
+
 export const pct = (used: number, total: number) => (total === 0 ? 0 : (used / total) * 100)
 
 /** Seuils communs : au-delà de 75 % on avertit, au-delà de 90 % c'est critique */
@@ -16,7 +22,7 @@ export function formatUptime(seconds: number) {
 }
 
 export function formatGb(gb: number) {
-  return gb >= 1000 ? `${(gb / 1000).toFixed(1)} To` : `${gb.toFixed(gb < 10 ? 1 : 0)} Go`
+  return gb >= 1000 ? `${dec(gb / 1000)} To` : `${dec(gb, gb < 10 ? 1 : 0)} Go`
 }
 
 const rtf = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' })

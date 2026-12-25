@@ -25,7 +25,7 @@ export function ModesPage() {
   return (
     <>
       <AsciiBackdrop art={modesArt} />
-      <PageHero path="modes" title="Modes" intro="Un clic, et ton PC est prêt. Tes applis s’ouvrent, celles qui te gênent se ferment." />
+      <PageHero title="Modes" intro="Un clic, et ton PC est prêt. Tes applis s’ouvrent, celles qui te gênent se ferment." />
       <AgentError error={error} />
       {!data && !error && <p className="empty">Chargement…</p>}
       {data && !data.available && <p className="notice">Les modes ouvrent et ferment des applis sur un PC Windows. Cette machine n’en est pas un.</p>}
