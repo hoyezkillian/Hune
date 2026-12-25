@@ -204,5 +204,7 @@
   "dim": "Sun",
   "Steam ne répond pas pour l’instant{0}": "Steam isn’t responding right now{0}",
   "cette semaine : {0} · {1} partie{2}": "this week: {0} · {1} session{2}",
-  "jeu{0} jamais proposé{1}": "hidden from suggestions"
+  "jeu{0} jamais proposé{1}": "hidden from suggestions",
+  "source{0}": "source{0}",
+  "atteints": "reached"
 }

@@ -92,15 +92,32 @@ export function Sidebar({ current }: { current: Route }) {
   // Fenêtre basse : la liste défile, la page affichée reste visible dedans.
   useEffect(() => {
     const nav = navRef.current
-    const item = nav?.querySelector<HTMLElement>('[aria-current="page"]')
-    if (!nav || !item) return
-    const a = nav.getBoundingClientRect()
-    const b = item.getBoundingClientRect()
-    if (b.top < a.top) nav.scrollTop -= a.top - b.top + 12
-    else if (b.bottom > a.bottom) nav.scrollTop += b.bottom - a.bottom + 12
+    if (!nav) return
+    const show = () => {
+      const item = nav.querySelector<HTMLElement>('[aria-current="page"]')
+      if (!item) return
+      const a = nav.getBoundingClientRect()
+      const b = item.getBoundingClientRect()
+      if (b.top < a.top) nav.scrollTop -= a.top - b.top + 12
+      else if (b.bottom > a.bottom) nav.scrollTop += b.bottom - a.bottom + 12
+    }
+    show()
+    // La version, affichée un instant après, prend de la place sous la liste.
+    const size = new ResizeObserver(show)
+    size.observe(nav)
+    return () => size.disconnect()
   }, [current, editing])
+  // Téléphone : le menu est une rangée qui défile sur le côté, liens du bas compris.
+  const barRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const bar = barRef.current
+    const item = bar?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!bar || !item || bar.scrollWidth <= bar.clientWidth) return
+    const [a, b] = [bar.getBoundingClientRect(), item.getBoundingClientRect()]
+    bar.scrollLeft += b.left + b.width / 2 - (a.left + a.width / 2)
+  }, [current])
   return (
-    <aside className={`sidebar ${editing ? 'is-editing-menu' : ''}`} {...on}>
+    <aside ref={barRef} className={`sidebar ${editing ? 'is-editing-menu' : ''}`} {...on}>
       <div className="side-top">
         <a className="side-brand" href={isLive ? '#/overview' : '#/'}>
           <img className="brand-mark" src={logoUrl} alt="" />

@@ -10,3 +10,9 @@ func TestCount(t *testing.T) {
 		}
 	}
 }
+
+func TestDec(t *testing.T) {
+	if got := Dec(12.34); got != "12,3" {
+		t.Errorf("Dec = %q", got)
+	}
+}

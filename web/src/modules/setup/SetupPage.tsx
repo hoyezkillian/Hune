@@ -3,6 +3,7 @@ import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { Help } from '../../components/Help'
 import { Card, PageHero } from '../../components/ui'
 import { getAlertSettings, isLive, useGaming, useSecurity, useSystem, useTwitch } from '../../core/api'
+import { mark } from '../../core/format'
 import { goTo } from '../../core/goto'
 import { GamingSettingsCard } from '../gaming/GamingSettingsCard'
 import { PhoneCard } from '../phone/PhoneCard'
@@ -62,7 +63,7 @@ export function SetupPage() {
       <PageHero
         title="Premier lancement"
         intro="Quelques minutes pour un Hune à ta mesure. Tout est facultatif."
-        aside={<span className="pill">{p.done} / {p.total} réglées</span>}
+        aside={<span className="pill">{p.done} / {p.total} réglée{mark(p.done)}</span>}
       />
 
       <div className="setup">
@@ -108,10 +109,14 @@ function StepContent({ step, status, twitch, gaming }: {
       return (
         <Card title="Ce que fait Hune">
           <ul className="setup-list">
+            <li><b>Tout ranger</b> : ferme ce qui traîne, et le rouvre quand tu veux.</li>
+            <li><b>Mon PC</b> : trouve ce qui le ralentit et fait de la place.</li>
             <li><b>HUNE Security</b> : repère les arnaques et les risques sur ton PC.</li>
             <li><b>HUNE Network</b> : montre ce qui le fatigue et met tes dossiers à l’abri.</li>
-            <li><b>HUNE Studio</b> : toute ta régie Twitch sur un seul écran.</li>
+            <li><b>Modes</b> : prépare ton PC en un clic, pour jouer ou travailler.</li>
+            <li><b>Outils</b> : allège, convertit et assemble tes fichiers.</li>
             <li><b>HUNE Gaming</b> : trouve le bon jeu pour ce soir et t’aide quand tu bloques.</li>
+            <li><b>HUNE Studio</b> : toute ta régie Twitch sur un seul écran.</li>
             <li><b>HUNE Editor</b> : transforme tes lives en vidéos pour YouTube et TikTok.</li>
           </ul>
           <p><button type="button" className="button button-sm" onClick={() => showGuide({ view: 'ask' })}>Faire la visite guidée</button></p>

@@ -1,6 +1,7 @@
+import { mark } from '../../core/format'
 import type { Savings, SavingsTotals } from '../../core/types'
 
-const s = (n: number) => (n > 1 ? 's' : '')
+const s = (n: number) => mark(n)
 
 /** « 12 applis et 9 onglets », sans jamais écrire « 0 onglet ». */
 export function countText(apps: number, tabs: number): string {

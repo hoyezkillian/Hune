@@ -2,15 +2,15 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { cleanComputer, emptyRecycleBin, openRecycleBin, startCareScan } from '../../core/api'
-import { timeAgo } from '../../core/format'
+import { timeAgo, mark } from '../../core/format'
 import type { CareCleanResult, CareItem, CareOverview } from '../../core/types'
 import { extraCopies, formatSize, isLastCopy, selected, wasted } from './selection'
 
 function report(r: CareCleanResult) {
   const parts: string[] = []
   if (r.freedBytes > 0) parts.push(`${formatSize(r.freedBytes)} libérés.`)
-  if (r.trashedCount > 0) parts.push(`${r.trashedCount} élément${r.trashedCount > 1 ? 's' : ''} dans la corbeille (${formatSize(r.trashedBytes)}).`)
-  if (r.skipped > 0) parts.push(`${r.skipped} fichier${r.skipped > 1 ? 's' : ''} laissé${r.skipped > 1 ? 's' : ''} en place, car encore utilisé${r.skipped > 1 ? 's' : ''} ou modifié${r.skipped > 1 ? 's' : ''} depuis.`)
+  if (r.trashedCount > 0) parts.push(`${r.trashedCount} élément${mark(r.trashedCount)} dans la corbeille (${formatSize(r.trashedBytes)}).`)
+  if (r.skipped > 0) parts.push(`${r.skipped} fichier${mark(r.skipped)} laissé${mark(r.skipped)} en place, car encore utilisé${mark(r.skipped)} ou modifié${mark(r.skipped)} depuis.`)
   return parts.join(' ') || 'Il n’y avait rien à supprimer.'
 }
 

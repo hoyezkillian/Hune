@@ -5,7 +5,7 @@ import { Help } from '../../components/Help'
 import { Tabs } from '../../components/Tabs'
 import { Boxes, Card, PageHero, Stat, StatusDot } from '../../components/ui'
 import { useSecurity, useSystem } from '../../core/api'
-import { agree, formatUptime, timeAgo } from '../../core/format'
+import { agree, formatUptime, timeAgo, mark } from '../../core/format'
 import { ActionButton } from '../actions/ActionButton'
 import { ActionsProvider } from '../actions/ActionsProvider'
 import { BlockedCard } from '../actions/BlockedCard'
@@ -78,10 +78,13 @@ function IssuesPill({ r }: { r: SecurityReport }) {
   return (
     <span className={`pill ${worst === 'critical' ? 'is-critical' : ''}`}>
       <StatusDot status={worst} />
-      {issues.length ? `${issues.length} point${issues.length > 1 ? 's' : ''} à vérifier` : 'Protection en place'}
+      {issues.length ? `${issues.length} point${mark(issues.length)} à vérifier` : 'Protection en place'}
     </span>
   )
 }
+
+/** Windows ou Linux ne donne pas toujours le nom d'un programme. */
+const programName = (name: string) => (name === 'inconnu' ? 'Programme inconnu' : name)
 
 /** Le contenu de chaque onglet, une fois le rapport du PC reçu */
 function reportParts({ r, machines, filter, setFilter }: {
@@ -106,8 +109,8 @@ function reportParts({ r, machines, filter, setFilter }: {
         <Boxes>
           <Stat label="Mots de passe ratés" help="failedLogins" value={ev.available ? failed : '—'} status={!ev.available ? undefined : failed ? 'warning' : 'ok'} sub={ev.available ? `dernières ${ev.hours} h` : 'visible en mode admin'} />
           <Stat label="Connexions en cours" help="connections" value={r.connections.length} sub={`${internet} vers Internet`} />
-          <Stat label="Ports ouverts" help="ports" value={exposed.length} status={exposed.length > 12 ? 'warning' : undefined} sub="visibles depuis le réseau" />
-          <Stat label="Score de risque" help="risk" value={<>{risk.score}<span className="muted small"> /100</span></>} status={riskStatus(risk)} sub={`${riskLabel[risk.level]} · ${issues.length} point${issues.length > 1 ? 's' : ''} à vérifier`} />
+          <Stat label="Ports ouverts" help="ports" value={exposed.length} status={exposed.length > 12 ? 'warning' : undefined} sub={`visible${mark(exposed.length)} depuis le réseau`} />
+          <Stat label="Score de risque" help="risk" value={<>{risk.score}<span className="muted small"> /100</span></>} status={riskStatus(risk)} sub={`${riskLabel[risk.level]} · ${issues.length} point${mark(issues.length)} à vérifier`} />
         </Boxes>
 
         {issues.length > 0 && (
@@ -222,9 +225,9 @@ function reportParts({ r, machines, filter, setFilter }: {
                   <tbody>
                     {groups.slice(0, 25).map((g) => (
                       <tr key={g.process}>
-                        <td><b>{g.process}</b></td>
+                        <td><b>{programName(g.process)}</b></td>
                         <td className="mono">{g.total}{g.internet < g.total && <span className="muted"> ({g.total - g.internet} local)</span>}</td>
-                        <td className="mono muted small">{g.remotes.slice(0, 2).join(', ')}{g.remotes.length > 2 && ` +${g.remotes.length - 2}`}</td>
+                        <td className="mono muted small addresses">{g.remotes.slice(0, 2).join(', ')}{g.remotes.length > 2 && ` +${g.remotes.length - 2}`}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -232,7 +235,7 @@ function reportParts({ r, machines, filter, setFilter }: {
               </div>
             )}
           </Card>
-          <Card anchor="ports" title="Ports ouverts" help="ports" action={<span className="mono muted">{exposed.length} visibles du réseau</span>} flush>
+          <Card anchor="ports" title="Ports ouverts" help="ports" action={<span className="mono muted">{exposed.length} visible{mark(exposed.length)} du réseau</span>} flush>
             <div className="table-wrap">
               <table className="compact pad">
                 <thead><tr><th>Port</th><th>Programme</th><th>Accès</th></tr></thead>
@@ -240,7 +243,7 @@ function reportParts({ r, machines, filter, setFilter }: {
                   {r.listening.map((l) => (
                     <tr key={`${l.port}-${l.pid}`}>
                       <td className="mono">{l.port}</td>
-                      <td>{l.process}</td>
+                      <td className="wrap-anywhere">{programName(l.process)}</td>
                       <td>{l.exposed ? <span className="tag tag-warn">réseau</span> : <span className="tag">ce PC</span>}</td>
                     </tr>
                   ))}
@@ -249,7 +252,7 @@ function reportParts({ r, machines, filter, setFilter }: {
             </div>
           </Card>
         </div>
-        <Card title="Services suivis" help="services" className="mt" action={r.services.available && <span className="mono muted">{r.services.running} actifs / {r.services.total}</span>} flush>
+        <Card title="Services suivis" help="services" className="mt" action={r.services.available && <span className="mono muted">{r.services.running} actif{mark(r.services.running)} / {r.services.total}</span>} flush>
           {r.services.items.length === 0 ? <p className="empty muted">Aucun service suivi.</p> : (
             <ul className="items">
               {r.services.items.map((s) => {

@@ -32,7 +32,7 @@ export function PublishAccounts({ data, reload }: { data: PublishStatus | null; 
                   : s.clientId && s.hasSecret
                     ? <button type="button" className="button button-primary button-sm" disabled={act.busy || !isLive} onClick={() => act.run(async () => { const r = await connectPublish(p); await openExternal(r.url) })}>Se connecter</button>
                     : null}
-                <button type="button" className="button button-sm" onClick={() => setOpen(open === p ? null : p)}>{open === p ? 'Fermer' : s.clientId ? 'Modifier' : 'Brancher'}</button>
+                <button type="button" className="button button-sm" onClick={() => setOpen(open === p ? null : p)}>{open === p ? 'Fermer' : s.clientId || s.connected ? 'Modifier' : 'Brancher'}</button>
               </span>
             </div>
             {open === p && <Setup platform={p} s={s} onSaved={() => { setOpen(null); reload() }} />}

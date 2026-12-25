@@ -1,3 +1,4 @@
+import { mark } from '../../core/format'
 import { HowTo } from '../../components/Help'
 import { Card } from '../../components/ui'
 import { useSavings } from '../../core/api'
@@ -35,7 +36,7 @@ function List({ title, tab, items }: { title: string; tab?: boolean; items: Save
         {items.map((x) => (
           <li key={x.name}>
             <b>{x.name}</b>
-            <span className="muted small">{x.days} jour{x.days > 1 ? 's' : ''}</span>
+            <span className="muted small">{x.days} jour{mark(x.days)}</span>
             <span className="muted small">{x.did.join(' · ')}</span>
           </li>
         ))}
@@ -65,8 +66,8 @@ export function SavingsCard({ full = false }: { full?: boolean }) {
           {!full && <p className="muted small">Ces 7 derniers jours :</p>}
           <div className="saved-top">
             <div className="saved-numbers">
-              <p><b>{data.week.apps}</b><span><i aria-hidden />ouverture{data.week.apps > 1 ? 's' : ''} d’appli évitée{data.week.apps > 1 ? 's' : ''}</span></p>
-              <p><b>{data.week.tabs}</b><span><i className="is-tab" aria-hidden />onglet{data.week.tabs > 1 ? 's' : ''} évité{data.week.tabs > 1 ? 's' : ''}</span></p>
+              <p><b>{data.week.apps}</b><span><i aria-hidden />ouverture{mark(data.week.apps)} d’appli évitée{mark(data.week.apps)}</span></p>
+              <p><b>{data.week.tabs}</b><span><i className="is-tab" aria-hidden />onglet{mark(data.week.tabs)} évité{mark(data.week.tabs)}</span></p>
             </div>
             <Week days={data.days} />
           </div>

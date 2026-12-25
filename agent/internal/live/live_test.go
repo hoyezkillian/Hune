@@ -75,6 +75,19 @@ func TestReportFindsNetworkDropsWithViewers(t *testing.T) {
 	}
 }
 
+// Une minute difficile sur un long live : le bilan ne doit pas crier au loup avec « 0,1 % ».
+func TestReportStaysCalmAfterAShortDrop(t *testing.T) {
+	s := samples(t0, 1441, func(i int, s *Sample) {
+		if i > 360 {
+			s.Dropped = min(i-360, 12) * 30
+		}
+	})
+	r := BuildReport("d", "", "", s, true)
+	if r.DroppedPct >= 1 || r.Level != "warning" || !strings.HasPrefix(r.Verdict, "Courte coupure") || strings.Contains(r.Verdict, "0.") {
+		t.Fatalf("%v %s (%s)", r.DroppedPct, r.Verdict, r.Level)
+	}
+}
+
 func TestReportSurvivesOBSRestart(t *testing.T) {
 	s := samples(t0, 240, func(i int, s *Sample) {
 		if i >= 120 { // OBS relancé : compteurs à zéro
@@ -190,12 +203,14 @@ type fakeTwitch struct {
 	set     string
 }
 
-func (f *fakeTwitch) LiveNow() (bool, string, string, int) { return f.live, "Malenia", "ELDEN RING", f.viewers }
+func (f *fakeTwitch) LiveNow() (bool, string, string, int) {
+	return f.live, "Malenia", "ELDEN RING", f.viewers
+}
 func (f *fakeTwitch) ChannelInfo() (string, string, string, bool) {
 	return "keywoz", "Malenia", "ELDEN RING", true
 }
 func (f *fakeTwitch) SetChannel(_ context.Context, title, _ string) error { f.set = title; return nil }
-func (f *fakeTwitch) Wake()                                              {}
+func (f *fakeTwitch) Wake()                                               {}
 
 func TestLiveIsFollowedFromOBSAndReportedAtTheEnd(t *testing.T) {
 	streaming := false

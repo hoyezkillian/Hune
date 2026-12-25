@@ -1,3 +1,4 @@
+import { mark } from '../../core/format'
 import { useEffect, useRef, useState } from 'react'
 import { HowTo } from '../../components/Help'
 import { Card } from '../../components/ui'
@@ -70,7 +71,7 @@ export function ClipsCard({ onOpen }: { onOpen: (o: Opened) => void }) {
       )}
       {older.length > 0 && (
         <details className="clip-older">
-          <summary className="small">Lives précédents ({olderCount} clip{olderCount > 1 ? 's' : ''})</summary>
+          <summary className="small">Lives précédents ({olderCount} clip{mark(olderCount)})</summary>
           {older.map(list)}
         </details>
       )}

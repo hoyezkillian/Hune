@@ -125,7 +125,7 @@ export function translate(source: string, file: string): Result | null {
         if (silentAttributes.has(name) || name.startsWith('data-')) return // rien à lire dedans
         if (value.type !== 'Literal') return visit(value, silent)
         const text = decode(value.value as string)
-        if (!silent && looksLikeText(text)) {
+        if (!silent && (looksLikeText(text) || frenchWords.has(text))) {
           add(text, value.start)
           out.overwrite(value.start, value.end, `{__t(${str(text)})}`)
         }

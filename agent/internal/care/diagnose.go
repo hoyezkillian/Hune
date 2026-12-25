@@ -14,6 +14,7 @@ import (
 	"github.com/shirou/gopsutil/v4/process"
 
 	"github.com/hoyezkillian/hune/agent/internal/system"
+	"github.com/hoyezkillian/hune/agent/internal/text"
 )
 
 // Action : le bouton proposé à côté d'une cause.
@@ -295,7 +296,7 @@ func gb(v float64) string {
 	if v < 1 {
 		return fmt.Sprintf("%.0f Mo", v*1024)
 	}
-	return strings.Replace(fmt.Sprintf("%.1f Go", v), ".", ",", 1)
+	return text.Dec(v) + " Go"
 }
 
 // closeApp demande au programme de se fermer, comme un clic sur sa croix : il peut encore

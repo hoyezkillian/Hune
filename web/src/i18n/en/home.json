@@ -71,7 +71,6 @@
   "Activité des disques": "Disk activity",
   "lu {0} · écrit": "read {0} · written",
   "écriture": "write",
-  "actifs /": "active /",
   "Aucun service suivi sur cette machine.": "No monitored service on this machine.",
   "en échec": "failed",
   "Hune te prévient si…": "Hune warns you if…",
@@ -88,5 +87,6 @@
   "toutes les {0} semaines": "every {0} weeks",
   "chaque semaine": "every week",
   "lecture": "read",
-  "actif": "on"
+  "actif": "on",
+  "actif{0}": "active"
 }
