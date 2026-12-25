@@ -46,12 +46,14 @@ function useTarget(step: TourStep): Target | null {
     const look = () => {
       const ready = !step.route || document.getElementById('contenu')?.dataset.route === step.route
       let area = ready ? reveal(step.area) : null
-      let button = area && step.button ? (area.matches(step.button) ? area : shown(step.button, area) ?? shown(step.button)) : null
-      const setup = Boolean(ready && step.setup && !button && Date.now() - started > SETUP_MS)
+      let button = area && step.button ? (area.matches(step.button) ? area : shown(step.button, area)) : null
+      // Le bouton se cherche dans sa zone seulement : ailleurs, on trouverait celui de la bulle.
+      const missing = step.setup && !button && (!area || step.setup.area === step.area)
+      const setup = Boolean(ready && missing && Date.now() - started > SETUP_MS)
       if (setup && step.setup) {
         area = reveal(step.setup.area)
         button = area && shown(step.setup.button, area)
-      } else if (step.setup && !button && Date.now() - started < GIVE_UP_MS) return
+      } else if (missing && Date.now() - started < GIVE_UP_MS) return
       const main = button ?? area
       // La page bouge encore un peu au chargement : on recale les premières fois, puis on la laisse
       // défiler librement.
@@ -63,7 +65,7 @@ function useTarget(step: TourStep): Target | null {
         ;(fits ? area : main).scrollIntoView({ block, inline: 'nearest', behavior: 'instant' })
       }
       if (!area && Date.now() - started < GIVE_UP_MS) return
-      const next: Target = { step: step.id, setup: setup && area !== null, area: area && rectOf(area), button: main && rectOf(main) }
+      const next: Target = { step: step.id, setup: setup && area !== null, area: area && rectOf(area), button: button && rectOf(button) }
       setTarget((t) => (t && t.step === next.step && t.setup === next.setup && same(t.area, next.area) && same(t.button, next.button) ? t : next))
     }
     const id = setInterval(look, LOOK_MS)

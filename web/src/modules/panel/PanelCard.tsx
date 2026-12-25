@@ -44,11 +44,11 @@ export function PanelCard() {
             </ul>
           ) : (
             <div className="row-buttons">
-              <button type="button" className="button button-primary" disabled={save.busy} onClick={() => setKeys(DEFAULT_KEYS)}>Activer avec {showKeys(DEFAULT_KEYS).join(' + ')}</button>
+              <button type="button" className="button button-primary" data-tour="panel" disabled={save.busy} onClick={() => setKeys(DEFAULT_KEYS)}>Activer avec {showKeys(DEFAULT_KEYS).join(' + ')}</button>
               <button type="button" className="button" onClick={() => setChoosing(true)}>Choisir une autre touche</button>
             </div>
           )}
-          {isLive && <button type="button" className="button button-sm" disabled={save.busy} onClick={() => save.run(openPanel)}>Essayer maintenant</button>}
+          {isLive && <button type="button" className="button button-sm" data-tour="panel" disabled={save.busy} onClick={() => save.run(openPanel)}>Essayer maintenant</button>}
           {save.msg && !save.msg.ok && <p className="accent-text-warn small" role="alert">{save.msg.text}</p>}
 
           <div className="panel-options">

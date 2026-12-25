@@ -1,5 +1,6 @@
 // La visite guidée : ce qu'elle montre, dans l'ordre, selon la réponse à « Tu fais quoi avec ton PC ? ».
-// `area` : la partie de la page qui reste éclairée. `button` : le vrai bouton encadré dedans.
+// `area` : la partie de la page qui reste éclairée. `button` : le vrai bouton encadré dedans ; s'il
+// n'y est pas (déjà réglé, rien à montrer), la zone reste éclairée, sans cadre.
 // Un test vérifie que les repères des pages existent encore.
 import type { Route } from '../../App'
 import type { ProfileId } from './profiles'
@@ -40,11 +41,11 @@ const stops = {
   },
   gameMode: {
     id: 'gameMode', route: 'modes', area: anchor('mode-game'), button: '.button-primary',
-    title: 'Un clic avant de jouer', text: 'Ce bouton ferme les applis qui te gênent et ouvre celles que tu as choisies.',
+    title: 'Un clic avant de jouer', text: 'Un clic ferme les applis qui te gênent et ouvre celles que tu as choisies.',
     frames: art.mode,
   },
   panel: {
-    id: 'panel', route: 'gaming', area: anchor('panel'), button: '.button-primary',
+    id: 'panel', route: 'gaming', area: anchor('panel'), button: '[data-tour="panel"]',
     title: 'Hune par-dessus ton jeu', text: 'Règle le son de chaque appli et surveille ton PC, sans quitter ta partie.',
     frames: art.panel,
   },
@@ -62,7 +63,7 @@ const stops = {
   },
   clips: {
     id: 'clips', route: 'editor', area: anchor('clips'), button: '.button-primary',
-    title: 'Tes meilleurs moments, déjà repérés', text: 'Après un live, Hune te propose des clips là où ton chat s’est emballé.',
+    title: 'Tes meilleurs moments, déjà repérés', text: 'Après un live, Hune te propose ici des clips là où ton chat s’est emballé.',
     frames: art.clips,
   },
   tidy: {
