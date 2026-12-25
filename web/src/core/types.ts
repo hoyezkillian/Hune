@@ -583,6 +583,8 @@ export interface LiveOverview {
   heavy: HeavyApp[]
   checks: { level: Status; text: string }[]
   settings: LiveSettings
+  /** Part avec l'annonce Discord du prochain live : Twitch n'a pas de description */
+  description: string
   discordError: string
   reports: LiveReport[]
 }
@@ -806,6 +808,8 @@ export interface ObsState {
   transition: string
   transitions: string[]
   kinds: ObsKind[]
+  /** Scènes marquées d'une étoile : connues même quand OBS est fermé */
+  favorites: string[]
 }
 export interface ObsChoice { value: string | number; label: string; detail: string; current: boolean; screen: ObsRect | null }
 export interface ObsSource { kind: ObsKind | 'mic' | 'desktop' | ''; choices: ObsChoice[]; text: string; color: string; url: string }

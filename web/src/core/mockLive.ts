@@ -1,5 +1,5 @@
 // Mode Live de la démo : prêt à lancer, avec le rapport du dernier live.
-import type { LiveOverview, LiveSample } from './types'
+import type { LiveOverview, LiveSample, TwitchCategory } from './types'
 
 const start = new Date(Date.now() - 26 * 3_600_000)
 start.setMinutes(0, 0, 0)
@@ -37,6 +37,7 @@ export const liveOverview: LiveOverview = {
     { level: 'warning', text: '3 programmes gourmands ouverts' },
   ],
   settings: { obsAddr: 'localhost:4455', obsPassword: true, announce: true, announceHint: '…r2Lk', announceText: '🔴 **{chaine}** est en live : {titre}\n🎮 {jeu}\n{lien}', recap: true, recapHint: '…x9Qa' },
+  description: '',
   discordError: '',
   reports: [{
     id: 'demo', title: 'Malenia sans invocation (tentative 14)', game: 'ELDEN RING', start: at(0), end: at(134), minutes: 134,
@@ -51,3 +52,7 @@ export const liveOverview: LiveOverview = {
     samples,
   }],
 }
+
+/** Quelques catégories de Twitch, pour essayer la recherche */
+export const demoCategories: TwitchCategory[] = ['ELDEN RING', 'Minecraft', 'VALORANT', 'League of Legends', 'Grand Theft Auto V', 'Fortnite', 'Hades II', 'Just Chatting']
+  .map((name, i) => ({ id: String(i + 1), name, boxArtUrl: '' }))

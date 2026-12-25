@@ -111,7 +111,7 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 		}
 		here := onThisPC(m.s.OBSAddr)
 		m.mu.Unlock()
-		st := OBSState{Scenes: []Scene{}, Sounds: []Sound{}, Transitions: []string{}, Kinds: []string{}}
+		st := OBSState{Scenes: []Scene{}, Sounds: []Sound{}, Transitions: []string{}, Kinds: []string{}, Favorites: m.favorites()}
 		if offline != "" { // Run réessaie toutes les 5 s : inutile d'attendre OBS ici
 			st.Error, st.Running = offline, m.running(r.Context())
 			httpx.JSON(w, st)
@@ -123,7 +123,7 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 			httpx.JSON(w, st)
 			return
 		}
-		full.Video = m.hasVideo(r.Context())
+		full.Video, full.Favorites = m.hasVideo(r.Context()), st.Favorites
 		if here {
 			full.Window = obsWindow()
 		}
@@ -310,8 +310,11 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		err := m.obs.Request(r.Context(), "SetSceneName", map[string]any{"sceneName": in.Scene, "newSceneName": name}, nil)
-		if err == nil && m.OnSceneRenamed != nil {
-			m.OnSceneRenamed(in.Scene, name)
+		if err == nil {
+			m.renameFavorite(in.Scene, name)
+			if m.OnSceneRenamed != nil {
+				m.OnSceneRenamed(in.Scene, name)
+			}
 		}
 		done(w, err)
 	})

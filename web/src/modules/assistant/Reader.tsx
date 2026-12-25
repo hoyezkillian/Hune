@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useHome, useSecurity, useSystem } from '../../core/api'
+import { moreLive } from '../search/asks'
 import { speaksOfApps } from '../search/english'
 import { fromPicks, useAbilities } from '../search/useAbilities'
-import { consult, doneReading, propose, say } from './conversation'
+import { amend, consult, doneReading, openLive, propose, say } from './conversation'
 import { decide } from './decide'
 import { asksFact } from './facts'
 
@@ -32,6 +33,10 @@ export function Reader({ text }: { text: string }) {
   const ready = late || (!paused && settled && known)
   useEffect(() => {
     if (!ready || !doneReading()) return
+    // « titre : X » pendant qu'une préparation attend : on complète la même carte.
+    const open = openLive()
+    const more = open && moreLive(text, open.job, context)
+    if (more) return amend(open.id, more)
     const d = decide(text, { entries, context, facts: { machine, metrics: (machine && metrics[machine.id]) ?? null, home: home.data, security, now: new Date() }, aiReady: ai.ready })
     if (d.kind === 'do') propose(d.ask)
     else if (d.kind === 'say') say(d.text, d.entries, { examples: d.examples, orAi: d.orAi ? text : undefined })

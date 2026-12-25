@@ -1,6 +1,7 @@
 // Ce que Hune va faire après une demande dans Ctrl+K : l'accord d'abord s'il en faut un, puis le bilan.
 import { useEffect, useRef, useState } from 'react'
 import { goTo } from '../../core/goto'
+import { LivePlan } from '../stream/LivePlan'
 import type { Ask, Job } from './asks'
 import { runAsk, type Outcome } from './runAsk'
 
@@ -9,25 +10,27 @@ export type Doable = Exclude<Job, { kind: 'show' }>
 export const attempt = (job: Doable): Promise<Outcome> => runAsk(job).catch((e: Error) =>
   ({ ok: false, lines: [e instanceof TypeError ? 'Hune ne répond pas. Est-il toujours ouvert ?' : e.message] }))
 
-/** Ce qui va se passer, ce qu'on peut décocher, et les deux boutons. Rend l'action telle que la personne l'a acceptée. */
-export function AskConfirm({ ask, busy, focus = false, onCancel, onAccept }: { ask: Ask; busy: boolean; /** prendre le clavier : jamais dans une page où l'on est en train d'écrire */ focus?: boolean; onCancel: () => void; onAccept: (job: Doable) => void }) {
-  const confirm = ask.confirm!
-  const job = ask.job as Doable
-  const [checked, setChecked] = useState(() => confirm.close.map((c) => c.checked))
-  const nothing = job.kind === 'apps' && !job.open.length && !checked.some(Boolean)
+/** Une demande avec ce qu'on peut y changer. Rend à chaque affichage l'action telle qu'elle est réglée. */
+function AskForm({ ask, busy, inside = false, onChange }: { ask: Ask; busy: boolean; /** une étape parmi d'autres, avec sa propre case */ inside?: boolean; onChange: (job: Doable, ready: boolean) => void }) {
+  const { steps, close, warning } = ask.confirm ?? { steps: [], close: [], warning: undefined }
+  const { job } = ask
+  const [checked, setChecked] = useState(() => close.map((c) => c.checked))
+  const closing = close.filter((_, i) => checked[i]).map((c) => c.program)
+  const report = (j: Doable, ready = true) => onChange(j.kind === 'prepare-live' ? { ...j, close: closing } : j, ready)
 
-  function accept() {
-    const close = confirm.close.filter((_, i) => checked[i]).map((c) => c.program)
-    onAccept(job.kind === 'apps' || job.kind === 'prepare-live' ? { ...job, close } : job)
-  }
+  useEffect(() => {
+    if (job.kind === 'apps') onChange({ ...job, close: closing }, job.open.length > 0 || closing.length > 0)
+    else if (job.kind !== 'show' && job.kind !== 'prepare-live') onChange(job, true)
+  })
 
   return (
     <>
-      {confirm.steps.length > 0 && <ul className="ask-steps">{confirm.steps.map((s) => <li key={s}>{s}</li>)}</ul>}
-      {confirm.close.length > 0 && (
-        <fieldset disabled={busy}>
+      {job.kind === 'prepare-live' && <LivePlan job={job} busy={busy} onChange={report} />}
+      {steps.length > 0 && <ul className="ask-steps">{steps.map((s) => <li key={s}>{s}</li>)}</ul>}
+      {close.length > (inside && job.kind === 'apps' ? 1 : 0) && (
+        <fieldset disabled={busy} className="ask-close">
           <legend>À fermer</legend>
-          {confirm.close.map((c, i) => (
+          {close.map((c, i) => (
             <label key={c.program.name} className="check">
               <input type="checkbox" checked={checked[i]} onChange={() => setChecked((l) => l.map((x, n) => (n === i ? !x : x)))} />
               {c.program.label}
@@ -35,10 +38,49 @@ export function AskConfirm({ ask, busy, focus = false, onCancel, onAccept }: { a
           ))}
         </fieldset>
       )}
-      {confirm.warning && <p className="notice accent-warning small">{confirm.warning}</p>}
+      {warning && <p className="notice accent-warning small">{warning}</p>}
+    </>
+  )
+}
+
+/** Ce qui va se passer, ce qu'on peut décocher, et les deux boutons. Rend l'action telle que la personne l'a acceptée. */
+export function AskConfirm({ ask, busy, focus = false, onCancel, onAccept, onDraft }: {
+  ask: Ask; busy: boolean; /** prendre le clavier : jamais dans une page où l'on est en train d'écrire */ focus?: boolean
+  onCancel: () => void; onAccept: (job: Doable) => void; /** l'action telle qu'elle est réglée en ce moment */ onDraft?: (job: Doable) => void
+}) {
+  const confirm = ask.confirm!
+  const parts = ask.job.kind === 'chain' ? ask.job.asks : [ask]
+  const missed = ask.job.kind === 'chain' ? ask.job.missed : []
+  const jobs = useRef(parts.map((p) => p.job))
+  const [ready, setReady] = useState(() => parts.map(() => true))
+  const [off, setOff] = useState(() => parts.map(() => false))
+  const usable = parts.map((_, i) => ready[i] && !off[i])
+
+  const report = (i: number) => (job: Doable, ok: boolean) => {
+    jobs.current[i] = job
+    if (ready[i] !== ok) setReady((l) => l.map((x, n) => (n === i ? ok : x)))
+    if (ask.job.kind !== 'chain') onDraft?.(job)
+  }
+  const accept = () => onAccept(ask.job.kind === 'chain'
+    ? { ...ask.job, asks: parts.flatMap((p, i) => (usable[i] ? [{ ...p, job: jobs.current[i] }] : [])) }
+    : jobs.current[0] as Doable)
+
+  return (
+    <>
+      {ask.job.kind !== 'chain' ? <AskForm ask={ask} busy={busy} onChange={report(0)} /> : (
+        <ol className="ask-chain">
+          {parts.map((p, i) => (
+            <li key={p.id} className={off[i] ? 'is-off' : ''}>
+              <label className="check"><input type="checkbox" checked={!off[i]} disabled={busy} onChange={() => setOff((l) => l.map((x, n) => (n === i ? !x : x)))} />{p.title}</label>
+              {!off[i] && p.confirm && <AskForm inside ask={p} busy={busy} onChange={report(i)} />}
+            </li>
+          ))}
+        </ol>
+      )}
+      {missed.length > 0 && <div className="notice small">{missed.map((m) => <p key={m}>{m}</p>)}</div>}
       <div className="row-buttons">
         <button type="button" className="button button-sm" autoFocus={focus && confirm.danger} disabled={busy} onClick={onCancel}>Annuler</button>
-        <button type="button" className="button button-primary button-sm" autoFocus={focus && !confirm.danger} disabled={busy || nothing} onClick={accept}>{busy ? 'En cours…' : confirm.button}</button>
+        <button type="button" className="button button-primary button-sm" autoFocus={focus && !confirm.danger} disabled={busy || !usable.some(Boolean)} onClick={accept}>{busy ? 'En cours…' : confirm.button}</button>
       </div>
     </>
   )

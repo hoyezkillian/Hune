@@ -1,0 +1,39 @@
+/* La préparation d'un live, dans la carte d'une demande (LivePlan.tsx) */
+.live-plan { display: grid; gap: 14px; margin-bottom: 14px; }
+.live-plan > *, .live-plan p { min-width: 0; margin: 0; }
+.live-plan label:not(.check) { display: grid; gap: 5px; color: var(--dim); font-size: 13px; }
+.live-plan .input { width: 100%; font-size: 15px; }
+.live-plan textarea.input { height: auto; margin: 5px 0 6px; padding-block: 8px; resize: vertical; }
+.live-plan-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+.live-plan-add { justify-self: start; color: var(--dim); }
+.live-plan-found { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.ask-panel .live-plan fieldset { margin: 0; }
+.ask-panel .live-plan-scenes { gap: 10px; padding: 10px 12px 12px; }
+.live-plan-scenes ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.live-plan-scenes li { position: relative; min-width: 0; }
+.live-plan-scenes li > button:first-child { display: grid; gap: 5px; width: 100%; padding: 0; border: 0; background: none; color: var(--dim); font: 500 13.5px var(--sans); text-align: left; cursor: pointer; }
+.live-plan-scenes li > button:first-child > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-plan-scenes li.is-on > button:first-child { color: var(--fg); }
+.live-plan-shot { display: block; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel-2); }
+.live-plan-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.live-plan-scenes li > button:hover .live-plan-shot { border-color: var(--dim); }
+.live-plan-scenes li.is-on .live-plan-shot { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
+.live-plan-scenes .linkbtn { justify-self: start; }
+
+/* L'étoile d'une scène favorite, ici et dans Scènes OBS */
+.scene-star { position: absolute; top: 5px; left: 5px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: rgba(0,0,0,.7); color: #fff; cursor: pointer; }
+.scene-star svg { width: 15px; height: 15px; }
+.scene-star.is-on svg { fill: currentColor; }
+.scene-star:hover { background: #000; }
+.scene-tile .scene-star { right: 36px; left: auto; }
+
+/* Plusieurs demandes sur la même carte */
+.ask-chain { display: grid; gap: 12px; margin: 0 0 14px; padding: 0; list-style: none; }
+.ask-chain > li { min-width: 0; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 11px; }
+.ask-chain > li > .check { font-weight: 600; }
+.ask-chain > li > .check + * { margin-top: 10px; }
+.ask-chain > li > :last-child { margin-bottom: 0; }
+.ask-chain > li.is-off { color: var(--dim); }
+.ask-chain .ask-steps { list-style: disc; }
+/* Cases côte à côte : la carte reste lisible d'un coup d'œil */
+.ask-panel .ask-close { display: flex; flex-wrap: wrap; gap: 0 20px; }

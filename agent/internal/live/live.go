@@ -34,6 +34,8 @@ type Settings struct {
 	AnnounceText    string `json:"announceText"`    // {chaine} {titre} {jeu} {lien}
 	Recap           bool   `json:"recap"`
 	RecapWebhook    string `json:"recapWebhook"` // salon #recap-live
+	// Favorites : les scènes marquées d'une étoile, proposées en premier quand on prépare un live.
+	Favorites []string `json:"favorites,omitempty"`
 }
 
 const defaultAnnounce = "🔴 **{chaine}** est en live : {titre}\n🎮 {jeu}\n{lien}"
@@ -101,6 +103,7 @@ type Module struct {
 	busyUntil  time.Time // OBS saute des images en plein live : l'aperçu ralentit jusque-là
 	discordErr string
 	reports    []Report
+	desc       Description // pour l'annonce du prochain live (plan.go)
 	quick      quickState
 	video      videoState
 
@@ -115,13 +118,14 @@ func New(path string, deps Deps) *Module {
 	m := &Module{path: path, deps: deps, s: Settings{OBSAddr: "localhost:4455"}}
 	if b, err := os.ReadFile(path); err == nil {
 		var f struct {
-			Settings Settings `json:"settings"`
-			Reports  []Report `json:"reports"`
+			Settings    Settings    `json:"settings"`
+			Reports     []Report    `json:"reports"`
+			Description Description `json:"description"`
 		}
 		if err := json.Unmarshal(b, &f); err != nil {
 			log.Printf("live.json : %v", err)
 		} else {
-			m.s, m.reports = f.Settings, f.Reports
+			m.s, m.reports, m.desc = f.Settings, f.Reports, f.Description
 		}
 	}
 	m.obs, m.view = NewOBS(m.s.OBSAddr, m.s.OBSPassword), NewOBS(m.s.OBSAddr, m.s.OBSPassword)
@@ -129,7 +133,7 @@ func New(path string, deps Deps) *Module {
 }
 
 func (m *Module) saveLocked() error {
-	b, _ := json.MarshalIndent(map[string]any{"settings": m.s, "reports": m.reports}, "", "  ")
+	b, _ := json.MarshalIndent(map[string]any{"settings": m.s, "reports": m.reports, "description": m.desc}, "", "  ")
 	return os.WriteFile(m.path, b, 0o600)
 }
 
@@ -269,7 +273,13 @@ func (m *Module) step(ctx context.Context, tick int) {
 	if started {
 		c.Notified = true
 	}
-	s := m.s
+	s, desc := m.s, m.desc.current(now)
+	if announce && m.desc.Text != "" { // elle ne sert qu'une fois
+		m.desc = Description{}
+		if err := m.saveLocked(); err != nil {
+			log.Printf("live.json : %v", err)
+		}
+	}
 	m.mu.Unlock()
 
 	if started && m.OnStart != nil && (st == nil || st.DurationMs < lateStart.Milliseconds()) {
@@ -281,7 +291,7 @@ func (m *Module) step(ctx context.Context, tick int) {
 	}
 	if announce {
 		ch, _, _, _ := m.deps.Twitch.ChannelInfo()
-		m.post(ctx, s.AnnounceWebhook, "", AnnounceMessage(s.AnnounceText, ch, c.Title, c.Game))
+		m.post(ctx, s.AnnounceWebhook, "", withDescription(AnnounceMessage(s.AnnounceText, ch, c.Title, c.Game), desc))
 	}
 }
 
@@ -396,6 +406,7 @@ type Overview struct {
 	Heavy        []Heavy  `json:"heavy"`
 	Checks       []Check  `json:"checks"`
 	Settings     Public   `json:"settings"`
+	Description  string   `json:"description"` // attend l'annonce du prochain live
 	DiscordError string   `json:"discordError"`
 	Reports      []Report `json:"reports"` // graphique seulement pour le dernier
 }
@@ -425,7 +436,7 @@ func (m *Module) Overview(ctx context.Context) Overview {
 	}
 	ov.OBS.Configured, ov.OBS.Error, ov.OBS.Stats = s.OBSAddr != "", m.obsErr, m.obsStats
 	ov.OBS.Connected = m.obsStats != nil
-	ov.DiscordError = m.discordErr
+	ov.DiscordError, ov.Description = m.discordErr, m.desc.current(time.Now())
 	if c := m.cur; c != nil {
 		start := c.Start
 		ov.Active, ov.Start, ov.Source, ov.Title, ov.Game = true, &start, c.Source, c.Title, c.Game
@@ -491,6 +502,7 @@ func plural(n int) string {
 
 func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 	m.sceneRoutes(add)
+	m.planRoutes(add)
 	add("GET /api/live", func(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, m.Overview(r.Context()))
 	})
@@ -563,7 +575,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		m.mu.Lock()
-		s := m.s
+		s, desc := m.s, m.desc.current(time.Now())
 		m.mu.Unlock()
 		var err error
 		switch in.What {
@@ -578,7 +590,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			}
 		case "announce":
 			ch, title, game, _ := m.deps.Twitch.ChannelInfo()
-			err = sendTest(r.Context(), s.AnnounceWebhook, i18n.T("(essai)")+" "+AnnounceMessage(s.AnnounceText, ch, title, game))
+			err = sendTest(r.Context(), s.AnnounceWebhook, i18n.T("(essai)")+" "+withDescription(AnnounceMessage(s.AnnounceText, ch, title, game), desc))
 		case "recap":
 			err = sendTest(r.Context(), s.RecapWebhook, i18n.T("(essai) Le rapport de tes lives arrivera ici."))
 		default:

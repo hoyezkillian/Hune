@@ -10,11 +10,11 @@ import { AskConfirm } from '../search/AskPanel'
 import { fromPicks, icons, useAbilities, useCommandActions, type Entry } from '../search/useAbilities'
 import { setVideoLink } from '../tools/link'
 import './assistant.css'
-import { cancel, consent, consult, isBusy, perform, propose, say, startOver, tell, useConversation, type Item } from './conversation'
+import { cancel, consent, consult, draft as keepDraft, isBusy, perform, propose, say, startOver, tell, useConversation, type Item } from './conversation'
 import { Lookout, type Mood } from './Lookout'
 import { Reader } from './Reader'
 
-const examples = ['Prépare mon live', 'Il me reste combien de place ?', 'Range tout', 'Mon PC va bien ?', 'C’est quoi, les FPS ?']
+const examples = ['Prépare mon live avec mes scènes favorites', 'Il me reste combien de place ?', 'Range tout', 'Mon PC va bien ?', 'C’est quoi, les FPS ?']
 
 function greeting() {
   const hour = new Date().getHours()
@@ -43,7 +43,13 @@ export function AssistantPage() {
     return () => window.removeEventListener('resize', measure)
   }, [])
 
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [talk.items, busy])
+  // On suit la discussion. Une carte plus haute que l'écran se montre par le début, pas par ses boutons.
+  useEffect(() => {
+    const last = end.current?.previousElementSibling
+    const tall = !!last && last.clientHeight > (last.parentElement?.clientHeight ?? 0)
+    if (tall) last.scrollIntoView({ block: 'start' })
+    else end.current?.scrollIntoView({ block: 'end' })
+  }, [talk.items, busy])
 
   // Le champ grandit avec le texte.
   useLayoutEffect(() => {
@@ -147,7 +153,7 @@ function AskLine({ item }: { item: Extract<Item, { kind: 'ask' }> }) {
       <h2>{ask.title}</h2>
       {state === 'cancelled' ? <p className="muted">Annulé. Rien n’a bougé.</p>
         : outcome ? outcome.lines.map((l) => <p key={l}>{l}</p>)
-          : ask.confirm && job.kind !== 'show' ? <AskConfirm ask={ask} busy={state === 'busy'} onCancel={() => cancel(item.id)} onAccept={(j) => void perform(item.id, j)} />
+          : ask.confirm && job.kind !== 'show' ? <AskConfirm ask={ask} busy={state === 'busy'} onDraft={(j) => keepDraft(item.id, j)} onCancel={() => cancel(item.id)} onAccept={(j) => void perform(item.id, j)} />
             : <p className="muted">Un instant…</p>}
       {next && <div className="row-buttons"><button type="button" className="button button-primary button-sm" onClick={() => goTo(next.route, next.anchors)}>{next.label}</button></div>}
     </div>

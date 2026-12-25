@@ -49,6 +49,7 @@ let state: ObsState = {
   ],
   transition: 'Fondu', transitions: ['Coupure', 'Fondu'],
   kinds: ['screen', 'game', 'window', 'webcam', 'text', 'image', 'web'],
+  favorites: ['En jeu', 'Pause'],
 }
 
 const listeners = new Set<() => void>()
@@ -56,7 +57,7 @@ const update = (next: Partial<ObsState>) => { state = { ...state, ...next }; lis
 const editItems = (scene: string, f: (items: ObsItem[]) => ObsItem[]) =>
   update({ scenes: state.scenes.map((s) => (s.name === scene ? { ...s, items: f(s.items) } : s)) })
 
-type Body = { show?: boolean; device?: string | number; scene: string; id: number; name: string; kind: ObsKind; text?: string; muted?: boolean; volume?: number } & ObsItemChange
+type Body = { on?: boolean; template?: string; show?: boolean; device?: string | number; scene: string; id: number; name: string; kind: ObsKind; text?: string; muted?: boolean; volume?: number } & ObsItemChange
 
 function apply(method: string, path: string, b: Body): unknown {
   const url = new URL(path, 'http://demo')
@@ -64,6 +65,17 @@ function apply(method: string, path: string, b: Body): unknown {
   switch (`${method} ${url.pathname}`) {
     case 'POST /window': update({ window: b.show ? 'shown' : 'hidden' }); return
     case 'POST /switch': update({ current: b.scene }); return
+    case 'PUT /favorite': {
+      const others = state.favorites.filter((f) => f !== b.scene)
+      update({ favorites: b.on ? [...others, b.scene] : others })
+      return
+    }
+    case 'POST /scenes': {
+      if (b.template !== 'end') break
+      const name = 'Fin'
+      if (!state.scenes.some((s) => s.name === name)) update({ scenes: [...state.scenes, { name, items: [item(1, 'Fond 2', 'color')] }] })
+      return { scenes: [name], warnings: [] }
+    }
     case 'PUT /transition': update({ transition: b.name }); return
     case 'PUT /sound': if (b.device !== undefined) picked[b.name] = b.device; update({ sounds: state.sounds.map((s) => (s.name === b.name ? { ...s, muted: b.muted ?? s.muted, volume: b.volume ?? s.volume } : s)) }); return
     case 'PUT /items':

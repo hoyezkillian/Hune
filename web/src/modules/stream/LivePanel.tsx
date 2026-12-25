@@ -1,13 +1,14 @@
 import { dec } from '../../core/format'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Chart } from '../../components/Chart'
 import { DiscordHowTo, Help, HowTo } from '../../components/Help'
 import { Card, Sparkline, StatusDot } from '../../components/ui'
 import { useAction } from '../../components/useAction'
-import { isLive, launchObs, searchCategories, send, useLive } from '../../core/api'
+import { isLive, launchObs, send, useLive } from '../../core/api'
 import type { LiveOverview, LiveReport, LiveSettings, TwitchCategory } from '../../core/types'
 import { ChatCard } from './Chat'
 import { twitchRedirect } from './twitchRedirect'
+import { useCategories } from './useCategories'
 
 const duration = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`)
 const since = (iso: string) => duration(Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000)))
@@ -42,7 +43,7 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
   const [title, setTitle] = useState(live.twitch.title)
   const [category, setCategory] = useState<TwitchCategory | null>(null)
   const [query, setQuery] = useState('')
-  const [found, setFound] = useState<TwitchCategory[]>([])
+  const found = useCategories(category ? '' : query) ?? []
   const [wantObs, setWantObs] = useState(true)
   const startObs = wantObs && live.obs.connected // OBS peut arriver après l'ouverture de la page
   const close = useAction(onChange)
@@ -52,13 +53,6 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
   const login = useAction()
   const obs = useAction(onChange)
   const [obsText, setObsText] = useState('')
-
-  useEffect(() => {
-    const q = query.trim()
-    if (q.length < 2) return
-    const id = setTimeout(() => { searchCategories(q).then(setFound).catch(() => setFound([])) }, 300)
-    return () => clearTimeout(id)
-  }, [query])
 
   const selected = live.heavy.filter((h) => (unchecked[h.name] === undefined ? h.checked : !unchecked[h.name]))
   const isChecked = (name: string, def: boolean) => (unchecked[name] === undefined ? def : !unchecked[name])
@@ -154,7 +148,7 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
             {!category && query.trim().length >= 2 && found.length > 0 && (
               <ul className="cat-list">
                 {found.map((c) => (
-                  <li key={c.id}><button type="button" className="rowbtn" onClick={() => { setCategory(c); setFound([]) }}>{c.boxArtUrl && <img src={c.boxArtUrl} alt="" referrerPolicy="no-referrer" />}{c.name}</button></li>
+                  <li key={c.id}><button type="button" className="rowbtn" onClick={() => { setCategory(c) }}>{c.boxArtUrl && <img src={c.boxArtUrl} alt="" referrerPolicy="no-referrer" />}{c.name}</button></li>
                 ))}
               </ul>
             )}

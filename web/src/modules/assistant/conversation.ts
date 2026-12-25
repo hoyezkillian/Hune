@@ -5,7 +5,7 @@ import { chatAi } from '../../core/api'
 import type { ChatTurn } from '../../core/types'
 import { choices, toPicks, type Pick } from '../search/aiAsk'
 import { attempt, type Doable } from '../search/AskPanel'
-import type { Ask } from '../search/asks'
+import type { Ask, LiveJob } from '../search/asks'
 import type { Outcome } from '../search/runAsk'
 import type { Entry } from '../search/useAbilities'
 
@@ -88,6 +88,23 @@ export function propose(ask: Ask) {
   if (ask.job.kind !== 'show' && !ask.confirm) void perform(id, ask.job)
 }
 
+/** Ce que la personne a déjà changé sur une carte qui attend, pour ne pas le perdre si elle la complète en parlant */
+const drafts = new Map<number, Doable>()
+export const draft = (id: number, job: Doable) => { drafts.set(id, job) }
+
+/** La préparation de live qui attend un oui, si c'est la dernière carte affichée */
+export function openLive(): { id: number; job: LiveJob } | null {
+  const item = state.items.findLast((i) => i.kind === 'ask')
+  const job = item && (drafts.get(item.id) ?? item.ask.job)
+  return item?.state === 'ready' && job?.kind === 'prepare-live' ? { id: item.id, job } : null
+}
+
+/** La même carte, complétée : elle redescend sous la dernière phrase. */
+export function amend(id: number, ask: Ask) {
+  set({ items: state.items.filter((i) => i.id !== id) })
+  add({ kind: 'ask', ask, state: 'ready' })
+}
+
 export async function perform(id: number, job: Doable) {
   const item = state.items.find((i) => i.id === id)
   if (item?.kind !== 'ask' || item.state !== 'ready') return
@@ -148,6 +165,7 @@ async function chat(question: string, resolve: Resolve) {
 
 export function startOver() {
   talk++
+  drafts.clear()
   turns = []
   clearTimeout(calm)
   // Une action en cours va jusqu'au bout, sans revenir dans la nouvelle discussion.

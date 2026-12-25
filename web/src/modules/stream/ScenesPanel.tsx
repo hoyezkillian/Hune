@@ -1,6 +1,6 @@
 // Les scènes d'OBS sans ouvrir OBS : un clic pour changer ce que voient les spectateurs,
 // l'image de la scène à arranger à la souris, l'écran à montrer et le son.
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { isLive, launchObs, obsSource, send, sendObs, useObs } from '../../core/api'
@@ -8,6 +8,7 @@ import type { ObsChoice, ObsScene, ObsSound, ObsState } from '../../core/types'
 import { AddItem, SceneItems } from './SceneItems'
 import { IconCross, IconMic, IconSpeaker } from './sceneIcons'
 import { templates } from './scenes'
+import { FavoriteStar } from './LivePlan'
 import { setMini, useMini, watchStage } from './mini'
 import { SceneStage } from './SceneStage'
 import { useObsVideo } from './useObsVideo'
@@ -36,6 +37,7 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
   const show = useAction(reload)
   const place = useAction(reload)
   const del = useAction()
+  const star = useAction(reload)
   // Sans choix, on travaille sur la scène affichée.
   const scene = obs.scenes.find((s) => s.name === editing) ?? obs.scenes.find((s) => s.name === obs.current) ?? obs.scenes[0]
   // La caméra virtuelle montre la scène affichée : pour une autre, les images prises une à une suffisent.
@@ -51,18 +53,20 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
 
   return (
     <>
-      <p className="scenes-help">Clique sur une scène pour la montrer à tes spectateurs. « Modifier » la prépare sans l’afficher.</p>
+      <p className="scenes-help">Clique sur une scène pour la montrer à tes spectateurs. « Modifier » la prépare sans l’afficher. L’étoile la garde en favorite, pour préparer ton prochain live en une phrase.</p>
       {fresh && <StarterPack onDone={(missing) => { setMissing(missing); reload() }} />}
       {missing.length > 0 && <p className="notice small">Tes scènes sont prêtes, mais il manque quelque chose. {missing.join(' · ')} <button type="button" className="linkbtn" onClick={() => setMissing([])}>OK</button></p>}
       <ul className="scene-strip">
         {obs.scenes.map((s) => (
           <SceneTile key={s.name} scene={s} current={s.name === obs.current} streaming={obs.streaming} editing={s.name === scene?.name} ratio={obs.width / obs.height || 16 / 9} busy={show.busy}
             onShow={() => { edit(s.name); if (s.name !== obs.current) show.run(() => sendObs('POST', '/switch', { scene: s.name })) }} onEdit={() => edit(s.name)}
+            star={<FavoriteStar name={s.name} on={obs.favorites.includes(s.name)} busy={star.busy} onToggle={() => void star.run(() => sendObs('PUT', '/favorite', { scene: s.name, on: !obs.favorites.includes(s.name) }))} />}
             locked={whyKept(s, obs)} removing={del.busy} onRemove={() => removeScene(s.name)} />
         ))}
         <li><button type="button" className="scene-new" aria-expanded={adding} onClick={() => setAdding((a) => !a)}>{adding ? 'Annuler' : '+ Nouvelle scène'}</button></li>
       </ul>
       {show.msg && !show.msg.ok && <p className="accent-text-warn small">{show.msg.text}</p>}
+      {star.msg && !star.msg.ok && <p className="accent-text-warn small">{star.msg.text}</p>}
       {del.msg && !del.msg.ok && <p className="accent-text-warn small">{del.msg.text}</p>}
       {adding && <NewScene onDone={(name) => { setAdding(false); edit(name); reload() }} />}
 
@@ -118,9 +122,9 @@ function whyKept(scene: ObsScene, obs: ObsState) {
   return ''
 }
 
-function SceneTile({ scene, current, streaming, editing, ratio, busy, onShow, onEdit, locked, removing, onRemove }: {
+function SceneTile({ scene, current, streaming, editing, ratio, busy, onShow, onEdit, star, locked, removing, onRemove }: {
   scene: ObsScene; current: boolean; streaming: boolean; editing: boolean; ratio: number; busy: boolean; onShow: () => void; onEdit: () => void
-  locked: string; removing: boolean; onRemove: () => void
+  star: ReactNode; locked: string; removing: boolean; onRemove: () => void
 }) {
   const [asking, setAsking] = useState(false)
   const image = useShot(scene.name, 320, current && !streaming ? 1_000 : current ? 3_000 : 15_000, scene)
@@ -130,6 +134,7 @@ function SceneTile({ scene, current, streaming, editing, ratio, busy, onShow, on
         {image && <img src={image} alt="" draggable={false} />}
         {current && <span className="scene-badge">{streaming && <span className="status-dot" aria-hidden />}{streaming ? 'en direct' : 'affichée'}</span>}
       </button>
+      {!asking && star}
       {asking ? (
         <div className="scene-ask" style={{ aspectRatio: ratio }}>
           <span>Supprimer cette scène ?</span>

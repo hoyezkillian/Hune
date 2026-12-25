@@ -1,9 +1,9 @@
 // Faire ce que l'utilisateur a choisi dans Ctrl+K (voir asks.ts), et le raconter en phrases simples.
-import { addStreamIdea, checkUpdateNow, closePanel, emptyRecycleBin, isLive, launchObs, openPanel, openRecycleBin, openWindowsSettings, readTemps, reopenStash, restartComputer, runBackup, runMode, runOnce, send, sendObs, setSound, shutdownComputer, tidyUp } from '../../core/api'
+import { addStreamIdea, checkUpdateNow, closePanel, emptyRecycleBin, isLive, launchObs, openPanel, openRecycleBin, openWindowsSettings, readTemps, readObs, reopenStash, restartComputer, runBackup, runMode, runOnce, saveDescription, send, sendObs, setSound, shutdownComputer, tidyUp } from '../../core/api'
 import type { ModeItem, ModeProgram, ModeResult } from '../../core/types'
 import { demoResults, summary } from '../modes/modes'
 import { reopenSummary, tidySummary } from '../tidy/tidy'
-import type { Job } from './asks'
+import type { Ask, Job, LivePlan } from './asks'
 
 export interface Outcome {
   ok: boolean
@@ -16,12 +16,55 @@ async function apps(open: ModeItem[], close: ModeProgram[]): Promise<ModeResult[
   return isLive ? (await runOnce(open, close)).results : demoResults({ id: 'game', configured: true, open, close })
 }
 
+/** OBS met quelques secondes à répondre après son ouverture. */
+async function obsReady(seconds: number): Promise<void> {
+  for (let i = 0; i < seconds; i++) {
+    if ((await readObs()).connected) return
+    await new Promise((r) => setTimeout(r, 1000))
+  }
+  throw new Error('OBS ne répond pas encore : ta scène n’a pas changé.')
+}
+
+/** Le titre, la catégorie, la description et les scènes, chacun de son côté. */
+async function applyPlan({ title, category, description, scene, create }: LivePlan, obs: 'open' | 'starting' | 'failed', step: (f: () => Promise<Outcome>) => Promise<void>) {
+  if (obs !== 'failed' && (scene || create.length)) {
+    await step(async () => {
+      if (isLive) await obsReady(obs === 'starting' ? 30 : 3)
+      const lines: string[] = []
+      let ok = true
+      for (const template of create) {
+        const made = await sendObs<{ scenes: string[]; warnings: string[] }>('POST', '/scenes', { template })
+        lines.push(`Scène « ${made.scenes[0]} » ajoutée.`, ...made.warnings)
+        ok = ok && !made.warnings.length
+      }
+      if (scene) {
+        await sendObs('POST', '/switch', { scene })
+        lines.push(`Première scène : « ${scene} ».`)
+      }
+      return { ok, lines }
+    })
+  }
+  if (title || category) {
+    await step(async () => {
+      if (isLive) await send('POST', '/api/live/channel', { title, gameId: category?.id ?? '' })
+      return { ok: true, lines: [...(title ? [`Titre : « ${title} ».`] : []), ...(category ? [`Catégorie : ${category.name}.`] : [])] }
+    })
+  }
+  if (description) {
+    await step(async () => {
+      if (!isLive) return done('Description gardée pour ton annonce Discord.')
+      const { announce } = await saveDescription(description)
+      return done(announce ? 'Description gardée pour ton annonce Discord.' : 'Description gardée. Elle partira si tu actives l’annonce Discord, dans les réglages du Mode Live.')
+    })
+  }
+}
+
 const done = (line: string): Outcome => ({ ok: true, lines: [line] })
 
 // Repères prudents : une carte graphique récente ralentit d'elle-même vers 85 à 90 °C.
 const hot = (t: number) => (t >= 85 ? 'C’est très chaud. Vérifie que l’air circule bien et enlève la poussière.' : t >= 75 ? 'C’est chaud, mais normal pendant un jeu.' : 'Tout va bien.')
 
-async function perform(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
+async function perform(job: Exclude<Job, { kind: 'show' | 'chain' }>): Promise<Outcome> {
   switch (job.kind) {
     case 'mode': return summary(isLive ? (await runMode(job.mode.id)).results : demoResults(job.mode))
     case 'apps': return summary(await apps(job.open, job.close))
@@ -40,7 +83,10 @@ async function perform(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
         }
       }
       if (job.close.length) await step(async () => summary(await apps([], job.close)))
-      if (job.launchObs) await step(async () => done(await launchObs()))
+      let obs: 'open' | 'starting' | 'failed' = job.launchObs ? 'failed' : 'open'
+      if (job.launchObs) await step(async () => { const said = await launchObs(); obs = 'starting'; return done(said) })
+      if (job.plan) await applyPlan(job.plan, obs, step)
+      if (job.only) return { ok, lines }
       if (!lines.length) lines.push('OBS est ouvert, tout est prêt.')
       return { ok, lines, next: { label: 'Aller au Mode Live', route: 'stream', anchors: ['live', 'twitch-needed'] } }
     }
@@ -52,6 +98,7 @@ async function perform(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
     }
     case 'live-stop': await send('POST', '/api/live/stop'); return done('Ton live est arrêté. Le rapport arrive dans HUNE Studio.')
     case 'scene': await sendObs('POST', '/switch', { scene: job.name }); return done(`La scène « ${job.name} » est affichée.`)
+    case 'favorite': await sendObs('PUT', '/favorite', { scene: job.name, on: job.on }); return done(job.on ? `« ${job.name} » est dans tes scènes favorites.` : `« ${job.name} » n’est plus dans tes scènes favorites.`)
     case 'sound': await sendObs('PUT', '/sound', { name: job.name, muted: job.muted }); return done(job.muted ? `« ${job.name} » est coupé.` : `« ${job.name} » est remis.`)
     case 'volume': {
       await setSound({ id: job.id, muted: job.muted, ...(job.volume !== undefined && { volume: job.volume }) })
@@ -90,12 +137,33 @@ async function perform(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
 }
 
 // Ce qui se manipule aussi en démo : fausses scènes, faux sons, faux programmes.
-const inDemo = ['mode', 'apps', 'prepare-live', 'scene', 'sound', 'volume', 'tidy', 'tidy-back', 'temperature']
+const inDemo = ['mode', 'apps', 'prepare-live', 'favorite', 'scene', 'sound', 'volume', 'tidy', 'tidy-back', 'temperature']
 
 export async function runAsk(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
+  if (job.kind === 'chain') return runChain(job.asks)
   if (!isLive && !inDemo.includes(job.kind)) return done('Démo : dans l’application, Hune l’aurait fait pour de vrai.')
   const out = await perform(job)
   if (job.kind === 'temperature') return out
   if (!isLive) out.lines.push('Démo : rien n’a bougé sur ton PC.')
   return out
+}
+
+/** L'une après l'autre : une étape ratée n'empêche pas les suivantes. */
+async function runChain(asks: Ask[]): Promise<Outcome> {
+  const lines = new Set<string>()
+  let ok = true
+  let next: Outcome['next']
+  for (const { title, job } of asks) {
+    if (job.kind === 'show') continue
+    try {
+      const out = await runAsk(job)
+      ok = ok && out.ok
+      next = out.next ?? next
+      out.lines.forEach((l) => lines.add(l))
+    } catch (e) {
+      ok = false
+      lines.add(`${title} : ${e instanceof TypeError ? 'Hune ne répond pas.' : (e as Error).message}`)
+    }
+  }
+  return { ok, lines: [...lines], next }
 }

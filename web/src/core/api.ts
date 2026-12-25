@@ -14,7 +14,7 @@ import { demoDeals, demoSearch, demoTutorial, gamingOverview } from './mockGamin
 import { demoChat } from './mockAssistant'
 import type { ChatTurn } from './types'
 import { briefOverview } from './mockBrief'
-import { liveOverview } from './mockLive'
+import { demoCategories, liveOverview } from './mockLive'
 import { demoObs, demoShot, demoSource } from './mockObs'
 import type { ObsSource, ObsState } from './types'
 import { demoShortcuts } from './mockShortcuts'
@@ -534,6 +534,13 @@ export const sendObs = <T = void>(method: 'POST' | 'PUT' | 'DELETE', path: strin
   isLive ? send<T>(method, `/api/live/obs${path}`, body) : demoObs.send<T>(method, path, body)
 /** Ouvre OBS et le branche. Sans show, il reste caché près de l'horloge. */
 export const launchObs = async (show = false) => (await sendObs<{ message: string }>('POST', '/launch', { show })).message
+/** L'état d'OBS, lu une fois */
+export const readObs = async (): Promise<ObsState> => (isLive ? fetchJSON<ObsState>('/api/live/obs') : demoObs.state)
+/** Garde la description pour l'annonce du prochain live, et dit si cette annonce est activée. */
+export async function saveDescription(description: string): Promise<{ announce: boolean }> {
+  await send('PUT', '/api/live/description', { description })
+  return { announce: (await fetchJSON<LiveOverview>('/api/live')).settings.announce }
+}
 /** Image d'une scène, telle que les spectateurs la voient (adresse data:) */
 export const obsShot = async (scene: string, width: number) =>
   isLive ? (await fetchJSON<{ image: string }>(`/api/live/obs/shot?scene=${encodeURIComponent(scene)}&w=${width}`)).image : demoShot(scene)
@@ -606,7 +613,7 @@ export const setSound = async (c: { id: string; volume?: number; muted?: boolean
 export const openHune = () => send('POST', '/api/launch?mode=app')
 
 export const searchCategories = (q: string) =>
-  isLive ? fetchJSON<TwitchCategory[]>(`/api/twitch/categories?q=${encodeURIComponent(q)}`) : Promise.resolve(q ? [{ id: '1245620', name: 'ELDEN RING', boxArtUrl: '' }] : [])
+  isLive ? fetchJSON<TwitchCategory[]>(`/api/twitch/categories?q=${encodeURIComponent(q)}`) : Promise.resolve(demoCategories.filter((c) => c.name.toLowerCase().includes(q.toLowerCase())))
 
 export const useBrief = () => usePolled<BriefOverview>('/api/brief', briefOverview, 300_000)
 

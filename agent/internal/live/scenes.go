@@ -67,6 +67,8 @@ type OBSState struct {
 	Transition  string   `json:"transition"`
 	Transitions []string `json:"transitions"`
 	Kinds       []string `json:"kinds"` // ce qu'on peut ajouter avec cet OBS
+	// Favorites : gardées par Hune, donc connues même quand OBS est fermé (plan.go)
+	Favorites []string `json:"favorites"`
 }
 
 // sourceKind relie un genre simple (« écran ») aux types internes d'OBS, qui changent selon le système.

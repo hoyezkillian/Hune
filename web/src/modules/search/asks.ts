@@ -11,13 +11,16 @@ import { buildRequest, count, requestSize, stashTabs } from '../tidy/tidy'
 import { videoLinkIn } from '../tools/link'
 import type { IconName } from './commands'
 import type { Route } from '../../App'
+import { readLive, type LiveDetails } from './liveDetails'
 import { filler, tokenize, typos } from './match'
 
 export type Job =
   | { kind: 'show'; route: Exclude<Route, 'landing'>; anchors: string[]; press?: string; link?: string }
   | { kind: 'mode'; mode: Mode }
   | { kind: 'apps'; open: ModeItem[]; close: ModeProgram[] }
-  | { kind: 'prepare-live'; launchObs: boolean; close: ModeProgram[] }
+  | LiveJob
+  | { kind: 'chain'; asks: Ask[]; /** Morceaux de la phrase laissés de côté */ missed: string[] }
+  | { kind: 'favorite'; name: string; on: boolean }
   | { kind: 'obs-launch' } | { kind: 'obs-quit' }
   | { kind: 'live-start' } | { kind: 'live-stop' }
   | { kind: 'scene'; name: string }
@@ -31,6 +34,28 @@ export type Job =
   | { kind: 'windows-settings'; page: 'update' | 'printers' } | { kind: 'check-update' } | { kind: 'temperature' }
   | { kind: 'backup'; id: string; name: string }
   | { kind: 'game'; appId: number; name: string }
+
+/** Un live à préparer. La carte (stream/LivePlan.tsx) montre `details`, à corriger, et rend `plan`. */
+export interface LiveJob {
+  kind: 'prepare-live'
+  /** Seulement le titre, la catégorie ou la description : ni OBS à ouvrir, ni programmes à fermer */
+  only: boolean
+  launchObs: boolean
+  close: ModeProgram[]
+  details: LiveDetails
+  plan?: LivePlan
+}
+
+/** Ce que la personne a accepté. Vide : inchangé. */
+export interface LivePlan {
+  title: string
+  category: { id: string; name: string } | null
+  description: string
+  /** Scène montrée en premier */
+  scene: string
+  /** Scènes toutes faites à ajouter (identifiants de `templates`) */
+  create: string[]
+}
 
 export interface Confirm {
   /** Ce qui va se passer, une ligne par étape */
@@ -133,17 +158,48 @@ function modeAsk(m: Mode): Ask {
   }
 }
 
-function prepareLive({ live, obs, modes, choices }: AskContext): Ask {
+/** Celle des scènes que la phrase nomme en entier ; la première citée. */
+function sceneIn(text: string, { obs }: AskContext): string {
+  const t = tokenize(text)
+  const names = [...new Set([...(obs?.scenes ?? []).map((s) => s.name), ...(obs?.favorites ?? [])])]
+  return names
+    .map((name) => ({ name, key: tokenize(name).filter((w) => !filler.has(w)) }))
+    .filter((s) => s.key.length > 0 && s.key.every((w) => t.some((x) => same(x, w))))
+    .sort((a, b) => t.findIndex((x) => same(x, a.key[0])) - t.findIndex((x) => same(x, b.key[0])) || b.key.length - a.key.length)[0]?.name ?? ''
+}
+
+/** Une préparation demandée en une phrase, ou null si la phrase ne parle pas de ça. */
+export function livePlan(raw: string, ctx: AskContext): Understood | null {
+  const request = readLive(raw)
+  if (!request) return null
+  const { details, prepare, change } = request
+  const { title, description, category, favorites, suggest } = details
+  const scene = details.scene && sceneIn(details.scene, ctx)
+  // « change le titre en X », « mets la scène Pause » : des demandes plus simples, avec leurs propres règles.
+  if (!prepare && (!change || !(description || category || (title && !/(titre|title).*(\s(en|pour|par|to)\s|[:=«"“])/i.test(raw))))) return null
+  if (prepare && ctx.obs?.streaming) return { asks: [], note: 'Tu es déjà en live. Demande-moi plutôt de changer le titre ou la scène.' }
+  return { asks: [prepareLive(ctx, { title, description, category, favorites, suggest, ...(details.scene && { scene: scene || details.scene }) }, !prepare)] }
+}
+
+/** « titre : X », « commence sur Pause », pendant que la carte attend un oui : complète la même préparation. */
+export function moreLive(raw: string, job: LiveJob, ctx: AskContext): Ask | null {
+  const request = readLive(raw, true)
+  if (!request || !Object.keys(request.details).length) return null
+  const { scene, ...rest } = request.details
+  return prepareLive(ctx, { ...job.details, ...rest, ...(scene && { scene: sceneIn(scene, ctx) || scene }) }, job.only)
+}
+
+function prepareLive({ live, obs, modes, choices }: AskContext, details: LiveDetails = {}, only = false): Ask {
   // Sans le module Modes (ailleurs que sous Windows), rien ne peut être fermé en douceur.
-  const heavy = modes?.available ? (live?.heavy ?? []) : []
-  const launchObs = !obs?.connected && !obs?.running
+  const heavy = modes?.available && !only ? (live?.heavy ?? []) : []
+  const launchObs = !only && !obs?.connected && !obs?.running
   const close = heavy.map((h) => ({ program: heavyProgram(h.name, choices), checked: h.checked }))
   return {
-    id: 'ask-prepare-live', title: 'Préparer ton live', sub: launchObs ? 'Ouvre OBS et fait de la place sur ton PC' : 'Fait de la place, puis t’emmène au bouton « Lancer »',
-    icon: 'twitch', job: { kind: 'prepare-live', launchObs, close: close.filter((c) => c.checked).map((c) => c.program) },
+    id: 'ask-prepare-live', title: only ? 'Changer les infos de ton live' : 'Préparer ton live', sub: only ? 'Titre, catégorie et description' : launchObs ? 'Ouvre OBS et fait de la place sur ton PC' : 'Fait de la place, puis t’emmène au bouton « Lancer »',
+    icon: 'twitch', job: { kind: 'prepare-live', only, launchObs, close: close.filter((c) => c.checked).map((c) => c.program), details },
     confirm: {
-      steps: [...(launchObs ? ['Ouvrir OBS, caché près de l’horloge'] : []), ...(close.length ? ['Fermer les programmes gourmands cochés'] : []), 'T’amener au Mode Live. Tu passes en direct quand tu veux.'],
-      close, warning: close.length ? 'Un programme avec un travail non enregistré te demandera quoi faire.' : undefined, button: 'Préparer',
+      steps: only ? [] : [...(launchObs ? ['OBS s’ouvre, caché près de l’horloge.'] : []), 'Tu ne passes pas en direct : tu lances ton live quand tu veux.'],
+      close, warning: close.length ? 'Un programme avec un travail non enregistré te demandera quoi faire.' : undefined, button: only ? 'Enregistrer' : 'Tout préparer',
     },
   }
 }
@@ -165,6 +221,14 @@ function liveAsks(t: string[], raw: string, ctx: AskContext): Ask[] {
   const idea = /\bid[ée]es?\b(?:\s+(?:de|pour)\s+(?:un\s+|mon\s+)?(?:stream|live))?\s*[:,]?\s+(.+)$/i.exec(raw)?.[1].trim()
   if (idea && any(t, 'note', 'noter', 'ajoute', 'ajouter', 'garde', 'retiens') && !/^(de|pour|un|une) (stream|live)$/i.test(idea)) {
     return [{ id: 'ask-idea', title: 'Noter cette idée de stream', sub: `« ${idea} »`, icon: 'twitch', job: { kind: 'idea', title: idea }, replaces: ['ideas'] }]
+  }
+
+  // « ajoute la scène Pause à mes favorites »
+  const star = t.some((w) => /^(favori\w*|favou?rites?|etoile)$/.test(w))
+  if (star && any(t, 'ajoute', 'ajouter', 'mets', 'garde', 'marque', 'retire', 'retirer', 'enleve', 'enlever', 'supprime', 'add', 'remove')) {
+    const name = sceneIn(raw, ctx)
+    const on = !any(t, 'retire', 'retirer', 'enleve', 'enlever', 'supprime', 'remove')
+    return name ? [{ id: 'ask-favorite', title: on ? `Ajouter « ${name} » à tes scènes favorites` : `Retirer « ${name} » de tes scènes favorites`, sub: 'Proposées en premier quand tu prépares un live', icon: 'twitch', job: { kind: 'favorite', name, on } }] : []
   }
 
   const onLive = t.some((w) => ['live', 'lives', 'stream', 'streams', 'direct'].includes(w))
@@ -494,6 +558,9 @@ export function understand(raw: string, ctx: AskContext): Understood {
   // Un lien contient n'importe quelles lettres : on le regarde avant les mots. « ouvre <lien> » reste une ouverture de site.
   const link = videoLinkIn(text)
   if (link && !has(tokenize(text.split(/https?:/i)[0]), OPEN)) return { asks: [toolAsk('video-link', 'Récupérer cette vidéo en MP4', 'Si c’est la tienne, ou si tu en as le droit', 'video-link', ['video-link'], { link })] }
+  // Avant les mots interdits : un titre a le droit de contenir « pas » ou « jamais ».
+  const planned = livePlan(text, ctx)
+  if (planned) return planned
   const question = ['comment', 'pourquoi', 'est', 'quand', 'quel', 'quels', 'quelle', 'quelles'].includes(t[0])
   const negated = t.includes('pas') || t.includes('jamais') || t.includes('plus') && t.some((w) => w === 'ne' || w === 'n')
   if (question || negated) return { asks: pcAsks(t, ctx, true) }
