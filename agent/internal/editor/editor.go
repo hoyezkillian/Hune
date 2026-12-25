@@ -310,7 +310,7 @@ func (m *Module) running(kind, target string) bool {
 	return false
 }
 
-// tool renvoie le chemin de yt-dlp ou de ffmpeg, et l'installe s'il manque.
+// tool renvoie le chemin de yt-dlp, de ffmpeg ou de deno, et l'installe s'il manque.
 func (m *Module) tool(ctx context.Context, j *Job, name string) (string, error) {
 	if p := found(m.toolsDir, name); p != "" {
 		return p, nil
@@ -323,9 +323,12 @@ func (m *Module) tool(ctx context.Context, j *Job, name string) (string, error) 
 	m.update(j, "installation de "+name+" (une seule fois)…", -1)
 	var p string
 	var err error
-	if name == "yt-dlp" {
+	switch name {
+	case "yt-dlp":
 		p, err = installYtdlp(ctx, m.toolsDir)
-	} else {
+	case "deno":
+		p, err = installDeno(ctx, m.toolsDir)
+	default:
 		p, err = installFFmpeg(ctx, m.toolsDir)
 	}
 	if err != nil {

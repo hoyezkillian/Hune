@@ -6,7 +6,7 @@
 import type { Route } from '../../App'
 import type { Prefs } from '../../core/prefs'
 
-export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt' | 'help'
+export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt' | 'wrench' | 'help'
 export type ActionName = 'theme' | 'text' | 'text-small' | 'menu' | 'motion' | 'ascii' | 'hints'
 
 export interface Command {
@@ -27,6 +27,7 @@ export interface Command {
 export const pages: Command[] = [
   { id: 'overview', title: 'Vue d’ensemble', sub: 'Ton résumé du jour', words: 'accueil overview tableau bord resume dashboard debut widgets', icon: 'grid', route: 'overview' },
   { id: 'modes', title: 'Modes', sub: 'Jeu, travail, soirée', words: 'mode ouvrir fermer applis applications logiciels programmes preparer pc clic automatique', icon: 'bolt', route: 'modes' },
+  { id: 'tools', title: 'Outils', sub: 'Compresser, convertir', words: 'outil fichier fichiers petits utilitaires', icon: 'wrench', route: 'tools' },
   { id: 'security', title: 'HUNE Security', sub: 'Protection, arnaques', words: 'securite protection danger connexions alertes antivirus', icon: 'shield', route: 'security' },
   { id: 'home', title: 'HUNE Network', sub: 'Mesures, sauvegardes', words: 'reseau pc ordinateur machine serveur home etat sante disques vitesse', icon: 'server', route: 'home' },
   { id: 'tidy', title: 'Tout ranger', sub: 'Applis et onglets', words: 'fermer ranger applis applications logiciels onglets fenetres bureau bazar bordel desordre trop ouvert', icon: 'archive', route: 'tidy' },
@@ -49,6 +50,14 @@ const places: Command[] = [
   { id: 'mode-game', title: 'Passer mon PC en mode Jeu', sub: 'Modes', words: 'jouer gaming lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-game'] },
   { id: 'mode-work', title: 'Passer mon PC en mode Travail', sub: 'Modes', words: 'travailler bosser cours devoirs concentration lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-work'] },
   { id: 'mode-evening', title: 'Passer mon PC en mode Soirée', sub: 'Modes', words: 'soir film serie musique detente lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-evening'] },
+  // Outils
+  { id: 'compress', title: 'Compresser une vidéo pour Discord', sub: 'Outils', words: 'compression reduire alleger taille poids trop lourd lourde limite nitro envoyer fichier image mo', icon: 'wrench', route: 'tools', anchors: ['drop'] },
+  { id: 'convert-video', title: 'Convertir une vidéo en MP4, MP3 ou GIF', sub: 'Outils', words: 'conversion convertisseur format mkv mov avi webm son audio extraire musique transformer', icon: 'wrench', route: 'tools', anchors: ['drop'] },
+  { id: 'convert-image', title: 'Convertir une image ou une photo d’iPhone', sub: 'Outils', words: 'conversion convertisseur format heic jpg jpeg png webp avif photos transformer', icon: 'wrench', route: 'tools', anchors: ['drop'] },
+  { id: 'pdf', title: 'Assembler ou découper un PDF', sub: 'Outils', words: 'pdf fusionner fusion joindre reunir pages extraire garder separer image photo document scan', icon: 'wrench', route: 'tools', anchors: ['drop'] },
+  { id: 'video-link', title: 'Récupérer ma vidéo avec son lien', sub: 'Outils', words: 'telecharger youtube tiktok lien url adresse mp4 enregistrer video', icon: 'wrench', route: 'tools', anchors: ['video-link'] },
+  { id: 'capture', title: 'Faire une capture d’écran', sub: 'Outils', words: 'screenshot screen photo ecran imprimer copier image zone', icon: 'wrench', route: 'tools', anchors: ['capture'] },
+  { id: 'sort-downloads', title: 'Ranger mes téléchargements', sub: 'Outils', words: 'trier tri dossier telechargement bazar desordre organiser classer fichiers vrac', icon: 'wrench', route: 'tools', anchors: ['sort-downloads'] },
   // Tout ranger
   { id: 'tidy-now', title: 'Fermer tout ce qui traîne', sub: 'Tout ranger', words: 'ranger applis applications logiciels programmes onglets fenetres fermer vider bureau bazar bordel desordre trop ouvert d un coup', icon: 'archive', route: 'tidy', anchors: ['tidy-now'] },
   { id: 'tidy-back', title: 'Retrouver mes onglets et mes applis rangés', sub: 'Tout ranger', words: 'rouvrir remettre restaurer recuperer reouvrir onglet mis cote perdu perdus', icon: 'archive', route: 'tidy', anchors: ['tidy-back'] },

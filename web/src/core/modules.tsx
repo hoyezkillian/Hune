@@ -1,7 +1,7 @@
 // La liste des modules, rangés par familles : source unique du menu, du guide « Par où
 // commencer », de la fenêtre de bienvenue et du choix des modules (page Réglages).
 import type { ReactNode } from 'react'
-import { IconArchive, IconBolt, IconBroom, IconGamepad, IconGrid, IconScissors, IconServer, IconShield, IconTwitch } from '../components/icons'
+import { IconArchive, IconBolt, IconBroom, IconGamepad, IconGrid, IconScissors, IconServer, IconShield, IconTwitch, IconWrench } from '../components/icons'
 import type { ModuleId } from './prefs'
 
 export interface ModuleInfo {
@@ -31,6 +31,7 @@ export const moduleGroups: ModuleGroup[] = [
       { id: 'security', label: 'Security', name: 'HUNE Security', sub: 'Protection, arnaques', icon: <IconShield />, can: ['Repérer les arnaques avant de cliquer', 'Voir si ton PC est bien protégé'] },
       { id: 'home', label: 'Network', name: 'HUNE Network', sub: 'Mesures, sauvegardes', icon: <IconServer />, can: ['Mettre tes dossiers à l’abri, sans y penser', 'Voir la santé de ton PC en direct'] },
       { id: 'modes', label: 'Modes', name: 'Modes', sub: 'Jeu, travail, soirée', icon: <IconBolt />, can: ['Préparer ton PC en un clic', 'Fermer d’un coup ce qui te gêne'] },
+      { id: 'tools', label: 'Outils', name: 'Outils', sub: 'Compresser, convertir', icon: <IconWrench />, can: ['Faire tenir une vidéo dans Discord', 'Convertir sans site plein de pubs'] },
     ],
   },
   {

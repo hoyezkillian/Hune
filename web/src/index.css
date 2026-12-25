@@ -1477,6 +1477,40 @@ select.input { font-family: var(--sans); }
 .is-br .mini-chat:first-child header { padding-left: 24px; }
 .is-bl .mini-chat:first-child header { flex-direction: row-reverse; padding: 4px 26px 4px 4px; }
 
+/* ---------- Outils ---------- */
+.drop-zone { display: grid; justify-items: center; gap: 12px; padding: 28px 18px; border: 1.5px dashed var(--rule); border-radius: 12px; text-align: center; transition: border-color .15s, background .15s; }
+.drop-zone.is-over { border-color: var(--fg); background: var(--panel-2); }
+.drop-zone.is-small { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 10px 14px; }
+.drop-zone pre { margin: 0; color: var(--dim); font: 13px/1.25 var(--mono); text-align: left; }
+.drop-zone p { display: grid; gap: 4px; margin: 0; }
+.drop-ideas { margin-top: 12px; justify-content: center; }
+.drop-ideas .chip { font: 13.5px var(--sans); }
+.drop-order { margin: 12px 0 0; }
+.drop-list { display: grid; gap: 4px; margin: 12px 0; padding: 0; list-style: none; }
+.drop-list li { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 2px 6px 2px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); }
+.drop-list li[draggable="true"] { cursor: grab; }
+.drop-list li.is-dragged { border-color: var(--fg); opacity: .6; }
+.drop-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drop-option { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0; }
+.drop-option .segmented { flex-wrap: wrap; border-radius: 18px; }
+.drop-actions { flex-wrap: wrap; }
+.drop-msg { margin: 12px 0 0; }
+.tools-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.link-form, .capture { display: grid; justify-items: start; gap: 12px; }
+.link-form p, .capture p { margin: 0; }
+.capture .row-buttons { flex-wrap: wrap; }
+.capture .drop-option { margin: 0; }
+.link-form .check { display: flex; align-items: baseline; gap: 8px; cursor: pointer; }
+.link-form .check input { flex: none; accent-color: var(--fg); }
+.link-button { padding: 0; border: 0; background: none; color: var(--fg); font: inherit; text-decoration: underline; cursor: pointer; }
+.job-list li { display: grid; gap: 6px; }
+.job-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.job-name { display: grid; flex: 1 1 220px; min-width: 0; }
+.job-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-preview { max-width: min(100%, 420px); border: 1px solid var(--rule); border-radius: 8px; }
+.job-dir { margin: 12px 0 0; overflow-wrap: anywhere; }
+.sort-list { border-top: 1px solid var(--rule); padding-top: 8px; }
+@media (max-width: 760px) { .tools-pair { grid-template-columns: minmax(0, 1fr); } }
 /* Panneau par-dessus le jeu : la fenêtre Windows a la taille de ce contenu (380 px de large) */
 :root[data-page="panel"], :root[data-page="panel"] body { overflow: hidden; background: var(--bg); }
 .panel { width: 100%; max-width: 380px; border: 1px solid var(--rule); background: var(--bg); color: var(--fg); font-size: 14px; user-select: none; }

@@ -20,6 +20,8 @@ let state: ShortcutsOverview = {
     action('live', 'replay', 'Garder le moment', 'F9'),
     action('mode', 'game', 'Mode Jeu'),
     action('mode', 'work', 'Mode Travail'),
+    action('tool', 'capture', 'Capturer tout l’écran'),
+    action('tool', 'snip', 'Capturer une zone'),
   ],
   last: { at: new Date(Date.now() - 4 * 60_000).toISOString(), label: 'Micro', text: 'son coupé', ok: true },
   deck: { app: true, connected: false, outdated: false },

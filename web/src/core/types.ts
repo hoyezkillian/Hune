@@ -701,6 +701,32 @@ export interface LinkFacts {
   checked: boolean
 }
 
+// ── Outils (GET /api/toolbox, agent/internal/toolbox) ───────
+export interface ToolJob {
+  id: string
+  kind: 'discord' | 'mp4' | 'mp3' | 'gif' | 'image' | 'pdf' | 'link' | 'capture'
+  title: string
+  state: 'running' | 'done' | 'error'
+  step: string
+  progress: number
+  error: string
+  started: string
+  file: string
+  bytes: number
+  note: string
+}
+export interface ToolboxOverview {
+  /** La page est ouverte sur ce PC : on peut ouvrir le dossier */
+  local: boolean
+  /** Capture d'écran et presse-papiers */
+  windows: boolean
+  outputDir: string
+  jobs: ToolJob[]
+  /** Fichiers rangés la dernière fois, qu'on peut remettre */
+  canUndo: number
+}
+export interface DownloadFamily { name: string; count: number; bytes: number; files: string[] }
+export interface SortResult { moved: number; skipped: number }
 // ── Tout ranger (GET /api/tidy, agent/internal/tidy) ─────────
 export interface TidyApp {
   name: string
@@ -821,7 +847,7 @@ export interface PanelSound {
 
 export interface PanelNow { stats: PanelStats; sound: PanelSound | null }
 
-export type ShortcutGroup = 'panel' | 'scene' | 'sound' | 'live' | 'mode'
+export type ShortcutGroup = 'panel' | 'scene' | 'sound' | 'live' | 'mode' | 'tool'
 
 export interface ShortcutAction {
   id: string

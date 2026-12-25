@@ -1,10 +1,11 @@
 // Recherche Ctrl+K : on tape ce qu'on veut faire. Hune le fait (asks.ts, runAsk.ts), après un ok
 // s'il faut fermer ou supprimer quelque chose, ou emmène au bon endroit (commands.ts).
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { IconArchive, IconBolt, IconBroom, IconGamepad, IconGear, IconGrid, IconHelp, IconScissors, IconSearch, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from '../../components/icons'
+import { IconArchive, IconBolt, IconBroom, IconGamepad, IconGear, IconGrid, IconHelp, IconScissors, IconSearch, IconServer, IconShield, IconSliders, IconSun, IconTwitch, IconWrench } from '../../components/icons'
 import { useTheme } from '../../components/theme'
 import { useAction } from '../../components/useAction'
 import { askAi, isLive, runBackup, useAppsWhen, useGaming, useHome, useLive, useModes, useObs, usePanel, useSoundWhen, useTidy } from '../../core/api'
+import { setVideoLink } from '../tools/link'
 import { goTo, selectGame } from '../../core/goto'
 import { setPrefs, usePrefs } from '../../core/prefs'
 import { recipient } from '../gaming/aiPrivacy'
@@ -17,7 +18,7 @@ import { onOpenSearch } from './openSearch'
 
 const icons: Record<IconName, ReactNode> = {
   grid: <IconGrid />, shield: <IconShield />, server: <IconServer />, broom: <IconBroom />, twitch: <IconTwitch />, gamepad: <IconGamepad />,
-  scissors: <IconScissors />, gear: <IconGear />, sliders: <IconSliders />, theme: <IconSun />, archive: <IconArchive />, bolt: <IconBolt />, help: <IconHelp />,
+  scissors: <IconScissors />, gear: <IconGear />, sliders: <IconSliders />, theme: <IconSun />, archive: <IconArchive />, bolt: <IconBolt />, help: <IconHelp />, wrench: <IconWrench />,
 }
 
 /** Une ligne de résultat : une commande du catalogue, un jeu ou une sauvegarde de l'utilisateur */
@@ -33,7 +34,7 @@ interface Entry extends Command {
 }
 
 const askEntry = (a: Ask): Entry => ({ id: a.id, title: a.title, sub: a.sub, words: '', icon: a.icon, ask: a })
-const examples: Entry[] = ['Prépare mon live', 'Mon PC rame', 'Range tout', 'Ouvre YouTube', 'Vide la corbeille'].map((title, i) =>
+const examples: Entry[] = ['Prépare mon live', 'Mon PC rame', 'Range tout', 'Compresse une vidéo pour Discord', 'Ouvre YouTube', 'Vide la corbeille'].map((title, i) =>
   ({ id: `example-${i}`, title: `« ${title} »`, sub: 'Exemple de demande', words: '', icon: 'bolt', example: title }))
 
 export function SearchDialog() {
@@ -158,7 +159,7 @@ function SearchBody({ close }: { close: () => void }) {
     if (e.example) return type(e.example)
     if (e.toAi) {
       const text = query.trim()
-      await act.run(async () => setAnswer({ text, picks: toPicks(await askAi(text, choices)) }))
+      await act.run(async () => setAnswer({ text, picks: toPicks(await askAi(text.slice(0, 200), choices)) }))
       setActive(0)
       return
     }
@@ -166,6 +167,7 @@ function SearchBody({ close }: { close: () => void }) {
       const { job } = e.ask
       if (job.kind !== 'show') return setChosen(e.ask)
       close()
+      if (job.link) setVideoLink(job.link)
       return goTo(job.route, job.anchors, job.press)
     }
     if (e.run && !(await act.run(async () => e.run?.()))) return // l'erreur s'affiche sous la liste
@@ -196,7 +198,7 @@ function SearchBody({ close }: { close: () => void }) {
         <IconSearch />
         <input
           type="text" role="combobox" aria-expanded aria-controls={listId} aria-activedescendant={optionId(current)} aria-autocomplete="list"
-          aria-label="Que veux-tu faire ?" placeholder="Demande à Hune : prépare mon live…" autoFocus autoComplete="off" spellCheck={false} maxLength={120}
+          aria-label="Que veux-tu faire ?" placeholder="Demande à Hune : prépare mon live…" autoFocus autoComplete="off" spellCheck={false} maxLength={500}
           value={query} onChange={(e) => type(e.target.value)} onKeyDown={onKeyDown}
         />
         <button type="button" className="search-close" onClick={close}>Fermer</button>

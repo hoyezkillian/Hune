@@ -48,6 +48,16 @@ describe('understand', () => {
     ['range mon bureau', 'ask-tidy'],
     ['rouvre mes onglets', 'ask-tidy-back'],
     ['rouvre tout', 'ask-tidy-back'],
+    ['compresse une vidéo pour Discord', 'ask-compress'],
+    ['réduis mon clip pour discord', 'ask-compress'],
+    ['convertis ma photo heic en jpg', 'ask-convert'],
+    ['mets ma vidéo en mp4', 'ask-convert'],
+    ['fusionne mes pdf', 'ask-pdf'],
+    ['fais une capture d’écran', 'ask-capture'],
+    ['range mes téléchargements', 'ask-sort-downloads'],
+    ['télécharge ma vidéo tiktok', 'ask-video-link'],
+    ['https://vm.tiktok.com/ZGabc123/', 'ask-video-link'],
+    ['récupère https://www.youtube.com/watch?v=pas-comment', 'ask-video-link'],
   ])('« %s » propose %s', (q, id) => expect(ids(q)[0]).toBe(id))
 
   it('retrouve les applis par leur nom, à une faute près', () => {
@@ -110,6 +120,16 @@ describe('understand', () => {
     expect(job('range mes applis')).toMatchObject({ request: { tabs: [] } })
     expect(understand('range tout', { ...ctx, tidy: { ...demoTidy.state, live: true } })).toMatchObject({ asks: [], note: expect.stringContaining('live') })
     expect(understand('rouvre tout', { ...ctx, tidy: { ...demoTidy.state, stashes: [] } })).toMatchObject({ asks: [], note: expect.stringContaining('Rien') })
+  })
+
+  it('garde le lien collé en entier, et seulement YouTube ou TikTok', () => {
+    const url = 'https://www.tiktok.com/@moi/video/7300000000000000000?is_from_webapp=1&sender_device=pc'
+    expect(understand(`récupère ${url} stp`, ctx).asks[0].job).toMatchObject({ route: 'tools', link: url })
+    expect(ids('ouvre https://www.youtube.com/watch?v=abc')).toEqual(['ask-apps'])
+    expect(ids('https://exemple.fr/tiktok.com/video')).toEqual([])
+    expect(ids('https://faux-tiktok.com/video')).toEqual([])
+    expect(ids('ne compresse pas ma vidéo')).toEqual([])
+    expect(ids('coupe la vidéo')).toEqual([])
   })
 
   it('suit l’état d’OBS', () => {

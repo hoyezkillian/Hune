@@ -10,6 +10,7 @@ La **hune**, c'est la plateforme en haut du mât d'un navire, d'où l'on surveil
 | **HUNE Security** | « C'est une arnaque ? », connexions, ports, antivirus, pare-feu, score de risque, historique |
 | **HUNE Network** | processeur, mémoire, disques, réseau, programmes gourmands, sauvegardes |
 | **Tout ranger** | Les applis et les onglets qui traînent, rangés en un clic et rouverts quand tu veux |
+| **Outils** | Alléger une vidéo pour Discord, convertir, assembler des PDF, capturer l'écran, ranger tes téléchargements |
 | **Modes** | Jeu, Travail ou Soirée : tes applis s'ouvrent et se ferment en un clic |
 
 | Jeux et vidéos | Rôle |
@@ -68,6 +69,8 @@ Les autres modules :
 - **Tu as économisé** : le nombre d'applis et d'onglets que Hune t'a évité d'ouvrir ces 7 derniers jours, sur l'accueil et dans *Mon PC*. Seules les actions réussies comptent, une fois par jour et par appli, et le compte reste sur ton PC.
 - **Menu à ta mesure** : les modules sont rangés par familles (*Ton ordinateur*, *Jeux et vidéos*) et ceux qui ne te servent pas se masquent dans *Réglages*. La flèche en haut réduit le menu à une bande d'icônes. Security, Studio et Gaming sont découpés en onglets.
 - **Tout ranger** (Windows) : Hune repère les applis dont tu ne te sers plus, les ferme comme si tu cliquais sur la croix, et met tes onglets de côté. *Tout rouvrir* les ramène, même après un redémarrage. Pour les onglets, une petite extension est à ajouter une fois (Chrome, Edge, Brave, Vivaldi, Opera) ; ils restent sur ton PC
+- **Outils** : dépose un fichier et Hune propose ce qui va avec. Une vidéo trop lourde tient dans la limite de Discord (20, 50 ou 500 Mo), se convertit en MP4, MP3 ou GIF ; tes photos (HEIC d'iPhone compris) deviennent des JPG, PNG ou WebP ; les PDF s'assemblent ou se découpent. Tout se fait sur ton PC, le résultat va dans *Téléchargements\Hune* et l'original ne bouge pas. Sous Windows, il y a aussi la capture d'écran, même en jeu avec une touche de ton choix. *Ranger tes téléchargements* trie le dossier par type et peut tout remettre comme avant.
+- **Récupérer ta vidéo avec son lien** (page Outils) : colle le lien de ta vidéo YouTube ou TikTok et elle revient en MP4. C'est réservé à tes vidéos et à celles que tu as le droit de récupérer. Hune ne se connecte à aucun compte et ne contourne aucune protection.
 - **Modes en un clic** (Windows) : *Jeu*, *Travail* et *Soirée* ouvrent les applis et les sites que tu as choisis et ferment les autres, comme si tu cliquais sur la croix. Un travail non enregistré n'est jamais perdu : l'appli te demande d'abord.
 - **Réglages** : page *Réglages* en bas du menu pour choisir le thème, la taille des icônes (20, 16 ou 12 px), un texte plus petit ou plus grand, et couper les explications du menu, les animations ou les décors ASCII. C'est aussi là que tu relies ton téléphone et que tu peux lancer Hune avec Windows (coupé par défaut).
 - **Brief du matin** : chaque jour à l'heure choisie, un résumé de tous les modules en tête de l'accueil (sécurité, disques, sauvegardes, lives prévus, dernières parties), rédigé par l'IA si elle est réglée, et envoyé sur Discord si tu veux.

@@ -17,6 +17,7 @@ import { StreamPage } from './modules/stream/StreamPage'
 import { EditorPage } from './modules/editor/EditorPage'
 import { MiniLive } from './modules/stream/MiniLive'
 import { ModesPage } from './modules/modes/ModesPage'
+import { ToolsPage } from './modules/tools/ToolsPage'
 import { SetupPage } from './modules/setup/SetupPage'
 import { SettingsPage } from './modules/settings/SettingsPage'
 import { WelcomeDialog } from './modules/setup/WelcomeDialog'
@@ -24,8 +25,8 @@ import { SearchDialog } from './modules/search/SearchDialog'
 import { TitleBar } from './components/TitleBar'
 import { Splash } from './components/Splash'
 
-export type Route = 'landing' | 'overview' | 'security' | 'home' | 'tidy' | 'care' | 'stream' | 'gaming' | 'editor' | 'modes' | 'setup' | 'settings'
-const routes: Route[] = ['overview', 'security', 'home', 'tidy', 'care', 'stream', 'gaming', 'editor', 'modes', 'setup', 'settings']
+export type Route = 'landing' | 'overview' | 'security' | 'home' | 'tidy' | 'care' | 'stream' | 'gaming' | 'editor' | 'modes' | 'tools' | 'setup' | 'settings'
+const routes: Route[] = ['overview', 'security', 'home', 'tidy', 'care', 'stream', 'gaming', 'editor', 'modes', 'tools', 'setup', 'settings']
 
 // Navigation par "hash" (#/security) : fonctionne sur GitHub Pages sans configuration serveur.
 // Sans hash : page d'accueil sur le site public, dashboard directement dans l'application (.exe).
@@ -52,7 +53,7 @@ export default function App() {
 
 const pageLabel: Record<Route, string> = {
   landing: 'Accueil', overview: 'Vue d’ensemble', security: 'Security', home: 'Network', tidy: 'Tout ranger', care: 'Mon PC',
-  stream: 'Studio', gaming: 'Gaming', editor: 'Editor', modes: 'Modes', setup: 'Premier lancement', settings: 'Réglages',
+  stream: 'Studio', gaming: 'Gaming', editor: 'Editor', modes: 'Modes', tools: 'Outils', setup: 'Premier lancement', settings: 'Réglages',
 }
 
 function Dashboard() {
@@ -111,6 +112,7 @@ function Dashboard() {
           {route === 'gaming' && <GamingPage />}
           {route === 'editor' && <EditorPage />}
           {route === 'modes' && <ModesPage />}
+          {route === 'tools' && <ToolsPage />}
           {route === 'setup' && <SetupPage />}
           {route === 'settings' && <SettingsPage />}
         </div>

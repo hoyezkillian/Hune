@@ -23,7 +23,7 @@ import (
 // Action : ce qu'un raccourci peut faire. ID vaut « famille:nom », par exemple « scene:Pause ».
 type Action struct {
 	ID    string `json:"id"`
-	Group string `json:"group"` // panel, scene, sound, live, mode
+	Group string `json:"group"` // panel, scene, sound, live, mode, tool
 	Label string `json:"label"`
 	On    bool   `json:"on"`  // scène affichée, son coupé, live ou enregistrement en cours
 	Mic   bool   `json:"mic"` // ce son est un micro (pour le dessin de la touche)

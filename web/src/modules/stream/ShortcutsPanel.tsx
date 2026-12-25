@@ -14,6 +14,7 @@ const groups: { id: ShortcutGroup; title: string }[] = [
   { id: 'sound', title: 'Couper ou remettre un son' },
   { id: 'live', title: 'Live et enregistrement' },
   { id: 'mode', title: 'Modes' },
+  { id: 'tool', title: 'Capture d’écran' },
   { id: 'panel', title: 'Par-dessus le jeu' },
 ]
 
@@ -21,6 +22,8 @@ const hints: Record<string, string> = {
   'panel:toggle': 'L’ouvre, ou te ramène au jeu.',
   'live:stream': 'Le lance ou l’arrête. Appuie deux fois, pour éviter les accidents.',
   'live:record': 'Le lance ou l’arrête.',
+  'tool:capture': 'Photographie l’écran où se trouve ta souris. Colle ensuite avec Ctrl+V.',
+  'tool:snip': 'Tu dessines la zone à garder.',
   'live:replay': 'Enregistre les dernières secondes dans une vidéo.',
 }
 

@@ -75,6 +75,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/shortcuts"
 	"github.com/hoyezkillian/hune/agent/internal/system"
 	"github.com/hoyezkillian/hune/agent/internal/tidy"
+	"github.com/hoyezkillian/hune/agent/internal/toolbox"
 	"github.com/hoyezkillian/hune/agent/internal/tray"
 	"github.com/hoyezkillian/hune/agent/internal/twitch"
 	"github.com/hoyezkillian/hune/agent/internal/update"
@@ -293,17 +294,6 @@ func main() {
 	tidyMod.OnTidied = savingsMod.Closed
 	go tidyMod.Run(ctx)
 
-	// Raccourcis clavier et Stream Deck : les actions viennent du Mode Live et des modes.
-	shortcutsMod := shortcuts.New(filepath.Join(dataDir, "shortcuts.json"), filepath.Join(dataDir, "deck.json"), localURL(addr),
-		panelShortcuts{panelMod}, liveShortcuts{liveMod}, modeShortcuts{modesMod})
-	liveMod.OnSceneRenamed = func(from, to string) { shortcutsMod.Rename("scene:"+from, "scene:"+to) }
-	modesMod.OnDone = countModes(savingsMod)
-	shortcutsMod.OnDone = countShortcuts(savingsMod)
-	go shortcutsMod.Run(ctx)
-
-	// Mon PC : nettoyage du disque et « Pourquoi mon PC rame ? ».
-	careMod := care.New(careDeps(collector, homeMod, gamingMod))
-
 	// HUNE Editor : découpe des VOD Twitch (listées par HUNE Studio) et des enregistrements OBS.
 	editorMod := editor.New(filepath.Join(dataDir, "editor.json"), func(ctx context.Context) []editor.Vod {
 		var out []editor.Vod
@@ -313,6 +303,22 @@ func main() {
 		return out
 	})
 	editorMod.Fonts = webui.Fonts()
+
+	// Outils : compresser, convertir, PDF, vidéo par son lien, capture d'écran, rangement.
+	// ffmpeg et yt-dlp sont ceux de HUNE Editor.
+	toolboxMod := toolbox.New(dataDir, toolbox.Deps{Tool: editorMod.Tool, Local: !passwordMode})
+	toolboxMod.OnDone = countToolbox(savingsMod)
+
+	// Raccourcis clavier et Stream Deck : les actions viennent du Mode Live, des modes et des outils.
+	shortcutsMod := shortcuts.New(filepath.Join(dataDir, "shortcuts.json"), filepath.Join(dataDir, "deck.json"), localURL(addr),
+		panelShortcuts{panelMod}, liveShortcuts{liveMod}, modeShortcuts{modesMod}, toolShortcuts{toolboxMod})
+	liveMod.OnSceneRenamed = func(from, to string) { shortcutsMod.Rename("scene:"+from, "scene:"+to) }
+	modesMod.OnDone = countModes(savingsMod)
+	shortcutsMod.OnDone = countShortcuts(savingsMod)
+	go shortcutsMod.Run(ctx)
+
+	// Mon PC : nettoyage du disque et « Pourquoi mon PC rame ? ».
+	careMod := care.New(careDeps(collector, homeMod, gamingMod))
 
 	// Clips proposés après un live : les moments où le chat Twitch s'emballe.
 	clipsMod, err := clips.New(filepath.Join(dataDir, "clips.db"), clipDeps(editorMod, twitchMod))
@@ -378,7 +384,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, savingsMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
+			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
 			Watch:          savingsMod.Watch(savingsRules(func() bool { return twitchMod.LiveNow() != nil })),
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)

@@ -28,7 +28,8 @@ jobs:
 
   # Essais pour de vrai sur un Windows jetable, car rien de tout ça n'existe sous Linux :
   # actions depuis les alertes (pare-feu, services, relance en admin), modes (fenêtres),
-  # panneau par-dessus les jeux, nettoyage du PC (corbeille) et « Tout ranger » (extension dans un vrai Edge).
+  # panneau par-dessus les jeux, nettoyage du PC (corbeille), « Tout ranger » (extension dans un vrai Edge)
+  # et petits outils (presse-papiers, capture d'écran, ffmpeg et yt-dlp vraiment téléchargés).
   windows:
     runs-on: windows-latest
     defaults:
@@ -53,5 +54,13 @@ jobs:
       - run: go test -v ./internal/autostart
       - run: go vet ./internal/care
       - run: go test -v ./internal/care
+        env:
+          HUNE_SYSTEM_TESTS: '1'
+      - run: go test -v ./internal/editor -run RealTools
+        env:
+          HUNE_TEST_TOOLS: ${{ runner.temp }}\hune
+      - run: |
+          $env:PATH = "$env:RUNNER_TEMP\hune\tools;$env:PATH"
+          go test -v ./internal/toolbox
         env:
           HUNE_SYSTEM_TESTS: '1'

@@ -2,7 +2,9 @@ package editor
 
 // Outils externes de l'éditeur, comme PresentMon pour HUNE Gaming :
 //   - yt-dlp (licence Unlicense) télécharge une VOD Twitch, comme le fait le lecteur de Twitch ;
-//   - ffmpeg (build GPL de BtbN, qui contient l'encodeur x264) découpe et assemble la vidéo.
+//   - ffmpeg (build GPL de BtbN, qui contient l'encodeur x264) découpe et assemble la vidéo ;
+//   - deno (licence MIT) fait tourner le petit code JavaScript que YouTube impose à yt-dlp
+//     (https://github.com/yt-dlp/yt-dlp/wiki/EJS). Demandé seulement par la page « Outils ».
 // On prend d'abord la version déjà installée sur le PC (dans le PATH). Sinon Hune la
 // télécharge depuis la page Releases officielle sur GitHub, vérifie l'empreinte SHA-256
 // publiée, et la range dans son dossier tools/.
@@ -163,6 +165,7 @@ var httpClient = &http.Client{Timeout: 15 * time.Minute}
 
 const (
 	ytdlpRelease = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"
+	denoRelease  = "https://api.github.com/repos/denoland/deno/releases/latest"
 	// Le dépôt de BtbN a déménagé dans l'organisation FFmpeg-Builds (déc. 2026) :
 	// les fichiers sont publiés sous la nouvelle adresse, on accepte encore l'ancienne.
 	ffmpegRelease = "https://api.github.com/repos/FFmpeg-Builds/FFmpeg-Builds/releases/tags/latest"
@@ -221,6 +224,57 @@ func installFFmpeg(ctx context.Context, dir string) (string, error) {
 	defer os.Remove(archive)
 	dest := filepath.Join(dir, "ffmpeg.exe")
 	return dest, unzipOne(archive, "/bin/ffmpeg.exe", dest)
+}
+
+// installDeno télécharge deno pour Windows (archive .zip qui ne contient que deno.exe).
+func installDeno(ctx context.Context, dir string) (string, error) {
+	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" {
+		return "", errors.New("installe deno (https://deno.com), puis réessaie")
+	}
+	rel, err := latest(ctx, httpClient, denoRelease)
+	if err != nil {
+		return "", err
+	}
+	a, ok := rel.pick(regexp.MustCompile(`^deno-x86_64-pc-windows-msvc\.zip$`))
+	if !ok || !strings.HasPrefix(a.URL, "https://github.com/denoland/deno/releases/download/") || a.Size > 200<<20 {
+		return "", errors.New("deno introuvable dans la dernière version")
+	}
+	sha, err := rel.checksum(ctx, httpClient, a)
+	if err != nil {
+		return "", err
+	}
+	archive := filepath.Join(dir, "deno.zip")
+	if err := fetch(ctx, httpClient, a.URL, archive, sha, 200<<20); err != nil {
+		return "", err
+	}
+	defer os.Remove(archive)
+	dest := filepath.Join(dir, "deno.exe")
+	return dest, unzipOne(archive, "deno.exe", dest)
+}
+
+// ytdlpMaxAge : YouTube et TikTok changent souvent, un vieux yt-dlp finit par ne plus marcher.
+const ytdlpMaxAge = 14 * 24 * time.Hour
+
+// Tool renvoie le chemin de "yt-dlp", "ffmpeg" ou "deno" pour un autre module (page « Outils »),
+// et l'installe s'il manque. Le yt-dlp rangé par Hune est remplacé quand il est trop vieux.
+func (m *Module) Tool(ctx context.Context, name string, step func(string)) (string, error) {
+	if p := found(m.toolsDir, name); p != "" {
+		if name != "yt-dlp" || filepath.Dir(p) != filepath.Clean(m.toolsDir) {
+			return p, nil
+		}
+		if st, err := os.Stat(p); err != nil || time.Since(st.ModTime()) < ytdlpMaxAge {
+			return p, nil
+		}
+		m.install.Lock()
+		defer m.install.Unlock()
+		step("mise à jour de yt-dlp…")
+		if fresh, err := installYtdlp(ctx, m.toolsDir); err == nil {
+			return fresh, nil
+		}
+		return p, nil // pas de réseau, ou yt-dlp déjà en cours d'utilisation : on garde l'ancien
+	}
+	step("installation de " + name + " (une seule fois)…")
+	return m.tool(ctx, nil, name)
 }
 
 // ffmpegURL : le fichier vient bien de la page Releases officielle des builds de ffmpeg.

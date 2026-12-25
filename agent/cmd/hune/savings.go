@@ -199,6 +199,22 @@ func countEditor(m *savings.Module) func(kind string) {
 	}
 }
 
+// countToolbox : la page « Outils ». Chaque type de tâche a son site évité.
+func countToolbox(m *savings.Module) func(kind string) {
+	return func(kind string) {
+		switch kind {
+		case "discord":
+			m.Done("compress")
+		case "mp4", "mp3", "gif", "image":
+			m.Done("convert")
+		case "pdf", "capture":
+			m.Done(kind)
+		case "link":
+			m.Done("video-link")
+		}
+	}
+}
+
 func countUpload(m *savings.Module, r editor.UploadResult) {
 	if !r.OK {
 		return

@@ -8,12 +8,13 @@
 import type { BackupJob, Game, LiveOverview, Mode, ModeChoices, ModeItem, ModeProgram, ModesOverview, ObsState, PanelNow, TidyOverview, TidyRequest } from '../../core/types'
 import { isBrowser, modeInfo, parseSite } from '../modes/modes'
 import { buildRequest, count, requestSize, stashTabs } from '../tidy/tidy'
+import { videoLinkIn } from '../tools/link'
 import type { IconName } from './commands'
 import type { Route } from '../../App'
 import { filler, tokenize, typos } from './match'
 
 export type Job =
-  | { kind: 'show'; route: Exclude<Route, 'landing'>; anchors: string[]; press?: string }
+  | { kind: 'show'; route: Exclude<Route, 'landing'>; anchors: string[]; press?: string; link?: string }
   | { kind: 'mode'; mode: Mode }
   | { kind: 'apps'; open: ModeItem[]; close: ModeProgram[] }
   | { kind: 'prepare-live'; launchObs: boolean; close: ModeProgram[] }
@@ -375,6 +376,28 @@ function tidyAsks(t: string[], ctx: AskContext): Understood | null {
   }] }
 }
 
+const COMPRESS = words('compresse compresser compression allege alleger reduis reduire')
+const CONVERT = words('convertis convertir converti conversion transforme transformer')
+const SORT = words('range ranger trie trier classe classer organise organiser')
+const FETCH = words('telecharge telecharger recupere recuperer enregistre enregistrer')
+const MEDIA = words('video videos clip clips image images photo photos fichier fichiers audio musique gif')
+const FORMATS = words('mp4 mp3 gif jpg jpeg png webp heic mkv mov avi webm')
+
+const toolAsk = (id: string, title: string, sub: string, anchor: string, replaces: string[], more: { press?: string; link?: string } = {}): Ask =>
+  ({ id: `ask-${id}`, title, sub, icon: 'wrench', job: { kind: 'show', route: 'tools', anchors: [anchor], ...more }, replaces })
+
+/** « compresse une vidéo pour Discord », « range mes téléchargements ». Hune ouvre le bon outil : le fichier se choisit là-bas. */
+function toolAsks(t: string[]): Ask[] {
+  if (has(t, SORT) && any(t, 'telechargement', 'telechargements')) return [toolAsk('sort-downloads', 'Regarder ce qui traîne dans tes téléchargements', 'Rien ne bouge : tu choisis après', 'sort-downloads', ['sort-downloads'], { press: 'sort-downloads' })]
+  if (any(t, 'capture', 'capturer', 'screenshot') && !t.includes('scene')) return [toolAsk('capture', 'Faire une capture d’écran', 'Toute l’image, ou juste une zone', 'capture', ['capture'])]
+  const pdf = t.includes('pdf') || t.includes('pdfs')
+  if (pdf && (has(t, CONVERT) || any(t, 'fusionne', 'fusionner', 'assemble', 'assembler', 'reunis', 'reunir', 'decoupe', 'decouper', 'separe', 'separer', 'fais', 'faire', 'mets', 'mettre'))) return [toolAsk('pdf', 'Assembler ou découper un PDF', 'Dépose tes fichiers, Hune fait le reste', 'drop', ['pdf'])]
+  if (has(t, COMPRESS) && (has(t, MEDIA) || t.includes('discord'))) return [toolAsk('compress', 'Alléger un fichier pour l’envoyer', 'Dépose-le, Hune le fait tenir dans Discord', 'drop', ['compress'])]
+  if ((has(t, CONVERT) && (has(t, MEDIA) || t.some((w) => FORMATS.has(w)))) || (any(t, 'mets', 'mettre') && t.some((w) => FORMATS.has(w)))) return [toolAsk('convert', 'Convertir un fichier', 'Dépose-le, puis choisis le format', 'drop', ['convert-video', 'convert-image'])]
+  if (has(t, FETCH) && any(t, 'video', 'tiktok', 'youtube') && !any(t, 'vod', 'rediffusion', 'twitch')) return [toolAsk('video-link', 'Récupérer ta vidéo avec son lien', 'Colle le lien YouTube ou TikTok', 'video-link', ['video-link'])]
+  return []
+}
+
 // Sites que l'on ouvre par leur nom, quand aucune appli ne porte ce nom.
 const sites: Record<string, string> = {
   youtube: 'youtube.com', netflix: 'netflix.com', twitch: 'twitch.tv', tiktok: 'tiktok.com', gmail: 'mail.google.com', google: 'google.com', instagram: 'instagram.com',
@@ -433,6 +456,9 @@ export function understand(raw: string, ctx: AskContext): Understood {
   const text = raw.trim()
   const t = tokenize(text)
   if (!t.length) return { asks: [] }
+  // Un lien contient n'importe quelles lettres : on le regarde avant les mots. « ouvre <lien> » reste une ouverture de site.
+  const link = videoLinkIn(text)
+  if (link && !has(tokenize(text.split(/https?:/i)[0]), OPEN)) return { asks: [toolAsk('video-link', 'Récupérer cette vidéo en MP4', 'Si c’est la tienne, ou si tu en as le droit', 'video-link', ['video-link'], { link })] }
   const question = ['comment', 'pourquoi', 'est', 'quand', 'quel', 'quels', 'quelle', 'quelles'].includes(t[0])
   const negated = t.includes('pas') || t.includes('jamais') || t.includes('plus') && t.some((w) => w === 'ne' || w === 'n')
   if (question || negated) return { asks: pcAsks(t, ctx, true) }
@@ -447,6 +473,8 @@ export function understand(raw: string, ctx: AskContext): Understood {
   if (volume.app) return volume
   const direct = [...live, ...volume.asks, ...modeAsks(t, ctx), ...pcAsks(t, ctx, false)]
   if (direct.length || volume.note) return { asks: direct, note: volume.note }
+  const tools = toolAsks(t)
+  if (tools.length) return { asks: tools }
   // OBS a ses propres règles : jamais fermé en live, et « obs » n'est pas Obsidian.
   if (t.includes('obs')) {
     if (has(t, OPEN) && (ctx.obs?.connected || ctx.obs?.running)) return { asks: [], note: 'OBS est déjà ouvert.' }

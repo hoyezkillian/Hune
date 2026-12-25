@@ -25,6 +25,8 @@ import type { TidyOverview, TidyReopened, TidyReport, TidyRequest } from './type
 import { savingsOverview } from './mockSavings'
 import { twitchOverview } from './mockTwitch'
 import { clipsOverview, editorOverview, publishStatus } from './mockEditor'
+import { toolboxOverview, demoDownloads } from './mockTools'
+import type { DownloadFamily, SortResult, ToolboxOverview, ToolJob } from './types'
 import { careDiagnosis, careOverview } from './mockCare'
 import type { Savings, ClipsOverview, CareCleanResult, CareDiagnosis, CareOverview, ActionsState, LinkFacts, TwitchChat, Mode, ModeChoices, ModeId, ModeItem, ModeProgram, ModeResult, ModesOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
@@ -415,6 +417,53 @@ export const getDiagnosis = () => (isLive ? fetchJSON<CareDiagnosis>('/api/care/
 /** closed = false : le programme est encore ouvert (il demande sûrement d'enregistrer) */
 export const closeCareApp = (name: string, force: boolean) => send<{ closed: boolean }>('POST', '/api/care/close', { name, force })
 export const restartComputer = () => send('POST', '/api/care/restart')
+
+// ── Outils ────────────────────────────────────────────────
+
+export const useToolbox = (intervalMs: number) => usePolled<ToolboxOverview>('/api/toolbox', toolboxOverview, intervalMs)
+
+/** Envoie un fichier à Hune (sur ce PC). XMLHttpRequest plutôt que fetch : lui seul donne l'avancement. */
+function post<T>(path: string, body: Blob, onProgress?: (share: number) => void): Promise<T> {
+  if (!isLive) return Promise.reject(new Error('Disponible dans l’application (.exe) : ici, c’est une démo.'))
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest()
+    x.open('POST', `${API_URL}${path}`)
+    for (const [k, v] of Object.entries(auth())) x.setRequestHeader(k, v)
+    x.setRequestHeader('Content-Type', 'application/octet-stream')
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total) }
+    x.onerror = () => reject(new Error('Hune ne répond plus. Est-il toujours ouvert ?'))
+    x.onload = () => {
+      const data = (() => { try { return JSON.parse(x.responseText) as T & { error?: string } } catch { return null } })()
+      if (x.status < 300 && data) resolve(data)
+      else reject(new Error(data?.error ?? `Hune a répondu une erreur (${x.status})`))
+    }
+    x.send(body)
+  })
+}
+
+/** Dépose un fichier ; l'identifiant rendu sert à lancer un outil dessus. */
+export const sendToolFile = async (file: Blob, name: string, onProgress?: (share: number) => void) =>
+  (await post<{ id: string }>(`/api/toolbox/files?name=${encodeURIComponent(name)}`, file, onProgress)).id
+/** Range une image déjà convertie par la page */
+export const saveToolImage = (image: Blob, name: string, kind: 'image' | 'discord') =>
+  post<ToolJob>(`/api/toolbox/save?kind=${kind}&name=${encodeURIComponent(name)}`, image)
+export const convertFile = (file: string, to: string, limit = 0) => send<ToolJob>('POST', '/api/toolbox/convert', { file, to, limit })
+/** pages : « 1-3, 5 », ou '' pour tout assembler */
+export const makePdf = (files: string[], pages = '') => send<ToolJob>('POST', '/api/toolbox/pdf', { files, pages })
+export const fetchVideoLink = (url: string, allowed: boolean) => send<ToolJob>('POST', '/api/toolbox/link', { url, allowed })
+export const captureScreen = (delay: number) => send<ToolJob>('POST', '/api/toolbox/capture', { delay })
+export const captureZone = () => send('POST', '/api/toolbox/snip')
+export const toolJobAction = (id: string, action: 'cancel' | 'open' | 'copy') => send('POST', `/api/toolbox/jobs/${id}/${action}`)
+/** Lien direct vers un résultat, pour le récupérer depuis un autre appareil (session par cookie) */
+export const toolFileUrl = (id: string) => `${API_URL ?? ''}/api/toolbox/jobs/${id}/file`
+export async function toolFileBlob(id: string): Promise<Blob> {
+  const res = await fetch(toolFileUrl(id), { headers: auth() })
+  if (!res.ok) throw new Error('Ce fichier n’est plus dans le dossier.')
+  return res.blob()
+}
+export const getLooseDownloads = () => (isLive ? fetchJSON<DownloadFamily[]>('/api/toolbox/downloads') : Promise.resolve(demoDownloads))
+export const sortDownloads = (families: string[]) => send<SortResult>('POST', '/api/toolbox/downloads/sort', { families })
+export const undoSort = () => send<SortResult>('POST', '/api/toolbox/downloads/undo')
 
 // ── HUNE Studio (Twitch) ──────────────────────────────────
 

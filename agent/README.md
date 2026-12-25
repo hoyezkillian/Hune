@@ -56,6 +56,7 @@ Les cartes marquées **démo** (services, événements, sauvegardes) seront bran
 | `POST /api/gaming/search`, `POST /api/gaming/tutorials` | oui | recherche de tutos (builds, YouTube, guides Steam) et tuto écrit par l'IA branchée |
 | `POST`/`PUT`/`DELETE /api/gaming/goals`, `POST`/`DELETE /api/gaming/notes`, `DELETE /api/gaming/tutorials/{id}` | oui | objectifs, builds et notes, tutos gardés |
 | `GET /api/care/diagnosis` | oui | Mon PC : pourquoi le PC est lent |
+| `GET /api/toolbox`, routes `/api/toolbox/…` | oui | Outils : fichiers déposés, conversions, PDF, lien vidéo, capture, rangement des téléchargements |
 | `GET /api/modes`, `PUT /api/modes/{id}`, `POST /api/modes/{id}/run` | oui | modes Jeu, Travail et Soirée |
 | `GET /api/live`, routes `/api/live/obs/…` | oui | Mode Live et scènes OBS |
 | `GET /api/twitch/chat?v=<version>` | oui | chat Twitch, attend une nouveauté 25 s au plus |
