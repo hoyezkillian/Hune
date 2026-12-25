@@ -18,7 +18,7 @@ import (
 
 // L'IA est « à brancher » : chacun met la sienne.
 //   - "anthropic" : Claude, avec une clé de console.anthropic.com
-//   - "mistral", "groq" : IA en ligne avec une offre gratuite (online.go)
+//   - "openrouter", "groq", "mistral" : IA en ligne, les deux premières gratuites (online.go)
 //   - "claude-code" : le Claude Code de ce PC, usage personnel (claudecode.go)
 //   - "openai"    : tout service qui parle le format OpenAI /chat/completions :
 //                   OpenAI, Mistral, Groq, OpenRouter… ou une IA locale gratuite
@@ -26,7 +26,7 @@ import (
 // La clé reste dans gaming.json sur ta machine et n'est jamais renvoyée à la page.
 
 type AISettings struct {
-	Kind    string `json:"kind"`    // "" (automatique : Ollama s'il tourne), "anthropic", "mistral", "groq", "claude-code", "openai" ou "off"
+	Kind    string `json:"kind"`    // "" (automatique : Ollama s'il tourne), "anthropic", "openrouter", "groq", "mistral", "claude-code", "openai" ou "off"
 	BaseURL string `json:"baseUrl"` // pour "openai"
 	APIKey  string `json:"apiKey"`
 	Model   string `json:"model"`
@@ -41,7 +41,7 @@ func (a AISettings) Ready() bool {
 		return a.APIKey != ""
 	case "openai":
 		return a.BaseURL != "" && a.Model != ""
-	case "mistral", "groq":
+	case "openrouter", "groq", "mistral":
 		return a.APIKey != ""
 	case claudeCodeKind:
 		return claudeCodeAllowed() && findClaude() != ""
@@ -68,7 +68,7 @@ func (a AISettings) Generate(ctx context.Context, system, prompt string) (string
 		return a.claude(ctx, system, prompt)
 	case "openai":
 		return a.openAI(ctx, system, prompt)
-	case "mistral", "groq":
+	case "openrouter", "groq", "mistral":
 		p := onlineAIs[a.Kind]
 		a.BaseURL, a.Model = p.BaseURL, a.UsedModel()
 		return a.openAI(ctx, system, prompt)
@@ -131,36 +131,43 @@ func (a AISettings) openAI(ctx context.Context, system, prompt string) (string, 
 			{"role": "user", "content": prompt},
 		},
 	}
-	online, isOnline := onlineAIs[a.Kind]
-	if online.Effort != "" {
-		payload["reasoning_effort"] = online.Effort
+	if effort := onlineAIs[a.Kind].Effort; effort != "" {
+		payload["reasoning_effort"] = effort
+	}
+	if more := onlineAIs[a.Kind].Backups; len(more) > 0 {
+		delete(payload, "model")
+		payload["models"] = append([]string{a.Model}, more...)
 	}
 	body, _ := json.Marshal(payload)
-	url := strings.TrimRight(a.BaseURL, "/") + "/chat/completions"
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	res, err := a.post(ctx, body)
 	if err != nil {
-		return "", errors.New("adresse de l'IA invalide")
+		return "", err
 	}
-	req.Header.Set("Content-Type", "application/json")
-	if a.APIKey != "" {
-		req.Header.Set("Authorization", "Bearer "+a.APIKey)
+	// Limite « par minute » : le service dit combien de secondes attendre. Si c'est court, un seul nouvel essai.
+	if wait := shortWait(res); wait > 0 {
+		res.Body.Close()
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(wait):
+		}
+		if res, err = a.post(ctx, body); err != nil {
+			return "", err
+		}
 	}
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("IA injoignable à %s (est-elle lancée ?)", a.BaseURL)
+	// Un modèle gratuit retiré fait refuser toute la liste : on laisse alors le service choisir.
+	if more := onlineAIs[a.Kind].Backups; len(more) > 0 && (res.StatusCode == 400 || res.StatusCode == 404) {
+		res.Body.Close()
+		delete(payload, "models")
+		payload["model"] = more[len(more)-1]
+		body, _ = json.Marshal(payload)
+		if res, err = a.post(ctx, body); err != nil {
+			return "", err
+		}
 	}
 	defer res.Body.Close()
-	if isOnline {
-		switch res.StatusCode {
-		case 401, 403:
-			return "", fmt.Errorf("clé %s refusée : copie-la à nouveau depuis ton compte", online.Name)
-		case 404:
-			return "", fmt.Errorf("%s ne propose plus le modèle « %s » : mets Hune à jour", online.Name, a.Model)
-		case 413:
-			return "", fmt.Errorf("demande trop longue pour l'offre gratuite de %s : coche moins de sources", online.Name)
-		case 429:
-			return "", fmt.Errorf("limite gratuite de %s atteinte : réessaie dans une minute, ou demain", online.Name)
-		}
+	if online, ok := onlineAIs[a.Kind]; ok && res.StatusCode != http.StatusOK {
+		return "", online.explain(res, a.Model)
 	}
 	switch res.StatusCode {
 	case 200:
@@ -178,10 +185,32 @@ func (a AISettings) openAI(ctx context.Context, system, prompt string) (string, 
 			} `json:"message"`
 		} `json:"choices"`
 	}
-	if err := json.NewDecoder(res.Body).Decode(&r); err != nil || len(r.Choices) == 0 {
+	if err := json.NewDecoder(res.Body).Decode(&r); err != nil || len(r.Choices) == 0 || strings.TrimSpace(r.Choices[0].Message.Content) == "" {
 		return "", errors.New("réponse de l'IA illisible")
 	}
 	return r.Choices[0].Message.Content, nil
+}
+
+func (a AISettings) post(ctx context.Context, body []byte) (*http.Response, error) {
+	url := strings.TrimRight(a.BaseURL, "/") + "/chat/completions"
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return nil, errors.New("adresse de l'IA invalide")
+	}
+	req.Header.Set("Content-Type", "application/json")
+	// Certains services refusent les programmes qui ne disent pas leur nom.
+	req.Header.Set("User-Agent", "Hune")
+	if a.APIKey != "" {
+		req.Header.Set("Authorization", "Bearer "+a.APIKey)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		if online, ok := onlineAIs[a.Kind]; ok {
+			return nil, fmt.Errorf("%s injoignable : vérifie ta connexion Internet", online.Name)
+		}
+		return nil, fmt.Errorf("IA injoignable à %s (est-elle lancée ?)", a.BaseURL)
+	}
+	return res, nil
 }
 
 // AI : l'IA réglée, pour les autres modules (brief du matin). ok = false sans IA.

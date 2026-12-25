@@ -477,6 +477,22 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		m.fillAI(r.Context(), &p)
 		httpx.JSON(w, p)
 	})
+	// Essaie l'IA réglée avec une toute petite demande, pour dire tout de suite si la clé marche.
+	add("POST /api/gaming/ai/test", func(w http.ResponseWriter, r *http.Request) {
+		ai := m.effectiveAI(r.Context())
+		if !ai.Ready() {
+			httpx.Error(w, http.StatusConflict, "colle d'abord ta clé, puis enregistre")
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
+		defer cancel()
+		if _, err := ai.Generate(ctx, "Réponds seulement : ok", "ok ?"); err != nil {
+			log.Printf("essai de l'IA : %v", err)
+			httpx.Error(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	add("POST /api/gaming/ai/pull", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Model string `json:"model"`
@@ -539,7 +555,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		}
 		if in.AI != nil {
 			switch in.AI.Kind {
-			case "", "anthropic", "mistral", "groq", "openai", "off":
+			case "", "anthropic", "openrouter", "groq", "mistral", "openai", "off":
 			case claudeCodeKind:
 				if !claudeCodeAllowed() {
 					m.mu.Unlock()
@@ -562,7 +578,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			}
 			s.AI.Kind, s.AI.BaseURL, s.AI.Model = in.AI.Kind, base, strings.TrimSpace(in.AI.Model)
 			if in.AI.APIKey != nil {
-				s.AI.APIKey = strings.TrimSpace(*in.AI.APIKey)
+				s.AI.APIKey = cleanKey(*in.AI.APIKey)
 			}
 		}
 		b, _ := json.MarshalIndent(s, "", "  ")

@@ -121,7 +121,7 @@ const places: Command[] = [
   { id: 'library', title: 'Voir tous mes jeux', sub: 'Gaming', words: 'bibliotheque steam liste jeu', icon: 'gamepad', route: 'gaming', anchors: ['library'] },
   { id: 'sessions', title: 'Voir mon temps de jeu', sub: 'Gaming', words: 'heures parties sessions joue semaine fps performances', icon: 'gamepad', route: 'gaming', anchors: ['sessions'] },
   { id: 'research', title: 'Demander un tuto pour un jeu', sub: 'Gaming', words: 'aide astuce guide soluce ia intelligence artificielle recherche youtube tutoriel build', icon: 'gamepad', route: 'gaming', anchors: ['research', 'library'] },
-  { id: 'gaming-setup', title: 'Régler Steam et l’IA', sub: 'Gaming', words: 'reglages connecter brancher cle api ollama claude abonnement mistral groq gratuit intelligence artificielle youtube', icon: 'gamepad', route: 'gaming', anchors: ['gaming-setup'] },
+  { id: 'gaming-setup', title: 'Régler Steam et l’IA', sub: 'Gaming', words: 'reglages connecter brancher cle api ollama claude abonnement openrouter mistral groq gratuit intelligence artificielle youtube', icon: 'gamepad', route: 'gaming', anchors: ['gaming-setup'] },
   // Editor
   { id: 'edit-vod', title: 'Découper une rediffusion Twitch', sub: 'Editor', words: 'couper montage monter clip telecharger vod live video sous titres musique texte', icon: 'scissors', route: 'editor', anchors: ['editor-vods'] },
   { id: 'clips', title: 'Voir les clips proposés après mon live', sub: 'Editor', words: 'clip clips tiktok short shorts moments forts meilleurs best of highlights chat emballe automatique decouper live', icon: 'scissors', route: 'editor', anchors: ['clips'] },

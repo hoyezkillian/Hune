@@ -78,7 +78,7 @@ export function GamingPage() {
       {isLive && !gm.steam.found && gm.steam.source === 'local' && !gm.settings.steamKey && (
         <p className="notice small">Steam est introuvable sur ce PC. Ouvre « Réglages » pour relier ton compte.</p>
       )}
-      {showSettings && <div className="mb"><GamingSettingsCard s={gm.settings} onSaved={() => { setShowSettings(false); setTimeout(reload, 2000) }} /></div>}
+      {showSettings && <div className="mb"><GamingSettingsCard s={gm.settings} onSaved={() => { reload(); setTimeout(reload, 2000) }} /></div>}
 
       <Tabs
         label="Parties de HUNE Gaming"
