@@ -4,6 +4,7 @@
 import { useState, type PointerEvent } from 'react'
 import { logoUrl } from '../../components/logo'
 import { openHune, runShortcut, savePanel, usePanelNow, useShortcuts } from '../../core/api'
+import { isStore } from '../../core/edition'
 import type { PanelSettings, PanelStats, ShortcutAction } from '../../core/types'
 import { ChatLog } from '../stream/Chat'
 import { IconCross, IconMic, IconSpeaker } from '../stream/sceneIcons'
@@ -38,7 +39,7 @@ function Open({ minimized, settings, onSettings, tell }: Props) {
       {error && <p className="panel-note accent-text-warn" role="alert">{error}</p>}
       {minimized && <p className="panel-note" role="status">Ton jeu s’est réduit : il bloque les fenêtres par-dessus. Dans ses options d’affichage, choisis « fenêtré sans bordure ».</p>}
       {now && <Stats s={now.stats} />}
-      {now?.stats.needsAdmin && <p className="panel-note muted">Pour voir tes FPS, relance Hune en administrateur (page Security).</p>}
+      {now?.stats.needsAdmin && !isStore && <p className="panel-note muted">Pour voir tes FPS, relance Hune en administrateur (page Security).</p>}
       {now?.sound && <Mixer sound={now.sound} onDone={reload} />}
       <Scenes />
       <PanelChat className="panel-chat" title />

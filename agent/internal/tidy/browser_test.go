@@ -9,6 +9,7 @@ package tidy
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -111,4 +112,68 @@ func TestRealBrowser(t *testing.T) {
 		t.Fatalf("retour après relance : %+v, %v", back, err)
 	}
 	tabs(3)
+}
+
+// Comme installée depuis une boutique : pas de hune.json, la liaison se fait par « Accepter ».
+// L'extension cherche alors Hune sur son adresse habituelle : le port 8484 doit être libre.
+func TestRealBrowserStore(t *testing.T) {
+	exe := os.Getenv("HUNE_TEST_BROWSER")
+	if exe == "" {
+		t.Skip("HUNE_TEST_BROWSER absent")
+	}
+	m, srv, _ := setup(t, &fakeApps{open: []modes.OpenApp{}})
+	ln, err := net.Listen("tcp", "127.0.0.1:8484")
+	if err != nil {
+		t.Skipf("port 8484 pris : %v", err)
+	}
+	hune := httptest.NewUnstartedServer(srv.Config.Handler)
+	hune.Listener.Close()
+	hune.Listener = ln
+	hune.Start()
+	defer hune.Close()
+
+	m.link.dir = filepath.Join(t.TempDir(), "ext")
+	if err := m.link.install(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(m.link.dir, "hune.json")); err != nil {
+		t.Fatal(err)
+	}
+	profile, err := os.MkdirTemp("", "hune-profil")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(profile)
+	cmd := exec.Command(exe, "--user-data-dir="+profile, "--no-first-run", "--no-default-browser-check", "--no-sandbox", "--load-extension="+m.link.dir, srv.URL+"/page")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
+
+	until := func(what string, ok func() bool) {
+		t.Helper()
+		for end := time.Now().Add(60 * time.Second); !ok(); time.Sleep(200 * time.Millisecond) {
+			if time.Now().After(end) {
+				t.Fatal(what)
+			}
+		}
+	}
+	until("aucune demande reçue", func() bool { return len(m.link.pairings()) == 1 })
+	p := m.link.pairings()[0]
+	t.Logf("%s demande à se brancher", p.Label)
+	if g := m.link.tabs(context.Background()); len(g) != 0 {
+		t.Fatalf("onglets lus avant l'accord : %+v", g)
+	}
+	if err := m.link.decide(p.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	until("onglets jamais reçus après l'accord", func() bool {
+		g := m.link.tabs(context.Background())
+		return len(g) == 1 && len(g[0].Tabs) == 1
+	})
+
+	// Liaison coupée (Hune relancé) : la clé gardée suffit, sans redemander.
+	m.link.get(p.ID).conn.CloseNow()
+	until("liaison toujours là", func() bool { return m.link.get(p.ID) == nil })
+	until("pas revenue toute seule", func() bool { return m.link.get(p.ID) != nil })
 }

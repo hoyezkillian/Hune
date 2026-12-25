@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
+	"github.com/hoyezkillian/hune/agent/internal/winstore"
 )
 
 const (
@@ -41,9 +42,11 @@ type Info struct {
 	Latest    string `json:"latest"`
 	Available bool   `json:"available"`
 	// Supported = false pour une version de développement (go run) : rien à remplacer.
-	Supported bool   `json:"supported"`
-	NotesURL  string `json:"notesUrl"`
-	Error     string `json:"error"`
+	Supported bool `json:"supported"`
+	// Store : version du Microsoft Store, qui la met à jour lui-même.
+	Store    bool   `json:"store"`
+	NotesURL string `json:"notesUrl"`
+	Error    string `json:"error"`
 }
 
 type release struct {
@@ -129,7 +132,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 func (m *Module) Check(ctx context.Context) Info { return m.check(ctx, false) }
 
 func (m *Module) check(ctx context.Context, fresh bool) Info {
-	info := Info{Current: m.Version, Supported: m.supported()}
+	info := Info{Current: m.Version, Supported: m.supported(), Store: winstore.Active()}
 	if !info.Supported {
 		return info
 	}
@@ -144,9 +147,10 @@ func (m *Module) check(ctx context.Context, fresh bool) Info {
 }
 
 // supported : pas en version de développement (go run), ni sous systemd, où le binaire est
-// en lecture seule et où la mise à jour passe par scripts/install-linux.sh.
+// en lecture seule et où la mise à jour passe par scripts/install-linux.sh, ni dans la version
+// du Microsoft Store, que Windows met à jour.
 func (m *Module) supported() bool {
-	return parse(m.Version) != nil && os.Getenv("INVOCATION_ID") == ""
+	return parse(m.Version) != nil && os.Getenv("INVOCATION_ID") == "" && !winstore.Active()
 }
 
 // CheckEvery : fréquence de vérification d'une nouvelle version sur GitHub.

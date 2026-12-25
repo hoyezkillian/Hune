@@ -3,6 +3,7 @@ import { AgentError } from '../../components/AgentStatus'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { PageHero } from '../../components/ui'
 import { useToolbox } from '../../core/api'
+import { isStore } from '../../core/edition'
 import { CaptureCard } from './CaptureCard'
 import { DropCard } from './DropCard'
 import { LinkCard } from './LinkCard'
@@ -24,7 +25,7 @@ export function ToolsPage() {
         <DropCard onStarted={reload} />
         {data && <ResultsCard data={data} reload={reload} />}
         <div className="tools-pair">
-          <LinkCard onStarted={reload} />
+          {!isStore && <LinkCard onStarted={reload} />}
           <CaptureCard available={data?.windows ?? true} onStarted={reload} />
         </div>
         <SortCard canUndo={data?.canUndo ?? 0} reload={reload} />

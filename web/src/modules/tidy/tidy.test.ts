@@ -3,7 +3,7 @@ import type { TidyOverview } from '../../core/types'
 import { appNote, buildRequest, count, requestSize, reopenSummary, tidySummary } from './tidy'
 
 const data: TidyOverview = {
-  available: true, live: false, browsers: [], stashes: [],
+  available: true, live: false, browsers: [], stashes: [], pairing: [],
   apps: [
     { name: 'word', label: 'Word', selected: true, reason: '', lastUsed: null },
     { name: 'code', label: 'Code', selected: false, reason: 'recent', lastUsed: null },

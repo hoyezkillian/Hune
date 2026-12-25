@@ -3,6 +3,7 @@ import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { Help } from '../../components/Help'
 import { Card, PageHero } from '../../components/ui'
 import { getAlertSettings, isLive, useGaming, useSecurity, useSystem, useTwitch } from '../../core/api'
+import { isStore } from '../../core/edition'
 import { goTo } from '../../core/goto'
 import { GamingSettingsCard } from '../gaming/GamingSettingsCard'
 import { PhoneCard } from '../phone/PhoneCard'
@@ -11,7 +12,7 @@ import { ElevateButton } from '../security/ElevateButton'
 import { TwitchSetup } from '../stream/TwitchSetup'
 import { setupArt } from './art'
 import { showGuide } from './guide'
-import { isDone, markSetupSeen, order, progress, type SetupStatus, type StepId } from './steps'
+import { isDone, markSetupSeen, order as allSteps, progress, type SetupStatus, type StepId } from './steps'
 
 // Assistant de premier lancement : un seul endroit pour tout brancher, étape par étape.
 // Il réutilise les cartes de réglage des modules : rien n'est dupliqué, et chaque
@@ -25,6 +26,9 @@ const titles: Record<StepId, string> = {
   gaming: 'Steam et IA',
   done: 'C’est prêt',
 }
+
+/** Version du Microsoft Store : pas de mode administrateur, donc pas d'étape pour lui. */
+const order = isStore ? allSteps.filter((s) => s !== 'admin') : allSteps
 
 export function SetupPage() {
   const [step, setStep] = useState<StepId>('welcome')
@@ -46,7 +50,7 @@ export function SetupPage() {
   const report = Object.values(reports)[0]
   const status: SetupStatus = {
     admin: report ? report.elevated : null,
-    adminSupported: machines.length === 0 || /windows/i.test(machines[0].os),
+    adminSupported: !isStore && (machines.length === 0 || /windows/i.test(machines[0].os)),
     discord,
     twitch: twitch.data ? twitch.data.configured : null,
     steam: gaming.data ? gaming.data.steam.found : null,

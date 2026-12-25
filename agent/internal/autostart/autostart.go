@@ -28,7 +28,11 @@ type State struct {
 	Enabled   bool `json:"enabled"`
 }
 
-var errUnsupported = errors.New("autostart not supported on this system")
+var (
+	errUnsupported = errors.New("autostart not supported on this system")
+	// errOffByUser : version du Store. Coupé dans les Paramètres, seul l'utilisateur peut le remettre.
+	errOffByUser = errors.New("startup task disabled in Windows settings")
+)
 
 // entry : l'inscription dans Windows (autostart_windows.go), remplacée dans les tests.
 type entry interface {
@@ -99,6 +103,9 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		}
 		if err := m.set(*in.Enabled); errors.Is(err, errUnsupported) {
 			httpx.Error(w, http.StatusNotImplemented, "Le démarrage automatique n’existe que dans l’application Windows.")
+			return
+		} else if errors.Is(err, errOffByUser) {
+			httpx.Error(w, http.StatusConflict, "Tu l’as coupé dans Windows : remets-le dans Paramètres › Applications › Démarrage.")
 			return
 		} else if err != nil {
 			log.Printf("autostart: %v", err)

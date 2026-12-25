@@ -216,6 +216,8 @@ export interface UpdateInfo {
   available: boolean
   /** false pour une version de développement : rien à mettre à jour */
   supported: boolean
+  /** version du Microsoft Store, qui la met à jour lui-même */
+  store: boolean
   notesUrl: string
   error: string
 }
@@ -751,7 +753,9 @@ export interface TidyStash {
   apps: { name: string; label: string }[]
   browsers: { client: string; name: string; label: string; windows: TidySavedTab[][] }[]
 }
-export interface TidyOverview { available: boolean; live: boolean; apps: TidyApp[]; browsers: TidyBrowser[]; tabs: TidyTabs[]; stashes: TidyStash[] }
+export interface TidyOverview { available: boolean; live: boolean; apps: TidyApp[]; browsers: TidyBrowser[]; tabs: TidyTabs[]; stashes: TidyStash[]; pairing: TidyPairing[] }
+/** Une extension installée depuis une boutique, qui attend un oui pour se brancher */
+export interface TidyPairing { id: string; label: string }
 /** choices : les applis cochées ou décochées à la main, retenues pour la prochaine fois */
 export interface TidyRequest { apps: string[]; tabs: { client: string; ids: number[] }[]; choices: Record<string, boolean> }
 export interface TidyReport { stash: string; apps: number; tabs: number; waiting: string[]; refused: string[]; tabsLeft: number }

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le paquet de Hune pour le Microsoft Store. store/build.ps1 remplit les @…@ : l'identité vient de
+     store/identity.json (donnée par le Store une fois le nom réservé), la version de la release. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap5 rescap">
+
+  <Identity Name="@NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Hune</DisplayName>
+    <PublisherDisplayName>@PUBLISHER_NAME@</PublisherDisplayName>
+    <Logo>images\StoreLogo.png</Logo>
+  </Properties>
+
+  <Resources>
+    <Resource Language="fr-FR" />
+    <Resource Language="en-US" />
+  </Resources>
+
+  <!-- 1903 au moins : avant, Windows copiait aussi les fichiers modifiés des autres applis (réglages d'OBS). -->
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.18362.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <!-- runFullTrust : Hune est une appli de bureau classique. Jamais allowElevation (droits
+       administrateur) : le Store le refuse, et l'agent n'en a pas besoin dans cette version. -->
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+
+  <Applications>
+    <Application Id="Hune" Executable="Hune.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Hune"
+        Description="@DESCRIPTION@"
+        BackgroundColor="transparent"
+        Square150x150Logo="images\Square150x150Logo.png"
+        Square44x44Logo="images\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="images\Wide310x150Logo.png" Square71x71Logo="images\Square71x71Logo.png" Square310x310Logo="images\Square310x310Logo.png" ShortName="Hune" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- « Lancer Hune avec Windows » : coupé au départ, réglé par agent/internal/winstore. -->
+        <uap5:Extension Category="windows.startupTask" Executable="Hune.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:StartupTask TaskId="HuneStartup" Enabled="false" DisplayName="Hune" />
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+</Package>

@@ -94,6 +94,9 @@ func fakeExtension(t *testing.T, m *Module, srv *httptest.Server, answer func(ms
 			}
 			var msg map[string]any
 			_ = json.Unmarshal(b, &msg)
+			if msg["id"] == nil {
+				continue // ping
+			}
 			out := answer(msg)
 			if out == nil {
 				_ = c.CloseNow()
@@ -303,5 +306,118 @@ func TestOpenedStashesAreCappedButNeverTheOthers(t *testing.T) {
 	m.replace(m.data.Stashes[0])
 	if n := len(m.stashes()); n != 30+keepOld {
 		t.Errorf("%d rangements", n)
+	}
+}
+
+// guestSays : une extension installée depuis une boutique se présente, puis on lit ce que Hune répond.
+func guestSays(t *testing.T, srv *httptest.Server, hello map[string]any) (say func() map[string]any, c *websocket.Conn) {
+	t.Helper()
+	c, err := dial(srv, "chrome-extension://boutique")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.CloseNow() })
+	b, _ := json.Marshal(hello)
+	if err := c.Write(context.Background(), websocket.MessageText, b); err != nil {
+		t.Fatal(err)
+	}
+	return func() map[string]any {
+		ctx, stop := context.WithTimeout(context.Background(), 3*time.Second)
+		defer stop()
+		_, b, err := c.Read(ctx)
+		if err != nil {
+			return map[string]any{"closed": websocket.CloseStatus(err)}
+		}
+		var msg map[string]any
+		_ = json.Unmarshal(b, &msg)
+		return msg
+	}, c
+}
+
+func TestStoreExtensionNeedsAYes(t *testing.T) {
+	m, srv, _ := setup(t, &fakeApps{open: []modes.OpenApp{}})
+	hello := map[string]any{"id": "g1", "browser": "msedge", "label": "Microsoft Edge", "version": "9.9.9", "store": true}
+	post := func(body string) int {
+		res, err := http.Post(srv.URL+"/api/tidy/pairing/g1", "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	refused := func(what string, msg map[string]any) {
+		t.Helper()
+		if msg["closed"] != websocket.StatusPolicyViolation {
+			t.Fatalf("%s : %v", what, msg)
+		}
+	}
+
+	if code := post(`{"accept":true}`); code != http.StatusNotFound {
+		t.Fatalf("aucune demande : %d", code)
+	}
+	// Avant le oui : visible dans la page, mais aucun onglet lu et aucune clé donnée.
+	say, _ := guestSays(t, srv, hello)
+	if msg := say(); msg["do"] != "wait" {
+		t.Fatalf("attente : %v", msg)
+	}
+	ov, err := m.Overview(context.Background())
+	if err != nil || len(ov.Pairing) != 1 || ov.Pairing[0] != (Pairing{"g1", "Microsoft Edge"}) || len(ov.Tabs) != 0 || m.link.get("g1") != nil {
+		t.Fatalf("demande : %+v, %v", ov, err)
+	}
+
+	// Refusée : fermée, et elle ne revient pas seule à l'écran.
+	if code := post(`{"accept":false}`); code != http.StatusNoContent {
+		t.Fatal(code)
+	}
+	refused("refus", say())
+	say, _ = guestSays(t, srv, hello)
+	refused("deuxième essai", say())
+
+	// « Redemander », puis oui : la clé arrive, et l'extension est branchée.
+	hello["again"] = true
+	say, _ = guestSays(t, srv, hello)
+	if msg := say(); msg["do"] != "wait" {
+		t.Fatalf("redemande : %v", msg)
+	}
+	if code := post(`{"accept":true}`); code != http.StatusNoContent {
+		t.Fatal(code)
+	}
+	if msg := say(); msg["do"] != "key" || msg["key"] != m.data.Key {
+		t.Fatalf("clé : %v", msg)
+	}
+	for end := time.Now().Add(3 * time.Second); m.link.get("g1") == nil; time.Sleep(time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("extension non branchée après le oui")
+		}
+	}
+	if len(m.link.pairings()) != 0 {
+		t.Fatal("la demande reste affichée")
+	}
+
+	// Une mauvaise clé n'ouvre pas de demande, et une extension sans clé hors boutique non plus.
+	hello["key"] = "fausse"
+	say, _ = guestSays(t, srv, hello)
+	refused("mauvaise clé", say())
+	say, _ = guestSays(t, srv, map[string]any{"id": "g2", "browser": "chrome"})
+	refused("sans clé, sans boutique", say())
+}
+
+func TestReopenedBrowserReplacesItsRequest(t *testing.T) {
+	m, srv, _ := setup(t, &fakeApps{open: []modes.OpenApp{}})
+	hello := map[string]any{"id": "g1", "browser": "msedge", "label": "Microsoft Edge", "store": true}
+	first, _ := guestSays(t, srv, hello)
+	first()
+	second, _ := guestSays(t, srv, hello)
+	if msg := second(); msg["do"] != "wait" {
+		t.Fatalf("deuxième liaison : %v", msg)
+	}
+	if msg := first(); msg["closed"] != websocket.StatusPolicyViolation {
+		t.Fatalf("première liaison : %v", msg)
+	}
+	if err := m.link.decide("g1", true); err != nil {
+		t.Fatal(err)
+	}
+	if msg := second(); msg["do"] != "key" {
+		t.Fatalf("clé : %v", msg)
 	}
 }

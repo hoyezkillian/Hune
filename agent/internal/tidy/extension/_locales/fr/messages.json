@@ -4,5 +4,29 @@
   },
   "description": {
     "message": "Met tes onglets de côté et les rouvre quand tu veux, depuis Hune. Rien ne quitte ton PC."
+  },
+  "off": {
+    "message": "Hune n’est pas ouvert sur ce PC. Lance-le, et l’extension se branche toute seule."
+  },
+  "get": {
+    "message": "Je n’ai pas encore Hune"
+  },
+  "wait": {
+    "message": "Une dernière étape : dans Hune, ouvre « Tout ranger » et clique sur « Accepter »."
+  },
+  "refused": {
+    "message": "Tu as refusé cette extension dans Hune."
+  },
+  "again": {
+    "message": "Redemander"
+  },
+  "on": {
+    "message": "Branché. Pour ranger tes onglets, ouvre « Tout ranger » dans Hune."
+  },
+  "open": {
+    "message": "Ouvrir Hune"
+  },
+  "privacy": {
+    "message": "Tes onglets restent sur ton PC."
   }
 }

@@ -34,7 +34,7 @@ import type { Savings, ClipsOverview, CareCleanResult, CareDiagnosis, CareOvervi
 declare global {
   interface Window {
     /** token : mode normal (sur ce PC). login : mode mot de passe (accès par le réseau), aucun secret dans la page */
-    __HUNE__?: { token?: string; login?: boolean; lang?: string }
+    __HUNE__?: { token?: string; login?: boolean; lang?: string; store?: boolean }
   }
 }
 
@@ -634,6 +634,8 @@ export function useTidy() {
 export const tidyUp = (r: TidyRequest) => (isLive ? send<TidyReport>('POST', '/api/tidy', r) : demoTidy.tidy(r))
 export const reopenStash = (id: string) => (isLive ? send<TidyReopened>('POST', `/api/tidy/stashes/${encodeURIComponent(id)}/open`) : demoTidy.reopen(id))
 export const forgetStash = (id: string) => (isLive ? send('DELETE', `/api/tidy/stashes/${encodeURIComponent(id)}`) : demoTidy.forget(id))
+/** Répond à une extension de boutique qui demande à se brancher */
+export const answerPairing = (id: string, accept: boolean) => send('POST', `/api/tidy/pairing/${encodeURIComponent(id)}`, { accept })
 /** Prépare le dossier de l'extension et l'ouvre sur le PC */
 export const prepareExtension = () => send<{ folder: string }>('POST', '/api/tidy/extension')
 

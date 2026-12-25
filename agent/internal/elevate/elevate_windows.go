@@ -9,14 +9,19 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/hoyezkillian/hune/agent/internal/winstore"
 )
 
 // Supported indique si Relaunch peut marcher ici.
-func Supported() bool { return true }
+func Supported() bool { return !winstore.Active() }
 
 // Relaunch démarre une nouvelle copie du .exe en administrateur, avec ces arguments.
 // L'appel attend ta réponse à la fenêtre UAC : nil = accepté, ErrCancelled = refusé.
 func Relaunch(args []string) error {
+	if !Supported() {
+		return ErrUnsupported
+	}
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -69,6 +74,9 @@ var procShellExecuteEx = windows.NewLazySystemDLL("shell32.dll").NewProc("ShellE
 // Run lance une copie de Hune en administrateur pour UNE seule action, attend sa fin et
 // renvoie son code de sortie. L'agent, lui, garde ses droits normaux : pas de redémarrage.
 func Run(args []string) (int, error) {
+	if !Supported() {
+		return 0, ErrUnsupported
+	}
 	exe, err := os.Executable()
 	if err != nil {
 		return 0, err

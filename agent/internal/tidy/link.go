@@ -6,6 +6,10 @@ package tidy
 // L'extension se connecte à Hune par WebSocket (une liaison qui reste ouverte dans les deux sens)
 // et n'envoie la liste des onglets que si Hune la demande. Elle prouve qui elle est avec une clé
 // rangée dans son dossier (hune.json) ; cette clé n'ouvre que cette liaison.
+//
+// Installée depuis une boutique (Edge), l'extension n'a pas de hune.json : elle se présente sans
+// clé, Hune montre « Edge veut se brancher », et lui donne la clé si on accepte. Tant que ce
+// n'est pas fait, Hune ne lui demande rien et ne lui envoie rien d'autre.
 
 import (
 	"context"
@@ -87,10 +91,99 @@ type link struct {
 
 	mu      sync.Mutex
 	clients map[string]*client
+	waiting map[string]*guest // sans clé, en attente d'un oui
+	refused map[string]bool   // refusées depuis que Hune est lancé : on ne redemande pas
 }
 
+// guest : une extension de boutique qui demande à se brancher.
+type guest struct {
+	id, browser, label string
+	answer             chan bool
+}
+
+// maxGuests : au-delà, on ne montre plus les demandes (une autre extension qui insisterait).
+const maxGuests = 5
+
+// Pairing : une demande, telle que la page la montre.
+type Pairing struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+}
+
+func (l *link) pairings() []Pairing {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []Pairing{}
+	for _, g := range l.waiting {
+		out = append(out, Pairing{g.id, g.label})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+var errNoPairing = errors.New("cette demande n’existe plus. Rouvre ton navigateur, puis réessaie")
+
+func (l *link) decide(id string, yes bool) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	g := l.waiting[id]
+	if g == nil {
+		return errNoPairing
+	}
+	delete(l.waiting, id)
+	if !yes {
+		l.refused[id] = true
+	}
+	g.answer <- yes
+	return nil
+}
+
+// pair attend la réponse de l'utilisateur, puis donne la clé. false : refusé, ou navigateur fermé.
+// again : la personne a cliqué sur « Redemander » dans l'extension.
+func (l *link) pair(ctx context.Context, c *client, again bool) bool {
+	g := &guest{id: c.id, browser: c.browser, label: c.label, answer: make(chan bool, 1)}
+	l.mu.Lock()
+	if again {
+		delete(l.refused, c.id)
+	}
+	if old := l.waiting[c.id]; old != nil { // le navigateur a été rouvert : la nouvelle liaison remplace l'ancienne
+		delete(l.waiting, c.id)
+		old.answer <- false
+	}
+	if l.refused[c.id] || len(l.waiting) >= maxGuests {
+		l.mu.Unlock()
+		return false
+	}
+	l.waiting[c.id] = g
+	l.mu.Unlock()
+	defer func() {
+		l.mu.Lock()
+		if l.waiting[c.id] == g {
+			delete(l.waiting, c.id)
+		}
+		l.mu.Unlock()
+	}()
+	t := time.NewTicker(pingEvery)
+	defer t.Stop()
+	for {
+		if c.send(ctx, map[string]any{"do": "wait"}) != nil {
+			return false
+		}
+		select {
+		case yes := <-g.answer:
+			return yes && c.send(ctx, map[string]any{"do": "key", "key": l.key}) == nil
+		case <-t.C:
+		case <-ctx.Done():
+			return false
+		}
+	}
+}
+
+// pingEvery : un petit message régulier, sans lequel le navigateur endort l'extension.
+const pingEvery = 20 * time.Second
+
 func newLink(dir, url, key string) *link {
-	l := &link{dir: dir, url: url, key: key, clients: map[string]*client{}}
+	l := &link{dir: dir, url: url, key: key, clients: map[string]*client{}, waiting: map[string]*guest{}, refused: map[string]bool{}}
 	// Déjà installée : on remet le dossier à la version de ce Hune. L'extension se recharge
 	// toute seule quand elle voit que sa version a changé.
 	if _, err := os.Stat(filepath.Join(dir, "manifest.json")); err == nil {
@@ -167,8 +260,13 @@ func (l *link) serve(conn *websocket.Conn) {
 	first, stop := context.WithTimeout(ctx, 5*time.Second)
 	_, b, err := conn.Read(first)
 	stop()
-	var hello struct{ Key, ID, Browser, Label, Version string }
-	if err != nil || json.Unmarshal(b, &hello) != nil || subtle.ConstantTimeCompare([]byte(hello.Key), []byte(l.key)) != 1 || hello.ID == "" || len(hello.ID) > 64 {
+	var hello struct {
+		Key, ID, Browser, Label, Version string
+		Store                            bool // vient d'une boutique, qui la met à jour elle-même
+		Again                            bool // « Redemander », après un refus
+	}
+	known := func() bool { return subtle.ConstantTimeCompare([]byte(hello.Key), []byte(l.key)) == 1 }
+	if err != nil || json.Unmarshal(b, &hello) != nil || hello.ID == "" || len(hello.ID) > 64 || !known() && (hello.Key != "" || !hello.Store) {
 		_ = conn.Close(websocket.StatusPolicyViolation, "")
 		return
 	}
@@ -177,7 +275,11 @@ func (l *link) serve(conn *websocket.Conn) {
 	}
 	c := &client{id: hello.ID, browser: hello.Browser, label: cut(hello.Label, 40), conn: conn, gone: make(chan struct{}), waiting: map[int]chan json.RawMessage{}}
 	defer close(c.gone)
-	if hello.Version != extensionVersion() {
+	if !known() && !l.pair(ctx, c, hello.Again) {
+		_ = conn.Close(websocket.StatusPolicyViolation, "")
+		return
+	}
+	if !hello.Store && hello.Version != extensionVersion() {
 		_ = c.send(ctx, map[string]any{"do": "reload"})
 	}
 	l.mu.Lock()
@@ -191,19 +293,18 @@ func (l *link) serve(conn *websocket.Conn) {
 		l.mu.Unlock()
 	}()
 
-	// Un petit message toutes les 20 s : sans lui, le navigateur endort l'extension.
 	go func() {
-		t := time.NewTicker(20 * time.Second)
+		t := time.NewTicker(pingEvery)
 		defer t.Stop()
 		for {
+			if c.send(ctx, map[string]any{"do": "ping"}) != nil { // le premier dit « branché »
+				conn.CloseNow()
+				return
+			}
 			select {
 			case <-ctx.Done():
 				return
 			case <-t.C:
-				if c.send(ctx, map[string]any{"do": "ping"}) != nil {
-					conn.CloseNow()
-					return
-				}
 			}
 		}
 	}()

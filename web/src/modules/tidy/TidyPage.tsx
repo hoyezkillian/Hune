@@ -5,6 +5,7 @@ import { Card, PageHero } from '../../components/ui'
 import { useTidy } from '../../core/api'
 import { tidyArt } from './art'
 import { ExtensionCard } from './ExtensionCard'
+import { PairingCard } from './PairingCard'
 import { StashCard } from './StashCard'
 import { appKey, appNote, buildRequest, count, isPicked, requestSize, tabKey, tabNote, type Picks } from './tidy'
 import { TidyReportBox } from './TidyReportBox'
@@ -61,6 +62,7 @@ export function TidyPage() {
       {data && !data.available && <p className="notice">« Tout ranger » ferme et rouvre des applis sur un PC Windows. Cette machine n’en est pas un.</p>}
       {data?.available && (
         <>
+          <PairingCard pairing={data.pairing} reload={reload} />
           <Card title="Ce qui est ouvert" anchor="tidy-now" flush>
             {data.live && <p className="notice accent-warning tidy-live">Tu es en live : Hune n’a rien coché. Ne ferme rien que tes spectateurs voient.</p>}
             <div className="tidy-columns">

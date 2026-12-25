@@ -4,6 +4,7 @@
 // ce qu'on veut FAIRE, et dans `words` les mots que quelqu'un taperait sans connaître le
 // vocabulaire de l'outil (« rame », « lent »…). Accents, pluriels et fautes sont gérés par match.ts.
 import type { Route } from '../../App'
+import { isStore } from '../../core/edition'
 import type { Prefs } from '../../core/prefs'
 
 export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt' | 'wrench' | 'help'
@@ -48,6 +49,7 @@ const places: Command[] = [
   { id: 'language', title: 'Mettre Hune en anglais ou en français', sub: 'Réglages', words: 'langue langues changer anglais francais english french language traduire traduction', icon: 'gear', route: 'settings', anchors: ['language'] },
   { id: 'autostart', title: 'Lancer Hune au démarrage de Windows', sub: 'Réglages', words: 'demarrer demarrage automatique automatiquement tout seul allumer allumage ordinateur pc session ouvrir', icon: 'gear', route: 'settings', anchors: ['startup'] },
   { id: 'transfer', title: 'Sauvegarder ou retrouver mes réglages', sub: 'Réglages', words: 'sauvegarde enregistrer exporter importer export import recuperer restaurer transferer copier nouveau pc ordinateur portable changer appareil reinstaller desinstaller configuration profil synchroniser compte', icon: 'archive', route: 'settings', anchors: ['transfer'] },
+  { id: 'privacy', title: 'Savoir ce que Hune fait de mes données', sub: 'Réglages', words: 'confidentialite vie privee donnees personnelles rgpd envoi internet collecte espionne securite', icon: 'shield', route: 'settings', anchors: ['privacy'] },
   { id: 'report', title: 'Signaler un souci ou proposer une idée', sub: 'Réglages', words: 'bug probleme erreur plante marche pas casse contacter contact createur developpeur support avis suggestion message formulaire retour feedback', icon: 'help', route: 'settings', anchors: ['report-form', 'report'] },
   // Modes
   { id: 'mode-game', title: 'Passer mon PC en mode Jeu', sub: 'Modes', words: 'jouer gaming lancer ouvrir fermer applis', icon: 'bolt', route: 'modes', anchors: ['mode-game'] },
@@ -142,7 +144,9 @@ export function actionCommands(s: { dark: boolean; text: Prefs['text']; menu: bo
   ]
 }
 
-export const staticCommands: Command[] = [...pages, ...places]
+/** Absents de la version du Microsoft Store (core/edition.ts) */
+export const notInStore = ['video-link']
+export const staticCommands: Command[] = [...pages, ...places].filter((c) => !isStore || !notInStore.includes(c.id))
 
 /** Proposés tant qu'on n'a rien tapé */
 export const suggestedIds = ['tidy-now', 'slow', 'clean', 'protection', 'live', 'edit-vod', 'do-theme']

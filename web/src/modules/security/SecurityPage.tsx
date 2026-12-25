@@ -5,6 +5,7 @@ import { Help } from '../../components/Help'
 import { Tabs } from '../../components/Tabs'
 import { Boxes, Card, PageHero, Stat, StatusDot } from '../../components/ui'
 import { useSecurity, useSystem } from '../../core/api'
+import { isStore } from '../../core/edition'
 import { agree, formatUptime, timeAgo } from '../../core/format'
 import { ActionButton } from '../actions/ActionButton'
 import { ActionsProvider } from '../actions/ActionsProvider'
@@ -104,7 +105,7 @@ function reportParts({ r, machines, filter, setFilter }: {
     essential: (
       <>
         <Boxes>
-          <Stat label="Mots de passe ratés" help="failedLogins" value={ev.available ? failed : '—'} status={!ev.available ? undefined : failed ? 'warning' : 'ok'} sub={ev.available ? `dernières ${ev.hours} h` : 'visible en mode admin'} />
+          <Stat label="Mots de passe ratés" help="failedLogins" value={ev.available ? failed : '—'} status={!ev.available ? undefined : failed ? 'warning' : 'ok'} sub={ev.available ? `dernières ${ev.hours} h` : isStore ? 'pas dans cette version' : 'visible en mode admin'} />
           <Stat label="Connexions en cours" help="connections" value={r.connections.length} sub={`${internet} vers Internet`} />
           <Stat label="Ports ouverts" help="ports" value={exposed.length} status={exposed.length > 12 ? 'warning' : undefined} sub="visibles depuis le réseau" />
           <Stat label="Score de risque" help="risk" value={<>{risk.score}<span className="muted small"> /100</span></>} status={riskStatus(risk)} sub={`${riskLabel[risk.level]} · ${issues.length} point${issues.length > 1 ? 's' : ''} à vérifier`} />

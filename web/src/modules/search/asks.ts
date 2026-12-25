@@ -9,6 +9,7 @@ import type { BackupJob, Game, LiveOverview, Mode, ModeChoices, ModeItem, ModePr
 import { isBrowser, modeInfo, parseSite } from '../modes/modes'
 import { buildRequest, count, requestSize, stashTabs } from '../tidy/tidy'
 import { videoLinkIn } from '../tools/link'
+import { isStore } from '../../core/edition'
 import type { IconName } from './commands'
 import type { Route } from '../../App'
 import { filler, tokenize, typos } from './match'
@@ -394,7 +395,7 @@ function toolAsks(t: string[]): Ask[] {
   if (pdf && (has(t, CONVERT) || any(t, 'fusionne', 'fusionner', 'assemble', 'assembler', 'reunis', 'reunir', 'decoupe', 'decouper', 'separe', 'separer', 'fais', 'faire', 'mets', 'mettre'))) return [toolAsk('pdf', 'Assembler ou découper un PDF', 'Dépose tes fichiers, Hune fait le reste', 'drop', ['pdf'])]
   if (has(t, COMPRESS) && (has(t, MEDIA) || t.includes('discord'))) return [toolAsk('compress', 'Alléger un fichier pour l’envoyer', 'Dépose-le, Hune le fait tenir dans Discord', 'drop', ['compress'])]
   if ((has(t, CONVERT) && (has(t, MEDIA) || t.some((w) => FORMATS.has(w)))) || (any(t, 'mets', 'mettre') && t.some((w) => FORMATS.has(w)))) return [toolAsk('convert', 'Convertir un fichier', 'Dépose-le, puis choisis le format', 'drop', ['convert-video', 'convert-image'])]
-  if (has(t, FETCH) && any(t, 'video', 'tiktok', 'youtube') && !any(t, 'vod', 'rediffusion', 'twitch')) return [toolAsk('video-link', 'Récupérer ta vidéo avec son lien', 'Colle le lien YouTube ou TikTok', 'video-link', ['video-link'])]
+  if (!isStore && has(t, FETCH) && any(t, 'video', 'tiktok', 'youtube') && !any(t, 'vod', 'rediffusion', 'twitch')) return [toolAsk('video-link', 'Récupérer ta vidéo avec son lien', 'Colle le lien YouTube ou TikTok', 'video-link', ['video-link'])]
   return []
 }
 
@@ -457,7 +458,7 @@ export function understand(raw: string, ctx: AskContext): Understood {
   const t = tokenize(text)
   if (!t.length) return { asks: [] }
   // Un lien contient n'importe quelles lettres : on le regarde avant les mots. « ouvre <lien> » reste une ouverture de site.
-  const link = videoLinkIn(text)
+  const link = isStore ? null : videoLinkIn(text) // pas dans la version du Microsoft Store
   if (link && !has(tokenize(text.split(/https?:/i)[0]), OPEN)) return { asks: [toolAsk('video-link', 'Récupérer cette vidéo en MP4', 'Si c’est la tienne, ou si tu en as le droit', 'video-link', ['video-link'], { link })] }
   const question = ['comment', 'pourquoi', 'est', 'quand', 'quel', 'quels', 'quelle', 'quelles'].includes(t[0])
   const negated = t.includes('pas') || t.includes('jamais') || t.includes('plus') && t.some((w) => w === 'ne' || w === 'n')

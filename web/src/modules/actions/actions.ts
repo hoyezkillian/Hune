@@ -104,7 +104,7 @@ export function describe(a: AlertAction): ActionText {
 }
 
 /** Ces actions touchent au système : Windows peut demander ton accord */
-const needsAdmin = (k: ActionKind) => !['close', 'open-defender', 'backup'].includes(k)
+export const needsAdmin = (k: ActionKind) => !['close', 'open-defender', 'backup'].includes(k)
 
 /** Phrase sur l'accord de Windows, selon les droits de l'agent */
 export function rightsNote(a: AlertAction, state: ActionsState): string | null {

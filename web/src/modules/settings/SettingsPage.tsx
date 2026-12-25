@@ -118,6 +118,11 @@ export function SettingsPage() {
 
         <TransferCard />
 
+        <Card anchor="privacy" title="Tes données restent chez toi">
+          <p className="muted">Hune range tout sur ton PC, sans compte et sans publicité. Il ne contacte que les services que tu branches.</p>
+          <a className="button button-sm" href="https://khoyez.me/hune/confidentialite.html" target="_blank" rel="noopener noreferrer">Voir le détail</a>
+        </Card>
+
         <ReportCard />
       </div>
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Card } from '../../components/ui'
+import { isStore } from '../../core/edition'
 import type { FPSStatus, GameSession, SessionStats } from '../../core/types'
 import { comfort, duration, when } from './sessions'
 
@@ -21,7 +22,7 @@ function details(s: GameSession) {
 /** Pourquoi les FPS manquent, quand une partie tourne. */
 const fpsHint: Partial<Record<FPSStatus['state'], string>> = {
   installing: 'Préparation de la mesure des images par seconde…',
-  needs_admin: 'Pour savoir si ton jeu est fluide, relance Hune en admin (page HUNE Security).',
+  needs_admin: isStore ? 'La version du Microsoft Store ne mesure pas les images par seconde.' : 'Pour savoir si ton jeu est fluide, relance Hune en admin (page HUNE Security).',
   no_process: 'Images par seconde indisponibles pour ce jeu.',
 }
 

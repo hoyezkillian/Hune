@@ -57,5 +57,12 @@
   "Rien n’a été fermé.": "Nothing was closed.",
   "Rouvert : {0}.": "Reopened: {0}.",
   "Impossible de rouvrir {0}.": "Couldn’t reopen {0}.",
-  "onglet": "tab"
+  "onglet": "tab",
+  "Une extension veut se brancher": "An extension wants to connect",
+  "Tu viens de l’ajouter à ton navigateur ? Accepte, et Hune pourra ranger tes onglets.": "Did you just add it to your browser? Accept, and Hune can tidy your tabs.",
+  "Accepter": "Accept",
+  "Refuser": "Decline",
+  "Si tu n’as rien ajouté, refuse : elle ne verra rien.": "If you didn’t add anything, decline: it won’t see a thing.",
+  "Ajouter à Edge": "Add to Edge",
+  "Reviens ici et clique sur {0}, en haut de cette page.": "Come back here and click {0}, at the top of this page."
 }

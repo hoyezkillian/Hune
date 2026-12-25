@@ -4,6 +4,8 @@
 //
 // Avant le renommage, ce dossier s'appelait « dash-safety ». Au premier lancement de
 // Hune, on le renomme : réglages, jeton et historique sont gardés.
+//
+// Version du Microsoft Store : le dossier est celui de son paquet (package winstore).
 package appdir
 
 import (
@@ -11,6 +13,8 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+
+	"github.com/hoyezkillian/hune/agent/internal/winstore"
 )
 
 const (
@@ -27,6 +31,10 @@ var (
 // Le déplacement de l'ancien dossier n'est tenté qu'une fois par lancement.
 func Dir() string {
 	once.Do(func() {
+		if d := winstore.DataDir(); d != "" {
+			dir = d
+			return
+		}
 		if base, err := os.UserConfigDir(); err == nil {
 			dir = resolve(base)
 		}

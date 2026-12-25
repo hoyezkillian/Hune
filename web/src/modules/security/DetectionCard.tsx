@@ -1,6 +1,7 @@
 import { Help } from '../../components/Help'
 import { Card } from '../../components/ui'
 import { timeAgo } from '../../core/format'
+import { isStore } from '../../core/edition'
 import { ActionButton } from '../actions/ActionButton'
 import { closeAction, ipAction } from '../actions/actions'
 import { useActions } from '../actions/context'
@@ -73,7 +74,7 @@ export function DetectionCard({ r }: { r: SecurityReport }) {
           <li className="muted small">
             {r.events.available
               ? 'Tout est calme.'
-              : 'Rien de suspect. Les mots de passe ratés s’affichent en mode admin.'}
+              : isStore ? 'Rien de suspect.' : 'Rien de suspect. Les mots de passe ratés s’affichent en mode admin.'}
           </li>
         )}
       </ul>

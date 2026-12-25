@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/hoyezkillian/hune/agent/internal/winstore"
 )
 
 // Récupérer une vidéo YouTube ou TikTok en .mp4, avec yt-dlp.
@@ -16,6 +18,9 @@ import (
 // Réservé à ses propres vidéos ou à celles qu'on a le droit de récupérer : la page le demande,
 // et l'agent refuse sans cette confirmation. Aucun compte ni cookie n'est utilisé : une vidéo
 // privée, réservée aux abonnés ou protégée (DRM) reste donc inaccessible, et c'est voulu.
+//
+// Absent de la version du Microsoft Store : YouTube interdit le téléchargement dans ses règles,
+// et le Store peut refuser une appli pour ça.
 
 // videoLink vérifie l'adresse : seulement https, YouTube et TikTok.
 func videoLink(raw string) (u *url.URL, youtube bool, err error) {
@@ -74,6 +79,9 @@ func linkError(err error) error {
 }
 
 func (m *Module) link(raw string, allowed bool) (Job, error) {
+	if winstore.Active() { // la page n'affiche pas la carte
+		return Job{}, errors.New("cette fonction n’est pas dans la version du Microsoft Store")
+	}
 	u, youtube, err := videoLink(raw)
 	if err != nil {
 		return Job{}, err

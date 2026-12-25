@@ -29,6 +29,7 @@ let state: TidyOverview = {
       tab(2, 'Météo Nantes', 'https://meteofrance.com/'),
     ],
   }],
+  pairing: [],
   stashes: [{
     id: 'd0', at: ago(26 * 60), openedAt: null,
     apps: [{ name: 'excel', label: 'Microsoft Excel' }],

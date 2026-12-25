@@ -83,6 +83,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/twitch"
 	"github.com/hoyezkillian/hune/agent/internal/update"
 	"github.com/hoyezkillian/hune/agent/internal/webui"
+	"github.com/hoyezkillian/hune/agent/internal/winstore"
 	"golang.org/x/term"
 )
 
@@ -101,6 +102,9 @@ func main() {
 	target := flag.String("target", "", "interne : cible de -do")
 	panelWindow := flag.Bool("panel", false, "interne : fenêtre du panneau (package panel)")
 	flag.Parse()
+	if winstore.StartedByWindows() {
+		*background = true // version du Store : Windows ne peut pas passer l'option lui-même
+	}
 	if *panelWindow {
 		os.Exit(panel.RunWindow())
 	}
@@ -167,6 +171,7 @@ func main() {
 	}
 
 	// Réglages retrouvés depuis un fichier : à poser avant que les modules ne lisent les leurs.
+	appdir.Import() // version du Store : ceux du Hune téléchargé sur le site, une seule fois
 	restored := transfer.Apply(dataDir)
 	i18n.Load(dataDir) // la langue fait partie des réglages retrouvés
 

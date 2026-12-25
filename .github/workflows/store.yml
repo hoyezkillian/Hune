@@ -1,0 +1,57 @@
+# Fabrique le paquet du Microsoft Store et l'essaie sur un Windows jetable. Rien n'est envoyé au
+# Store : le paquet et le .zip de l'extension sont à récupérer en bas de la page de l'exécution
+# (« Artifacts »), puis à déposer à la main dans Partner Center (store/LISEZMOI.md).
+name: Microsoft Store
+
+on:
+  push:
+    paths: ['store/**', 'agent/internal/winstore/**', 'agent/internal/tidy/extension/**', '.github/workflows/store.yml']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version du paquet (ex. v1.0.0)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ inputs.version || 'v1.0.0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: agent/go.mod
+          cache-dependency-path: agent/go.sum
+      - run: scripts/build.sh windows/amd64
+        shell: bash
+      - run: ./store/build.ps1 -Version $env:VERSION
+        shell: pwsh
+      - run: node store/extension.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a-deposer-sur-le-store
+          path: |
+            dist/store/Hune.msix
+            dist/store/extension-edge.zip
+      # Installé comme par le Store (mais signé avec un certificat jetable), lancé, puis retiré.
+      - run: ./store/essai.ps1
+        shell: pwsh
+        timeout-minutes: 10
+      # Les vérifications automatiques de Microsoft, les mêmes qu'à l'envoi.
+      - run: ./store/verifier.ps1
+        shell: pwsh
+        timeout-minutes: 20
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapport-essai
+          path: dist/store/rapport

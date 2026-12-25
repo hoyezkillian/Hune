@@ -1563,6 +1563,8 @@ summary:not(.fold > *, .care-section > *)::before { content: ""; display: inline
 .tidy-steps .button { margin-right: 8px; }
 .tidy-steps code { overflow-wrap: anywhere; }
 .tidy-browsers { margin: 10px 0; }
+.tidy-pairing { align-items: center; margin: 12px 0; }
+.tidy-pairing b { margin-right: 8px; }
 .tidy-browsers [aria-pressed="true"] { border-color: var(--fg); }
 @media (max-width: 760px) {
   .tidy-column + .tidy-column { border-left: 0; }

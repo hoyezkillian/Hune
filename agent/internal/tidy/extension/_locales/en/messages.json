@@ -4,5 +4,29 @@
   },
   "description": {
     "message": "Puts your tabs aside and reopens them whenever you want, from Hune. Nothing leaves your PC."
+  },
+  "off": {
+    "message": "Hune is not running on this PC. Open it, and the extension connects by itself."
+  },
+  "get": {
+    "message": "I don’t have Hune yet"
+  },
+  "wait": {
+    "message": "One last step: in Hune, open “Tidy up” and click “Accept”."
+  },
+  "refused": {
+    "message": "You turned this extension down in Hune."
+  },
+  "again": {
+    "message": "Ask again"
+  },
+  "on": {
+    "message": "Connected. To tidy your tabs, open “Tidy up” in Hune."
+  },
+  "open": {
+    "message": "Open Hune"
+  },
+  "privacy": {
+    "message": "Your tabs stay on your PC."
   }
 }

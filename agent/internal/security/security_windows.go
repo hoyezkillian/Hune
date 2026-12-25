@@ -13,6 +13,7 @@ import (
 
 	"unsafe"
 
+	"github.com/hoyezkillian/hune/agent/internal/winstore"
 	"github.com/hoyezkillian/hune/agent/internal/winwmi"
 	"golang.org/x/sys/windows"
 )
@@ -205,6 +206,10 @@ func wevtutil(ctx context.Context, query string) ([]winEvent, error) {
 
 func readEvents(ctx context.Context, elevated bool) EventLog {
 	log := EventLog{Items: []Event{}, Hours: eventHours}
+	if !elevated && winstore.Active() {
+		log.Reason = "La version du Microsoft Store n’a pas accès à ces informations : Windows les réserve à l’administrateur."
+		return log
+	}
 	if !elevated {
 		log.Reason = "Windows réserve ces informations à l’administrateur : clique sur « Relancer en admin » dans HUNE Security."
 		return log

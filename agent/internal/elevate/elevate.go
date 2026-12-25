@@ -8,6 +8,9 @@
 // ce qui affiche la fenêtre UAC (« Voulez-vous autoriser cette application… »).
 // Si tu acceptes, la nouvelle copie démarre en admin et l'ancienne s'arrête pour lui
 // laisser le port 8484. La page ouverte se reconnecte toute seule.
+//
+// Pas dans la version du Microsoft Store : ses règles interdisent toute fonction qui demande
+// les droits administrateur.
 package elevate
 
 import "errors"

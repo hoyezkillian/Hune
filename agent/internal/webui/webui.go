@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/hoyezkillian/hune/agent/internal/i18n"
+	"github.com/hoyezkillian/hune/agent/internal/winstore"
 )
 
 //go:embed all:dist
@@ -53,6 +54,9 @@ func Handler(token string) http.Handler {
 			cfg["login"] = true
 		} else {
 			cfg["token"] = token
+		}
+		if winstore.Active() {
+			cfg["store"] = true // la page cache ce que le Microsoft Store n'autorise pas
 		}
 		b, _ := json.Marshal(cfg)
 		return bytes.Replace(index, []byte("</head>"), []byte("<script>window.__HUNE__="+string(b)+"</script></head>"), 1)

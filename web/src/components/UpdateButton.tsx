@@ -33,9 +33,9 @@ export function UpdateButton() {
   }
 
   if (!data.available) {
-    const status = !data.supported ? 'développement' : checking ? 'vérification…' : data.error ? 'vérification impossible' : 'à jour'
+    const status = data.store ? 'Microsoft Store' : !data.supported ? 'développement' : checking ? 'vérification…' : data.error ? 'vérification impossible' : 'à jour'
     return (
-      <p className="side-version" title={data.error || undefined}>
+      <p className="side-version" title={data.store ? 'Windows met Hune à jour tout seul.' : data.error || undefined}>
         Hune {data.current} · {status}
         {data.supported && (
           <button type="button" className="side-check" onClick={verify} disabled={checking} title="Vérifier s’il existe une nouvelle version" aria-label="Vérifier les mises à jour">↻</button>

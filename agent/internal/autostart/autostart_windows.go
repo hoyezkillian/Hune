@@ -8,6 +8,8 @@ import (
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
+
+	"github.com/hoyezkillian/hune/agent/internal/winstore"
 )
 
 const (
@@ -21,12 +23,39 @@ const (
 type runEntry struct{ exe, name string }
 
 func newEntry() entry {
+	if winstore.Active() {
+		return storeEntry{}
+	}
 	exe, err := os.Executable()
 	if err != nil {
 		return nil
 	}
 	return runEntry{exe: exe, name: valueName}
 }
+
+// storeEntry : version du Microsoft Store. Windows n'y lit pas la clé Run ; c'est la tâche de
+// démarrage déclarée par le paquet qu'on allume ou qu'on éteint.
+type storeEntry struct{}
+
+func (storeEntry) enabled() (bool, error) {
+	s, err := winstore.StartupState()
+	return s == winstore.TaskOn || s == winstore.TaskOnByPolicy, err
+}
+
+func (storeEntry) enable() error {
+	s, err := winstore.SetStartup(true)
+	if err == nil && s != winstore.TaskOn && s != winstore.TaskOnByPolicy {
+		return errOffByUser
+	}
+	return err
+}
+
+func (storeEntry) disable() error {
+	_, err := winstore.SetStartup(false)
+	return err
+}
+
+func (storeEntry) repair() error { return nil }
 
 // command renvoie la ligne inscrite dans Windows, "" s'il n'y en a pas.
 func (r runEntry) command() (string, error) {

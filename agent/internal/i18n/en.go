@@ -79,6 +79,7 @@ var en = map[string]string{
 	"journalctl indisponible":                                                       "journalctl unavailable",
 	"Le journal système n'est lisible qu'en root ou membre du groupe adm":           "The system log can only be read as root or as a member of the adm group",
 	"Journal de sécurité pas encore pris en charge sur ce système":                  "The security log is not supported on this system yet",
+	"La version du Microsoft Store n'a pas accès à ces informations : Windows les réserve à l'administrateur":   "The Microsoft Store version cannot read this information: Windows keeps it for administrators",
 	"Windows réserve ces informations à l'administrateur : clique sur « Relancer en admin » dans HUNE Security": "Windows keeps this information for administrators: click “Restart as admin” in HUNE Security",
 	"Lecture du journal impossible":           "Cannot read the log",
 	"session locale":                          "local session",
@@ -152,11 +153,12 @@ var en = map[string]string{
 	"Vidéo envoyée sur {0}":                                     "Video uploaded to {0}",
 
 	// ── Demander à l'IA, démarrage avec Windows ──
-	"demande vide ou trop longue":                                       "empty request, or too long",
-	"aucune IA n'est réglée : va dans HUNE Gaming, « Réglages »":        "no AI is set up: go to HUNE Gaming, “Settings”",
-	"Windows n'a pas donné la liste des programmes lancés au démarrage": "Windows did not give the list of programs that start with it",
-	"Le démarrage automatique n'existe que dans l'application Windows":  "Starting automatically only exists in the Windows app",
-	"Windows a refusé de changer ce réglage":                            "Windows refused to change this setting",
+	"demande vide ou trop longue":                                                       "empty request, or too long",
+	"aucune IA n'est réglée : va dans HUNE Gaming, « Réglages »":                        "no AI is set up: go to HUNE Gaming, “Settings”",
+	"Windows n'a pas donné la liste des programmes lancés au démarrage":                 "Windows did not give the list of programs that start with it",
+	"Tu l'as coupé dans Windows : remets-le dans Paramètres › Applications › Démarrage": "You turned it off in Windows: turn it back on in Settings › Apps › Startup",
+	"Le démarrage automatique n'existe que dans l'application Windows":                  "Starting automatically only exists in the Windows app",
+	"Windows a refusé de changer ce réglage":                                            "Windows refused to change this setting",
 
 	// ── Brief ──
 	"Bonjour {0}": "Hello {0}", "Bonjour": "Hello", "Bonsoir {0}": "Good evening {0}", "Bonsoir": "Good evening",
@@ -688,6 +690,8 @@ var en = map[string]string{
 	"le ffmpeg installé sur ton PC est trop ancien pour les photos d'iPhone : il faut la version 8.1 ou plus": "the ffmpeg installed on your PC is too old for iPhone photos: version 8.1 or later is needed",
 	"envoi de l'image coupé":                                                                        "the picture upload was cut off",
 	"ce n'est pas un lien : il commence par https://":                                               "this is not a link: links start with https://",
+	"Cette fonction n'est pas dans la version du Microsoft Store":                                   "This feature is not in the Microsoft Store version",
+	"Cette demande n'existe plus. Rouvre ton navigateur, puis réessaie":                             "This request is gone. Reopen your browser, then try again",
 	"Hune ne lit que les liens YouTube et TikTok":                                                   "Hune only reads YouTube and TikTok links",
 	"cette vidéo est privée. Récupère-la depuis ton compte, sur le site":                            "this video is private. Get it from your account, on the website",
 	"cette vidéo est réservée aux adultes connectés : Hune ne se connecte à aucun compte":           "this video is for logged-in adults only: Hune does not log in to any account",

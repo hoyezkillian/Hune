@@ -1,9 +1,24 @@
 // Extension de Hune : elle ne fait rien toute seule. Elle garde une liaison avec Hune, sur ce PC,
 // et répond à trois demandes : donner la liste des onglets, en fermer, en rouvrir.
+//
+// Deux façons de l'installer :
+//  - le dossier préparé par Hune : hune.json y donne l'adresse de Hune et la clé ;
+//  - une boutique d'extensions : pas de hune.json. L'extension se présente sans clé, Hune demande
+//    à l'utilisateur, et lui donne la clé s'il accepte. Elle la garde pour les fois suivantes.
 // La navigation privée lui est invisible. Aucun contenu de page n'est lu.
 
 let socket = null
 let connecting = false
+/** Ce que montre la petite fenêtre de l'extension : off (Hune fermé), wait (à accepter), refused, on. */
+let state = 'off'
+
+const DEFAULT_URL = 'http://127.0.0.1:8484'
+const REFUSED = 1008 // code de fermeture d'une liaison refusée par Hune
+
+function setState(next) {
+  state = next
+  chrome.runtime.sendMessage({ state }).catch(() => {}) // personne n'écoute quand la fenêtre est fermée
+}
 
 const isWeb = (url) => /^https?:\/\//.test(url)
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms))
@@ -26,22 +41,46 @@ async function clientId() {
   return fresh
 }
 
-async function connect() {
+/** hune.json, écrit par Hune à côté de ce fichier. Absent quand l'extension vient d'une boutique. */
+async function readConfig() {
+  try {
+    return { ...(await (await fetch(chrome.runtime.getURL('hune.json'), { cache: 'no-store' })).json()), store: false }
+  } catch {
+    const { key = '' } = await chrome.storage.local.get('key')
+    return { url: DEFAULT_URL, key, store: true }
+  }
+}
+
+async function connect(again = false) {
   if (socket || connecting) return
   connecting = true
   try {
-    // hune.json est écrit par Hune à côté de ce fichier : son adresse et la clé de l'extension.
-    const config = await (await fetch(chrome.runtime.getURL('hune.json'), { cache: 'no-store' })).json()
+    const config = await readConfig()
     const id = await clientId()
     const ws = new WebSocket(config.url.replace(/^http/, 'ws') + '/api/tidy/extension/link')
     socket = ws
     ws.onopen = () => {
       const [browser, label] = browserName()
-      ws.send(JSON.stringify({ key: config.key, id, browser, label, version: chrome.runtime.getManifest().version }))
+      ws.send(JSON.stringify({ key: config.key, id, browser, label, version: chrome.runtime.getManifest().version, store: config.store, again }))
     }
-    ws.onclose = () => { if (socket === ws) socket = null } // l'alarme réessaie
+    ws.onclose = async (e) => {
+      if (socket !== ws) return
+      socket = null // l'alarme réessaie
+      const refused = e.code === REFUSED && config.store
+      setState(refused ? 'refused' : 'off')
+      if (refused && config.key) { // Hune a été réinstallé : sa clé a changé, on redemande
+        await chrome.storage.local.remove('key')
+        connect()
+      }
+    }
     ws.onmessage = async (e) => {
       const msg = JSON.parse(e.data)
+      if (msg.do === 'wait') return setState('wait')
+      if (msg.do === 'key' && config.store) {
+        config.key = msg.key
+        await chrome.storage.local.set({ key: msg.key })
+      }
+      setState('on')
       if (msg.do === 'reload') return reloadOnce()
       if (!msg.id) return
       const answer = await handle(msg, new URL(config.url)).catch((err) => ({ error: String(err) }))
@@ -140,7 +179,14 @@ async function loaded(id) {
 
 // Le navigateur endort l'extension quand Hune est fermé : l'alarme la réveille pour réessayer.
 chrome.alarms.create('connect', { periodInMinutes: 0.5 })
-chrome.alarms.onAlarm.addListener(connect)
-chrome.runtime.onStartup.addListener(connect)
-chrome.runtime.onInstalled.addListener(connect)
+chrome.alarms.onAlarm.addListener(() => connect())
+chrome.runtime.onStartup.addListener(() => connect())
+chrome.runtime.onInstalled.addListener(() => connect())
+// La petite fenêtre demande où on en est ; l'ouvrir suffit à réessayer.
+chrome.runtime.onMessage.addListener((msg, _from, answer) => {
+  if (msg.ask) {
+    answer({ state })
+    if (state !== 'refused' || msg.ask === 'again') connect(msg.ask === 'again')
+  }
+})
 connect()

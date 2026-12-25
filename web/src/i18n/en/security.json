@@ -315,5 +315,7 @@
   "7 j": "7 d",
   "30 j": "30 d",
   "90 j": "90 d",
-  "Ton message n’est envoyé à personne{0}": "Your message isn’t sent to anyone{0}"
+  "Ton message n’est envoyé à personne{0}": "Your message isn’t sent to anyone{0}",
+  "pas dans cette version": "not in this version",
+  "Rien de suspect.": "Nothing suspicious."
 }

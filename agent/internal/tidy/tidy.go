@@ -217,10 +217,11 @@ type Overview struct {
 	Browsers  []Browser  `json:"browsers"`
 	Tabs      []TabGroup `json:"tabs"`
 	Stashes   []Stash    `json:"stashes"`
+	Pairing   []Pairing  `json:"pairing"` // extensions installées depuis une boutique, à accepter
 }
 
 func (m *Module) Overview(ctx context.Context) (Overview, error) {
-	ov := Overview{Available: m.deps.Apps.Available(), Apps: []App{}, Browsers: []Browser{}, Tabs: []TabGroup{}, Stashes: m.stashes()}
+	ov := Overview{Available: m.deps.Apps.Available(), Apps: []App{}, Browsers: []Browser{}, Tabs: []TabGroup{}, Stashes: m.stashes(), Pairing: m.link.pairings()}
 	if !ov.Available {
 		return ov, nil
 	}
@@ -582,7 +583,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			code = http.StatusConflict
 		case errors.Is(err, errNothing):
 			code = http.StatusBadRequest
-		case errors.Is(err, errGone):
+		case errors.Is(err, errGone), errors.Is(err, errNoPairing):
 			code = http.StatusNotFound
 		}
 		httpx.Error(w, code, err.Error())
@@ -619,6 +620,20 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 	}))
 	add("DELETE /api/tidy/stashes/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if err := m.forget(r.PathValue("id")); err != nil {
+			fail(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	// Répond à une extension de boutique qui demande à se brancher.
+	add("POST /api/tidy/pairing/{id}", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Accept bool `json:"accept"`
+		}
+		if !httpx.Decode(w, r, 256, &in) {
+			return
+		}
+		if err := m.link.decide(r.PathValue("id"), in.Accept); err != nil {
 			fail(w, err)
 			return
 		}
