@@ -20,11 +20,13 @@ export function summary(results: ModeResult[]): { ok: boolean; lines: string[] }
   const waiting = of('waiting')
   const refused = of('refused')
   const failed = of('failed')
+  const spared = of('spared')
   if (opened.length) lines.push(`Ouvert : ${list(opened)}.`)
   if (already.length) lines.push(`Déjà ouvert : ${list(already)}.`)
   if (closed.length) lines.push(`Fermé : ${list(closed)}.`)
   if (waiting.length) lines.push(`Pas encore fermé : ${list(waiting)}. Regarde sa fenêtre, il te demande peut-être d’enregistrer ton travail.`)
   if (refused.length) lines.push(`Windows n’a pas laissé Hune fermer ${list(refused)}. Ferme-le toi-même.`)
+  if (spared.length) lines.push(`Laissé ouvert : ${list(spared)}. Le fermer pourrait gêner Windows ou ton live.`)
   if (failed.length) lines.push(`Impossible d’ouvrir ${list(failed)}. Vérifie qu’il est toujours installé.`)
   if (!lines.length) lines.push('Rien à faire : tout était déjà en place.')
   return { ok: waiting.length + refused.length + failed.length === 0, lines }

@@ -92,7 +92,7 @@ export function CleanCard({ data, reload }: { data: CareOverview | null; reload:
             nothing ? 'Rien à nettoyer : ton PC est propre.' : 'Coche ce que tu veux supprimer.'}
           {running && <span className="muted small care-wait">Ça peut prendre quelques minutes si tu as beaucoup de fichiers.</span>}
         </p>
-        <button type="button" className={`button ${scan.state === 'done' ? 'button-sm' : 'button-primary'}`} disabled={busy || running} onClick={search}>
+        <button type="button" className={`button ${scan.state === 'done' ? 'button-sm' : 'button-primary'}`} data-press={scan.state === 'idle' ? 'clean' : undefined} disabled={busy || running} onClick={search}>
           {running ? 'Recherche…' : scan.state === 'done' ? 'Chercher à nouveau' : 'Chercher'}
         </button>
       </div>

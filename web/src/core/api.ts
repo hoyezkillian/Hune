@@ -20,10 +20,11 @@ import type { ShortcutsOverview } from './types'
 import { demoPanel } from './mockPanel'
 import type { PanelNow, PanelOverview, PanelSettings } from './types'
 import { modeChoices, modesOverview } from './mockModes'
+import { savingsOverview } from './mockSavings'
 import { twitchOverview } from './mockTwitch'
 import { clipsOverview, editorOverview, publishStatus } from './mockEditor'
 import { careDiagnosis, careOverview } from './mockCare'
-import type { ClipsOverview, CareCleanResult, CareDiagnosis, CareOverview, ActionsState, LinkFacts, TwitchChat, Mode, ModeChoices, ModeId, ModeResult, ModesOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
+import type { Savings, ClipsOverview, CareCleanResult, CareDiagnosis, CareOverview, ActionsState, LinkFacts, TwitchChat, Mode, ModeChoices, ModeId, ModeItem, ModeProgram, ModeResult, ModesOverview, PublishInput, PublishStatus, EditorCaption, EditorCaptionInput, EditorExport, EditorJob, EditorOverview, EditorSettings, Achievement, AiKind, AlertSettings, BriefOverview, Deals, LiveOverview, TwitchCategory, GameNote, GamingOverview, GamingSettings, Goal, ResearchSource, SearchResult, Tutorial, BackupInput, BackupJob, Hardware, HomeOverview, IdeaStatus, StreamIdea, StreamPlan, TwitchOverview, UpdateInfo, Machine, Metrics, SecurityEvent, SecurityReport } from './types'
 
 declare global {
   interface Window {
@@ -485,8 +486,23 @@ export function usePanelNow(sound: boolean) {
   const demo = useSyncExternalStore(demoPanel.subscribe, () => demoPanel.now)
   return isLive ? live : { ...live, data: demo }
 }
+/** Le son de chaque appli, lu seulement quand on en parle (demande dans Ctrl+K) */
+export function useSoundWhen(on: boolean): PanelNow | null {
+  const [live, setLive] = useState<PanelNow | null>(null)
+  const demo = useSyncExternalStore(demoPanel.subscribe, () => demoPanel.now)
+  useEffect(() => {
+    if (!on || !isLive) return
+    let cancelled = false
+    const read = () => fetchJSON<PanelNow>('/api/panel/now?sound=1').then((d) => { if (!cancelled) setLive(d) }, () => {})
+    read()
+    const timer = setInterval(read, 2_000)
+    return () => { cancelled = true; clearInterval(timer) }
+  }, [on])
+  return isLive ? live : demo
+}
 export const savePanel = async (s: Partial<PanelSettings>) => { if (isLive) await send('PUT', '/api/panel', s); else demoPanel.save(s) }
 export const openPanel = () => send('POST', '/api/panel/open')
+export const closePanel = () => send('POST', '/api/panel/close')
 /** id : '' pour tout le PC */
 export const setSound = async (c: { id: string; volume?: number; muted?: boolean }) => { if (isLive) await send('PUT', '/api/panel/sound', c); else demoPanel.sound(c) }
 /** Ouvre Hune en grand sur ce PC */
@@ -499,6 +515,9 @@ export const useBrief = () => usePolled<BriefOverview>('/api/brief', briefOvervi
 
 export const getAIStatus = () => fetchJSON<GamingSettings>('/api/gaming/ai')
 export const pullModel = (model = '') => send('POST', '/api/gaming/ai/pull', { model })
+
+/** L'IA cherche laquelle de ces actions répond à la demande ; elle n'en fait aucune. Renvoie des places dans la liste. */
+export const askAi = async (text: string, choices: string[]) => (await send<{ picks: number[] }>('POST', '/api/ask', { text, choices })).picks
 
 export const useGaming = (intervalMs = 60_000) => usePolled<GamingOverview>('/api/gaming', gamingOverview, intervalMs)
 
@@ -530,12 +549,29 @@ export const setGoalDone = (id: string, done: boolean) => send('PUT', `/api/gami
 export const saveNote = (n: { id?: string; appId: number; kind: 'build' | 'note'; title: string; content: string }) => send<GameNote>('POST', '/api/gaming/notes', n)
 export const deleteGamingItem = (kind: 'goals' | 'notes' | 'tutorials', id: string) => send('DELETE', `/api/gaming/${kind}/${encodeURIComponent(id)}`)
 
+/** Applis et onglets évités grâce à Hune */
+export const useSavings = () => usePolled<Savings>('/api/savings', savingsOverview, 30_000)
+
 // ── Modes en un clic ──────────────────────────────────────
 
 export const useModes = () => usePolled<ModesOverview>('/api/modes', modesOverview)
 /** Applis installées et ouvertes : la première lecture prend quelques secondes */
+/** on = false : ne demande rien à Windows (la recherche n'en a pas toujours besoin) */
+export function useAppsWhen(on: boolean): { data: ModeChoices | null; failed: boolean } {
+  const [data, setData] = useState<ModeChoices | null>(isLive ? null : modeChoices)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!on || !isLive) return
+    let cancelled = false
+    fetchJSON<ModeChoices>('/api/modes/choices').then((d) => { if (!cancelled) setData(d) }, () => { if (!cancelled) setFailed(true) })
+    return () => { cancelled = true }
+  }, [on])
+  return { data, failed }
+}
 export const useModeChoices = () => usePolled<ModeChoices>('/api/modes/choices', modeChoices)
 export const saveMode = (id: ModeId, m: Pick<Mode, 'open' | 'close'>) => send<Mode>('PUT', `/api/modes/${id}`, m)
+/** Ouvre et ferme des applis une seule fois, sans rien enregistrer (demande dans Ctrl+K) */
+export const runOnce = (open: ModeItem[], close: ModeProgram[]) => send<{ results: ModeResult[] }>('POST', '/api/modes/once', { open, close })
 export const runMode = (id: ModeId) => send<{ results: ModeResult[] }>('POST', `/api/modes/${id}/run`)
 
 // ── HUNE Editor ───────────────────────────────────────────

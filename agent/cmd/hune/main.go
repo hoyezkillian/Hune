@@ -53,6 +53,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/actions"
 	"github.com/hoyezkillian/hune/agent/internal/alerts"
 	"github.com/hoyezkillian/hune/agent/internal/api"
+	"github.com/hoyezkillian/hune/agent/internal/ask"
 	"github.com/hoyezkillian/hune/agent/internal/auth"
 	"github.com/hoyezkillian/hune/agent/internal/autostart"
 	"github.com/hoyezkillian/hune/agent/internal/brief"
@@ -369,7 +370,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, shortcutsMod, editorMod, clipsMod, careMod, savingsMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod))},
+			Modules:        []api.Module{homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, shortcutsMod, editorMod, clipsMod, careMod, savingsMod, updateMod, autostart.New(version), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
 			Watch:          savingsMod.Watch(savingsRules(func() bool { return twitchMod.LiveNow() != nil })),
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)

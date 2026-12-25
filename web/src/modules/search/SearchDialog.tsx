@@ -1,25 +1,40 @@
-// Recherche Ctrl+K : on tape ce qu'on veut faire, Hune y emmène.
+// Recherche Ctrl+K : on tape ce qu'on veut faire. Hune le fait (asks.ts, runAsk.ts), après un ok
+// s'il faut fermer ou supprimer quelque chose, ou emmène au bon endroit (commands.ts).
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { IconArchive, IconBolt, IconBroom, IconGamepad, IconGear, IconGrid, IconScissors, IconSearch, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from '../../components/icons'
+import { IconArchive, IconBolt, IconBroom, IconGamepad, IconGear, IconGrid, IconHelp, IconScissors, IconSearch, IconServer, IconShield, IconSliders, IconSun, IconTwitch } from '../../components/icons'
 import { useTheme } from '../../components/theme'
 import { useAction } from '../../components/useAction'
-import { isLive, runBackup, useGaming, useHome } from '../../core/api'
+import { askAi, isLive, runBackup, useAppsWhen, useGaming, useHome, useLive, useModes, useObs, usePanel, useSoundWhen } from '../../core/api'
 import { goTo, selectGame } from '../../core/goto'
 import { setPrefs, usePrefs } from '../../core/prefs'
+import { recipient } from '../gaming/aiPrivacy'
+import { choices, toPicks, type Pick } from './aiAsk'
+import { AskPanel } from './AskPanel'
+import { understand, wantsApps, wantsSound, type Ask, type AskContext } from './asks'
 import { actionCommands, pages, staticCommands, suggestedIds, type Command, type IconName } from './commands'
-import { search } from './match'
+import { search, tokenize } from './match'
 import { onOpenSearch } from './openSearch'
 
 const icons: Record<IconName, ReactNode> = {
   grid: <IconGrid />, shield: <IconShield />, server: <IconServer />, broom: <IconBroom />, twitch: <IconTwitch />, gamepad: <IconGamepad />,
-  scissors: <IconScissors />, gear: <IconGear />, sliders: <IconSliders />, theme: <IconSun />, archive: <IconArchive />, bolt: <IconBolt />,
+  scissors: <IconScissors />, gear: <IconGear />, sliders: <IconSliders />, theme: <IconSun />, archive: <IconArchive />, bolt: <IconBolt />, help: <IconHelp />,
 }
 
 /** Une ligne de résultat : une commande du catalogue, un jeu ou une sauvegarde de l'utilisateur */
 interface Entry extends Command {
   discreet?: boolean
   run?: () => void | Promise<unknown>
+  /** Une action que Hune fait lui-même */
+  ask?: Ask
+  /** Un exemple de demande, à mettre dans le champ */
+  example?: string
+  /** La ligne « Demander à l'IA » */
+  toAi?: boolean
 }
+
+const askEntry = (a: Ask): Entry => ({ id: a.id, title: a.title, sub: a.sub, words: '', icon: a.icon, ask: a })
+const examples: Entry[] = ['Prépare mon live', 'Mon PC rame', 'Ouvre YouTube', 'Vide la corbeille'].map((title, i) =>
+  ({ id: `example-${i}`, title: `« ${title} »`, sub: 'Exemple de demande', words: '', icon: 'bolt', example: title }))
 
 export function SearchDialog() {
   const ref = useRef<HTMLDialogElement>(null)
@@ -55,9 +70,21 @@ function SearchBody({ close }: { close: () => void }) {
   const [active, setActive] = useState(0)
   const [theme, toggleTheme] = useTheme()
   const prefs = usePrefs()
-  const games = useGaming(0).data?.library ?? []
+  const gaming = useGaming(0).data
+  const games = gaming?.library ?? []
   const jobs = useHome(0).data?.backups ?? []
   const act = useAction()
+  const [chosen, setChosen] = useState<Ask | null>(null)
+  // Réponse de l'IA, valable seulement pour la phrase envoyée
+  const [answer, setAnswer] = useState<{ text: string; picks: Pick[] } | null>(null)
+  // La liste des applis prend une à trois secondes à Windows : seulement si on parle d'ouvrir ou de fermer.
+  const [appsWanted, setAppsWanted] = useState(false)
+  const apps = useAppsWhen(appsWanted)
+  const sound = useSoundWhen(wantsSound(query))
+  const panel = usePanel().data?.available ?? false
+  const modes = useModes().data
+  const live = useLive().data
+  const obs = useObs().data
 
   const actions = {
     theme: toggleTheme,
@@ -82,12 +109,34 @@ function SearchBody({ close }: { close: () => void }) {
   ]
 
   const typing = query.trim() !== ''
-  const found = search(query, entries)
+  const context: AskContext = { modes, choices: apps.data, obs, live, backups: jobs, games, now: sound, panel }
+  const { asks, note } = understand(query, context)
+  const replaced = new Set(asks.flatMap((a) => a.replaces ?? []))
+  const found = search(query, entries).filter((e) => !replaced.has(e.id))
+  const waiting = appsWanted && !apps.data && !apps.failed && modes?.available === true && wantsApps(query) && !asks.length
+
+  // L'IA ne sert que si Hune n'a pas compris, et seulement quand on la choisit.
+  const ai = gaming?.settings
+  const answered = answer?.text === query.trim() ? answer : null
+  const to = ai && recipient(ai.aiKind, ai.aiBaseUrl)
+  const aiEntry: Entry[] = ai?.aiReady && !asks.length && !answered && tokenize(query).length >= 2
+    ? [{ id: 'ask-ai', title: act.busy ? 'L’IA cherche…' : 'Demander à l’IA', sub: to ? `Ta phrase est envoyée à ${to}` : 'Ta phrase reste sur ton PC', words: '', icon: 'help', toAi: true }] : []
+  const fromAi = (answered?.picks ?? []).flatMap((p): Entry[] => {
+    if ('command' in p) return entries.filter((e) => e.id === p.command)
+    const own = understand(p.phrase, context).asks.map(askEntry)
+    return own.length ? own : search(p.phrase, entries, 1) // mode pas encore réglé, OBS fermé…
+  }).filter((e, i, all) => all.findIndex((x) => x.id === e.id) === i)
   const suggested = suggestedIds.flatMap((id) => entries.find((e) => e.id === id) ?? [])
   // Rien trouvé (ou rien tapé) : on propose de quoi repartir plutôt qu'une liste vide.
-  const groups: { title: string; items: Entry[] }[] = found.length
-    ? [{ title: 'Résultats', items: found }]
-    : [{ title: 'Souvent utile', items: suggested }, { title: 'Pages', items: pages }]
+  const shown = new Set([...asks, ...fromAi].map((e) => e.id))
+  const understood = asks.length + fromAi.length > 0
+  const places = found.filter((e) => !shown.has(e.id)).slice(0, understood ? 4 : undefined)
+  const groups: { title: string; items: Entry[] }[] = (understood || found.length
+    ? [{ title: 'Hune peut le faire', items: asks.map(askEntry) }, { title: 'L’IA te propose', items: fromAi }, { title: understood ? 'Ou aller voir' : 'Résultats', items: places }, { title: 'Pas ce que tu cherches ?', items: aiEntry }]
+    : typing
+      ? [{ title: 'Hune n’a pas compris', items: aiEntry }, { title: 'Souvent utile', items: suggested }, { title: 'Pages', items: pages }]
+      : [{ title: 'Tu peux demander', items: examples }, { title: 'Souvent utile', items: suggested }, { title: 'Pages', items: pages }]
+  ).filter((g) => g.items.length)
   const flat = groups.flatMap((g) => g.items)
   const current = flat[Math.min(active, flat.length - 1)]
   const optionId = (e: Entry) => `${listId}-${e.id}`
@@ -96,8 +145,28 @@ function SearchBody({ close }: { close: () => void }) {
     document.getElementById(`${listId}-${current.id}`)?.scrollIntoView({ block: 'nearest' })
   }, [listId, current.id])
 
+  function type(text: string) {
+    setQuery(text)
+    setActive(0)
+    act.clear()
+    if (wantsApps(text)) setAppsWanted(true)
+  }
+
   async function choose(e: Entry) {
     if (act.busy) return
+    if (e.example) return type(e.example)
+    if (e.toAi) {
+      const text = query.trim()
+      await act.run(async () => setAnswer({ text, picks: toPicks(await askAi(text, choices)) }))
+      setActive(0)
+      return
+    }
+    if (e.ask) {
+      const { job } = e.ask
+      if (job.kind !== 'show') return setChosen(e.ask)
+      close()
+      return goTo(job.route, job.anchors, job.press)
+    }
     if (e.run && !(await act.run(async () => e.run?.()))) return // l'erreur s'affiche sous la liste
     close()
     if (e.action) actions[e.action]()
@@ -109,26 +178,29 @@ function SearchBody({ close }: { close: () => void }) {
     if (move) {
       e.preventDefault()
       setActive((flat.indexOf(current) + move + flat.length) % flat.length)
-    } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+    } else if (e.key === 'Enter' && !e.nativeEvent.isComposing && !e.repeat) {
       e.preventDefault()
       choose(current)
     }
   }
 
+  if (chosen) return <AskPanel ask={chosen} back={() => setChosen(null)} again={() => { setChosen(null); type('') }} close={close} />
+
+  const count = asks.length + fromAi.length + places.length
+  const status = !typing ? '' : waiting ? 'Hune cherche tes applis…' : note ?? (answered && !fromAi.length ? 'L’IA n’a rien trouvé non plus. Essaie avec d’autres mots.'
+    : count ? `${count} résultat${count > 1 ? 's' : ''}` : 'Rien trouvé avec ces mots. Essaie plus simple, ou choisis ci-dessous.')
   return (
     <div className="search-box">
       <div className="search-field">
         <IconSearch />
         <input
           type="text" role="combobox" aria-expanded aria-controls={listId} aria-activedescendant={optionId(current)} aria-autocomplete="list"
-          aria-label="Que veux-tu faire ?" placeholder="Que veux-tu faire ? Ex. : mon PC rame" autoComplete="off" spellCheck={false} maxLength={120}
-          value={query} onChange={(e) => { setQuery(e.target.value); setActive(0) }} onKeyDown={onKeyDown}
+          aria-label="Que veux-tu faire ?" placeholder="Demande à Hune : prépare mon live…" autoFocus autoComplete="off" spellCheck={false} maxLength={120}
+          value={query} onChange={(e) => type(e.target.value)} onKeyDown={onKeyDown}
         />
         <button type="button" className="search-close" onClick={close}>Fermer</button>
       </div>
-      <p className={typing && !found.length ? 'search-none' : 'sr-only'} role="status">
-        {!typing ? '' : found.length ? `${found.length} résultat${found.length > 1 ? 's' : ''}` : 'Rien trouvé avec ces mots. Essaie plus simple, ou choisis ci-dessous.'}
-      </p>
+      <p className={typing && (waiting || note || !count || (answered && !fromAi.length)) ? 'search-none' : 'sr-only'} role="status">{status}</p>
       <div className="search-list" id={listId} role="listbox" aria-label="Résultats">
         {groups.map((g) => (
           <div key={g.title} role="group" aria-label={g.title}>
@@ -145,7 +217,7 @@ function SearchBody({ close }: { close: () => void }) {
         ))}
       </div>
       {act.msg && !act.msg.ok && <p className="search-none accent-text-warn" role="alert">{act.msg.text}</p>}
-      <p className="search-help" aria-hidden><span><kbd>↑</kbd> <kbd>↓</kbd> choisir</span><span><kbd>Entrée</kbd> ouvrir</span><span><kbd>Échap</kbd> fermer</span></p>
+      <p className="search-help" aria-hidden><span><kbd>↑</kbd> <kbd>↓</kbd> choisir</span><span><kbd>Entrée</kbd> valider</span><span><kbd>Échap</kbd> fermer</span></p>
     </div>
   )
 }

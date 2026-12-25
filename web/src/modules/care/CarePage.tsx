@@ -2,6 +2,7 @@ import { AgentError } from '../../components/AgentStatus'
 import { AsciiBackdrop } from '../../components/AsciiBackdrop'
 import { PageHero } from '../../components/ui'
 import { useCare } from '../../core/api'
+import { SavingsCard } from '../savings/SavingsCard'
 import { CleanCard } from './CleanCard'
 import { SlowCard } from './SlowCard'
 import { broomArt } from './broomArt'
@@ -17,6 +18,7 @@ export function CarePage() {
       <div className="stack">
         <SlowCard onClean={showClean} />
         <CleanCard data={data} reload={reload} />
+        <SavingsCard full />
       </div>
     </>
   )

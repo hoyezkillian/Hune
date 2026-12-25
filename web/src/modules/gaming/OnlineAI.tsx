@@ -37,7 +37,7 @@ export function MyClaude({ st }: { st: ClaudeCodeStatus }) {
   )
 }
 
-/** Toujours visible : ce qui part, et chez qui. À tenir à jour avec TutorialPrompt et le brief (agent). */
+/** Toujours visible : ce qui part, et chez qui. À tenir à jour avec TutorialPrompt, le brief et la recherche Ctrl+K (agent). */
 export function AIPrivacy({ kind, baseUrl }: { kind: AiKind; baseUrl: string }) {
   if (kind === 'off') return null
   const to = recipient(kind, baseUrl)
@@ -48,6 +48,7 @@ export function AIPrivacy({ kind, baseUrl }: { kind: AiKind; baseUrl: string }) 
       <ul>
         <li>Quand tu demandes un tuto : ta question, le jeu, ton temps de jeu, tes notes et objectifs sur ce jeu, et les sources cochées.</li>
         <li>Chaque matin, pour le brief : ton pseudo ou le nom du PC, l’état du PC, des sauvegardes et de la sécurité, tes lives et tes parties.</li>
+        <li>Dans la recherche Ctrl+K, seulement si tu choisis « Demander à l’IA » : la phrase tapée et la liste de ce que Hune sait faire, la même pour tous.</li>
       </ul>
       <p className="muted">Jamais tes fichiers, tes mots de passe, une adresse IP ou les messages du vérificateur d’arnaque.</p>
       {isFreeAI(kind) && <p className="muted">{freeAIs[kind].data}</p>}

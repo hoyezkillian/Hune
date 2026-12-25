@@ -13,7 +13,7 @@ La **hune**, c'est la plateforme en haut du mât d'un navire, d'où l'on surveil
 
 | Jeux et vidéos | Rôle |
 |---|---|
-| **HUNE Gaming** | à quoi jouer ce soir, bibliothèque Steam, promos, sessions de jeu avec FPS, tutos par IA |
+| **HUNE Gaming** | à quoi jouer ce soir, bibliothèque Steam, promos, sessions de jeu avec FPS, panneau par-dessus le jeu, tutos par IA |
 | **HUNE Studio** | chaîne et chat Twitch, Mode Live, scènes OBS, raccourcis clavier et Stream Deck |
 | **HUNE Editor** | montage des lives : découpe, textes, sous-titres, formats verticaux, envoi sur YouTube et TikTok |
 
@@ -61,9 +61,10 @@ Ce que fait le module HUNE Security :
 
 Les autres modules :
 
-- **Vue d'ensemble personnalisable** : le bouton *Personnaliser* permet de déplacer les blocs directement sur la page, d'en ajouter ou d'en masquer (guide « Par où commencer », brief, machines, score de sécurité, espace disque, alertes, à traiter, vérificateur d'arnaque, stream, semaine de jeu, sauvegardes, raccourcis) et de les mettre en demi ou pleine largeur. Le choix reste dans le navigateur.
-- **Recherche Ctrl+K** : tape ce que tu veux faire (« mon pc rame ») et Hune ouvre la bonne page, au bon endroit.
+- **Vue d'ensemble personnalisable** : le bouton *Personnaliser* permet de déplacer les blocs directement sur la page, d'en ajouter ou d'en masquer (guide « Par où commencer », brief, machines, score de sécurité, espace disque, alertes, à traiter, vérificateur d'arnaque, stream, semaine de jeu, sauvegardes, raccourcis, compteur « Tu as économisé ») et de les mettre en demi ou pleine largeur. Le choix reste dans le navigateur.
+- **Demander à Hune (Ctrl+K)** : tape ce que tu veux avec tes mots. « Prépare mon live », « mon PC rame », « ferme Chrome et ouvre Spotify », « coupe mon micro » : Hune le fait. Il montre d'abord ce qu'il va faire et attend ton ok avant de fermer, supprimer, redémarrer ou passer en direct. Sinon, il ouvre la bonne page, au bon endroit. Tout est compris sur ton PC, sans IA ; si une phrase lui échappe et que ton IA est réglée, tu peux choisir « Demander à l'IA ».
 - **Mon PC** : « Pourquoi mon PC rame ? » donne les raisons en mots simples, avec un bouton pour chacune. « Nettoyer mon PC » trouve la place à gagner ; rien n'est supprimé sans ton accord, et les téléchargements et doublons vont dans la corbeille.
+- **Tu as économisé** : le nombre d'applis et d'onglets que Hune t'a évité d'ouvrir ces 7 derniers jours, sur l'accueil et dans *Mon PC*. Seules les actions réussies comptent, une fois par jour et par appli, et le compte reste sur ton PC.
 - **Menu à ta mesure** : les modules sont rangés par familles (*Ton ordinateur*, *Jeux et vidéos*) et ceux qui ne te servent pas se masquent dans *Réglages*. La flèche en haut réduit le menu à une bande d'icônes. Security, Studio et Gaming sont découpés en onglets.
 - **Modes en un clic** (Windows) : *Jeu*, *Travail* et *Soirée* ouvrent les applis et les sites que tu as choisis et ferment les autres, comme si tu cliquais sur la croix. Un travail non enregistré n'est jamais perdu : l'appli te demande d'abord.
 - **Réglages** : page *Réglages* en bas du menu pour choisir le thème, la taille des icônes (20, 16 ou 12 px), un texte plus petit ou plus grand, et couper les explications du menu, les animations ou les décors ASCII. C'est aussi là que tu relies ton téléphone et que tu peux lancer Hune avec Windows (coupé par défaut).
@@ -73,6 +74,7 @@ Les autres modules :
 - **Scènes OBS** (page HUNE Studio) : change de scène en un clic, choisis l'écran à montrer, place ta webcam à la souris et règle le son, sans ouvrir OBS. Clique sur « Lancer OBS » : il démarre caché près de l'horloge, et Hune s'y branche tout seul. « Afficher OBS » le montre quand tu en as besoin. « Garder en petit » laisse le retour du live dans un coin, sur toutes les pages.
 - **Chat Twitch** (page HUNE Studio) : lis ton chat en direct, aussi sous le retour en petit. Hune le lit sans compte et ne peut pas y écrire.
 - **Raccourcis et Stream Deck** (page HUNE Studio) : change de scène, coupe ton micro, lance un enregistrement ou un mode sans quitter ton jeu, avec les touches de ton choix. « Ajouter Hune au Stream Deck » installe un bouton Hune dans le logiciel d'Elgato (version 7.1 ou plus) ; chaque touche montre son état.
+- **Hune par-dessus ton jeu** (page HUNE Gaming, onglet *En jeu*, Windows, coupé par défaut) : une touche ouvre un petit panneau devant ta partie, la même te ramène au jeu. Tu y règles le son de chaque appli, tes scènes OBS, et tu lis ton chat, tes FPS et la charge du PC. Refermé, il peut rester à l'écran en discret, sans gêner tes clics, et tes spectateurs ne le voient pas. En jeu, choisis l'affichage « fenêtré sans bordure ».
 - **HUNE Editor** : ouvre une rediffusion Twitch sans la télécharger, ou un enregistrement OBS, et garde les bons moments. Textes à glisser sur l'image, sous-titres écrits sur ton PC (Whisper), transitions, musique, voix isolée, formats 16:9, 9:16, 1:1 et 4:5. Export en .mp4, ou envoi sur YouTube et dans les brouillons TikTok (il faut créer ton appli chez chacun, le guide est dans la page).
 - **Clips proposés** (page HUNE Editor) : après un live, Hune propose les moments où le chat s'est emballé, déjà découpés en vertical. Il doit être ouvert pendant le live ; il compte les messages mais ne garde ni leur texte ni les pseudos.
 - **HUNE Gaming** : « À quoi je joue ce soir ? » selon ton temps libre, promos de ta liste de souhaits, bibliothèque Steam, objectifs, notes et tutos écrits par l'IA. Les parties sont détectées toutes seules, avec CPU, RAM, GPU et FPS (les FPS exigent le mode administrateur ; l'outil PresentMon est téléchargé depuis sa page officielle et vérifié par son empreinte).
