@@ -249,10 +249,11 @@ table.compact th, table.compact td { padding: 7px 10px 7px 0; }
 .ascii-backdrop .led { font-style: normal; animation: led var(--led-speed, 1.6s) steps(2, jump-none) infinite; }
 /* Le dessin se place entre la phrase et les réglages de la page, sans passer dessous ni dessus */
 /* Vue d'ensemble : l'en-tête tient sur une ligne, avec un dessin de trois lignes s'il y a la place */
-[data-route="overview"] .ascii-backdrop { width: 1080px; height: 86px; -webkit-mask-image: none; mask-image: none; }
-[data-route="overview"] .ascii-backdrop pre { padding: 32px 600px 0 0; font-size: 11px; }
+[data-route="overview"] .ascii-backdrop { container: art / inline-size; width: 100%; height: 170px; -webkit-mask-image: none; mask-image: none; }
+[data-route="overview"] .ascii-backdrop pre { padding: 68px 640px 0 0; font-size: 13.5px; line-height: 1.35; }
 [data-route="overview"] .ascii-backdrop + .page-head { min-height: 0; }
-@media (max-width: 1700px) { [data-route="overview"] .ascii-backdrop { display: none; } }
+/* Selon la place de la page, pas de l'écran : le menu et le texte « grand » en prennent. */
+@container art (max-width: 1540px) { [data-route="overview"] .ascii-backdrop pre { display: none; } }
 :is([data-route="stream"], [data-route="setup"]) .ascii-backdrop pre { padding-right: 300px; }
 :is([data-route="security"], [data-route="home"]) .ascii-backdrop pre { padding-right: 350px; }
 @media (max-width: 1240px) { .ascii-backdrop { opacity: .14; } :root[data-theme="light"] .ascii-backdrop { opacity: .18; } }
@@ -677,12 +678,23 @@ select.input { font-family: var(--sans); }
    colonnes selon la place (et non selon l'écran : le menu et la taille du texte comptent aussi).
    Un bloc prend une colonne, un bloc large deux, le guide toute la rangée (packWidgets, layout.ts).
    « dense » bouche les trous. */
-[data-route="overview"] .app-inner { width: min(100% - 56px, 1720px); padding: 30px 0 32px; }
-[data-route="overview"] .page-head { align-items: center; min-height: 0; margin-bottom: 26px; }
-[data-route="overview"] .page-head h1 { font-size: 30px; }
-[data-route="overview"] .page-intro { margin: 8px 0 0; font-size: 15px; }
-[data-route="overview"] .page-tools { gap: 10px 14px; }
-[data-route="overview"] .page-now { margin-left: 14px; }
+[data-route="overview"] .app-inner { width: min(100% - 72px, 1720px); padding: 52px 0 40px; }
+/* Haut de page : de l'air autour de chaque élément (« trop serré », dit deux fois par le propriétaire). */
+[data-route="overview"] .page-head { align-items: center; gap: 24px 40px; min-height: 0; margin-bottom: 48px; }
+[data-route="overview"] .page-head h1 { font-size: 42px; }
+[data-route="overview"] .page-intro { margin: 14px 0 0; font-size: 17px; }
+[data-route="overview"] .page-tools { gap: 14px 18px; }
+[data-route="overview"] .page-tools :is(.pill, .button) { min-height: 42px; padding-inline: 18px; font-size: 14.5px; }
+[data-route="overview"] .page-now { gap: 6px; margin-left: 26px; font-size: 14px; }
+[data-route="overview"] .clock { font-size: 34px; }
+@media (max-width: 1500px) { [data-route="overview"] .app-inner { width: calc(100% - 56px); } }
+@media (max-width: 760px) {
+  [data-route="overview"] .app-inner { width: min(100% - 40px, 1720px); padding-top: 34px; }
+  [data-route="overview"] .page-head { margin-bottom: 32px; }
+  [data-route="overview"] .page-head h1 { font-size: 34px; }
+  [data-route="overview"] .page-tools { gap: 10px; }
+  [data-route="overview"] .page-tools :is(.pill, .button) { padding-inline: 13px; font-size: 14px; }
+}
 .widgets-room { container: widgets / inline-size; }
 .widgets { --card-x: 16px; --gap: 14px; --cols: 2; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-flow: row dense; gap: var(--gap); }
 @container widgets (min-width: 900px) { .widgets { --cols: 3; } }
@@ -814,7 +826,7 @@ select.input { font-family: var(--sans); }
 .start-text { display: grid; min-width: 0; color: var(--dim); font-size: 12.5px; line-height: 1.3; }
 .start-text b { color: var(--fg); font-size: 14px; }
 .start-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@container widgets (max-width: 1450px) { .start-grid { grid-template-columns: repeat(auto-fit, minmax(107px, 1fr)); gap: 6px; } .start-text span { display: none; } .start-grid a { gap: 5px; padding: 8px 5px; } .start-text b { font-size: 13px; white-space: nowrap; } .start-icon svg { width: 17px; height: 17px; } }
+@container widgets (max-width: 1450px) { .start-grid { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; } .start-text span { display: none; } .start-grid a { gap: 5px; padding: 8px 5px; } .start-text b { font-size: 13px; white-space: nowrap; } .start-icon svg { width: 17px; height: 17px; } }
 .group-title { margin: 0 0 10px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
 
 /* Widgets */
