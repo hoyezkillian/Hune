@@ -94,7 +94,7 @@ function Said({ item }: { item: Item }) {
     default: return (
       <div className={item.failed ? 'accent-text-warn' : ''}>
         {item.ai ? <><Markdown text={item.text} /><p className="muted small">Réponse de l’IA. Elle peut se tromper.</p></> : <p>{item.text}</p>}
-        {item.entries.length > 0 && (
+        {item.entries.length > 0 && item.text.endsWith(':') && (
           <>
             <ul className="panel-places">{item.entries.map((e) => <li key={e.id}>{e.title}</li>)}</ul>
             <p className="muted small">Pour choisir, ouvre la page Assistant de Hune.</p>

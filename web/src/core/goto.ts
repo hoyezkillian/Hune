@@ -7,6 +7,7 @@
 //  - data-press="x"  : le bouton à cliquer une fois arrivé (demande « mon PC rame »). Jamais un
 //    bouton qui ferme ou supprime.
 import { useSyncExternalStore } from 'react'
+import { openHune } from './api'
 
 const STEP_MS = 60
 const MAX_MS = 6000 // l'agent peut mettre un moment à répondre
@@ -39,6 +40,8 @@ function show(el: HTMLElement, press?: string) {
  * @param press bouton à cliquer une fois la carte affichée
  */
 export function goTo(route: string, anchors: string[] = [], press?: string) {
+  // Le panneau par-dessus le jeu n'a qu'une page : ce qui mène ailleurs ouvre Hune.
+  if (document.documentElement.dataset.page === 'panel') return void openHune().catch(() => {})
   clearTimeout(timer)
   document.querySelectorAll<HTMLElement>('[data-found]').forEach((el) => delete el.dataset.found)
   if (window.location.hash !== `#/${route}`) window.location.hash = `#/${route}`

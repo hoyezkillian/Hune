@@ -9,9 +9,9 @@ describe('une phrase dite', () => {
     expect(fixSpoken('Il me reste combien de place ?')).toBe('Il me reste combien de place ?')
   })
   it.each([
-    ['Mais un fond bleu et violet.', 'mets un fond bleu et violet'],
-    ['Met le son à 30 %.', 'mets le son à 30 %'],
-    ['Mais Discord à 30 %.', 'mets Discord à 30 %'],
+    ['Mais un fond bleu et violet.', 'Mets un fond bleu et violet'],
+    ['Met le son à 30 %.', 'Mets le son à 30 %'],
+    ['Mais Discord à 30 %.', 'Mets Discord à 30 %'],
     ['Ferme Chrome et mais le thème sombre.', 'Ferme Chrome et mets le thème sombre'],
     ['Lance mon livre.', 'Lance mon live'],
     ['Prépare mon livre avec mes scènes favorites.', 'Prépare mon live avec mes scènes favorites'],
@@ -20,9 +20,9 @@ describe('une phrase dite', () => {
 })
 
 describe('oui ou non', () => {
-  it.each(['Oui.', 'Oui, vas-y !', 'Vas-y.', 'OK', 'D’accord.', 'Oui, confirme.', 'Yes, do it.', 'Allez-y', 'Oui merci'])('« %s » accepte', (t) => expect(yesNo(t)).toBe(true))
+  it.each(['Oui.', 'Oui, vas-y !', 'Vas-y.', 'OK', 'D’accord.', 'Oui, confirme.', 'Yes, do it.', 'Oui merci', 'Oui, vas-y, grec.'])('« %s » accepte', (t) => expect(yesNo(t)).toBe(true))
   it.each(['Non.', 'Non, annule.', 'Annule.', 'Anule', 'Laisse tomber.', 'Stop !', 'No, cancel.', 'Non merci'])('« %s » refuse', (t) => expect(yesNo(t)).toBe(false))
-  it.each(['Oui mais pas Chrome.', 'Non, ferme Discord', 'Oui non', 'Annule le raccourci', 'Vas-y ferme Chrome', 'Ouvre Spotify', '', 'Confirme pas'])('« %s » n’est ni l’un ni l’autre', (t) => expect(yesNo(t)).toBeNull())
+  it.each(['Oui mais pas Chrome.', 'Non, ferme Discord', 'Oui non', 'Annule le raccourci', 'Vas-y ferme Chrome', 'Ouvre Spotify', '', 'Confirme pas', 'Allez-y.', 'Oui vas-y pas', 'Oui, vas-y mais sans Chrome'])('« %s » n’est ni l’un ni l’autre', (t) => expect(yesNo(t)).toBeNull())
 })
 
 describe('dans le panneau', () => {

@@ -4,7 +4,7 @@
 .assistant-mic:disabled { opacity: .45; cursor: default; }
 .assistant-mic svg { width: 20px; height: 20px; }
 /* Allumé, il se voit : vert, comme tout ce qui est en direct */
-.assistant-mic.is-on { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
+.assistant-mic.is-on, .assistant-mic.is-on:hover:not(:disabled) { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
 
 .hearing { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 40px; }
 .hearing > span:not(.voice-meter) { flex: 1; min-width: 0; }
@@ -23,7 +23,7 @@
 
 .voice-card .card-body > .row-buttons { align-items: center; margin-top: 14px; }
 .voice-card .settings-list { margin-top: 4px; }
-.voice-card .settings-list li { display: flex; }
+.voice-card .settings-list li { display: flex; border-bottom: 0; }
 .voice-card select.input { width: auto; max-width: min(100%, 280px); }
 .voice-key p { margin: 0 0 10px; }
 
