@@ -8,8 +8,8 @@
       "Parle-lui au micro, même en plein jeu avec un raccourci. Tes mots s’écrivent pendant que tu parles, et ta voix reste sur ton PC. À activer et à tester dans les Réglages.",
       "Rappels : « rappelle-moi de lancer le live à 20 h ». Hune te prévient à l’heure sous Windows, même en jeu. Tu peux aussi activer de petites notifications dans Hune, coupées au départ.",
       "Réglages réunis sur une page en 9 sections, et IA en ligne gratuite avec OpenRouter : ta clé est vérifiée dès que tu l’enregistres.",
-      "Ton PC et ton serveur Linux côte à côte dans Network. À relier dans Réglages, Comptes et services.",
-      "Température du processeur quand Windows la donne, et ces nouveautés à un clic sur le numéro de version, en haut.",
+      "Ton PC et ton serveur Linux côte à côte dans Network. À relier dans Réglages, Comptes et services. La température du processeur s’affiche aussi, quand Windows la donne.",
+      "Vignette par-dessus le jeu à ton goût : fond, opacité, taille, ta caméra et le chat où tu veux.",
       "Corrections : sauvegardes, fausses alertes de sécurité, annonce de live en double, exports d’Editor, panneau par-dessus le jeu qui disparaissait, Gaming lent à s’ouvrir."
     ],
     "en": [
@@ -18,8 +18,8 @@
       "Talk to it with your mic, even in the middle of a game with a shortcut. Your words show up as you speak, and your voice stays on your PC. Turn it on and test it in Settings.",
       "Reminders: “remind me to start the stream at 8pm”. Hune tells you on time in Windows, even in a game. You can also turn on small notifications in Hune, off by default.",
       "Settings gathered on one page with 9 sections, and free online AI with OpenRouter: your key is checked as soon as you save it.",
-      "Your PC and your Linux server side by side in Network. Link it in Settings, Accounts and services.",
-      "Processor temperature when Windows gives it, and this list one click away on the version number, at the top.",
+      "Your PC and your Linux server side by side in Network. Link it in Settings, Accounts and services. Processor temperature shows too, when Windows gives it.",
+      "Make the in-game overlay yours: background, opacity, size, your camera and the chat wherever you want.",
       "Fixes: backups, false security alerts, double stream announcement, Editor exports, in-game panel that disappeared, Gaming slow to open."
     ]
   },
