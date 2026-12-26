@@ -48,7 +48,7 @@ function Keyboard({ data, reload }: { data: ShortcutsOverview; reload: () => voi
     <Card anchor="shortcuts" title="Raccourcis clavier" className="shortcuts">
       <p>Garde les mains sur ton jeu : une touche change de scène ou coupe ton micro. Clique sur « Choisir », puis appuie sur les touches que tu veux.</p>
       {!data.keyboard && <p className="notice small">Les raccourcis clavier marchent quand Hune est ouvert sur un PC Windows.</p>}
-      {noScene && <p className="notice small">Ouvre OBS et branche-le dans l’onglet « Scènes OBS » : tes scènes et ton micro apparaîtront ici.</p>}
+      {noScene && <p className="notice small">Ouvre OBS et branche-le dans Studio, onglet « Scènes OBS » : tes scènes et ton micro apparaîtront ici.</p>}
       {data.keyboard && Object.keys(ideas).length > 0 && (
         <button type="button" className="button button-sm" disabled={save.busy} onClick={() => save.run(() => saveShortcuts(ideas))}>Choisir des touches pour moi</button>
       )}

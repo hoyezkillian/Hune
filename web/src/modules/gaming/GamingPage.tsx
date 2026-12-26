@@ -14,6 +14,7 @@ import { hoursOf } from './format'
 import { PanelCard } from '../panel/PanelCard'
 import { DealsCard } from './DealsCard'
 import { GamePanel } from './GamePanel'
+import { AISettingsCard } from './AISettingsCard'
 import { GamingSettingsCard } from './GamingSettingsCard'
 import { ResearchPanel } from './ResearchPanel'
 import { SessionsCard } from './SessionsCard'
@@ -78,7 +79,7 @@ export function GamingPage() {
       {isLive && !gm.steam.found && gm.steam.source === 'local' && !gm.settings.steamKey && (
         <p className="notice small">Steam est introuvable sur ce PC. Ouvre « Réglages » pour relier ton compte.</p>
       )}
-      {showSettings && <div className="mb"><GamingSettingsCard s={gm.settings} onSaved={() => { reload(); setTimeout(reload, 2000) }} /></div>}
+      {showSettings && <div className="stack mb"><GamingSettingsCard s={gm.settings} onSaved={() => { reload(); setTimeout(reload, 2000) }} /><AISettingsCard s={gm.settings} onSaved={reload} /></div>}
 
       <Tabs
         label="Parties de HUNE Gaming"

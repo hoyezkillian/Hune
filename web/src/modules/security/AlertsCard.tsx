@@ -11,10 +11,12 @@ import { useAlertSettings, type Run } from './useAlertSettings'
 // Où Hune prévient en cas de problème : le téléphone, réglé dans Réglages (PhoneCard), et,
 // pour ceux qui l'ont déjà, un salon Discord. Le webhook ne revient jamais en entier dans la page.
 
-export function AlertsCard() {
+/** `discordOnly` : à côté de la carte du téléphone (Réglages, premier lancement), elle ne le répète pas. */
+export function AlertsCard({ discordOnly = false }: { discordOnly?: boolean }) {
   const { s, setS, readError, msg, busy, run, setLevel } = useAlertSettings()
 
   if (!isLive) {
+    if (discordOnly) return null
     return (
       <Card anchor="alerts" title="Alertes" flush>
         <p className="empty muted small">Dans l’application, Hune te prévient sur ton téléphone en cas de problème.</p>
@@ -24,20 +26,20 @@ export function AlertsCard() {
   if (!s) return <Card anchor="alerts" title="Alertes" flush><p className="empty muted small">{readError ? 'Hune n’a pas pu lire ce réglage. Recharge la page.' : 'Lecture des réglages…'}</p></Card>
 
   const phone = s.phoneConfigured && s.phoneKinds.security
-  const on = phone || s.discordConfigured
-  const failing = Boolean((phone && s.phoneLastError) || s.lastError)
+  const on = (phone && !discordOnly) || s.discordConfigured
+  const failing = Boolean((phone && !discordOnly && s.phoneLastError) || s.lastError)
   return (
     <Card
-      anchor="alerts" title="Alertes" flush
-      action={<StatusDot status={on && !failing ? 'ok' : 'warning'} label={<span className="small">{on ? 'actives' : 'coupées'}</span>} />}
+      anchor="alerts" title={discordOnly ? 'Alertes sur Discord' : 'Alertes'} flush
+      action={(on || !discordOnly) && <StatusDot status={on && !failing ? 'ok' : 'warning'} label={<span className="small">{on ? 'actives' : 'coupées'}</span>} />}
     >
       <div className="alerts-form">
-        <div className="alerts-phone">
+        {!discordOnly && <div className="alerts-phone">
           <p className="small">{phone ? 'Ton téléphone reçoit les alertes.' : 'Un problème sur ton PC ? Sois prévenu sur ton téléphone.'}</p>
           <button type="button" className="button button-sm" onClick={() => goTo('settings', ['phone'])}>{s.phoneConfigured ? 'Régler' : 'Connecter mon téléphone'}</button>
-        </div>
+        </div>}
         <details className="howto" open={s.discordConfigured || undefined}>
-          <summary>Aussi sur Discord (facultatif)</summary>
+          <summary>{discordOnly ? 'Relier un salon (facultatif)' : 'Aussi sur Discord (facultatif)'}</summary>
           <div className="howto-body alerts-discord">
             <DiscordPart s={s} setS={setS} run={run} busy={busy} />
             {s.discordConfigured && <AlertLevel value={s.minSeverity} onChange={setLevel} busy={busy} />}

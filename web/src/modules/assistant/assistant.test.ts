@@ -92,6 +92,6 @@ describe('conversation avec une IA', () => {
     const resolve = vi.fn(() => [])
     sent.mockRejectedValueOnce(new Error('clé refusée'))
     c.consult('une question', null, resolve)
-    await vi.waitFor(() => expect(resolve).toHaveBeenCalledWith([{ command: 'gaming-setup' }]))
+    await vi.waitFor(() => expect(resolve).toHaveBeenCalledWith([{ command: 'ai-setup' }]))
   })
 })

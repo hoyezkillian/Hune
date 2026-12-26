@@ -316,5 +316,7 @@
   "Ton message n’est envoyé à personne{0}": "Your message isn’t sent to anyone{0}",
   "Programme inconnu": "Unknown program",
   "visible{0} depuis le réseau": "visible from the network",
-  "visible{0} du réseau": "visible from the network"
+  "visible{0} du réseau": "visible from the network",
+  "Alertes sur Discord": "Alerts on Discord",
+  "Relier un salon (facultatif)": "Link a channel (optional)"
 }

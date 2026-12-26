@@ -166,7 +166,7 @@ async function chat(question: string, resolve: Resolve) {
   } catch (e) {
     if (mine !== talk) return
     const lost = e instanceof TypeError // Hune est fermé ; sinon c'est l'IA qui refuse, et son réglage est à un clic
-    add({ kind: 'say', text: lost ? 'Hune ne répond pas. Est-il toujours ouvert ?' : (e as Error).message, entries: lost ? [] : resolve([{ command: 'gaming-setup' }]), failed: true })
+    add({ kind: 'say', text: lost ? 'Hune ne répond pas. Est-il toujours ouvert ?' : (e as Error).message, entries: lost ? [] : resolve([{ command: 'ai-setup' }]), failed: true })
     feel('sorry')
   }
   set({ thinking: false })

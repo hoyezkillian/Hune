@@ -70,7 +70,6 @@
   "Autre IA": "Another AI",
   "Réglages enregistrés.": "Settings saved.",
   "Clé retirée.": "Key removed.",
-  "Réglages Gaming": "Gaming settings",
   "(facultatif)": "(optional)",
   "Clé Steam": "Steam key",
   "réglée ·": "set ·",
@@ -214,5 +213,7 @@
   "Dans ton compte Mistral, rubrique Privacy, tu choisis si tes textes peuvent servir à entraîner son IA.": "In your Mistral account, under Privacy, you choose whether your texts can be used to train its AI.",
   "Hune ne propose plus Groq, car leur site refuse souvent les comptes. Si ta clé marche encore, tu peux la garder. Sinon, passe à OpenRouter, gratuite aussi.": "Hune no longer offers Groq, because their site often refuses accounts. If your key still works, you can keep it. Otherwise, switch to OpenRouter, also free.",
   "Mistral est devenue payante : sans crédits achetés chez eux, ta clé est refusée. Passe à OpenRouter, gratuite.": "Mistral now charges: without credits bought from them, your key is refused. Switch to OpenRouter, it’s free.",
-  "Colle ta clé pour changer d’IA. En attendant, rien ne change.": "Paste your key to change AI. Until then, nothing changes."
+  "Colle ta clé pour changer d’IA. En attendant, rien ne change.": "Paste your key to change AI. Until then, nothing changes.",
+  "Elle discute avec toi dans l’Assistant, écrit tes tutos et ton brief du matin. Tout le reste de Hune marche sans elle.": "It chats with you in the Assistant, and writes your guides and your morning brief. Everything else in Hune works without it.",
+  "Steam et YouTube": "Steam and YouTube"
 }
