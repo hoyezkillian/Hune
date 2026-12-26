@@ -20,6 +20,7 @@ const groups: { id: ShortcutGroup; title: string }[] = [
 
 const hints: Record<string, string> = {
   'panel:toggle': 'L’ouvre, ou te ramène au jeu.',
+  'voice:toggle': 'Allume le micro de l’Assistant, puis le coupe.',
   'live:stream': 'Le lance ou l’arrête. Appuie deux fois, pour éviter les accidents.',
   'live:record': 'Le lance ou l’arrête.',
   'tool:capture': 'Photographie l’écran où se trouve ta souris. Colle ensuite avec Ctrl+V.',

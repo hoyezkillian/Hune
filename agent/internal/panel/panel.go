@@ -50,8 +50,9 @@ func fraction(v float64) float64 {
 // États de la fenêtre.
 const (
 	stateClosed = "closed"
-	stateOpen   = "open" // on clique dedans
-	stateKept   = "kept" // posée par-dessus le jeu, les clics passent au travers
+	stateOpen   = "open"  // on clique dedans
+	stateKept   = "kept"  // posée par-dessus le jeu, les clics passent au travers
+	stateVoice  = "voice" // pareil, le temps d'une phrase dite au micro (package voice)
 )
 
 // event : ce que la fenêtre raconte à Hune.
@@ -66,7 +67,7 @@ type event struct {
 
 // order : ce que Hune demande à la fenêtre.
 type order struct {
-	Do       string    `json:"do,omitempty"` // toggle, open, close
+	Do       string    `json:"do,omitempty"` // toggle, open, close, voice
 	Settings *Settings `json:"settings,omitempty"`
 }
 
@@ -146,6 +147,13 @@ func (m *Module) Toggle() (string, error) {
 		return "refermé", nil
 	}
 	return "ouvert", nil
+}
+
+// ShowVoice montre ce que Hune entend et répond, sans prendre la main. Un panneau déjà affiché
+// reste tel quel ; sinon, la page le referme d'elle-même après la réponse.
+func (m *Module) ShowVoice() error {
+	_, err := m.do("voice")
+	return err
 }
 
 func (m *Module) do(what string) (was string, err error) {

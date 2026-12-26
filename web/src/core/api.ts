@@ -20,7 +20,8 @@ import type { ObsSource, ObsState } from './types'
 import { demoShortcuts } from './mockShortcuts'
 import type { ShortcutsOverview } from './types'
 import { demoPanel } from './mockPanel'
-import type { PanelNow, PanelOverview, PanelSettings } from './types'
+import type { PanelNow, PanelOverview, PanelSettings, VoiceModel, VoiceOverview, VoiceSettings, VoiceState } from './types'
+import { demoVoice } from './mockVoice'
 import { modeChoices, modesOverview } from './mockModes'
 import { demoReminders } from './mockReminders'
 import type { NoticeFeed, NoticeSettings, Reminder, Reminders } from './types'
@@ -468,7 +469,7 @@ export const closeCareApp = (name: string, force: boolean) => send<{ closed: boo
 export const restartComputer = () => send('POST', '/api/care/restart')
 export const shutdownComputer = () => send('POST', '/api/care/shutdown')
 /** Ouvre une page des Paramètres de Windows, parmi celles que l'agent connaît. */
-export const openWindowsSettings = (page: 'update' | 'printers') => send('POST', '/api/care/settings', { page })
+export const openWindowsSettings = (page: 'update' | 'printers' | 'microphone') => send('POST', '/api/care/settings', { page })
 
 // ── Outils ────────────────────────────────────────────────
 
@@ -584,6 +585,25 @@ export const pauseShortcuts = async (on: boolean) => { if (isLive) await send('P
 /** Fait une action de raccourci, et dit ce qui s'est passé */
 export const runShortcut = async (id: string) => (isLive ? (await send<{ message: string }>('POST', '/api/shortcuts/run', { id })).message : demoPanel.run(id))
 export const installDeckPlugin = () => send('POST', '/api/shortcuts/deck')
+
+// ── Parler à l'Assistant ──────────────────────────────────
+
+/** Attend une nouveauté depuis la version v (20 s au plus) */
+export const nextVoice = (v: number, client: string, front: boolean, signal: AbortSignal) =>
+  fetchJSON<VoiceState>(`/api/voice?v=${v}&client=${encodeURIComponent(client)}&front=${front ? 1 : 0}`, signal)
+export function useVoiceSettings() {
+  const live = usePolled<VoiceOverview>('/api/voice/settings', demoVoice.overview, 3_000)
+  const demo = useSyncExternalStore(demoVoice.subscribe, () => demoVoice.state)
+  return isLive ? live : { ...live, data: { ...demoVoice.overview, state: demo } }
+}
+export const saveVoice = async (change: Partial<Pick<VoiceSettings, 'on' | 'device' | 'sound'>>) => { if (isLive) await send('PUT', '/api/voice/settings', change); else demoVoice.save(change) }
+/** Télécharge ce qu'il faut pour ce modèle, puis active le micro */
+export const installVoice = async (model: VoiceModel) => { if (isLive) await send('POST', '/api/voice/install', { model }); else demoVoice.save({ on: true, model }) }
+/** Allume le micro, ou dit que la phrase est finie */
+export const toggleVoice = async (client: string) => { if (isLive) await send('POST', '/api/voice/toggle', { client }); else demoVoice.toggle(client) }
+export const cancelVoice = async () => { if (isLive) await send('POST', '/api/voice/cancel'); else demoVoice.cancel() }
+/** La phrase écrite, donnée une seule fois ; '' si elle n'est plus là */
+export const takeVoice = async (id: number, client: string) => (isLive ? (await send<{ text: string }>('POST', '/api/voice/take', { id, client })).text : demoVoice.take())
 
 // ── Panneau par-dessus le jeu ─────────────────────────────
 

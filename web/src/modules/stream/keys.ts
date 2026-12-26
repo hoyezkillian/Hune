@@ -39,6 +39,6 @@ export function suggestKeys(actions: ShortcutAction[]): Record<string, string> {
     if (a && !a.keys && !a.missing && !used.has(keys)) out[a.id] = keys
   }
   actions.filter((a) => a.group === 'scene').slice(0, 9).forEach((a, i) => give(a, `Ctrl+Shift+${i + 1}`))
-  give(actions.find((a) => a.mic), 'Ctrl+Alt+M')
+  give(actions.find((a) => a.group === 'sound' && a.mic), 'Ctrl+Alt+M')
   return out
 }

@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { usePanel } from '../../core/api'
 import { applyPrefs } from '../../core/prefs'
-import { tellHost, useHost } from './host'
+import { tellHost, useHost, type PanelState } from './host'
 import { Panel } from './Panel'
 
 export function PanelPage() {
@@ -33,7 +33,7 @@ export function PanelPage() {
   return <div ref={box}>{state !== 'closed' && <Shown state={state} minimized={minimized} />}</div>
 }
 
-function Shown({ state, minimized }: { state: 'open' | 'kept'; minimized: boolean }) {
+function Shown({ state, minimized }: { state: Exclude<PanelState, 'closed'>; minimized: boolean }) {
   const { data, reload } = usePanel()
   return <Panel state={state} minimized={minimized} settings={data?.settings ?? null} onSettings={reload} tell={tellHost} />
 }

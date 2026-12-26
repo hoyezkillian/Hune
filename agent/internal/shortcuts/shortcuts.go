@@ -27,7 +27,7 @@ type Action struct {
 	Group string `json:"group"` // panel, scene, sound, live, mode, tool
 	Label string `json:"label"`
 	On    bool   `json:"on"`  // scène affichée, son coupé, live ou enregistrement en cours
-	Mic   bool   `json:"mic"` // ce son est un micro (pour le dessin de la touche)
+	Mic   bool   `json:"mic"` // un micro (pour le dessin de la touche)
 }
 
 // Source : un module qui propose des actions.
@@ -213,6 +213,8 @@ func labelOf(id string) string {
 		return "Enregistrement"
 	case "live:replay":
 		return "Garder le moment"
+	case "voice:toggle":
+		return "Parler à Hune"
 	case "panel:toggle":
 		return "Panneau Hune"
 	case "mode:game":

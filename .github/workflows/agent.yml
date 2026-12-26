@@ -54,6 +54,10 @@ jobs:
           HUNE_SYSTEM_TESTS: '1'
       - run: go test -v ./internal/shortcuts
       - run: go test -v ./internal/panel ./internal/mixer
+      # Parler à l'Assistant : micro (la CI n'en a pas), puis le vrai Whisper téléchargé et essayé.
+      - run: go test -v ./internal/voice
+        env:
+          HUNE_TEST_TOOLS: ${{ runner.temp }}\voice
       # Rappels : la vraie carte affichée par-dessus un jeu, et son image à regarder.
       - run: go test -v ./internal/notices ./internal/reminders ./internal/tray
         env:

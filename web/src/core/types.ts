@@ -909,6 +909,30 @@ export interface ShortcutsOverview {
   deck: { app: boolean; connected: boolean; outdated: boolean }
 }
 
+// ── Parler à l'Assistant (agent/internal/voice) ──
+
+export interface VoiceState {
+  /** Change à chaque nouveauté */
+  v: number
+  /** Hune est ouvert sur ce PC Windows */
+  available: boolean
+  /** Activé et installé : prêt à écouter */
+  on: boolean
+  phase: 'idle' | 'installing' | 'listening' | 'writing'
+  step: string
+  progress: number
+  /** Force de la voix, de 0 à 1 */
+  level: number
+  id: number
+  /** La fenêtre qui aura la phrase */
+  target: string
+  ready: boolean
+  error: string
+}
+export type VoiceModel = 'precise' | 'fast'
+export interface VoiceSettings { on: boolean; model: VoiceModel; /** '' : celui de Windows */ device: string; sound: boolean }
+export interface VoiceOverview { state: VoiceState; settings: VoiceSettings; devices: string[] }
+
 // ── Sauvegarder et retrouver ses réglages (agent/internal/transfer) ──
 
 /** Le fichier .hune : la page n'en lit que les réglages d'affichage. */

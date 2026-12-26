@@ -25,6 +25,7 @@ import { PhoneCard } from '../phone/PhoneCard'
 import { ReportCard } from '../report/ReportCard'
 import { ShortcutsPanel } from '../stream/ShortcutsPanel'
 import { TransferCard } from '../transfer/TransferCard'
+import { VoiceCard } from '../voice/VoiceCard'
 import { AccountsSection } from './AccountsSection'
 import { ColorsCard } from './ColorsCard'
 import { Choice, Row } from './fields'
@@ -166,8 +167,12 @@ function Notifications() {
 
 function Intelligence() {
   const { data, reload } = useGaming()
-  if (!data) return <Card anchor="ai" title="Ton IA"><p className="muted small">Lecture des réglages…</p></Card>
-  return <AISettingsCard s={data.settings} onSaved={reload} />
+  return (
+    <>
+      {data ? <AISettingsCard s={data.settings} onSaved={reload} /> : <Card anchor="ai" title="Ton IA"><p className="muted small">Lecture des réglages…</p></Card>}
+      <VoiceCard />
+    </>
+  )
 }
 
 function Keys() {

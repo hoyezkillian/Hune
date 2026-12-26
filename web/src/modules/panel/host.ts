@@ -2,11 +2,12 @@
 // la page lui dit quand se fermer, se déplacer ou changer de hauteur ; elle répond par son état.
 import { useSyncExternalStore } from 'react'
 
-/** open : on clique dedans. kept : discret, les clics vont au jeu. closed : invisible. */
-export type PanelState = 'open' | 'kept' | 'closed'
+/** open : on clique dedans. kept : discret, les clics vont au jeu. voice : pareil,
+ *  le temps d'une phrase dite au micro. closed : invisible. */
+export type PanelState = 'open' | 'kept' | 'voice' | 'closed'
 export interface HostState { state: PanelState; minimized: boolean }
 
-type Say = 'ready' | 'close' | 'off' | 'drag' | `size:${number}`
+type Say = 'ready' | 'close' | 'off' | 'drag' | 'voice-end' | `size:${number}`
 interface WebView { postMessage: (message: string) => void }
 
 const webview = (globalThis as unknown as { chrome?: { webview?: WebView } }).chrome?.webview
@@ -17,7 +18,7 @@ export const tellHost = (message: Say) => webview?.postMessage(message)
 export function readHost(detail: unknown, before: HostState): HostState {
   const d = detail as Partial<HostState> | null
   const state = d?.state
-  if (state !== 'open' && state !== 'kept' && state !== 'closed') return before
+  if (state !== 'open' && state !== 'kept' && state !== 'voice' && state !== 'closed') return before
   return { state, minimized: d?.minimized === true }
 }
 

@@ -151,9 +151,35 @@ func TestRealPanel(t *testing.T) {
 		t.Fatal(msg, err)
 	}
 	wait(stateClosed)
+	time.Sleep(100 * time.Millisecond)
 	if windows.IsWindowVisible(h) {
 		t.Fatal("toujours visible")
 	}
+
+	// Une phrase au micro : visible sans gêner ni prendre la main, puis refermé par la page.
+	for len(seen) > 0 {
+		<-seen
+	}
+	before := windows.GetForegroundWindow()
+	if err := m.ShowVoice(); err != nil {
+		t.Fatal(err)
+	}
+	wait(stateVoice)
+	for got := ""; got != "voice visible"; { // l'annonce de la fermeture peut arriver juste avant
+		select {
+		case got = <-seen:
+		case <-time.After(10 * time.Second):
+			t.Fatal("la page n’a pas vu la phrase au micro")
+		}
+	}
+	time.Sleep(200 * time.Millisecond)
+	if !windows.IsWindowVisible(h) || hit() == h || windows.GetForegroundWindow() != before {
+		t.Fatal("la phrase au micro gêne le jeu")
+	}
+	if _, err := m.Toggle(); err != nil { // la touche du panneau l'ouvre pour cliquer dedans
+		t.Fatal(err)
+	}
+	wait(stateOpen)
 
 	// Hune s'arrête : sa fenêtre aussi.
 	m.proc.Stop()
