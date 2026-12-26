@@ -3,6 +3,7 @@
 // (« Lancer le live »…), le clavier reste dans la bulle, Échap quitte la visite.
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { closeMenuEditing } from '../../components/menuEditing'
+import { assistantItem } from '../../core/modules'
 import { showGuide } from './guide'
 import { placeBubble, visible, type Rect } from './place'
 import { SceneView } from './SceneView'
@@ -173,6 +174,9 @@ export function Tour({ steps }: { steps: TourStep[] }) {
         <div aria-live="polite">
           <h2 id="tour-title">{step.title}</h2>
           <p>{found && target.setup && step.setup ? step.setup.text : step.text}</p>
+          {step.say && !(found && target.setup) && (
+            <p className="tour-say">{assistantItem.icon}<span>{step.id === 'assistant' ? 'Essaie par exemple :' : 'Ou dis à l’Assistant :'} <b>{step.say}</b></span></p>
+          )}
         </div>
         <div className="tour-foot">
           <span className="tour-dots" role="img" aria-label={`Étape ${i + 1} sur ${steps.length}`}>

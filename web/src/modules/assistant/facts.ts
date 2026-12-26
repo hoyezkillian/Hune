@@ -164,6 +164,17 @@ const topics: Topic[] = [
       return { text: done ? `Ta dernière sauvegarde réussie est « ${done.name} », ${timeAgo(done.lastRun!)}.` : 'Tu n’as pas encore de sauvegarde réussie.', see: ['backups'] }
     },
   },
+  // Deux questions dont la réponse est une carte de Hune, pas une conversation avec l'IA.
+  {
+    fr: /^(?:a quoi (?:je|on) (?:joue|jouer|peux jouer|pourrais jouer)|je (?:joue|jouer) a quoi|(?:a )?quel jeu (?:lancer|jouer|je lance))(?: (?:ce soir|maintenant|aujourd hui))?$/,
+    en: /^(?:what|which game)(?: game)? (?:should|can|could|do) i play(?: tonight| now| today)?$/,
+    tell: () => ({ text: 'Dis combien de temps tu as juste ici, et je choisis dans tes jeux.', see: ['tonight'] }),
+  },
+  {
+    fr: /^(?:est ce que )?(?:c est|est ce) (?:une? )?(?:arnaque|fraude|faux message|message louche)$/,
+    en: /^is (?:this|it|that) (?:a )?(?:scam|fraud|fake|legit)$/,
+    tell: () => ({ text: 'Colle le message juste ici, avant de cliquer sur quoi que ce soit. Je te montre ce qui cloche.', see: ['scam'] }),
+  },
   {
     fr: /^(il est )?quelle heure|^on est quel jour|^(quel jour|quelle date)/,
     en: /^what (time|day|date)|^what s the (time|date)|^whats the (time|date)/,

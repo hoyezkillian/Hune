@@ -109,6 +109,7 @@ function StepContent({ step, status, twitch, gaming }: {
       return (
         <Card title="Ce que fait Hune">
           <ul className="setup-list">
+            <li><b>Assistant</b> : fait ce que tu lui demandes, avec tes mots.</li>
             <li><b>Tout ranger</b> : ferme ce qui traîne, et le rouvre quand tu veux.</li>
             <li><b>Mon PC</b> : trouve ce qui le ralentit et fait de la place.</li>
             <li><b>HUNE Security</b> : repère les arnaques et les risques sur ton PC.</li>

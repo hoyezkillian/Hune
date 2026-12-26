@@ -50,6 +50,7 @@ describe('facts', () => {
     ['Quand est ma dernière sauvegarde ?', 'When was my last backup?'],
     ['Quelle heure est-il ?', 'What time is it?'],
     ['Quelle est ma carte graphique ?', 'What’s my graphics card?'], ['Combien de RAM j’ai ?', 'How much RAM do I have?'], ['Quel est mon processeur ?', 'What is my processor?'],
+    ['À quoi je joue ce soir ?', 'What should I play tonight?'], ['C’est une arnaque ?', 'Is this a scam?'],
     ['Combien de viewers sur mon live ?', 'How many viewers do I have?'], ['C’est quand mon prochain live ?', 'When is my next stream?'], ['Quel est le titre de mon live ?', 'What is my stream title?'],
     ['Quelles sont mes scènes ?', 'What are my scenes?'], ['Quels sont mes objectifs ?', 'What are my goals?'], ['Combien d’heures j’ai joué à Elden Ring ?', 'How many hours have I played Elden Ring?'], ['Combien de temps j’ai joué cette semaine ?', 'How long did I play this week?'],
   ])('%s', (fr, en) => {
@@ -57,7 +58,7 @@ describe('facts', () => {
     expect(said).toBeTruthy()
     expect(tellFact(en, facts, 'en')?.text).toBe(said)
   })
-  it.each(['fais de la place', 'ouvre Chrome', 'c’est quoi les fps ?', 'sauvegarde mes photos'])('ne se mêle pas de : %s', (q) => expect(asksFact(q, 'fr')).toBe(false))
+  it.each(['fais de la place', 'ouvre Chrome', 'c’est quoi les fps ?', 'sauvegarde mes photos', 'à quoi je joue mal ?', 'c’est quoi une arnaque ?'])('ne se mêle pas de : %s', (q) => expect(asksFact(q, 'fr')).toBe(false))
   it.each(['make some space', 'open Chrome', 'what is a frame rate?', 'back up my photos'])('ni de : %s', (q) => expect(asksFact(q, 'en')).toBe(false))
   it('ne devine pas ce qui n’a pas été lu', () => expect(tellFact('Il me reste combien de place ?', { ...facts, metrics: null }, 'fr')).toBeNull())
   it('renvoie vers des endroits qui existent', () => {

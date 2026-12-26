@@ -39,3 +39,13 @@ export const Button = ({ x, y, w, children, pressed }: { x: number; y: number; w
     <g style={seen(!pressed, .7)}><text className="s-mid s-on-text" x={w / 2} y={16}>{children}</text></g>
   </g>
 )
+/** La hune de l'Assistant, avec ses yeux ; elle sourit une fois la demande faite */
+export const Hune = ({ happy }: { happy: boolean }) => (
+  <>
+    <Box x={26} y={0} w={8} h={12} r={3} c="s-on" />
+    <path className="s-on" d="M2 16H58L47.3 35.3H12.7Z" />
+    <Box x={26} y={39} w={8} h={32} r={3} c="s-on" />
+    <g style={seen(!happy)}><Box x={19.5} y={20.5} w={4.5} h={9} r={2.2} c="s-off" /><Box x={36} y={20.5} w={4.5} h={9} r={2.2} c="s-off" /></g>
+    <g style={seen(happy)}><path className="s-line" style={{ stroke: 'var(--panel-2)' }} d="M18.5 28Q22 22.5 25.5 28M34.5 28Q38 22.5 41.5 28" /></g>
+  </>
+)

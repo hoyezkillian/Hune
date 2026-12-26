@@ -2,13 +2,29 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { moduleIds, type ModuleId } from '../../core/menu'
-import { applyProfileLayout, defaultLayout, STORAGE_KEY } from '../overview/layout'
+import { homeOverview } from '../../core/mock'
+import { gamingOverview } from '../../core/mockGaming'
+import { liveOverview } from '../../core/mockLive'
+import { modeChoices, modesOverview } from '../../core/mockModes'
+import { demoObs } from '../../core/mockObs'
+import { demoPanel } from '../../core/mockPanel'
+import { demoTidy } from '../../core/mockTidy'
+import { defaultPrefs } from '../../core/prefs'
+import { asksFact } from '../assistant/facts'
+import { applyProfileLayout, defaultBoard, defaultLayout, STORAGE_KEY } from '../overview/layout'
+import { understand, type AskContext } from '../search/asks'
+import { understandEnglish } from '../search/english'
 import { placeBubble, visible } from './place'
 import { hiddenFor, layoutFor, profileOf, profileIds, profiles, savedProfile, saveProfile } from './profiles'
 import { scenes } from './scenes'
 import { allSteps, stepsFor } from './tourSteps'
 
 const sources = Object.values(import.meta.glob<string>('../**/*.tsx', { query: '?raw', import: 'default', eager: true })).join('\n')
+
+const context: AskContext = {
+  modes: modesOverview, choices: modeChoices, obs: demoObs.state, live: liveOverview, backups: homeOverview.backups, games: gamingOverview.library, now: demoPanel.now, panel: true,
+  tidy: demoTidy.state, look: { prefs: { ...defaultPrefs }, theme: 'dark', board: defaultBoard() },
+}
 
 const store = () => {
   const m = new Map<string, string>()
@@ -57,7 +73,25 @@ describe('visite guidée', () => {
   })
 
   it('saute une page retirée du menu', () => {
-    expect(stepsFor('games', ['gaming']).map((s) => s.id)).toEqual(['menu', 'ask', 'gameMode', 'yours', 'settings'])
+    expect(stepsFor('games', ['gaming']).map((s) => s.id)).toEqual(['menu', 'assistant', 'gameMode', 'yours', 'settings'])
+  })
+
+  it('présente l’Assistant dans chaque visite, en 7 étapes au plus', () => {
+    for (const id of profileIds) {
+      const steps = stepsFor(id)
+      expect(steps.length).toBeLessThanOrEqual(7)
+      expect(steps[1].id).toBe('assistant')
+      for (const s of steps.slice(1)) expect(s.say, s.id).toBeTruthy()
+    }
+  })
+
+  it('ne souffle à la personne que des phrases que l’Assistant comprend, dans les deux langues', () => {
+    const en: Record<string, string> = Object.assign({}, ...Object.values(import.meta.glob('../../i18n/en/*.json', { import: 'default', eager: true })))
+    for (const say of new Set(profileIds.flatMap((p) => stepsFor(p).flatMap((s) => s.say ?? [])))) {
+      expect(understand(say, context).asks.length === 1 || asksFact(say, 'fr'), say).toBe(true)
+      expect(en[say], say).toBeTruthy()
+      expect(understandEnglish(en[say], context).asks.length === 1 || asksFact(en[say], 'en'), en[say]).toBe(true)
+    }
   })
 
   it('vise des cartes qui existent encore', () => {

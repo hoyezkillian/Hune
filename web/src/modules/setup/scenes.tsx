@@ -4,7 +4,7 @@
 // `draw(s)` donne l'image de l'instant `s` ; la dernière est celle qu'on voit sans animation.
 import type { ReactNode } from 'react'
 import type { ProfileId } from './profiles'
-import { Box, Button, Check, Cursor, Glass, Hills, Pad, Pause, Person, Play, Win } from './sceneParts'
+import { Box, Button, Check, Cursor, Glass, Hills, Hune, Pad, Pause, Person, Play, Win } from './sceneParts'
 import { at, seen } from './sceneStyle'
 import type { StopId } from './tourSteps'
 
@@ -41,20 +41,29 @@ export const scenes: Record<StopId, Scene> = {
       )
     },
   },
-  ask: {
-    steps: 4,
-    draw: (s) => (
-      <>
-        <Box x={20} y={16} w={260} h={32} r={10} />
-        <g style={at(32, 25)}><Glass /></g>
-        <text x={56} y={36}>{s === 0 ? '' : s === 1 ? 'mon pc' : 'mon pc rame'}<tspan style={seen(s < 3)}>|</tspan></text>
-        <g style={{ ...at(0, s >= 3 ? 0 : -8), ...seen(s >= 3) }}>
-          <Box x={20} y={58} w={260} h={40} r={10} c="s-on" />
-          <text className="s-on-text" x={34} y={82}>Trouver ce qui le ralentit</text>
-          <path className="s-line" style={{ stroke: 'var(--panel)' }} d="M254 78H266M261 73L266 78L261 83" />
-        </g>
-      </>
-    ),
+  assistant: {
+    steps: 5,
+    draw: (s) => {
+      const sent = s >= 3
+      return (
+        <>
+          <g style={at(20, 26)}><Hune happy={s >= 4} /></g>
+          <path className="s-dash" d="M10 98H90" />
+          <Box x={104} y={78} w={184} h={28} r={9} />
+          <circle className="s-soft" cx={272} cy={92} r={8} />
+          <path className="s-line" d="M272 96V88.5M269 91L272 88L275 91" />
+          <g style={{ ...at(0, sent ? -68 : 0), ...seen(s >= 1) }}>
+            <g style={seen(sent)}><Box x={180} y={80} w={108} h={24} r={9} c="s-soft" /></g>
+            <g style={at(sent ? 191 : 116, 96)}><text x={0} y={0}>{s === 1 ? 'Range' : 'Range tout'}</text></g>
+          </g>
+          <g style={{ ...at(104, s >= 4 ? 43 : 51), ...seen(s >= 4) }}>
+            <Box x={0} y={0} w={130} h={28} r={9} c="s-on" />
+            <g style={at(13, 10)}><path className="s-line" style={{ stroke: 'var(--panel)' }} d="M0 4L3.5 7.5L10 0" /></g>
+            <text className="s-on-text" x={32} y={18}>Tout est rangé</text>
+          </g>
+        </>
+      )
+    },
   },
   tonight: {
     steps: 4,
