@@ -1,21 +1,12 @@
 // Composants d'interface de l'outil : mélange de la DA d'Hermes (cartes arrondies, en-tête daté)
 // et de celle du portfolio (couleurs, accent vert, touches de terminal).
-import { useContext, useEffect, useState, type ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { levelFor } from '../core/format'
 import type { Term } from '../core/glossary'
 import type { Status } from '../core/types'
 import { CardLook } from './cardLook'
 import { Help } from './Help'
-
-/** Heure qui avance toute seule */
-function useNow(intervalMs = 15_000) {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), intervalMs)
-    return () => clearInterval(id)
-  }, [intervalMs])
-  return now
-}
+import { useNow } from './useNow'
 
 /** Haut de page : le titre et ce qu'on y gagne à gauche ; l'heure, la date et les réglages de la page à droite */
 export function PageHero({ title, who, intro, aside }: { title: string; who?: string; intro?: string; aside?: ReactNode }) {

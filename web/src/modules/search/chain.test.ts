@@ -30,6 +30,9 @@ describe('plusieurs demandes', () => {
     expect(mixed[0].confirm).toBeTruthy()
     expect(inside(chain('hide my webcam and set a green background', c, understandEnglish, toFrench).asks)).toEqual(['ask-item-show', 'ask-look-colors'])
     expect(inside(chain('note que je dois appeler Léa et ferme Chrome', c, understand).asks)).toEqual(['ask-memo'])
+    // Un rappel aussi, sauf si un ordre suit.
+    expect(inside(chain('rappelle-moi à 20 h de fermer Chrome et lancer OBS', c, understand).asks)).toEqual(['ask-remind'])
+    expect(inside(chain('rappelle-moi de lancer le live à 20 h et ferme Chrome', c, understand).asks)).toEqual(['ask-remind', 'ask-apps'])
   })
 
 

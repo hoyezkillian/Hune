@@ -1,9 +1,9 @@
 // Tout ce que Hune peut faire ou montrer en ce moment. Partagé par la recherche Ctrl+K et la page Assistant.
 import type { ReactNode } from 'react'
-import { IconArchive, IconBolt, IconBroom, IconGamepad, IconGear, IconGrid, IconHelp, IconLookout, IconScissors, IconServer, IconShield, IconSliders, IconSun, IconTwitch, IconWrench } from '../../components/icons'
+import { IconArchive, IconBell, IconBolt, IconBroom, IconGamepad, IconGear, IconGrid, IconHelp, IconLookout, IconScissors, IconServer, IconShield, IconSliders, IconSun, IconTwitch, IconWrench } from '../../components/icons'
 import { editMenu } from '../../components/menuEditing'
 import { useTheme } from '../../components/theme'
-import { isLive, runBackup, useAppsWhen, useGaming, useHome, useLive, useModes, useObs, usePanel, useSoundWhen, useTidy, useTwitch } from '../../core/api'
+import { isLive, runBackup, useAppsWhen, useGaming, useHome, useLive, useModes, useObs, usePanel, useReminders, useSoundWhen, useTidy, useTwitch } from '../../core/api'
 import { selectGame } from '../../core/goto'
 import type { ModuleId } from '../../core/menu'
 import { setPrefs, usePrefs } from '../../core/prefs'
@@ -19,7 +19,7 @@ import { search } from './match'
 
 export const icons: Record<IconName, ReactNode> = {
   grid: <IconGrid />, shield: <IconShield />, server: <IconServer />, broom: <IconBroom />, twitch: <IconTwitch />, gamepad: <IconGamepad />,
-  scissors: <IconScissors />, gear: <IconGear />, sliders: <IconSliders />, theme: <IconSun />, archive: <IconArchive />, bolt: <IconBolt />, help: <IconHelp />, lookout: <IconLookout />, wrench: <IconWrench />,
+  scissors: <IconScissors />, gear: <IconGear />, sliders: <IconSliders />, theme: <IconSun />, archive: <IconArchive />, bolt: <IconBolt />, help: <IconHelp />, lookout: <IconLookout />, wrench: <IconWrench />, bell: <IconBell />,
 }
 
 /** Une ligne de résultat : une commande du catalogue, un jeu ou une sauvegarde de l'utilisateur */
@@ -81,6 +81,7 @@ export function useAbilities(text: string, appsWanted: boolean) {
   const obs = useObs()
   const tidy = useTidy()
   const twitch = useTwitch(0)
+  const reminders = useReminders(0)
   const games = gaming.data?.library ?? []
   const jobs = home.data?.backups ?? []
 
@@ -101,11 +102,11 @@ export function useAbilities(text: string, appsWanted: boolean) {
   const settings = gaming.data?.settings
   /** L'IA réglée dans HUNE Gaming. `to` : chez qui partent les phrases, null si elle tourne sur ce PC */
   const ai = { ready: settings?.aiReady ?? false, to: settings ? recipient(settings.aiKind, settings.aiBaseUrl) : null }
-  const context: AskContext = { modes: modes.data, choices: apps.data, obs: obs.data, live: live.data, backups: jobs, games, now: sound, panel: panel.data?.available ?? false, tidy: tidy.data, twitch: twitch.data, goals: gaming.data?.goals ?? [], look: readLook(), ai }
+  const context: AskContext = { modes: modes.data, choices: apps.data, obs: obs.data, live: live.data, backups: jobs, games, now: sound, panel: panel.data?.available ?? false, tidy: tidy.data, twitch: twitch.data, goals: gaming.data?.goals ?? [], reminders: reminders.data, look: readLook(), ai }
   return {
     entries, context, apps,
     /** Chaque module a répondu, ou échoué : la phrase peut être lue */
-    settled: [gaming, home, panel, modes, live, obs, tidy, twitch].every((r) => r.data !== null || r.error !== null) && (!appsWanted || apps.data !== null || apps.failed) && (!speaksOfSound(text) || sound !== null),
+    settled: [gaming, home, panel, modes, live, obs, tidy, twitch, reminders].every((r) => r.data !== null || r.error !== null) && (!appsWanted || apps.data !== null || apps.failed) && (!speaksOfSound(text) || sound !== null),
     ai,
   }
 }

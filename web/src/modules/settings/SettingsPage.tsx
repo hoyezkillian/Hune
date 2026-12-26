@@ -19,6 +19,8 @@ import { PanelCard } from '../panel/PanelCard'
 import { AlertsCard } from '../security/AlertsCard'
 import { ElevateButton } from '../security/ElevateButton'
 import { showGuide } from '../setup/guide'
+import { PopupsCard } from '../notices/PopupsCard'
+import { RemindersCard } from '../reminders/RemindersCard'
 import { PhoneCard } from '../phone/PhoneCard'
 import { ReportCard } from '../report/ReportCard'
 import { ShortcutsPanel } from '../stream/ShortcutsPanel'
@@ -151,6 +153,8 @@ function Notifications() {
   const { data, reload } = useBrief()
   return (
     <>
+      <RemindersCard settings />
+      <PopupsCard />
       <PhoneCard />
       <AlertsCard discordOnly />
       <Card title="Brief du matin" action={<button type="button" className="linklike" onClick={() => goTo('overview', ['brief'])}>Le lire</button>}>

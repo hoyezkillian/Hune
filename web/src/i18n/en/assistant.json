@@ -79,6 +79,7 @@
   "Ces deux dernières semaines, tu as joué {0} : {1}.": "In the last two weeks, you played for {0}: {1}.",
   "Dis combien de temps tu as juste ici, et je choisis dans tes jeux.": "Tell me how much time you have right here, and I’ll pick from your games.",
   "Colle le message juste ici, avant de cliquer sur quoi que ce soit. Je te montre ce qui cloche.": "Paste the message right here, before you click anything. I’ll show you what looks wrong.",
+  "Rappelle-moi de lancer le live à 20 h": "Remind me to start the stream at 8pm",
   "Aucun serveur n’est affiché dans Hune. Tu peux le relier dans les réglages.": "No server is shown in Hune. You can link yours in the settings.",
   "{0} ne répond pas. Est-il allumé, et sur le même réseau que ce PC ?": "{0} is not answering. Is it on, and on the same network as this PC?",
   "{0} Processeur à {1} %, mémoire à {2} %.{3} Allumé depuis {4}.": "{0} Processor at {1}%, memory at {2}%.{3} On for {4}.",

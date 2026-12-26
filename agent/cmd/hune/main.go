@@ -69,7 +69,9 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/launcher"
 	"github.com/hoyezkillian/hune/agent/internal/live"
 	"github.com/hoyezkillian/hune/agent/internal/modes"
+	"github.com/hoyezkillian/hune/agent/internal/notices"
 	"github.com/hoyezkillian/hune/agent/internal/panel"
+	"github.com/hoyezkillian/hune/agent/internal/reminders"
 	"github.com/hoyezkillian/hune/agent/internal/safefile"
 	"github.com/hoyezkillian/hune/agent/internal/savings"
 	"github.com/hoyezkillian/hune/agent/internal/scam"
@@ -197,6 +199,10 @@ func main() {
 	sec := security.NewCollector(5*time.Second, 30*time.Second)
 	go sec.Run(ctx)
 
+	// Petites notifications dans la page de Hune, et notifications Windows (notices.go).
+	noticesMod := notices.New(filepath.Join(dataDir, "notices.json"))
+	noticesMod.Toast = tray.Notify
+
 	// Historique (SQLite) et alertes Discord, rangés à côté du jeton.
 	notifier, err := alerts.New(filepath.Join(dataDir, "config.json"), sec.Report().MachineID)
 	if err != nil {
@@ -213,6 +219,7 @@ func main() {
 		go func() {
 			time.Sleep(3 * time.Second) // laisser le collecteur faire son premier relevé
 			history.Record(ctx, store, sec, 30*time.Second, func(added []security.Event) {
+				noticeAlerts(noticesMod, added)
 				notifier.Notify(ctx, added)
 			})
 		}()
@@ -231,6 +238,7 @@ func main() {
 			return
 		}
 		if len(added) > 0 {
+			noticeAlerts(noticesMod, added)
 			notifier.Notify(ctx, added)
 		}
 	}
@@ -299,6 +307,16 @@ func main() {
 		return mt.CPUPercent, ram
 	})
 
+	// Rappels : prévenus à l'heure, même en jeu et même si la page est fermée.
+	remindersMod := reminders.New(filepath.Join(dataDir, "reminders.json"))
+	noticesMod.Pinned = pinnedReminders(remindersMod)
+	noticesMod.Playing = func(ctx context.Context) bool { return len(gamingMod.CurrentExes(ctx)) > 0 }
+	remindersMod.OnRing = ringReminder(ctx, noticesMod, func() { savingsMod.Done("reminder") })
+	remindersMod.Try = func(game bool) {
+		noticesMod.Try(i18n.T("Rappel"), i18n.T("C’est un essai : tes rappels arriveront comme ça."), game)
+	}
+	go remindersMod.Run(ctx)
+
 	// Brief du matin : le point sur tous les modules, chaque jour à l'heure choisie.
 	briefMod := brief.New(filepath.Join(dataDir, "brief.json"),
 		briefSources{collector: collector, sec: sec, store: store, home: homeMod, twitch: twitchMod, gaming: gamingMod}.gather,
@@ -338,7 +356,9 @@ func main() {
 	// Outils : compresser, convertir, PDF, vidéo par son lien, capture d'écran, rangement.
 	// ffmpeg et yt-dlp sont ceux de HUNE Editor.
 	toolboxMod := toolbox.New(dataDir, toolbox.Deps{Tool: editorMod.Tool, Local: !passwordMode})
-	toolboxMod.OnDone = countToolbox(savingsMod)
+	toolDone := noticeTask(noticesMod)
+	countTool := countToolbox(savingsMod)
+	toolboxMod.OnDone = func(kind string) { countTool(kind); toolDone(kind) }
 
 	// Parler à l'Assistant : Whisper, déjà utilisé par les sous-titres de l'éditeur, écrit la phrase sur ce PC.
 	voiceMod := voice.New(filepath.Join(dataDir, "voice.json"), voiceDeps(!passwordMode, editorMod, panelMod, liveMod, modesMod))
@@ -366,9 +386,11 @@ func main() {
 	uploadToPhone := phoneUpload(ctx, notifier)
 	editorMod.OnUpload = func(r editor.UploadResult) {
 		uploadToPhone(r)
+		noticeUpload(noticesMod, r)
 		countUpload(savingsMod, r)
 	}
-	editorMod.OnDone = countEditor(savingsMod)
+	countEdit := countEditor(savingsMod)
+	editorMod.OnDone = func(kind string) { countEdit(kind); toolDone(kind) }
 	go liveMod.Run(ctx) // après OnStart
 	toPhone := phoneChat(ctx, notifier)
 	twitchMod.OnMessage = func(c twitch.ChatMessage) {
@@ -445,7 +467,7 @@ func main() {
 			History:        hist,
 			Alerts:         notifier,
 			Server:         serverMod,
-			Modules:        []api.Module{i18n.Module{Dir: dataDir}, homeMod, serverMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, voiceMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, transferMod, autostart.New(startupVersion), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
+			Modules:        []api.Module{i18n.Module{Dir: dataDir}, noticesMod, remindersMod, homeMod, serverMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, voiceMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, transferMod, autostart.New(startupVersion), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
 			Watch:          savingsMod.Watch(savingsRules(func() bool { return twitchMod.LiveNow() != nil })),
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)

@@ -349,7 +349,7 @@ const moduleLabels: Record<ModuleId, string> = { tidy: 'Tout ranger', care: 'Mon
 const HOME = /\b(?:vue d ensemble|vue ensemble|page d accueil|accueil|tableau de bord|overview|home page|homepage|home screen)\b/
 const BLOCK = words('bloc blocs widget widgets carte cartes block blocks card cards')
 const blockWords: [WidgetId, RegExp][] = [
-  ['clock', /\b(?:horloge|heure|clock)\b/], ['note', /\b(?:pense bete|bloc notes?|memo|sticky note|note)\b/], ['links', /\b(?:mes liens|my links|liens|links)\b/], ['brief', /\b(?:brief|resume)(?: (?:du matin|matin))?\b|\bmorning brief\b/],
+  ['clock', /\b(?:horloge|heure|clock)\b/], ['note', /\b(?:pense bete|bloc notes?|memo|sticky note|note)\b/], ['reminders', /\b(?:(?:mes |my )?(?:rappels?|reminders?))\b/], ['links', /\b(?:mes liens|my links|liens|links)\b/], ['brief', /\b(?:brief|resume)(?: (?:du matin|matin))?\b|\bmorning brief\b/],
   ['todo', /\b(?:a traiter|to do|todo)\b/], ['alerts', /\b(?:alertes(?: recentes)?|recent alerts|alerts)\b/], ['risk', /\b(?:score de risque|score|risque|risk score|risk)\b/], ['disks', /\b(?:espace disque|disques?|stockage|disk space|disks?|storage)\b/],
   ['savings', /\b(?:tu as economise|economies|economise|savings)\b/], ['scam', /\b(?:arnaques?|scams?)\b/], ['start', /\b(?:par ou commencer|commencer|where to start|getting started)\b/], ['backups', /\b(?:sauvegardes?|backups?)\b/],
   ['shortcuts', /\b(?:raccourcis|shortcuts)\b/], ['machines', /\b(?:machines?)\b/], ['live', /\b(?:stream|live|studio)\b/], ['gaming', /\b(?:semaine de jeu|temps de jeu|gaming|jeux|games)\b/], ['modes', /\bmodes?\b/], ['tidy', /\b(?:tout ranger|ranger|tidy up|tidy)\b/],

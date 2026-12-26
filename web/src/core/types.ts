@@ -3,6 +3,18 @@
 
 export type Status = 'ok' | 'warning' | 'critical'
 
+/** Un rappel à venir. repeat : '' une seule fois, 'day' tous les jours, 'week' toutes les semaines */
+export interface Reminder { id: string; text: string; at: string; repeat: '' | 'day' | 'week' }
+/** Un rappel qui a sonné et attend une réponse */
+export interface RungReminder { id: string; text: string; at: string; rangAt: string }
+export interface Reminders { reminders: Reminder[]; rung: RungReminder[] }
+
+/** Une petite notification envoyée par Hune (agent/internal/notices) */
+export interface Notice { id: number; kind: 'reminder' | 'alert' | 'task'; tone?: 'warning' | 'critical'; title: string; text?: string; route?: string; anchor?: string; ref?: string; at: string }
+export interface NoticeFeed { last: number; notices: Notice[]; pinned: Notice[] }
+/** Notifications hors de Hune. available : sur un PC Windows */
+export interface NoticeSettings { windows: boolean; game: boolean; sound: boolean }
+
 export interface Machine {
   id: string
   name: string

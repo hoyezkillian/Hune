@@ -51,6 +51,7 @@ var Actions = map[string]Action{
 	"firewall":       {App, "Pare-feu Windows", "protection réglée"},
 	"achievements":   {App, "Steam", "succès consultés"},
 	"note":           {App, "Bloc-notes", "note ou idée gardée"},
+	"reminder":       {App, "Horloge", "rappel à l’heure"},
 	"twitch-channel": {Tab, "Twitch", "titre et catégorie changés"},
 	"twitch-chat":    {Tab, "Twitch", "chat suivi en live"},
 	"plan":           {Tab, "Agenda en ligne", "live ajouté au planning"},

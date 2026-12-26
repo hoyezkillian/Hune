@@ -31,6 +31,7 @@ describe('dans le panneau', () => {
     expect(fromHere(ask({ kind: 'volume' }), true)).not.toBeNull()
     expect(fromHere(ask({ kind: 'look' }), true)).toBeNull()
     expect(fromHere(ask({ kind: 'deed', deed: { do: 'memo' } }), true)).toBeNull()
+    expect(fromHere(ask({ kind: 'deed', deed: { do: 'remind' } }), true)).not.toBeNull()
     expect(fromHere(ask({ kind: 'look' }), false)).not.toBeNull()
   })
   it('annonce la partie laissée de côté', () => {

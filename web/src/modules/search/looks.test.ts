@@ -83,6 +83,7 @@ describe('l’allure de Hune', () => {
     const has = (l: Look | null, w: string) => l?.board.widgets.some((x) => x.id === w)
     expect(has(after('ajoute l’horloge à l’accueil'), 'clock')).toBe(true)
     expect(has(after('add the clock to the home page'), 'clock')).toBe(true)
+    expect(has(after('ajoute le bloc rappels à la vue d’ensemble'), 'reminders')).toBe(true)
     const with3 = after('mets l’accueil sur 3 colonnes')!
     expect(with3.board.cols).toBe(3)
     const shown = now.board.widgets[0].id

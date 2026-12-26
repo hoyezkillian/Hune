@@ -1,0 +1,39 @@
+/* Petites notifications : en bas à droite par défaut, au-dessus de la page, sans jamais la bloquer. */
+.popups { --gap: 16px; position: fixed; z-index: 45; display: flex; flex-direction: column; gap: 10px; width: min(340px, calc(100vw - 2 * var(--gap))); pointer-events: none; }
+.popups.is-br, .popups.is-tr { right: var(--gap); }
+.popups.is-bl { left: calc(var(--side, 0px) + var(--gap)); }
+.popups.is-br, .popups.is-bl { bottom: var(--gap); }
+/* Assistant : jamais sur le champ où l'on écrit, ni sur son bouton d'envoi. */
+@media (min-width: 761px) { .popups.is-raised:not(.is-tr) { bottom: calc(118px * var(--text-zoom, 1)); } }
+.popups.is-tr { top: calc(var(--gap) + var(--bar)); flex-direction: column-reverse; justify-content: flex-end; }
+/* Le live en petit est déjà dans ce coin : elles passent de l'autre côté. */
+:root:has(.mini-live.is-br) .popups.is-br, :root:has(.mini-live.is-tr) .popups.is-tr { right: auto; left: calc(var(--side, 0px) + var(--gap)); }
+:root:has(.mini-live.is-bl) .popups.is-bl { left: auto; right: var(--gap); }
+
+.popup { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel-2); color: var(--fg); box-shadow: 0 14px 38px rgb(0 0 0 / .35); pointer-events: auto; animation: popup-in .22s ease-out; }
+.popup.is-warning { border-left: 3px solid var(--warn); }
+.popup.is-critical { border-left: 3px solid var(--crit); }
+.popup.is-reminder { grid-template-columns: auto minmax(0, 1fr); }
+.popup-icon { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--rule); border-radius: 9px; background: var(--panel); }
+.popup-text { display: grid; align-content: start; gap: 3px; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; }
+.popup-text b { font-size: 15px; }
+.popup-text span { max-height: 6em; overflow: hidden; color: var(--dim); white-space: pre-line; }
+.popup > .icon-button { align-self: start; margin: -4px -6px 0 0; }
+.popup > .row-buttons, .popup > p { grid-column: 1 / -1; margin: 0; }
+.popup-more { display: block; padding: 9px 16px; font: 500 13.5px var(--sans); text-align: center; cursor: pointer; }
+@keyframes popup-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .popup { animation: none; } }
+:root[data-motion="off"] .popup { animation: none; }
+
+/* Sur téléphone, le bas de l'écran sert à écrire et à appuyer : elles se rangent en haut. */
+@media (max-width: 760px) {
+  .popups:is(.is-br, .is-bl, .is-tr) { --gap: 10px; inset: 112px var(--gap) auto; width: auto; flex-direction: column-reverse; }
+}
+
+.popup-more { order: 1; }
+.popups.is-tr .popup-more { order: -1; }
+@media (max-width: 760px) { .popups .popup-more { order: -1; } }
+
+/* Réglages */
+.popup-kinds legend { padding: 0; margin-bottom: 8px; }
+.popup-kinds { display: grid; gap: 10px; margin: 0 0 14px; padding: 0; border: 0; }

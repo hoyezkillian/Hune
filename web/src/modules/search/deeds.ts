@@ -8,15 +8,17 @@
 //  - ce qui supprime, bloque ou envoie quelque chose ailleurs porte un `confirm` ;
 //  - ce qui affaiblirait la protection du PC (couper le pare-feu) n'est jamais proposé.
 import type { Route } from '../../App'
-import type { BackupInput, ModeId, ModeItem, ModeProgram, ObsKind, PanelSettings, ShortcutAction } from '../../core/types'
+import type { BackupInput, ModeId, ModeItem, ModeProgram, ObsKind, PanelSettings, Reminder, ShortcutAction } from '../../core/types'
 import { isIp } from '../actions/actions'
 import { modeInfo } from '../modes/modes'
 import { siteAddress, siteName } from '../overview/siteLinks'
+import { dayText, repeatText } from '../reminders/when'
 import type { Corner } from '../stream/mini'
 import type { Ask, AskContext, Understood } from './asks'
 import type { IconName } from './commands'
 import { readLive } from './liveDetails'
 import { tokenize } from './match'
+import { readReminder } from './reminders'
 import { readLength, readTime, readWhen } from './when'
 import { any, BIGGER, forbids, level, list, named, OFF, ON, said, sceneIn, sites, SMALLER, words } from './words'
 
@@ -51,6 +53,7 @@ export type Deed =
   | { do: 'deals' } | { do: 'goal'; appId: number; game: string; title: string; hours: number }
   | { do: 'goal-done'; id: string; title: string }
   | { do: 'vod' }
+  | { do: 'remind'; text: string; at: Date; repeat: Reminder['repeat'] } | { do: 'remind-list' } | { do: 'remind-remove'; id: string; text: string } | { do: 'remind-clear' }
   | { do: 'memo'; text: string } | { do: 'memo-read' } | { do: 'memo-clear' }
   | { do: 'link-add'; url: string } | { do: 'link-remove'; url: string }
 
@@ -59,8 +62,10 @@ type PhoneKind = 'security' | 'live' | 'upload' | 'chat'
 const NOW = 'Tout de suite'
 const make = (id: string, title: string, sub: string, icon: IconName, deed: Deed, more: Pick<Ask, 'confirm' | 'replaces'> = {}): Ask =>
   ({ id: `ask-${id}`, title, sub, icon, job: { kind: 'deed', deed }, ...more })
-/** Ce qui se fait dans la page elle-même : pareil en démo que dans l'appli. */
-export const inPage: Deed['do'][] = ['go', 'tour', 'edit-menu', 'memo', 'memo-read', 'memo-clear', 'link-add', 'link-remove', 'mini']
+/** Gardé par la page elle-même : le panneau par-dessus le jeu, qui a la sienne, ne peut pas le faire. */
+export const ownPage: Deed['do'][] = ['go', 'tour', 'edit-menu', 'memo', 'memo-read', 'memo-clear', 'link-add', 'link-remove', 'mini']
+/** Ce qui se fait en démo comme dans l'appli */
+export const inPage: Deed['do'][] = [...ownPage, 'remind', 'remind-list', 'remind-remove', 'remind-clear']
 const sure = (step: string, button: string, more: { danger?: boolean; warning?: string } = {}): Pick<Ask, 'confirm'> => ({ confirm: { steps: [step], close: [], button, ...more } })
 const one = (ask: Ask): Understood => ({ asks: [ask] })
 const note = (text: string): Understood => ({ asks: [], note: text })
@@ -78,6 +83,27 @@ type Reader = (raw: string, ctx: AskContext) => Understood | null
 
 // ── Texte dicté : lu avant les mots interdits, car il peut contenir « pas » ou « jamais » ──
 
+const reminders: Reader = (raw, ctx) => {
+  const now = ctx.today ?? new Date()
+  const r = readReminder(raw, now, ctx.reminders)
+  switch (r?.kind) {
+    case undefined: return null
+    case 'add': {
+      const when = [dayText(r.at, now), repeatText(r.repeat, r.at)].filter(Boolean).join(' · ')
+      return one(make('remind', `Te rappeler « ${r.text} »`, `${when.slice(0, 1).toUpperCase()}${when.slice(1)}`, 'bell', { do: 'remind', text: r.text, at: r.at, repeat: r.repeat }, { replaces: ['reminders', 'note'] }))
+    }
+    case 'list': return one(make('remind-list', 'Tes rappels', 'Ce que Hune va te rappeler', 'bell', { do: 'remind-list' }, { replaces: ['reminders'] }))
+    case 'remove': return one(make('remind-remove', `Supprimer le rappel « ${r.text} »`, 'Hune ne te préviendra plus', 'bell', { do: 'remind-remove', id: r.id, text: r.text }, { ...sure('Hune ne te préviendra plus.', 'Supprimer'), replaces: ['reminders'] }))
+    case 'clear': return one(make('remind-clear', 'Supprimer tous tes rappels', 'Hune ne te préviendra plus', 'bell', { do: 'remind-clear' }, { ...sure('Tous tes rappels sont supprimés pour de bon.', 'Tout supprimer', { danger: true }), replaces: ['reminders'] }))
+    case 'hour': return note('À quelle heure ? Par exemple : « rappelle-moi de lancer le live à 20 h ».')
+    case 'past': return note('Cette heure est déjà passée. Redis-moi le jour et l’heure.')
+    case 'often': return note('Je sais répéter un rappel tous les jours, ou toutes les semaines.')
+    case 'far': return note('C’est trop loin : choisis une date dans les deux ans.')
+    case 'which': return note('Lequel ? Dis-moi son nom ou son heure.')
+    case 'none': return note('Je ne trouve pas ce rappel.')
+  }
+}
+
 const memo: Reader = (raw) => {
   const m = /^\s*(?:(?:peux[- ]tu|tu peux|can you|please)\s+)?(?:(?:note|noter|retiens|retenir|rappelle[- ]moi|souviens[- ]toi|remember|remind me|write down|note down|take a note)(?:\s*:\s*|\s+(?:que|qu['’]|de|d['’]|to|that)\s*|\s+)|(?:ajoute|add)\s+(?:à|a|dans|to|in)\s+(?:mon|ma|mes|my|the)\s+(?:pense[- ]b[êe]te|notes?|liste|list)\s*:?\s*)(.+?)\s*$/i.exec(raw)
   // « ajoute du pain à ma liste »
@@ -88,7 +114,7 @@ const memo: Reader = (raw) => {
   const t = tokenize(raw)
   if (any(t, 'idee', 'idees', 'idea', 'stream') || ['pas', 'not'].includes(tokenize(text)[0]) || tokenize(text).length < 2 && !raw.includes(':')) return null
   const later = /rappelle|remind/i.test(m[0])
-  return one(make('memo', 'Noter dans ton pense-bête', `« ${text.slice(0, 80)}${text.length > 80 ? '…' : ''} »${later ? '. Hune la garde, sans te prévenir à une heure précise' : ''}`, 'grid', { do: 'memo', text }, { replaces: ['note'] }))
+  return one(make('memo', 'Noter dans ton pense-bête', `« ${text.slice(0, 80)}${text.length > 80 ? '…' : ''} »${later ? '. Ajoute une heure pour que Hune te prévienne' : ''}`, 'grid', { do: 'memo', text }, { replaces: ['note'] }))
 }
 
 const scenes: Reader = (raw, ctx) => {
@@ -655,7 +681,7 @@ const go: Reader = (raw, ctx) => {
   return one(make(`go-${route}${anchors[0] ? `-${anchors[0]}` : ''}`, `Ouvrir ${name}`, 'Notre discussion t’attend ici', icon, { do: 'go', route, anchors }))
 }
 
-const dictated: Reader[] = [goals, scenes, planning, ideas, memo]
+const dictated: Reader[] = [reminders, goals, scenes, planning, ideas, memo]
 const plain: Reader[] = [modeEdit, shortcut, backups, address, links, obsAsks, pcAsks, settingsAsks, gamesAsks, go]
 const run = (readers: Reader[], raw: string, ctx: AskContext): Understood | null => {
   for (const read of readers) {

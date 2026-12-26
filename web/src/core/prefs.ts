@@ -7,6 +7,12 @@ import { defaultTint, paletteIds, type Glow, type PaletteId, type Tint } from '.
 
 export type { ModuleId }
 
+/** Ce qui peut faire apparaître une petite notification dans Hune (modules/notices) */
+export const popupKinds = ['reminder', 'alert', 'task', 'news'] as const
+export type PopupKind = (typeof popupKinds)[number]
+export const popupPlaces = ['br', 'bl', 'tr'] as const
+export type PopupPlace = (typeof popupPlaces)[number]
+
 export type IconSize = 20 | 16 | 12
 
 /** Place entre les lignes du menu */
@@ -48,6 +54,10 @@ export interface Prefs {
   moduleIcons: Partial<Record<ModuleId, MenuIconId>>
   /** Liens retirés de la barre du haut */
   footHidden: FootId[]
+  /** Petites notifications dans Hune : montrées ou non, leur coin, et les sortes coupées */
+  popups: boolean
+  popupPlace: PopupPlace
+  popupsOff: PopupKind[]
 }
 
 /** Ce que règle « Personnaliser le menu » */
@@ -56,7 +66,7 @@ export const defaultMenu = {
   families: defaultFamilies, names: {}, moduleIcons: {}, footHidden: [],
 } satisfies Partial<Prefs>
 
-export const defaultPrefs: Prefs = { ...defaultMenu, palette: 'hune', tint: defaultTint, glow: 'normal', text: 'normal', motion: true, ascii: true, menu: true }
+export const defaultPrefs: Prefs = { ...defaultMenu, palette: 'hune', tint: defaultTint, glow: 'normal', text: 'normal', motion: true, ascii: true, menu: true, popups: true, popupPlace: 'br', popupsOff: [] }
 
 const KEY = 'hune-prefs'
 
@@ -90,6 +100,9 @@ export function parsePrefs(raw: string | null): Prefs {
     names: parseNames(data.names),
     moduleIcons: parseIcons(data.moduleIcons),
     footHidden: Array.isArray(data.footHidden) ? footIds.filter((id) => (data.footHidden as unknown[]).includes(id)) : [],
+    popups: bool(data.popups, defaultPrefs.popups),
+    popupPlace: popupPlaces.find((c) => c === data.popupPlace) ?? defaultPrefs.popupPlace,
+    popupsOff: Array.isArray(data.popupsOff) ? popupKinds.filter((k) => (data.popupsOff as unknown[]).includes(k)) : [],
   }
 }
 

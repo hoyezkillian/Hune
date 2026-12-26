@@ -57,6 +57,8 @@ describe('tout le reste, demandé en une phrase', () => {
     // Jeux, vidéos, notes
     ['ajoute du pain à ma liste', { do: 'memo', text: 'pain' }], ['ajoute youtube à mes liens', { do: 'link-add', url: 'https://youtube.com/' }],
     ['cherche les promos steam', { do: 'deals' }], ['ajoute un objectif sur Elden Ring : battre Malenia sans tricher', { do: 'goal', appId: 1245620, title: 'battre Malenia sans tricher' }], ['télécharge ma dernière vod', { do: 'vod' }],
+    ['rappelle-moi de lancer le live à 20 h', { do: 'remind', text: 'Lancer le live', at: new Date(2026, 11, 26, 20), repeat: '' }], ['remind me to start the stream at 8pm', { do: 'remind', text: 'Start the stream', at: new Date(2026, 11, 26, 20) }],
+    ['rappelle-moi d’acheter du pain', { do: 'memo', text: 'acheter du pain' }], ['mes rappels', { do: 'remind-list' }],
     ['note que je dois acheter du pain', { do: 'memo', text: 'je dois acheter du pain' }], ['note : ne pas oublier le mail', { do: 'memo', text: 'ne pas oublier le mail' }], ['remember to buy bread', { do: 'memo', text: 'buy bread' }], ['lis mes notes', { do: 'memo-read' }], ['efface mon pense-bête', { do: 'memo-clear' }],
     ['ajoute wikipedia.org à mes liens', { do: 'link-add', url: 'https://wikipedia.org/' }], ['retire github.com de mes liens', { do: 'link-remove' }],
   ])('« %s »', (q, want) => expect(deed(q)).toMatchObject(want))

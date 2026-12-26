@@ -36,13 +36,14 @@ func Is(version string) bool { return strings.HasPrefix(version, "essai-") }
 
 // notCopied : ce que l'essai ne reprend pas.
 var notCopied = []string{
-	"auth.json",    // mot de passe d'accès par le réseau : l'essai reste sur ce PC
-	"deck.json",    // adresse et clé lues par le Stream Deck
-	"actions.json", // adresses bloquées dans le pare-feu, déjà en place
-	"toolbox.json", // « Annuler » du dernier rangement : il appartient au vrai Hune
-	"backups.json", // sinon l'essai lancerait aussi les sauvegardes, et effacerait les plus vieilles
-	"publish.json", // TikTok change sa clé à chaque usage : le vrai Hune serait déconnecté
-	"server.json",  // « Retirer » dans l'essai effacerait la clé du vrai Hune sur le serveur
+	"auth.json",      // mot de passe d'accès par le réseau : l'essai reste sur ce PC
+	"deck.json",      // adresse et clé lues par le Stream Deck
+	"actions.json",   // adresses bloquées dans le pare-feu, déjà en place
+	"toolbox.json",   // « Annuler » du dernier rangement : il appartient au vrai Hune
+	"backups.json",   // sinon l'essai lancerait aussi les sauvegardes, et effacerait les plus vieilles
+	"publish.json",   // TikTok change sa clé à chaque usage : le vrai Hune serait déconnecté
+	"server.json",    // « Retirer » dans l'essai effacerait la clé du vrai Hune sur le serveur
+	"reminders.json", // sinon chaque rappel sonnerait deux fois : dans l'essai, puis dans le vrai Hune
 	"restore.json",
 }
 

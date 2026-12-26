@@ -44,6 +44,8 @@ var sources = []source{
 	{name: "tidy.json", only: []string{"choices"}},
 	{name: "editor.json"},
 	{name: "publish.json", secret: true},
+	{name: "notices.json"},
+	{name: "reminders.json", only: []string{"reminders"}, lists: []string{"reminders"}},
 	{name: "backups.json", lists: []string{""}},
 }
 

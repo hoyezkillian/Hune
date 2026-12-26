@@ -4,8 +4,8 @@
 
 type Store = Pick<Storage, 'length' | 'key' | 'getItem' | 'setItem'>
 
-/** Propres à ce PC (caméra d'OBS autorisée, nouveautés déjà lues), ou recalculés tout seuls (couleurs prêtes à l'emploi). */
-const leftOut = ['hune-colors', 'hune-obs-video', 'hune-news-seen']
+/** Propres à ce PC (caméra d'OBS autorisée, nouveautés déjà lues, mise à jour déjà annoncée), ou recalculés tout seuls (couleurs prêtes à l'emploi). */
+const leftOut = ['hune-colors', 'hune-obs-video', 'hune-news-seen', 'hune-update-told']
 
 const isSetting = (key: string) => (key === 'theme' || /^hune[-.]/.test(key)) && !leftOut.includes(key)
 

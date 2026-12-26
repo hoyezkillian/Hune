@@ -8,7 +8,7 @@ import { parseOptions, type AllOptions } from './blockOptions'
 export type WidgetId =
   | 'start' | 'brief' | 'machines' | 'risk' | 'disks' | 'alerts' | 'todo'
   | 'tidy' | 'modes' | 'scam' | 'live' | 'gaming' | 'backups' | 'shortcuts' | 'savings'
-  | 'clock' | 'note' | 'links'
+  | 'clock' | 'note' | 'links' | 'reminders'
 
 /** Colonnes et rangées prises par un bloc. Sur un écran étroit, la largeur se limite à la place. */
 export interface Size { w: number; h: number }
@@ -44,6 +44,7 @@ export const catalog: WidgetInfo[] = [
   { id: 'shortcuts', name: 'Raccourcis', hint: 'Les actions les plus courantes, en un clic.', w: 1, byDefault: false },
   { id: 'clock', name: 'Horloge', hint: 'L’heure et la date, en grand.', w: 1, byDefault: false },
   { id: 'note', name: 'Pense-bête', hint: 'Une note rapide, gardée sur ce PC.', w: 1, byDefault: false },
+  { id: 'reminders', name: 'Rappels', hint: 'Ce que Hune te rappellera, et quand.', w: 1, byDefault: false },
   { id: 'links', name: 'Mes liens', hint: 'Tes sites préférés, ouverts en un clic.', w: 1, byDefault: false },
 ]
 

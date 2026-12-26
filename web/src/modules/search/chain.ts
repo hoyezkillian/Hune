@@ -9,6 +9,7 @@ import type { Ask, AskContext, Understood } from './asks'
 import { hideQuotes, quoted, readLive } from './liveDetails'
 import { startsEvening } from './evening'
 import { tokenize } from './match'
+import { isReminder, readReminder } from './reminders'
 import { readWeb, startsSearch, startsTuto } from './web'
 
 type Read = (raw: string, ctx: AskContext) => Understood
@@ -18,7 +19,7 @@ const verbs = new Set(tokenize(`ouvre ouvrir lance lancer demarre demarrer ferme
   compresse convertis fusionne sauvegarde remets reactive ajoute retire enleve joue allume verifie
   cache masque agrandis reduis supprime efface annule cree renomme bloque debloque enregistre garde active desactive personnalise teste envoie telecharge prevois planifie deplace capture
   cherche chercher recherche fais fait search find
-  hide show make turn set switch add remove delete create rename block unblock record keep save test send download plan schedule undo put move enable disable`))
+  hide show make turn set switch add remove delete create rename block unblock record keep save test send download plan schedule undo put move enable disable rappelle previens remind`))
 /** Ne laissent rien faire après elles. */
 const last = ['restart', 'shutdown', 'live-start', 'live-stop']
 const between = /\s*[,;]\s*(?:(?:et|puis|ensuite|and|then|après|also)\s+)*|\s+(?:(?:et|puis|ensuite|and|then|après|also)\s+)+/giu
@@ -26,6 +27,9 @@ const field = /^\s*\S+\s+(?:(?:la|le|les|mon|ma|mes|my|the|a|as|en|une?)\s+|l['�
 /** Une note va jusqu'au bout : « note que je dois appeler Léa et envoyer le mail » */
 const memo = /^\s*(?:note|retiens|rappelle|souviens|remember|remind|write down)(?!\p{L})|(?<!\p{L})(?:objectif|goal)(?!\p{L})/iu
 const idea = /(?<!\p{L})(?:id[ée]e|idea)/iu
+
+/** Un rappel va jusqu'au bout, lui aussi : « rappelle-moi à 20 h de fermer Chrome et lancer OBS ». Sauf si un ordre suit : « … et ferme Chrome ». */
+const goesOn = (now: string, next: string) => isReminder(now) && !(/rappel|pr[ée]vien|averti/i.test(now) && readReminder(now, new Date()) && !/(?:er|ir|dre)$/.test(tokenize(next)[0]))
 
 /** Coupe là où une autre demande commence, reconnue à son verbe. */
 export function split(raw: string, toFrench: (s: string) => string = (s) => s): string[] {
@@ -44,7 +48,7 @@ export function split(raw: string, toFrench: (s: string) => string = (s) => s): 
     if (startsTuto(now) || startsEvening(now)) break
     const live = readLive(now, true)
     const open = (text?: string) => !!text && ![...now.matchAll(quoted)].some((q) => q[0].includes(text))
-    if (idea.test(hideQuotes(now)) || memo.test(now) || open(live?.details.title) || open(live?.details.description)) break
+    if (idea.test(hideQuotes(now)) || (isReminder(now) ? goesOn(now, next) : memo.test(now)) || open(live?.details.title) || open(live?.details.description)) break
     // « prépare mon live, mets le titre X » : la même préparation.
     if (live?.prepare && field.test(masked.slice(at))) continue
     parts.push(now)
