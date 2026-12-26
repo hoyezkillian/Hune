@@ -29,5 +29,12 @@
   "hier à {0}": "yesterday at {0}",
   "{0} à {1}": "{0} at {1}",
   "tous les jours": "every day",
-  "chaque {0}": "every {0}"
+  "chaque {0}": "every {0}",
+  "Il s’affichera dans Hune.": "It will show up in Hune.",
+  "Attention : tes rappels sont coupés dans les Réglages, rien ne s’affichera.": "Careful: your reminders are turned off in Settings, so nothing will show up.",
+  "Une notification Windows te préviendra, même en jeu.": "A Windows notification will remind you, even in a game.",
+  "Une notification Windows te préviendra.": "A Windows notification will remind you.",
+  "Une petite carte te préviendra pendant tes jeux.": "A small card will remind you during your games.",
+  "Avec un son, que tes spectateurs peuvent entendre en live.": "With a sound your viewers may hear when you’re live.",
+  "{0} {1}Tu peux changer ça dans les Réglages.": "{0} {1}You can change this in Settings."
 }

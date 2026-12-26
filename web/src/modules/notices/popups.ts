@@ -1,5 +1,5 @@
 // Les petites notifications dans Hune. N'importe quel module en montre une avec popup({ … }) : elle
-// n'apparaît que si la personne les garde allumées, et cette sorte aussi (Réglages, Notifications).
+// n'apparaît que si la personne les a allumées, et cette sorte aussi (Réglages, Notifications).
 // Celles qui viennent de l'agent (alertes, tâches finies, rappels) sont lues par Popups.tsx.
 //
 // Règles à garder : jamais plus de trois à l'écran ; elles s'en vont seules, sauf un rappel ou `stay` ;
@@ -28,7 +28,8 @@ let waiting: Popup[] = []
 const listeners = new Set<() => void>()
 const set = (next: Popup[]) => { waiting = next; listeners.forEach((l) => l()) }
 
-export const allowed = (kind: PopupKind, prefs = getPrefs()) => prefs.popups && !prefs.popupsOff.includes(kind)
+/** Coupées au départ (règle du propriétaire), sauf les rappels : la personne vient de les demander. */
+export const allowed = (kind: PopupKind, prefs = getPrefs()) => (kind === 'reminder' || prefs.popups) && !prefs.popupsOff.includes(kind)
 
 /** Montre une petite notification. Faux si elle est coupée dans les Réglages. */
 export function popup(p: Popup): boolean {
