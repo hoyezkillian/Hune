@@ -18,6 +18,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
+
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
 // Sauvegardes : l'agent copie un dossier dans une archive .zip datée, à la main ou
@@ -111,7 +114,7 @@ func Validate(in JobInput) (JobInput, error) {
 	in.Name = strings.TrimSpace(in.Name)
 	in.Source = filepath.Clean(strings.TrimSpace(in.Source))
 	in.Destination = filepath.Clean(strings.TrimSpace(in.Destination))
-	if in.Name == "" || len(in.Name) > 60 {
+	if in.Name == "" || utf8.RuneCountInString(in.Name) > 60 {
 		return in, errors.New("le nom doit faire entre 1 et 60 caractères")
 	}
 	if !filepath.IsAbs(in.Source) || !filepath.IsAbs(in.Destination) {
@@ -174,7 +177,7 @@ func (b *Backups) saveLocked() error {
 	if err := os.MkdirAll(filepath.Dir(b.path), 0o700); err != nil {
 		return err
 	}
-	return os.WriteFile(b.path, data, 0o600)
+	return safefile.Write(b.path, data, 0o600)
 }
 
 // Start lance la sauvegarde en arrière-plan. Renvoie false si l'id est inconnu.
@@ -258,10 +261,17 @@ func archivePrefix(j Job) string {
 
 // RunJob crée l'archive puis supprime les plus anciennes au-delà de Keep.
 // Renvoie le nom du fichier créé, sa taille et le nombre de fichiers ignorés.
+//
+// Une sauvegarde vide est un échec, et rien n'est alors supprimé : un disque débranché ou un
+// dossier renommé ne doit jamais faire disparaître les bonnes archives.
 func RunJob(ctx context.Context, j Job, at time.Time) (string, int64, int, error) {
+	if _, err := os.Stat(j.Source); err != nil {
+		return "", 0, 0, errors.New("le dossier à sauvegarder est introuvable (disque débranché, dossier déplacé ou renommé ?)")
+	}
 	if err := os.MkdirAll(j.Destination, 0o700); err != nil {
 		return "", 0, 0, fmt.Errorf("destination inaccessible : %v", err)
 	}
+	removeUnfinished(j)
 	name := archivePrefix(j) + at.Local().Format("20060102-150405") + ".zip"
 	final := filepath.Join(j.Destination, name)
 	tmp := final + ".part" // renommé à la fin : jamais d'archive à moitié écrite avec le bon nom
@@ -269,7 +279,10 @@ func RunJob(ctx context.Context, j Job, at time.Time) (string, int64, int, error
 	if err != nil {
 		return "", 0, 0, fmt.Errorf("impossible de créer l'archive : %v", err)
 	}
-	skipped, err := writeZip(ctx, f, j.Source)
+	written, skipped, err := writeZip(ctx, f, j.Source)
+	if err == nil && written == 0 {
+		err = errors.New("aucun fichier n'a pu être copié : le dossier est vide ou illisible")
+	}
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
@@ -286,11 +299,26 @@ func RunJob(ctx context.Context, j Job, at time.Time) (string, int64, int, error
 	return name, st.Size(), skipped, nil
 }
 
-func writeZip(ctx context.Context, w io.Writer, source string) (int, error) {
+// writeZip copie source dans l'archive. Renvoie le nombre de fichiers copiés et le nombre
+// de fichiers ignorés. Seule une erreur d'écriture (disque plein…) arrête tout.
+func writeZip(ctx context.Context, w io.Writer, source string) (written, skipped int, err error) {
+	// Le dossier choisi est peut-être un raccourci du système vers un autre (lien, jonction) :
+	// WalkDir ne le suivrait pas. L'archive garde le nom que l'utilisateur connaît.
+	root := source
+	if real, err := filepath.EvalSymlinks(source); err == nil {
+		root = real
+	}
+	name := filepath.Base(source)
+	if name == string(filepath.Separator) { // un disque entier (D:\) n'a pas de nom
+		name = ""
+	}
+	var self os.FileInfo // l'archive elle-même : si elle est dans le dossier copié, elle grossirait sans fin
+	if f, ok := w.(*os.File); ok {
+		self, _ = f.Stat()
+	}
 	zw := zip.NewWriter(w)
-	skipped := 0
-	base := filepath.Dir(source) // l'archive contient le dossier lui-même (Photos/...)
-	err := filepath.WalkDir(source, func(path string, d fs.DirEntry, err error) error {
+	buf := make([]byte, 256<<10)
+	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -304,10 +332,12 @@ func writeZip(ctx context.Context, w io.Writer, source string) (int, error) {
 		if !d.Type().IsRegular() {
 			return nil // dossiers (créés implicitement), liens, fichiers spéciaux
 		}
-		rel, _ := filepath.Rel(base, path)
 		info, err := d.Info()
 		if err != nil {
 			skipped++
+			return nil
+		}
+		if self != nil && os.SameFile(self, info) {
 			return nil
 		}
 		src, err := os.Open(path)
@@ -316,22 +346,58 @@ func writeZip(ctx context.Context, w io.Writer, source string) (int, error) {
 			return nil
 		}
 		defer src.Close()
-		hdr, _ := zip.FileInfoHeader(info)
-		hdr.Name, hdr.Method = filepath.ToSlash(rel), zip.Deflate
+		// Le début est lu avant d'inscrire le fichier : une zone verrouillée (base ouverte)
+		// laisse le fichier de côté, sans arrêter la sauvegarde.
+		n, rerr := io.ReadFull(src, buf)
+		if rerr != nil && rerr != io.EOF && rerr != io.ErrUnexpectedEOF {
+			skipped++
+			return nil
+		}
+		rel, _ := filepath.Rel(root, path)
+		hdr, err := zip.FileInfoHeader(info)
+		if err != nil {
+			return err
+		}
+		hdr.Name, hdr.Method = strings.TrimPrefix(filepath.ToSlash(filepath.Join(name, rel)), "/"), zip.Deflate
 		dst, err := zw.CreateHeader(hdr)
 		if err != nil {
 			return err
 		}
-		if _, err := io.Copy(dst, src); err != nil {
-			return fmt.Errorf("lecture de %s : %v", rel, err)
+		for {
+			if _, err := dst.Write(buf[:n]); err != nil {
+				return fmt.Errorf("écriture de l'archive : %v", err)
+			}
+			if rerr != nil { // fin du fichier
+				break
+			}
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			if n, rerr = src.Read(buf); rerr != nil && rerr != io.EOF {
+				skipped++ // illisible en cours de route : le début seul est dans l'archive
+				return nil
+			}
 		}
+		written++
 		return nil
 	})
-	if err != nil {
-		zw.Close()
-		return skipped, err
+	if cerr := zw.Close(); err == nil {
+		err = cerr
 	}
-	return skipped, zw.Close()
+	return written, skipped, err
+}
+
+// removeUnfinished efface les archives restées à moitié écrites (Hune fermé en pleine sauvegarde).
+func removeUnfinished(j Job) {
+	entries, err := os.ReadDir(j.Destination)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if !e.IsDir() && strings.HasPrefix(e.Name(), archivePrefix(j)) && strings.HasSuffix(e.Name(), ".zip.part") {
+			_ = os.Remove(filepath.Join(j.Destination, e.Name()))
+		}
+	}
 }
 
 // prune ne touche qu'aux archives de CETTE sauvegarde (même préfixe, extension .zip).

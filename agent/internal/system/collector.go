@@ -5,6 +5,7 @@ import (
 	"log"
 	"math"
 	"net"
+	"strings"
 	"sync"
 	"time"
 
@@ -207,6 +208,10 @@ func (c *Collector) Hardware() Hardware {
 	return hw
 }
 
+// readOnlyImage : CD, DVD, image .iso montée ou paquet snap. Toujours pleins à 100 % par
+// nature : les compter ferait une fausse alerte « disque plein ».
+var readOnlyImage = map[string]bool{"cdfs": true, "udf": true, "iso9660": true, "squashfs": true, "erofs": true}
+
 func readDisks(ctx context.Context) []Disk {
 	parts, err := disk.PartitionsWithContext(ctx, false) // false = disques physiques seulement
 	if err != nil {
@@ -215,6 +220,9 @@ func readDisks(ctx context.Context) []Disk {
 	}
 	disks := []Disk{}
 	for _, p := range parts {
+		if readOnlyImage[strings.ToLower(p.Fstype)] {
+			continue
+		}
 		u, err := disk.UsageWithContext(ctx, p.Mountpoint)
 		if err != nil || u.Total < gb {
 			continue // lecteur vide ou minuscule (CD, partition système…)

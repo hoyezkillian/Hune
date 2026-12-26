@@ -66,11 +66,16 @@ func (m *Module) plugLocal(running bool) error {
 // running : OBS est-il ouvert ? Lire tous les programmes coûte un peu, la réponse sert 4 s.
 func (m *Module) running(ctx context.Context) bool {
 	m.mu.Lock()
-	defer m.mu.Unlock()
-	if time.Since(m.obsRunAt) > 4*time.Second {
-		m.obsRun, m.obsRunAt = obsRunning(ctx), time.Now()
+	run, fresh := m.obsRun, time.Since(m.obsRunAt) <= 4*time.Second
+	m.mu.Unlock()
+	if fresh {
+		return run
 	}
-	return m.obsRun
+	run = obsRunning(ctx) // sans le verrou : les autres pages n'attendent pas cette lecture
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.obsRun, m.obsRunAt = run, time.Now()
+	return run
 }
 
 // canQuit : fermer OBS couperait un live ou un enregistrement en cours.

@@ -18,6 +18,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/elevate"
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
 	"github.com/hoyezkillian/hune/agent/internal/procs"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 	"github.com/hoyezkillian/hune/agent/internal/security"
 )
 
@@ -107,7 +108,7 @@ func (m *Module) setBlocked(ip string, on bool) error {
 		return err
 	}
 	m.blocked = next
-	return os.WriteFile(m.path, b, 0o600)
+	return safefile.Write(m.path, b, 0o600)
 }
 
 // check vérifie la demande et renvoie la cible nettoyée. client : adresses du visiteur

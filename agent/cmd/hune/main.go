@@ -70,6 +70,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/live"
 	"github.com/hoyezkillian/hune/agent/internal/modes"
 	"github.com/hoyezkillian/hune/agent/internal/panel"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 	"github.com/hoyezkillian/hune/agent/internal/savings"
 	"github.com/hoyezkillian/hune/agent/internal/scam"
 	"github.com/hoyezkillian/hune/agent/internal/security"
@@ -546,7 +547,7 @@ func loadOrCreateToken(path string) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return "", err
 	}
-	if err := os.WriteFile(path, []byte(token+"\n"), 0o600); err != nil {
+	if err := safefile.Write(path, []byte(token+"\n"), 0o600); err != nil {
 		return "", err
 	}
 	return token, nil

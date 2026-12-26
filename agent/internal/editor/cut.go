@@ -41,6 +41,7 @@ type ExportPlan struct {
 	Cam     *Rect  // cadre de la caméra, pour "facecam"
 	Crop    *Rect  // cadre placé à la main, pour "manual"
 	Voice   bool   // isoler la voix
+	Silent  bool   // la vidéo n'a pas de piste son : on en met une vide
 	Output  string
 
 	reframe string // commandes du cadrage auto, calculées juste avant l'export
@@ -121,7 +122,12 @@ func (p ExportPlan) Args() []string {
 	var f strings.Builder
 	for i := range n {
 		// settb : même base de temps partout, exigée par xfade
-		fmt.Fprintf(&f, "[%d:v:0]setpts=PTS-STARTPTS,settb=AVTB[v%d];[%d:a:0]asetpts=PTS-STARTPTS[a%d];", i, i, i, i)
+		fmt.Fprintf(&f, "[%d:v:0]setpts=PTS-STARTPTS,settb=AVTB[v%d];", i, i)
+		if s := p.Segments[i]; p.Silent {
+			fmt.Fprintf(&f, "anullsrc=r=48000:cl=stereo,atrim=duration=%s[a%d];", num(s.End-s.Start), i)
+		} else {
+			fmt.Fprintf(&f, "[%d:a:0]asetpts=PTS-STARTPTS[a%d];", i, i)
+		}
 	}
 	p.joinFilter(&f)
 	f.WriteString(";" + p.formatFilter("[cut]", "[framed]"))
@@ -148,7 +154,7 @@ func (p ExportPlan) Args() []string {
 	}
 	args = append(args, "-filter_complex", f.String(), "-map", "[v]", "-map", audio,
 		"-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-		"-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", p.Output)
+		"-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-f", "mp4", p.Output)
 	return args
 }
 

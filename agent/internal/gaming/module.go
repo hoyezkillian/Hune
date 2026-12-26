@@ -18,9 +18,11 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
 	"github.com/hoyezkillian/hune/agent/internal/i18n"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
 // Settings : gaming.json, lisible par toi seul. Les clés ne repartent jamais vers la page.
@@ -583,7 +585,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		}
 		b, _ := json.MarshalIndent(s, "", "  ")
 		_ = os.MkdirAll(filepath.Dir(m.path), 0o700)
-		if err := os.WriteFile(m.path, b, 0o600); err != nil {
+		if err := safefile.Write(m.path, b, 0o600); err != nil {
 			m.mu.Unlock()
 			httpx.Error(w, http.StatusInternalServerError, "impossible d'enregistrer les réglages")
 			return
@@ -629,7 +631,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		in.Query = strings.TrimSpace(in.Query)
-		if in.Query == "" || len(in.Query) > 300 {
+		if in.Query == "" || utf8.RuneCountInString(in.Query) > 300 {
 			httpx.Error(w, http.StatusBadRequest, "écris ta recherche (300 caractères max)")
 			return
 		}
@@ -647,7 +649,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		in.Question = strings.TrimSpace(in.Question)
-		if in.Question == "" || len(in.Question) > 500 || len(in.Sources) > 12 {
+		if in.Question == "" || utf8.RuneCountInString(in.Question) > 500 || len(in.Sources) > 12 {
 			httpx.Error(w, http.StatusBadRequest, "une question (500 caractères max) et 12 sources au plus")
 			return
 		}
@@ -675,8 +677,6 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 				goals = append(goals, g)
 			}
 		}
-		m.mu.Lock()
-		m.mu.Unlock()
 		ai := m.effectiveAI(r.Context())
 		game := in.Game
 		if game == "" {
@@ -702,7 +702,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		g.Title = strings.TrimSpace(g.Title)
-		if g.Title == "" || len(g.Title) > 140 || g.TargetHours < 0 || g.TargetHours > 100000 {
+		if g.Title == "" || utf8.RuneCountInString(g.Title) > 140 || g.TargetHours < 0 || g.TargetHours > 100000 {
 			httpx.Error(w, http.StatusBadRequest, "titre obligatoire (140 caractères max)")
 			return
 		}
@@ -734,7 +734,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		}
 		n.Title, n.Content = strings.TrimSpace(n.Title), strings.TrimSpace(n.Content)
 		n.Kind = "note" // une seule catégorie depuis la v0.8.1 (avant : « build » ou « note »)
-		if n.Title == "" || len(n.Title) > 140 || len(n.Content) > 20000 {
+		if n.Title == "" || utf8.RuneCountInString(n.Title) > 140 || utf8.RuneCountInString(n.Content) > 20000 {
 			httpx.Error(w, http.StatusBadRequest, "titre obligatoire, texte de 20 000 caractères max")
 			return
 		}

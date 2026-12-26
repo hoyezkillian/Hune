@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/gaming"
 	"github.com/hoyezkillian/hune/agent/internal/home"
@@ -56,5 +57,11 @@ func liveDeps(collector *system.Collector, sec *security.Collector, homeMod *hom
 		},
 		Risk:   func() string { return sec.Report().Detection.Risk.Level },
 		Twitch: twitchForLive{tw},
+		LiveSince: func() time.Time {
+			if l := tw.LiveNow(); l != nil {
+				return l.StartedAt
+			}
+			return time.Time{}
+		},
 	}
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/alerts"
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
 	"github.com/hoyezkillian/hune/agent/internal/i18n"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
 // Writer : l'IA branchée par l'utilisateur (celle de HUNE Gaming).
@@ -68,7 +69,7 @@ func New(path string, gather func(context.Context) Facts, ai AI) *Module {
 
 func (m *Module) save() error {
 	b, _ := json.MarshalIndent(m.f, "", "  ")
-	return os.WriteFile(m.path, b, 0o600)
+	return safefile.Write(m.path, b, 0o600)
 }
 
 // Due : faut-il faire le brief du jour ? Oui une fois l'heure passée, s'il n'est pas déjà fait.
@@ -129,6 +130,9 @@ func (m *Module) Make(ctx context.Context, send bool) (Brief, error) {
 		m.mu.Unlock()
 	}()
 
+	// Fermer la page n'annule pas le brief : il serait gardé toute la journée avec une erreur.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Minute)
+	defer cancel()
 	f := m.gather(ctx)
 	b := Build(f)
 	if w, model, ok := m.ai(); ok {

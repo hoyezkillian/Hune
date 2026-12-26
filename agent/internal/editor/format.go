@@ -102,24 +102,25 @@ func (p ExportPlan) formatFilter(in, out string) string {
 	if !p.framed() {
 		return fmt.Sprintf("%snull%s", in, out)
 	}
+	// « increase » remplit toujours le cadre, même avec une vidéo de téléphone déjà en hauteur.
 	switch p.Reframe {
 	case "blur":
 		return fmt.Sprintf("%ssplit[fbg][ffg];[fbg]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,scale=%d:%d,gblur=sigma=10,scale=%d:%d,eq=brightness=-0.08[fbgb];"+
-			"[ffg]scale=%d:-2[ffgs];[fbgb][ffgs]overlay=(W-w)/2:(H-h)/2,setsar=1%s",
-			in, W, H, W, H, W/4, H/4, W, H, W, out)
+			"[ffg]scale=%d:%d:force_original_aspect_ratio=decrease:force_divisible_by=2[ffgs];[fbgb][ffgs]overlay=(W-w)/2:(H-h)/2,setsar=1%s",
+			in, W, H, W, H, W/4, H/4, W, H, W, H, out)
 	case "facecam":
 		c := *p.Cam
 		// Hauteur de la caméra en haut : selon sa forme, entre 25 % et 45 % de l'image.
 		camH := even(min(max(float64(W)*c.H*9/(c.W*16), ch*0.25), ch*0.45))
 		gameH := H - camH
 		return fmt.Sprintf("%ssplit[fcam][fgame];[fcam]crop=iw*%s:ih*%s:iw*%s:ih*%s,scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d[fcamt];"+
-			"[fgame]scale=-2:%d,crop=%d:%d[fgameb];[fcamt][fgameb]vstack,setsar=1%s",
-			in, num(c.W), num(c.H), num(c.X), num(c.Y), W, camH, W, camH, gameH, W, gameH, out)
+			"[fgame]scale=%d:%d:force_original_aspect_ratio=increase:force_divisible_by=2,crop=%d:%d[fgameb];[fcamt][fgameb]vstack,setsar=1%s",
+			in, num(c.W), num(c.H), num(c.X), num(c.Y), W, camH, W, camH, W, gameH, W, gameH, out)
 	case "auto":
 		// Le cadre se déplace selon les commandes de reframe.cmd (voir reframe.go).
-		return fmt.Sprintf("%sscale=-2:%d,sendcmd=f=%s,crop@rf=%d:%d:x=(iw-ow)/2:y=0,setsar=1%s", in, H, reframeFile, W, H, out)
+		return fmt.Sprintf("%sscale=%d:%d:force_original_aspect_ratio=increase:force_divisible_by=2,sendcmd=f=%s,crop@rf=%d:%d:x=(iw-ow)/2:y=(ih-oh)/2,setsar=1%s", in, W, H, reframeFile, W, H, out)
 	}
-	return fmt.Sprintf("%sscale=-2:%d,crop=%d:%d,setsar=1%s", in, H, W, H, out)
+	return fmt.Sprintf("%sscale=%d:%d:force_original_aspect_ratio=increase:force_divisible_by=2,crop=%d:%d,setsar=1%s", in, W, H, W, H, out)
 }
 
 // voiceFilter : les filtres du son de la vidéo pour « Isoler la voix ».

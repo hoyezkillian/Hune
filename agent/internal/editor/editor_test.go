@@ -141,14 +141,25 @@ func TestOverviewMatchesDownloadedVods(t *testing.T) {
 
 func TestOutputName(t *testing.T) {
 	dir := t.TempDir()
-	if n := outputName(dir, `Best of: Malenia / partie 1?`); n != "Best of- Malenia - partie 1-.mp4" {
+	if n, _ := outputName(dir, `Best of: Malenia / partie 1?`); n != "Best of- Malenia - partie 1-.mp4" {
 		t.Errorf("nom %q", n)
 	}
 	os.WriteFile(filepath.Join(dir, "clip.mp4"), nil, 0o600)
-	if n := outputName(dir, "clip"); n != "clip (2).mp4" {
+	if n, _ := outputName(dir, "clip"); n != "clip (2).mp4" {
 		t.Errorf("nom %q", n)
 	}
-	if n := outputName(dir, " .. "); !strings.HasPrefix(n, "montage-") {
+	if n, _ := outputName(dir, "clip"); n != "clip (3).mp4" { // le (2) est déjà pris par un export en cours
+		t.Errorf("nom %q", n)
+	}
+	for _, bad := range []string{"nul", "COM1.test"} {
+		if n, _ := outputName(dir, bad); !strings.HasPrefix(n, "montage-") {
+			t.Errorf("%s : nom %q", bad, n)
+		}
+	}
+	if n, _ := outputName(dir, strings.Repeat("a", 79)+". fin"); n != strings.Repeat("a", 79)+".mp4" {
+		t.Errorf("nom %q", n)
+	}
+	if n, _ := outputName(dir, " .. "); !strings.HasPrefix(n, "montage-") {
 		t.Errorf("nom %q", n)
 	}
 }
@@ -558,4 +569,67 @@ func TestForgetKeepsTheFile(t *testing.T) {
 	if _, err := os.Stat(file); err != nil {
 		t.Error("le fichier devait rester :", err)
 	}
+}
+
+func wait(t *testing.T, m *Module, j *Job) {
+	t.Helper()
+	for deadline := time.Now().Add(90 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		switch s := m.snapshot(j); s.State {
+		case "error":
+			t.Fatalf("%s : %s", s.Title, s.Error)
+		case "done":
+			return
+		}
+	}
+	t.Fatal("trop long")
+}
+
+// Une vidéo de téléphone, en hauteur et sans son, passe dans tous les cadrages.
+func TestExportPhoneVideoWithoutSound(t *testing.T) {
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("ffmpeg absent")
+	}
+	m, dir := newTestModule(t)
+	src := filepath.Join(dir, "rec", "tel.mp4")
+	if out, err := exec.Command("ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=180x400:rate=30:duration=3", "-c:v", "libx264", src).CombinedOutput(); err != nil {
+		t.Skipf("ffmpeg sans libx264 : %s", out)
+	}
+	stale := filepath.Join(dir, "out", "vieux.mp4"+unfinished)
+	os.WriteFile(stale, nil, 0o600)
+	var jobs []*Job
+	for _, c := range [][2]string{{"square", "center"}, {"portrait", "auto"}, {"square", "facecam"}, {"portrait", "blur"}} {
+		j, err := m.export(ExportInput{Source: "rec/tel.mp4", Segments: []Segment{{0, 1}, {1.5, 2.5}}, VideoVolume: 1, Voice: true, FadeEdges: true,
+			Format: c[0], Reframe: c[1], Cam: &Rect{X: 0.1, Y: 0.1, W: 0.5, H: 0.3}, Name: "tel"}) // même nom exprès, en même temps
+		if err != nil {
+			t.Fatal(c, err)
+		}
+		jobs = append(jobs, j)
+	}
+	for _, j := range jobs {
+		wait(t, m, j)
+	}
+	if got := len(m.Overview(t.Context()).Exports); got != len(jobs) {
+		t.Fatalf("%d vidéos, attendu %d", got, len(jobs))
+	}
+	if left, _ := filepath.Glob(filepath.Join(dir, "out", "*"+unfinished)); len(left) != 0 {
+		t.Fatalf("restes : %v", left)
+	}
+	if _, err := m.captions(CaptionInput{Source: "rec/tel.mp4", Segments: []Segment{{0, 1}}, Language: "fr", Model: "fast"}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Une longue tâche ne disparaît pas de la liste parce que 20 autres ont été lancées après elle.
+func TestRunningJobStaysListed(t *testing.T) {
+	m, _ := newTestModule(t)
+	release := make(chan struct{})
+	long := m.startJob("download", "longue", "x", func(context.Context, *Job) error { <-release; return nil })
+	for range 30 {
+		m.startJob("export", "courte", "y", func(context.Context, *Job) error { return nil })
+	}
+	if !m.running("download", "x") {
+		t.Error("tâche en cours oubliée")
+	}
+	close(release)
+	wait(t, m, long)
 }

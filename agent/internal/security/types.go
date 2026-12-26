@@ -54,6 +54,8 @@ type Protection struct {
 	ThreatsActive      int        `json:"threatsActive"`    // menaces encore actives (non traitées), -1 = inconnu
 	Firewall           []Firewall `json:"firewall"`
 	FirewallAvailable  bool       `json:"firewallAvailable"`
+
+	defenderUnknown bool // Windows n'a pas répondu sur Defender : ne pas le dire coupé
 }
 
 type Firewall struct {

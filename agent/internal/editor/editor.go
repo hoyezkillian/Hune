@@ -15,16 +15,19 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
 // Vod : une rediffusion de la chaîne, fournie par HUNE Studio (branchement dans cmd/hune).
@@ -105,14 +108,16 @@ type Module struct {
 	toolsDir string
 	vods     func(context.Context) []Vod
 
-	mu      sync.Mutex
-	s       Settings
-	jobs    []*Job
-	tickets map[string]ticket
-	results map[string][]Caption // sous-titres écrits par chaque tâche « captions »
-	pub     *Publisher           // comptes YouTube et TikTok (publish.go)
-	streams map[string]stream    // adresses de lecture des VOD, données par yt-dlp
-	install sync.Mutex           // une seule installation d'outil à la fois
+	mu          sync.Mutex
+	s           Settings
+	jobs        []*Job
+	tickets     map[string]ticket
+	results     map[string][]Caption // sous-titres écrits par chaque tâche « captions »
+	pub         *Publisher           // comptes YouTube et TikTok (publish.go)
+	streams     map[string]stream    // adresses de lecture des VOD, données par yt-dlp
+	exporting   map[string]bool      // vidéos en cours de fabrication
+	exportStart sync.Mutex
+	install     sync.Mutex // une seule installation d'outil à la fois
 }
 
 type ticket struct {
@@ -125,11 +130,16 @@ type ticket struct {
 func New(settingsPath string, vods func(context.Context) []Vod) *Module {
 	dir := filepath.Dir(settingsPath)
 	m := &Module{path: settingsPath, vodDir: filepath.Join(dir, "editor", "vods"), toolsDir: filepath.Join(dir, "tools"),
-		vods: vods, tickets: map[string]ticket{}, streams: map[string]stream{}, results: map[string][]Caption{}, pub: newPublisher(filepath.Join(dir, "publish.json"))}
+		vods: vods, tickets: map[string]ticket{}, streams: map[string]stream{}, exporting: map[string]bool{}, results: map[string][]Caption{}, pub: newPublisher(filepath.Join(dir, "publish.json"))}
 	if b, err := os.ReadFile(settingsPath); err == nil {
 		_ = json.Unmarshal(b, &m.s)
 	}
 	return m
+}
+
+func isDir(path string) bool {
+	st, err := os.Stat(path)
+	return err == nil && st.IsDir()
 }
 
 func home(sub ...string) string {
@@ -146,13 +156,17 @@ func (m *Module) dirs() Settings {
 	s := m.s
 	m.mu.Unlock()
 	if s.RecordingsDir == "" {
-		s.RecordingsDir = home("Videos")
+		s.RecordingsDir = userDir("Videos")
 	}
 	if s.MusicDir == "" {
-		s.MusicDir = home("Music")
+		s.MusicDir = userDir("Music")
 	}
 	if s.OutputDir == "" {
-		s.OutputDir = home("Videos", "Hune")
+		s.OutputDir = filepath.Join(userDir("Videos"), "Hune")
+		// Hune y rangeait ses vidéos même quand Windows avait déplacé le dossier Vidéos.
+		if old := home("Videos", "Hune"); !isDir(s.OutputDir) && isDir(old) {
+			s.OutputDir = old
+		}
 	}
 	return s
 }
@@ -258,11 +272,11 @@ func (m *Module) startJob(kind, title, target string, run func(ctx context.Conte
 	j := &Job{ID: newID()[:12], Kind: kind, Title: title, Target: target, State: "running", Started: time.Now(), cancel: cancel}
 	m.mu.Lock()
 	m.jobs = append([]*Job{j}, m.jobs...)
-	if len(m.jobs) > 20 {
-		for _, old := range m.jobs[20:] {
-			delete(m.results, old.ID)
+	for i := len(m.jobs) - 1; i >= 0 && len(m.jobs) > 20; i-- { // jamais une tâche encore en cours
+		if m.jobs[i].State != "running" {
+			delete(m.results, m.jobs[i].ID)
+			m.jobs = slices.Delete(m.jobs, i, i+1)
 		}
-		m.jobs = m.jobs[:20]
 	}
 	m.mu.Unlock()
 	go func() {
@@ -283,6 +297,13 @@ func (m *Module) startJob(kind, title, target string, run func(ctx context.Conte
 		}
 	}()
 	return j
+}
+
+// snapshot : la tâche telle qu'elle est maintenant, pour l'envoyer à la page pendant qu'elle avance.
+func (m *Module) snapshot(j *Job) Job {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return *j
 }
 
 // forget retire une tâche finie de la liste, sans toucher aux vidéos. Déjà partie = rien à faire.
@@ -431,7 +452,7 @@ func (m *Module) download(id, title, quality string) (*Job, error) {
 		return nil, errors.New("téléchargement déjà en cours")
 	}
 	return m.startJob("download", title, id, func(ctx context.Context, j *Job) error {
-		ytdlp, err := m.tool(ctx, j, "yt-dlp")
+		ytdlp, err := m.ytdlp(ctx, j)
 		if err != nil {
 			return err
 		}
@@ -474,25 +495,54 @@ type ExportInput struct {
 	Name        string        `json:"name"`
 }
 
-// outputName : un nom de fichier sûr, sans écraser un export existant.
-func outputName(dir, name string) string {
+// unfinished : fin du nom d'une vidéo en cours de fabrication. Elle ne prend son vrai nom qu'une
+// fois entière : une vidéo coupée en route n'apparaît jamais dans la liste.
+const unfinished = ".hune-part"
+
+var reservedName = regexp.MustCompile(`(?i)^(con|prn|aux|nul|(com|lpt)[0-9])(\.|$)`)
+
+// cleanUnfinished efface les vidéos restées en route (Hune fermé pendant un export).
+func (m *Module) cleanUnfinished(dir string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		name, ours := strings.CutSuffix(e.Name(), unfinished)
+		if ours && !e.IsDir() && !m.exporting[name] {
+			_ = os.Remove(filepath.Join(dir, e.Name()))
+		}
+	}
+}
+
+// outputName : un nom de fichier sûr, sans écraser un export existant ni celui d'un autre export.
+func outputName(dir, name string) (string, error) {
 	clean := strings.Map(func(r rune) rune {
 		if strings.ContainsRune(`<>:"/\|?*`, r) || r < 32 {
 			return '-'
 		}
 		return r
 	}, strings.TrimSpace(name))
-	clean = strings.Trim(clean, ". ")
-	if clean == "" {
-		clean = "montage-" + time.Now().Format("2006-01-02-1504")
-	}
 	if len([]rune(clean)) > 80 {
 		clean = string([]rune(clean)[:80])
 	}
+	clean = strings.Trim(clean, ". ")
+	// CON, NUL, COM1… sont réservés par Windows, quelle que soit l'extension.
+	if clean == "" || reservedName.MatchString(clean) {
+		clean = "montage-" + time.Now().Format("2006-01-02-1504")
+	}
 	out := clean + ".mp4"
 	for i := 2; ; i++ {
-		if _, err := os.Stat(filepath.Join(dir, out)); errors.Is(err, os.ErrNotExist) {
-			return out
+		// Le nom est réservé tout de suite : deux exports lancés ensemble sous le même nom
+		// écriraient sinon dans le même fichier.
+		f, err := os.OpenFile(filepath.Join(dir, out+unfinished), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+		if err == nil {
+			f.Close()
+			if _, err := os.Stat(filepath.Join(dir, out)); errors.Is(err, os.ErrNotExist) {
+				return out, nil
+			}
+			os.Remove(filepath.Join(dir, out+unfinished))
+		} else if !errors.Is(err, os.ErrExist) {
+			return "", fmt.Errorf("impossible d'écrire dans %s", dir)
 		}
 		out = fmt.Sprintf("%s (%d).mp4", clean, i)
 	}
@@ -533,10 +583,32 @@ func (m *Module) export(in ExportInput) (*Job, error) {
 	if err := os.MkdirAll(out, 0o755); err != nil {
 		return nil, err
 	}
-	name := outputName(out, in.Name)
-	plan.Output = filepath.Join(out, name)
+	m.exportStart.Lock() // le nom choisi est noté avant qu'un autre export ne fasse le ménage
+	m.cleanUnfinished(out)
+	name, err := outputName(out, in.Name)
+	if err != nil {
+		m.exportStart.Unlock()
+		return nil, err
+	}
+	m.mu.Lock()
+	m.exporting[name] = true
+	m.mu.Unlock()
+	m.exportStart.Unlock()
+	final := filepath.Join(out, name)
+	plan.Output = final + unfinished
 	total := plan.Duration()
-	return m.startJob("export", strings.TrimSuffix(name, ".mp4"), "out/"+name, func(ctx context.Context, j *Job) error {
+	return m.startJob("export", strings.TrimSuffix(name, ".mp4"), "out/"+name, func(ctx context.Context, j *Job) (err error) {
+		defer func() {
+			if err == nil {
+				err = os.Rename(plan.Output, final)
+			}
+			if err != nil {
+				os.Remove(plan.Output)
+			}
+			m.mu.Lock()
+			delete(m.exporting, name)
+			m.mu.Unlock()
+		}()
 		ffmpeg, err := m.tool(ctx, j, "ffmpeg")
 		if err != nil {
 			return err
@@ -548,6 +620,7 @@ func (m *Module) export(in ExportInput) (*Job, error) {
 			}
 			m.update(j, "récupération des morceaux sur Twitch et fabrication…", 0)
 		} else {
+			plan.Silent = !hasSound(ctx, ffmpeg, plan.Source)
 			m.update(j, "fabrication de la vidéo…", 0)
 		}
 		if plan.framed() && plan.Reframe == "auto" {
@@ -564,16 +637,22 @@ func (m *Module) export(in ExportInput) (*Job, error) {
 			return err
 		}
 		defer os.RemoveAll(work)
-		err = runToolIn(ctx, work, ffmpeg, plan.Args(), func(l string) {
+		return runToolIn(ctx, work, ffmpeg, plan.Args(), func(l string) {
 			if s, ok := ffmpegProgress(l); ok && total > 0 {
 				m.update(j, "", s/total)
 			}
 		})
-		if err != nil {
-			os.Remove(plan.Output)
-		}
-		return err
 	}), nil
+}
+
+var soundStream = regexp.MustCompile(`Stream #\d+:\d+.*: Audio: `)
+
+// hasSound : la vidéo a-t-elle une piste son ? Un enregistrement d'écran n'en a pas toujours.
+func hasSound(ctx context.Context, ffmpeg, src string) bool {
+	cmd := exec.CommandContext(ctx, ffmpeg, "-hide_banner", "-i", src)
+	hideWindow(cmd)
+	out, _ := cmd.CombinedOutput() // toujours une erreur : aucune sortie n'est demandée
+	return soundStream.Match(out) || !strings.Contains(string(out), "Stream #")
 }
 
 // workDir prépare le dossier de travail de ffmpeg : le fichier des textes et ses polices.
@@ -672,7 +751,7 @@ func (m *Module) save(s Settings) error {
 	if err := os.MkdirAll(filepath.Dir(m.path), 0o700); err != nil {
 		return err
 	}
-	if err := os.WriteFile(m.path, b, 0o600); err != nil {
+	if err := safefile.Write(m.path, b, 0o600); err != nil {
 		return err
 	}
 	m.mu.Lock()
@@ -711,7 +790,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			httpx.Error(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		httpx.JSON(w, j)
+		httpx.JSON(w, m.snapshot(j))
 	})
 	add("POST /api/editor/export", func(w http.ResponseWriter, r *http.Request) {
 		var in ExportInput
@@ -723,7 +802,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			httpx.Error(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		httpx.JSON(w, j)
+		httpx.JSON(w, m.snapshot(j))
 	})
 	add("POST /api/editor/captions", func(w http.ResponseWriter, r *http.Request) {
 		var in CaptionInput
@@ -735,7 +814,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			httpx.Error(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		httpx.JSON(w, j)
+		httpx.JSON(w, m.snapshot(j))
 	})
 	add("GET /api/editor/jobs/{id}/captions", func(w http.ResponseWriter, r *http.Request) {
 		m.mu.Lock()
@@ -776,7 +855,8 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		if err := os.Remove(p); err != nil {
-			httpx.Error(w, http.StatusInternalServerError, err.Error())
+			log.Printf("editor : %v", err)
+			httpx.Error(w, http.StatusConflict, "impossible de supprimer cette vidéo : elle est sûrement ouverte dans un lecteur ou dans Hune")
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)

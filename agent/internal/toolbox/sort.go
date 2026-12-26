@@ -157,6 +157,9 @@ func (m *Module) sort(names []string, now time.Time) (sortResult, error) {
 		}
 		moves = append(moves, move{From: l.name, To: filepath.Join(l.family, filepath.Base(dest))})
 		res.Moved++
+		if res.Moved%50 == 0 { // « Annuler » marche même si Hune est coupé en plein rangement
+			_ = m.saveMoves(moves)
+		}
 	}
 	if res.Moved == 0 {
 		return res, nil // rien n'a bougé : le rangement d'avant reste annulable

@@ -14,8 +14,10 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
 // Settings : rangé dans twitch.json (lisible par toi seul).
@@ -346,6 +348,21 @@ func (m *Module) Overview(ctx context.Context) Overview {
 	return ov
 }
 
+// channelName accepte le nom de la chaîne ou son adresse, telle qu'on la copie :
+// https://www.twitch.tv/nom?sr=a, twitch.tv/nom, m.twitch.tv/nom/videos, @nom.
+func channelName(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	_, after, isURL := strings.Cut(s, "twitch.tv/")
+	if isURL {
+		s = after
+	}
+	s, _, _ = strings.Cut(s, "?")
+	if isURL {
+		s, _, _ = strings.Cut(s, "/")
+	}
+	return strings.TrimPrefix(s, "@")
+}
+
 var channelRe = regexp.MustCompile(`^[a-zA-Z0-9_]{3,25}$`)
 
 func (m *Module) Routes(add func(string, http.HandlerFunc)) {
@@ -374,7 +391,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			s.ClientSecret = strings.TrimSpace(*in.ClientSecret)
 		}
 		if in.Channel != nil {
-			ch := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(*in.Channel)), "https://www.twitch.tv/")
+			ch := channelName(*in.Channel)
 			if ch != "" && !channelRe.MatchString(ch) {
 				m.mu.Unlock()
 				httpx.Error(w, http.StatusBadRequest, "nom de chaîne invalide (lettres, chiffres et _ uniquement)")
@@ -384,7 +401,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		}
 		b, _ := json.MarshalIndent(s, "", "  ")
 		_ = os.MkdirAll(filepath.Dir(m.path), 0o700)
-		if err := os.WriteFile(m.path, b, 0o600); err != nil {
+		if err := safefile.Write(m.path, b, 0o600); err != nil {
 			m.mu.Unlock()
 			httpx.Error(w, http.StatusInternalServerError, "impossible d'enregistrer les réglages")
 			return
@@ -406,7 +423,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		p.Title, p.Game, p.Notes = strings.TrimSpace(p.Title), strings.TrimSpace(p.Game), strings.TrimSpace(p.Notes)
-		if p.Title == "" || len(p.Title) > 140 || p.Start.IsZero() || len(p.Notes) > 2000 {
+		if p.Title == "" || utf8.RuneCountInString(p.Title) > 140 || p.Start.IsZero() || utf8.RuneCountInString(p.Notes) > 2000 {
 			httpx.Error(w, http.StatusBadRequest, "titre (140 caractères max) et date obligatoires")
 			return
 		}
@@ -427,7 +444,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		i.Title, i.Notes = strings.TrimSpace(i.Title), strings.TrimSpace(i.Notes)
-		if i.Title == "" || len(i.Title) > 140 || len(i.Notes) > 4000 || len(i.Tags) > 10 {
+		if i.Title == "" || utf8.RuneCountInString(i.Title) > 140 || utf8.RuneCountInString(i.Notes) > 4000 || len(i.Tags) > 10 {
 			httpx.Error(w, http.StatusBadRequest, "titre obligatoire (140 caractères max)")
 			return
 		}

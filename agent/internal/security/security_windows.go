@@ -79,7 +79,7 @@ func installed(path string) bool {
 
 type netFirewallProfile struct {
 	Name    string
-	Enabled uint16 // 1 = activé, 0 = désactivé
+	Enabled uint16 // 0 = désactivé, 1 = activé, 2 = pas réglé (donc activé, le défaut de Windows)
 }
 
 func readProtection(_ context.Context) Protection {
@@ -108,8 +108,11 @@ func readProtection(_ context.Context) Protection {
 		if s.QuickScanAge < 10000 { // 4294967295 = jamais
 			p.QuickScanAgeDays = int(s.QuickScanAge)
 		}
-	} else if err != nil {
-		log.Printf("defender: %v", err)
+	} else {
+		p.defenderUnknown = true
+		if err != nil {
+			log.Printf("defender: %v", err)
+		}
 	}
 	// Historique des détections (souvent déjà traitées) et menaces encore actives
 	if th, err := wmiQuery[mpThreatDetection]("MSFT_MpThreatDetection", `root\Microsoft\Windows\Defender`); err == nil {
@@ -127,7 +130,7 @@ func readProtection(_ context.Context) Protection {
 	if fw, err := wmiQuery[netFirewallProfile]("MSFT_NetFirewallProfile", `root\StandardCimv2`); err == nil && len(fw) > 0 {
 		p.FirewallAvailable = true
 		for _, f := range fw {
-			p.Firewall = append(p.Firewall, Firewall{Profile: f.Name, Enabled: f.Enabled == 1})
+			p.Firewall = append(p.Firewall, Firewall{Profile: f.Name, Enabled: f.Enabled != 0})
 		}
 	} else if err != nil {
 		log.Printf("pare-feu: %v", err)
@@ -188,11 +191,11 @@ func readServices(_ context.Context) ServiceList {
 
 // --- Journal de sécurité ---
 
-// wevtutil exécute une requête XPath sur le journal Security et renvoie les événements.
-func wevtutil(ctx context.Context, query string) ([]winEvent, error) {
+// wevtutil exécute une requête XPath sur un journal de Windows et renvoie les événements.
+func wevtutil(ctx context.Context, journal, query string) ([]winEvent, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "wevtutil", "qe", "Security", "/q:"+query, "/rd:true", "/c:400", "/f:xml")
+	cmd := exec.CommandContext(ctx, "wevtutil", "qe", journal, "/q:"+query, "/rd:true", "/c:400", "/f:xml", "/uni:true")
 	// Le .exe n'a pas de console (-H windowsgui) : sans ces options, Windows ouvrirait
 	// une fenêtre CMD à chaque lecture du journal (toutes les quelques secondes en admin).
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NO_WINDOW}
@@ -217,7 +220,7 @@ func readEvents(ctx context.Context, elevated bool) EventLog {
 
 	var raw []winEvent
 	for _, q := range []string{logons, alerts} {
-		evs, err := wevtutil(ctx, q)
+		evs, err := wevtutil(ctx, "Security", q)
 		if err != nil {
 			log.Reason = "Lecture du journal impossible : " + err.Error()
 			return log

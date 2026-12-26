@@ -23,6 +23,7 @@ var (
 func ParseJournal(out []byte) []Event {
 	events := []Event{}
 	sc := bufio.NewScanner(bytes.NewReader(out))
+	sc.Buffer(nil, 1<<20) // une commande sudo peut être très longue
 	for sc.Scan() {
 		line := sc.Text()
 		// "2026-12-07T15:00:00+0100 host sshd[123]: message"
@@ -31,6 +32,9 @@ func ParseJournal(out []byte) []Event {
 			continue
 		}
 		t, err := time.Parse("2006-01-02T15:04:05-0700", parts[0])
+		if err != nil { // systemd récent : +01:00 au lieu de +0100
+			t, err = time.Parse(time.RFC3339, parts[0])
+		}
 		if err != nil {
 			continue
 		}

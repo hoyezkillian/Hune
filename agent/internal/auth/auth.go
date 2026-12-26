@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/hoyezkillian/hune/agent/internal/env"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 	"net"
 	"net/http"
 	"os"
@@ -113,7 +114,7 @@ func SetPassword(path, password string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	return os.WriteFile(path, b, 0o600)
+	return safefile.Write(path, b, 0o600)
 }
 
 // Enabled : un mot de passe est défini, la page ne reçoit donc plus le jeton.
@@ -137,17 +138,18 @@ func (s *Store) Login(w http.ResponseWriter, r *http.Request, password string) e
 		s.mu.Unlock()
 		return ErrTooMany
 	}
+	// L'essai est compté avant la vérification (lente) : cent essais envoyés d'un coup ne
+	// passent pas tous pendant qu'on vérifie le premier. Un bon mot de passe remet à zéro.
+	if a == nil {
+		a = &attempts{first: now}
+		s.fails[ip] = a
+	}
+	a.count++
+	f := Failure{IP: ip, Count: a.count, Locked: a.count == maxFailures}
 	s.mu.Unlock()
 
 	// bcrypt est volontairement lent (~0,2 s) : deviner le mot de passe par essais coûte cher.
 	if bcrypt.CompareHashAndPassword(s.hash, []byte(password)) != nil {
-		s.mu.Lock()
-		if s.fails[ip] == nil {
-			s.fails[ip] = &attempts{first: now}
-		}
-		s.fails[ip].count++
-		f := Failure{IP: ip, Count: s.fails[ip].count, Locked: s.fails[ip].count == maxFailures}
-		s.mu.Unlock()
 		if s.OnFailure != nil {
 			s.OnFailure(f)
 		}

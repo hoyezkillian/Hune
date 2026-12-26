@@ -22,6 +22,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/alerts"
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
 	"github.com/hoyezkillian/hune/agent/internal/i18n"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 	"github.com/hoyezkillian/hune/agent/internal/text"
 )
 
@@ -72,6 +73,8 @@ type Deps struct {
 	Game    func(context.Context) *Game // nil sans partie en cours
 	Risk    func() string               // low, medium, high (module HUNE Security)
 	Twitch  Twitch
+	// LiveSince : début du live d'après Twitch, zéro sans live. Optionnel.
+	LiveSince func() time.Time
 }
 
 type current struct {
@@ -103,6 +106,7 @@ type Module struct {
 	busyUntil  time.Time // OBS saute des images en plein live : l'aperçu ralentit jusque-là
 	discordErr string
 	reports    []Report
+	announced  time.Time   // dernière annonce Discord : un live n'est annoncé qu'une fois, même si Hune redémarre
 	desc       Description // pour l'annonce du prochain live (plan.go)
 	quick      quickState
 	video      videoState
@@ -121,11 +125,12 @@ func New(path string, deps Deps) *Module {
 			Settings    Settings    `json:"settings"`
 			Reports     []Report    `json:"reports"`
 			Description Description `json:"description"`
+			Announced   time.Time   `json:"announcedAt"`
 		}
 		if err := json.Unmarshal(b, &f); err != nil {
 			log.Printf("live.json : %v", err)
 		} else {
-			m.s, m.reports, m.desc = f.Settings, f.Reports, f.Description
+			m.s, m.reports, m.desc, m.announced = f.Settings, f.Reports, f.Description, f.Announced
 		}
 	}
 	m.obs, m.view = NewOBS(m.s.OBSAddr, m.s.OBSPassword), NewOBS(m.s.OBSAddr, m.s.OBSPassword)
@@ -133,8 +138,8 @@ func New(path string, deps Deps) *Module {
 }
 
 func (m *Module) saveLocked() error {
-	b, _ := json.MarshalIndent(map[string]any{"settings": m.s, "reports": m.reports, "description": m.desc}, "", "  ")
-	return os.WriteFile(m.path, b, 0o600)
+	b, _ := json.MarshalIndent(map[string]any{"settings": m.s, "reports": m.reports, "description": m.desc, "announcedAt": m.announced}, "", "  ")
+	return safefile.Write(m.path, b, 0o600)
 }
 
 func newID() string {
@@ -261,21 +266,26 @@ func (m *Module) step(ctx context.Context, tick int) {
 		x.Game, x.GameFPS, x.GPUTemp = g.Name, g.FPS, g.GPUTemp
 	}
 
+	since := m.liveSince(c.Start, st, twLive, now)
+
 	m.mu.Lock()
 	if m.cur == c && len(c.Samples) < 12*3600/5 { // 12 h au plus
 		c.Samples = append(c.Samples, x)
 	}
+	if m.announced.After(since) { // déjà fait avant un redémarrage de Hune
+		c.Announced = true
+	}
 	announce := !c.Announced && m.s.Announce && m.s.AnnounceWebhook != "" && (twLive || now.Sub(c.Start) > 3*time.Minute)
 	if announce {
-		c.Announced = true
+		c.Announced, m.announced = true, now
 	}
 	started := !c.Notified && (twLive || now.Sub(c.Start) > 3*time.Minute)
 	if started {
 		c.Notified = true
 	}
 	s, desc := m.s, m.desc.current(now)
-	if announce && m.desc.Text != "" { // elle ne sert qu'une fois
-		m.desc = Description{}
+	if announce {
+		m.desc = Description{} // elle ne sert qu'une fois
 		if err := m.saveLocked(); err != nil {
 			log.Printf("live.json : %v", err)
 		}
@@ -293,6 +303,22 @@ func (m *Module) step(ctx context.Context, tick int) {
 		ch, _, _, _ := m.deps.Twitch.ChannelInfo()
 		m.post(ctx, s.AnnounceWebhook, "", withDescription(AnnounceMessage(s.AnnounceText, ch, c.Title, c.Game), desc))
 	}
+}
+
+// liveSince : le vrai début du live, que Hune n'a pas toujours vu.
+func (m *Module) liveSince(seen time.Time, st *OBSStats, twLive bool, now time.Time) time.Time {
+	since := seen
+	if st != nil && st.Streaming {
+		if t := now.Add(-time.Duration(st.DurationMs) * time.Millisecond); t.Before(since) {
+			since = t
+		}
+	}
+	if twLive && m.deps.LiveSince != nil {
+		if t := m.deps.LiveSince(); !t.IsZero() && t.Before(since) {
+			since = t
+		}
+	}
+	return since
 }
 
 // AnnounceMessage remplit le modèle du message « en live ».

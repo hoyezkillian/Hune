@@ -44,7 +44,7 @@ func (m *Module) streamURL(ctx context.Context, j *Job, id string, preview bool)
 	if ok && time.Now().Before(s.expires) {
 		return s.url, nil
 	}
-	ytdlp, err := m.tool(ctx, j, "yt-dlp")
+	ytdlp, err := m.ytdlp(ctx, j)
 	if err != nil {
 		return "", err
 	}
