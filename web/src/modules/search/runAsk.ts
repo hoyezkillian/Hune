@@ -1,18 +1,23 @@
 // Faire ce que l'utilisateur a choisi dans Ctrl+K (voir asks.ts), et le raconter en phrases simples.
-import { addStreamIdea, checkUpdateNow, closePanel, emptyRecycleBin, isLive, launchObs, openPanel, openRecycleBin, openWindowsSettings, readTemps, readObs, reopenStash, restartComputer, runBackup, runMode, runOnce, saveDescription, send, sendObs, setSound, shutdownComputer, tidyUp } from '../../core/api'
+import { addStreamIdea, checkUpdateNow, closePanel, emptyRecycleBin, generateTutorial, isLive, launchObs, openPanel, openRecycleBin, openSearch, openWindowsSettings, readTemps, readObs, reopenStash, restartComputer, runBackup, runMode, runOnce, saveDescription, searchTutorials, send, sendObs, setSound, shutdownComputer, tidyUp } from '../../core/api'
 import type { Route } from '../../App'
 import { setLanguage } from '../../core/language'
 import type { ModeItem, ModeProgram, ModeResult } from '../../core/types'
 import { demoResults, summary } from '../modes/modes'
 import { reopenSummary, tidySummary } from '../tidy/tidy'
 import type { Ask, Job, LivePlan } from './asks'
+import { askResearch } from '../gaming/research'
+import { NOTE_KEY, NOTE_MAX } from '../overview/siteLinks'
 import { inPage } from './deeds'
-import { perform as doDeed, pretend } from './deedsDo'
+import { keep as keepNote, perform as doDeed, pretend, read as readNote, showBlock } from './deedsDo'
+import { writeEvening } from './evening'
 import { changeLook, undoLook } from './looksDo'
 
 export interface Outcome {
   ok: boolean
   lines: string[]
+  /** Un texte à lire, en Markdown (tuto) */
+  text?: string
   /** Suite logique, proposée sur un bouton */
   next?: { label: string } & ({ route: Exclude<Route, 'landing'>; anchors: string[] } | { /** une autre action, sans accord à demander */ job: Extract<Job, { kind: 'look-undo' }> })
 }
@@ -68,6 +73,20 @@ const done = (line: string): Outcome => ({ ok: true, lines: [line] })
 
 // Repères prudents : une carte graphique récente ralentit d'elle-même vers 85 à 90 °C.
 const hot = (t: number) => (t >= 85 ? 'C’est très chaud. Vérifie que l’air circule bien et enlève la poussière.' : t >= 75 ? 'C’est chaud, mais normal pendant un jeu.' : 'Tout va bien.')
+
+/** Les sources les mieux notées, puis le tuto de l'IA. Si elle échoue, les sources restent à un clic. */
+async function makeTuto({ appId, game, question, write }: Extract<Job, { kind: 'tuto' }>): Promise<Outcome> {
+  askResearch(appId, question)
+  const sources: Outcome['next'] = { label: 'Voir les vidéos et les guides', route: 'gaming', anchors: ['research'] }
+  if (!write) return { ok: true, lines: [`Voilà de quoi réussir dans ${game}. Pour que j’écrive le tuto à ta place, branche une IA gratuite dans les Réglages.`], next: sources }
+  try {
+    const { youtube, guides } = await searchTutorials(appId, game, question)
+    const { content } = await generateTutorial(appId, game, question, [...youtube.slice(0, 4), ...guides.slice(0, 3)])
+    return { ok: true, lines: [isLive ? 'Ton tuto est prêt. L’IA peut se tromper : regarde aussi les vidéos.' : 'Démo : voici un tuto d’exemple.'], text: content, next: sources }
+  } catch (e) {
+    return { ok: false, lines: [`Ton IA n’a pas pu écrire le tuto. ${(e as Error).message}`], next: sources }
+  }
+}
 
 async function perform(job: Exclude<Job, { kind: 'show' | 'chain' }>): Promise<Outcome> {
   switch (job.kind) {
@@ -140,6 +159,26 @@ async function perform(job: Exclude<Job, { kind: 'show' | 'chain' }>): Promise<O
     case 'look': return { ...done(job.done), next: { label: 'Remettre comme avant', job: { kind: 'look-undo', group: changeLook(job.change) } } }
     case 'look-undo': return undoLook(job.group) ? done('C’est comme avant.') : { ok: false, lines: ['Il n’y a rien à annuler. Je sais revenir sur un changement d’affichage que tu m’as demandé.'] }
     case 'language': await setLanguage(job.to); return done('Hune change de langue.')
+    case 'web': {
+      // En démo, ou depuis un autre appareil que le PC, Hune ne peut pas ouvrir : on donne le lien.
+      const link = `[${job.query.replace(/[[\]]/g, ' ')}](${job.url})`
+      if (!isLive) return { ok: true, lines: ['Démo : dans l’application, la recherche s’ouvre toute seule. Ici, clique :'], text: link }
+      let found: boolean
+      try {
+        found = await openSearch(job.url, job.browser)
+      } catch (e) {
+        if (e instanceof TypeError) throw e
+        return { ok: true, lines: ['Je ne peux pas l’ouvrir d’ici. Clique sur ta recherche :'], text: link }
+      }
+      return done(found ? `C’est ouvert : « ${job.query} ».` : `Je ne trouve pas ${job.name} sur ce PC. J’ai ouvert la recherche dans ton navigateur habituel.`)
+    }
+    case 'tuto': return makeTuto(job)
+    case 'evening': {
+      const text = writeEvening(readNote(NOTE_KEY) ?? '', `Soirée du ${job.date}`, job.steps)
+      if (text.length > NOTE_MAX) return { ok: false, lines: ['Ton pense-bête est plein. Fais un peu de tri, puis réessaie.'] }
+      keepNote(NOTE_KEY, text)
+      return { ...done('Ta soirée est prête.'), lines: ['Ta soirée est prête.', ...showBlock('note')], next: { label: 'Voir mon planning', route: 'overview', anchors: ['note'] } }
+    }
     case 'deed': return doDeed(job.deed)
   }
 }
@@ -150,7 +189,7 @@ const inDemo = ['look', 'look-undo', 'language', 'mode', 'apps', 'prepare-live',
 export async function runAsk(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
   if (job.kind === 'chain') return runChain(job.asks)
   const deed = job.kind === 'deed' ? job.deed.do : null
-  const harmless = ['temperature', 'look', 'look-undo', 'language'].includes(job.kind) || (deed !== null && inPage.includes(deed))
+  const harmless = ['web', 'tuto', 'evening', 'temperature', 'look', 'look-undo', 'language'].includes(job.kind) || (deed !== null && inPage.includes(deed))
   if (!isLive && !harmless && !inDemo.includes(job.kind) && !(deed && pretend.includes(deed))) return done('Démo : dans l’application, Hune l’aurait fait pour de vrai.')
   const out = await perform(job)
   if (harmless) return out

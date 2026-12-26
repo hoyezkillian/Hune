@@ -4,6 +4,9 @@ Ce tutoriel installe l'agent Hune sur un serveur Linux déjà en place (Debian, 
 Linux Mint, Raspberry Pi OS…) pour le surveiller depuis ton PC : CPU, RAM, disques, services,
 pare-feu et connexions SSH.
 
+> **Tu veux seulement voir ses mesures à côté de celles de ton PC ?** Pas besoin de ce tutoriel :
+> dans Hune, ouvre *Réglages › Comptes et services › Ton serveur*. Rien n'est à installer sur le serveur.
+
 **Prérequis**
 
 - un serveur Linux avec **systemd** (c'est le cas de presque toutes les distributions actuelles) ;

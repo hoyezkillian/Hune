@@ -1,0 +1,25 @@
+/* Panneau « Nouveautés » : accroché sous la barre du haut, à droite. Il hérite du --text-zoom de la barre. */
+.news { width: min(420px, calc(100% - 20px)); max-width: none; max-height: none; margin: calc(var(--bar-page) + 8px) 10px auto auto; padding: 0; border: 1px solid var(--rule); border-radius: 14px; background: var(--panel); color: var(--fg); box-shadow: 0 24px 60px rgb(0 0 0 / .35); overflow: hidden; }
+.news::backdrop { background: rgb(0 0 0 / .35); }
+.news-box { display: flex; flex-direction: column; max-height: calc(100dvh / var(--text-zoom, 1) - var(--bar-page) - 20px); }
+.news header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 12px 10px 20px; }
+.news h2 { margin: 0; font-size: 17px; }
+.news-scroll { min-height: 0; padding: 0 20px 18px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+.news p { margin: 0; }
+.news ul { display: grid; gap: 8px; margin: 0; padding: 0 0 0 18px; font-size: 14px; line-height: 1.5; }
+.news li::marker { color: var(--dim); }
+
+.news-next { display: grid; gap: 14px; margin-bottom: 10px; padding: 16px; border: 1px solid var(--dim); border-radius: 12px; }
+.news-next h3 { margin: 0; font-size: 16px; }
+.news-next .button { justify-content: center; }
+.news-state { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; margin-bottom: 8px; color: var(--dim); font-size: 14px; }
+.news-state .button { flex: none; }
+
+.news details { border-top: 1px solid var(--rule); }
+.news summary { display: flex; align-items: center; gap: 10px; padding: 12px 0; font-size: 14.5px; cursor: pointer; list-style: none; }
+.news summary::-webkit-details-marker { display: none; }
+.news summary > .muted { margin-left: auto; }
+.news details > ul { padding-bottom: 16px; }
+.news-mine { padding: 1px 8px; border: 1px solid var(--rule); border-radius: 999px; color: var(--dim); font-size: 12.5px; }
+.news-all { display: inline-block; margin-top: 4px; padding-top: 12px; color: var(--dim); font-size: 13.5px; }
+.news-all:hover { color: var(--fg); }

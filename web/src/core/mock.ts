@@ -2,13 +2,15 @@
 // À l'étape 2, on remplacera ce fichier par des appels à l'API de l'agent Go,
 // sans toucher aux pages : elles ne connaissent que les fonctions de api.ts.
 
-import type { ActionsState, HomeOverview, Hardware, Machine, Metrics, SecurityEvent, SecurityReport, Service } from './types'
+import type { ActionsState, HomeOverview, Hardware, Machine, Metrics, SecurityEvent, SecurityReport, ServerState, Service } from './types'
 
 export const machines: Machine[] = [
-  { id: 'srv-home', name: 'srv-home', os: 'Debian 13', ip: '192.168.1.10', online: true, uptimeSeconds: 1_296_000 },
+  { id: 'srv-home', name: 'srv-home', os: 'Debian 13', ip: '192.168.1.10', online: true, uptimeSeconds: 1_296_000, server: { failed: [], reboot: true } },
   { id: 'pc-gaming', name: 'pc-gaming', os: 'Windows 11', ip: '192.168.1.20', online: true, uptimeSeconds: 28_800 },
-  { id: 'rpi-dns', name: 'rpi-dns', os: 'Raspberry Pi OS', ip: '192.168.1.5', online: false, uptimeSeconds: 0 },
+  { id: 'rpi-dns', name: 'rpi-dns', os: 'Raspberry Pi OS', ip: '192.168.1.5', online: false, uptimeSeconds: 0, server: { failed: [], reboot: false } },
 ]
+
+export const serverState: ServerState = { linked: true, enabled: true, address: '192.168.1.10', user: 'moi', name: 'srv-home', status: 'online', error: '' }
 
 /** 150 points × 2 s = 5 minutes d'historique, comme l'agent */
 const HISTORY = 150

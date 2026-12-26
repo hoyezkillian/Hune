@@ -74,6 +74,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/savings"
 	"github.com/hoyezkillian/hune/agent/internal/scam"
 	"github.com/hoyezkillian/hune/agent/internal/security"
+	"github.com/hoyezkillian/hune/agent/internal/server"
 	"github.com/hoyezkillian/hune/agent/internal/shortcuts"
 	"github.com/hoyezkillian/hune/agent/internal/system"
 	"github.com/hoyezkillian/hune/agent/internal/text"
@@ -269,6 +270,13 @@ func main() {
 	homeMod.OnBackup = func() { savingsMod.Done("backup") }
 	go homeMod.Run(ctx)
 
+	// Ton serveur, à côté de ce PC : rien ne se lance tant qu'aucun n'est relié (Réglages, Comptes et services).
+	serverMod, err := server.New(filepath.Join(dataDir, "server.json"))
+	if err != nil {
+		log.Printf("serveur : %v", err)
+	}
+	serverMod.Run(ctx)
+
 	// HUNE Studio : chaîne Twitch, historique des lives, planning et idées.
 	twitchMod, err := twitch.New(filepath.Join(dataDir, "twitch.json"), filepath.Join(dataDir, "twitch.db"))
 	if err != nil {
@@ -436,12 +444,15 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{i18n.Module{Dir: dataDir}, homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, voiceMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, transferMod, autostart.New(startupVersion), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
+			Server:         serverMod,
+			Modules:        []api.Module{i18n.Module{Dir: dataDir}, homeMod, serverMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, voiceMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, transferMod, autostart.New(startupVersion), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
 			Watch:          savingsMod.Watch(savingsRules(func() bool { return twitchMod.LiveNow() != nil })),
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},
-			OpenURL: openURL,
+			OpenURL:      openURL,
+			OpenIn:       launcher.OpenIn,
+			KnownBrowser: launcher.KnownBrowser,
 			Elevate: func() error {
 				// Avec HUNE_TOKEN, la copie admin (lancée par Windows, sans nos variables
 				// d'environnement) n'aurait pas le même jeton : on ne propose pas la relance.

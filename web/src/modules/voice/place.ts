@@ -3,7 +3,7 @@
 import type { Ask, Job } from '../search/asks'
 import { inPage } from '../search/deeds'
 
-const ownPage: Job['kind'][] = ['show', 'look', 'look-undo', 'language', 'game', 'panel']
+const ownPage: Job['kind'][] = ['show', 'look', 'look-undo', 'language', 'game', 'panel', 'evening']
 
 export const inPanel = () => typeof document !== 'undefined' && document.documentElement.dataset.page === 'panel'
 

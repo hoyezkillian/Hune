@@ -38,6 +38,23 @@ var en = map[string]string{
 	"Ni Edge ni Chrome trouvé":                                                "neither Edge nor Chrome was found",
 	"Interface non incluse dans ce binaire.\nConstruis-la avec scripts/build.sh, ou télécharge le .exe depuis la page Releases du dépôt": "The interface is not included in this build.\nBuild it with scripts/build.sh, or download the .exe from the Releases page",
 
+	// ── Serveur relié ──
+	"Écris l'adresse du serveur, par exemple 192.168.1.20":                                             "Enter the server's address, for example 192.168.1.20",
+	"Écris le nom d'utilisateur de ton serveur":                                                        "Enter your server's username",
+	"Serveur introuvable à cette adresse. Est-il allumé, et sur le même réseau que ce PC ?":            "No server found at this address. Is it on, and on the same network as this PC?",
+	"Le serveur a refusé la connexion. Vérifie le nom d'utilisateur et le mot de passe":                "The server refused the connection. Check the username and the password",
+	"Ce serveur n'a plus la même identité qu'avant. Si tu ne l'as pas réinstallé, ne va pas plus loin": "This server no longer has the same identity as before. If you did not reinstall it, do not go any further",
+	"Hune est entré, mais n'a pas pu ajouter sa clé sur le serveur":                                    "Hune got in, but could not add its key to the server",
+	"Hune a ajouté sa clé, mais le serveur ne l'accepte pas":                                           "Hune added its key, but the server does not accept it",
+	"Le serveur n'accepte plus la clé de Hune. Relie-le à nouveau":                                     "The server no longer accepts Hune's key. Link it again",
+	"Hune ne sait lire que les serveurs Linux":                                                         "Hune can only read Linux servers",
+	"Le serveur a répondu quelque chose que Hune ne comprend pas":                                      "The server answered something Hune does not understand",
+	"Une liaison est déjà en cours":                                                                    "A server is already being linked",
+	"Un serveur est déjà relié. Retire-le d'abord":                                                     "A server is already linked. Remove it first",
+	"Hune n'a pas pu enregistrer ce serveur":                                                           "Hune could not save this server",
+	"Hune n'a pas pu enregistrer ce réglage":                                                           "Hune could not save this setting",
+	"Hune n'a pas pu oublier ce serveur":                                                               "Hune could not forget this server",
+
 	// ── Sécurité ──
 	"Mot de passe du dashboard incorrect ({0} essai(s) en 15 min)":          "Wrong dashboard password ({0} attempt(s) in 15 min)",
 	"Adresse bloquée 15 min après 5 mauvais mots de passe sur le dashboard": "Address blocked for 15 min after 5 wrong dashboard passwords",

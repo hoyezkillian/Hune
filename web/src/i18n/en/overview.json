@@ -152,5 +152,6 @@
   "Adresse du site": "Site address",
   "Nom du lien (facultatif)": "Link name (optional)",
   "Nom (facultatif)": "Name (optional)",
-  "Cette adresse ne marche pas. Essaie par exemple youtube.com.": "That address does not work. Try youtube.com, for example."
+  "Cette adresse ne marche pas. Essaie par exemple youtube.com.": "That address does not work. Try youtube.com, for example.",
+  "Il ne répond pas. Est-il allumé, et sur le même réseau ?": "It is not answering. Is it on, and on the same network?"
 }

@@ -6,6 +6,8 @@ import { Fold } from '../../components/Help'
 import { Boxes, Card, Meter, PageHero, Stat, StatusDot } from '../../components/ui'
 import { useHardware, useHome, useSecurity, useSystem } from '../../core/api'
 import { dec, formatGb, formatRate, formatUptime, levelFor, mark, niceCeilBytes, pct } from '../../core/format'
+import { Together } from '../server/Together'
+import { watchList } from '../server/watch'
 import { BackupsCard } from './BackupsCard'
 import { ProcessesCard } from './ProcessesCard'
 import { HardwareCard } from './HardwareCard'
@@ -21,6 +23,10 @@ export function HomePage() {
   const [selected, setSelected] = useState<string | null>(null)
   const machine = machines.find((mc) => mc.id === selected) ?? machines[0]
   const home = useHome()
+  // Un serveur relié : les deux machines côte à côte d'abord, le détail de chacune en un clic.
+  const pair = allMachines.length > 1
+  const together = pair && !machines.some((mc) => mc.id === selected)
+  const mine = machines.find((mc) => !mc.server)?.id
 
   if (!machine) {
     return (
@@ -35,6 +41,7 @@ export function HomePage() {
 
   const m = metrics[machine.id]
   const hw = hardware[machine.id]
+  const todo = watchList(machine)
   const ramPct = pct(m.ramUsedGb, m.ramTotalGb)
   const step = m.intervalSeconds || 2
   const services = reports[machine.id]?.services
@@ -49,10 +56,12 @@ export function HomePage() {
         title="HUNE Network"
         intro="Vois ce que ton PC a dans le ventre, et mets tes dossiers à l’abri."
         aside={
-          machines.length > 1 ? (
+          pair ? (
             <div className="segmented" role="group" aria-label="Machine">
+              <button type="button" data-opens="together" className={together ? 'is-active' : ''} aria-pressed={together} onClick={() => setSelected(null)}>Ensemble</button>
               {machines.map((mc) => (
-                <button key={mc.id} type="button" className={mc.id === machine.id ? 'is-active' : ''} aria-pressed={mc.id === machine.id} onClick={() => setSelected(mc.id)}>
+                <button key={mc.id} type="button" data-opens={mc.id === mine ? 'processes disks memory bandwidth hardware backups' : undefined}
+                  className={!together && mc.id === machine.id ? 'is-active' : ''} aria-pressed={!together && mc.id === machine.id} onClick={() => setSelected(mc.id)}>
                   {mc.name}
                 </button>
               ))}
@@ -64,12 +73,18 @@ export function HomePage() {
       />
       <AgentError error={error} />
 
+      {together ? <Together machines={allMachines} metrics={metrics} onOpen={setSelected} /> : <>
       <Boxes>
         <Stat label="Processeur" help="cpu" value={`${m.cpuPercent} %`} status={levelFor(m.cpuPercent)} sub={m.cpuTemp !== null ? `environ ${Math.round(m.cpuTemp)} °C` : hw ? `${hw.cpu.cores} cœurs` : undefined} />
         <Stat label="Mémoire" help="ram" value={`${dec(m.ramUsedGb)} / ${m.ramTotalGb.toLocaleString('fr-FR')} Go`} status={levelFor(ramPct)} sub={`${Math.round(ramPct)} % utilisés`} />
         <Stat label="Allumé depuis" value={formatUptime(machine.uptimeSeconds)} sub={machine.os} />
         <Stat label="Tâches en cours" help="tasks" value={m.processes} />
       </Boxes>
+      {todo.length > 0 && (
+        <Card title="À surveiller" className="mb" flush>
+          <ul className="items">{todo.map((t) => <li key={t} className="accent-warning">{t}</li>)}</ul>
+        </Card>
+      )}
 
       <Card title="Processeur" help="cpu" action={<span className="mono muted">{Math.round(((m.cpuHistory.length - 1) * step) / 60) || 1} min</span>}>
         <Chart series={[{ label: 'CPU', values: m.cpuHistory }]} max={100} format={percent} intervalSeconds={step} height={170} />
@@ -98,10 +113,11 @@ export function HomePage() {
         </Card>
       </div>
 
-      <div className="grid-2 mt">
+      {/* Programmes et sauvegardes : ceux de ce PC, jamais montrés sous le nom du serveur */}
+      {!machine.server && <div className="grid-2 mt">
         <ProcessesCard byCpu={home.data?.processes.byCpu ?? []} byRam={home.data?.processes.byRam ?? []} />
         <BackupsCard jobs={home.data?.backups ?? []} onChange={home.reload} />
-      </div>
+      </div>}
 
       <Fold id="home" title="Détails techniques" hint="Réseau, activité des disques, composants, services.">
         <div className="grid-2">
@@ -126,8 +142,8 @@ export function HomePage() {
             />
           </Card>
         </div>
-        <HardwareCard hw={hw} />
-        <div className="grid-2 mt">
+        {(hw || !machine.server) && <HardwareCard hw={hw} />}
+        {(services || !machine.server) && <div className="grid-2 mt">
           <Card title="Services" help="services" action={services?.available && <a href="#/security">{services.running} actif{mark(services.running)} / {services.total}</a>} flush>
             {!services || services.items.length === 0 ? <p className="empty muted">Aucun service suivi sur cette machine.</p> : (
               <ul className="items">
@@ -145,7 +161,7 @@ export function HomePage() {
               </ul>
             )}
           </Card>
-          <Card title="Hune te prévient si…" flush>
+          {!machine.server && <Card title="Hune te prévient si…" flush>
             {home.data ? (
               <ul className="items">
                 <li><div className="item-top"><b>Processeur</b><span className="muted small">plus de {home.data.thresholds.cpu} % pendant {home.data.thresholds.sustainedMinutes} min</span></div></li>
@@ -155,9 +171,10 @@ export function HomePage() {
               </ul>
             ) : <p className="empty muted">Lecture des réglages…</p>}
             <p className="muted small pad-x">Aussi sur Discord : <a href="#/security">régler les alertes</a>.</p>
-          </Card>
-        </div>
+          </Card>}
+        </div>}
       </Fold>
+      </>}
     </>
   )
 }

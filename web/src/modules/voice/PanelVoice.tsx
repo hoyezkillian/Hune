@@ -17,7 +17,7 @@ import { PANEL, useHeard } from './voice'
 const waits = (i: Item) => i.kind === 'consent' || (i.kind === 'ask' && i.state === 'ready')
 /** Le temps de lire, avant de rendre l'écran au jeu */
 const ANSWER_MS = 25_000
-const readingTime = (items: Item[]) => Math.min(15_000, 5_000 + 45 * items.reduce((n, i) => n + (i.kind === 'say' ? i.text.length : i.kind === 'ask' ? (i.outcome?.lines.join('').length ?? 0) : 0), 0))
+const readingTime = (items: Item[]) => Math.min(60_000, 5_000 + 45 * items.reduce((n, i) => n + (i.kind === 'say' ? i.text.length : i.kind === 'ask' ? [...(i.outcome?.lines ?? []), i.outcome?.text ?? ''].join('').length : 0), 0))
 
 /** Personne n'a répondu : c'est non. Un « oui » plus tard ne doit rien réveiller. */
 function giveUp() {
@@ -86,7 +86,7 @@ function Said({ item }: { item: Item }) {
       <div className="panel-ask ask-panel">
         <h3>{item.ask.title}</h3>
         {item.state === 'cancelled' ? <p className="muted">Annulé. Rien n’a bougé.</p>
-          : item.outcome ? item.outcome.lines.map((l) => <p key={l} className={item.outcome?.ok ? '' : 'accent-text-warn'}>{l}</p>)
+          : item.outcome ? <>{item.outcome.lines.map((l) => <p key={l} className={item.outcome?.ok ? '' : 'accent-text-warn'}>{l}</p>)}{item.outcome.text && <Markdown text={item.outcome.text} />}</>
             : item.ask.confirm ? <AskConfirm ask={item.ask} busy={item.state === 'busy'} onDraft={(j) => draft(item.id, j)} onCancel={() => cancel(item.id)} onAccept={(j) => void perform(item.id, j)} />
               : <p className="muted">Un instant…</p>}
       </div>

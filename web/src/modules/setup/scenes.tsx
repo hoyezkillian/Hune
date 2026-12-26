@@ -4,6 +4,7 @@
 // `draw(s)` donne l'image de l'instant `s` ; la dernière est celle qu'on voit sans animation.
 import type { ReactNode } from 'react'
 import type { ProfileId } from './profiles'
+import { assistantScenes } from './assistantScenes'
 import { Box, Button, Check, Cursor, Glass, Hills, Hune, Pad, Pause, Person, Play, Win } from './sceneParts'
 import { at, seen } from './sceneStyle'
 import type { StopId } from './tourSteps'
@@ -15,6 +16,7 @@ const chat = [5, 8, 4, 9, 6, 5, 10, 6, 7, 5, 9, 7, 5, 8, 6, 9, 5, 7, 4, 8, 6, 5,
 const laugh: Record<number, number> = { 12: 20, 13: 34, 14: 44, 15: 38, 16: 24 }
 
 export const scenes: Record<StopId, Scene> = {
+  ...assistantScenes,
   menu: {
     steps: 3,
     draw: (s) => {

@@ -4,6 +4,7 @@ package launcher
 
 import (
 	"os"
+	"strings"
 
 	"golang.org/x/sys/windows/registry"
 )
@@ -34,4 +35,25 @@ func defaultChromium() string {
 		return ""
 	}
 	return exe
+}
+
+// installedExe trouve un programme par la liste que Windows tient pour la commande « Exécuter »
+// (App Paths) : chaque navigateur s'y inscrit, pour tout le PC ou pour cette personne. "" si absent.
+func installedExe(exe string) string {
+	for _, root := range []registry.Key{registry.CURRENT_USER, registry.LOCAL_MACHINE} {
+		k, err := registry.OpenKey(root, `Software\Microsoft\Windows\CurrentVersion\App Paths\`+exe, registry.QUERY_VALUE)
+		if err != nil {
+			continue
+		}
+		path, _, err := k.GetStringValue("")
+		k.Close()
+		path = strings.Trim(path, `"`)
+		if err != nil || path == "" {
+			continue
+		}
+		if _, err := os.Stat(path); err == nil {
+			return path
+		}
+	}
+	return ""
 }

@@ -7,7 +7,7 @@ import type { Route } from '../../App'
 import type { Prefs } from '../../core/prefs'
 
 export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt' | 'wrench' | 'help' | 'lookout'
-export type ActionName = 'theme' | 'text' | 'text-small' | 'menu' | 'motion' | 'ascii' | 'hints' | 'edit-menu' | 'tour'
+export type ActionName = 'theme' | 'text' | 'text-small' | 'menu' | 'motion' | 'ascii' | 'hints' | 'edit-menu' | 'tour' | 'assistant-tour' | 'news'
 
 export interface Command {
   id: string
@@ -54,6 +54,7 @@ const places: Command[] = [
   { id: 'voice', title: 'Parler à l’Assistant au micro', sub: 'Réglages', words: 'micro microphone voix vocal vocale dicter dictee parler ecouter oral commande raccourci jeu', icon: 'lookout', route: 'settings', anchors: ['voice'] },
   { id: 'ai-setup', title: 'Brancher une IA à Hune', sub: 'Réglages', words: 'connecter relier choisir changer regler cle api ollama claude abonnement openrouter mistral groq chatgpt gratuit gratuite intelligence artificielle assistant modele', icon: 'lookout', route: 'settings', anchors: ['ai'] },
   { id: 'accounts', title: 'Voir et relier mes comptes', sub: 'Réglages', words: 'compte comptes services connecter brancher deconnecter lier twitch obs steam youtube tiktok connexions', icon: 'gear', route: 'settings', anchors: ['accounts'] },
+  { id: 'server', title: 'Voir mon serveur à côté de mon PC', sub: 'Réglages', words: 'serveur maison homelab linux debian raspberry nas ssh relier connecter ajouter machine distance acer afficher masquer deux ensemble', icon: 'server', route: 'settings', anchors: ['server', 'accounts'] },
   { id: 'editor-folders', title: 'Choisir les dossiers de mes vidéos', sub: 'Réglages', words: 'dossier emplacement enregistrements obs musiques exports montages changer ranger disque', icon: 'gear', route: 'settings', anchors: ['editor-folders'] },
   { id: 'transfer', title: 'Sauvegarder ou retrouver mes réglages', sub: 'Réglages', words: 'sauvegarde enregistrer exporter importer export import recuperer restaurer transferer copier nouveau pc ordinateur portable changer appareil reinstaller desinstaller configuration profil synchroniser compte', icon: 'archive', route: 'settings', anchors: ['transfer'] },
   { id: 'report', title: 'Signaler un souci ou proposer une idée', sub: 'Réglages', words: 'bug probleme erreur plante marche pas casse contacter contact createur developpeur support avis suggestion message formulaire retour feedback', icon: 'help', route: 'settings', anchors: ['report-form', 'report'] },
@@ -139,7 +140,9 @@ const places: Command[] = [
 /** Actions faites sur place ; le titre dit ce qui va se passer, selon l'état actuel. */
 export function actionCommands(s: { dark: boolean; text: Prefs['text']; menu: boolean; motion: boolean; ascii: boolean; hints: boolean }): Command[] {
   return [
+    { id: 'assistant-tour', title: 'Voir tout ce que l’Assistant sait faire', sub: 'Visite en quelques exemples', words: 'visite guidee assistant tuto tutoriel capable exemples demander phrases apprendre decouvrir comment marche', icon: 'lookout', action: 'assistant-tour' },
     { id: 'do-tour', title: 'Refaire la visite guidée de Hune', sub: 'Tout de suite', words: 'tuto tutoriel aide debuter debutant apprendre decouvrir presentation bienvenue comment marche expliquer perdu profil', icon: 'help', action: 'tour' },
+    { id: 'news', title: 'Voir les nouveautés de Hune', sub: 'Tout de suite', words: 'nouveaute nouveau quoi de neuf nouvelle version maj mise a jour changement changements notes numero historique ajoute', icon: 'help', action: 'news' },
     { id: 'do-theme', title: s.dark ? 'Passer en thème clair' : 'Passer en thème sombre', sub: 'Tout de suite', words: 'theme couleur couleurs sombre clair noir blanc nuit jour mode fond', icon: 'theme', action: 'theme' },
     { id: 'do-text', title: s.text === 'large' ? 'Remettre le texte en taille normale' : 'Agrandir le texte', sub: 'Tout de suite', words: 'taille police gros grand lire lisible zoom ecriture agrandir', icon: 'gear', action: 'text' },
     { id: 'do-text-small', title: s.text === 'small' ? 'Remettre le texte en taille normale' : 'Réduire le texte', sub: 'Tout de suite', words: 'taille police petit petite zoom ecriture diminuer', icon: 'gear', action: 'text-small' },

@@ -5,6 +5,7 @@ import type { Game, Goal, Hardware, HomeOverview, Machine, Metrics, ObsState, Se
 import { language } from '../../i18n'
 import { tokenize } from '../search/match'
 import { named } from '../search/words'
+import { watchList } from '../server/watch'
 
 export interface PcFacts {
   machine: Machine | null
@@ -17,6 +18,7 @@ export interface PcFacts {
   games?: Game[]
   goals?: Goal[]
   obs?: ObsState | null
+  server?: { machine: Machine; metrics: Metrics | null } | null
 }
 
 /** `see` : l'endroit de Hune qui en dit plus (id de commands.ts) */
@@ -34,6 +36,19 @@ const whole = (n: number) => (Number.isInteger(n) ? n : dec(n))
 const playing = /\b(?:how|what|temps|combien|heures?|long|hours|time|much|many|ai|j|je|did|have|i|spent|passe|passees|joue|jouer|played|play|playing|sur|a|au|on|in|de|d|cette|semaine|this|week|jeu|jeux|games?|the|le|la)\b/g
 
 const topics: Topic[] = [
+  // Avant les questions sur le PC : « il reste combien de place sur mon serveur ? »
+  {
+    fr: /^(?:comment (?:va|vas|se porte) (?:mon |le )?serveur|(?:est ce que )?(?:mon |le )?serveur (?:va bien|est allume|marche|repond|tourne)|(?:il |combien |quelle? ).*\b(?:reste|place|espace|memoire|etat)\b.*\b(?:mon|le|du) serveur|depuis (?:quand|combien).*\b(?:mon|le) serveur\b.*)(?: (?:va|tourne|encore|bien|maintenant))*$/,
+    en: /^(?:(?:how is|hows|how s) (?:my|the) server(?: doing)?|is (?:my|the) server (?:ok|okay|fine|up|on|online|running)|how (?:much|many) .*\b(?:space|room|memory|disk)\b.*\b(?:my|the) server|how long has (?:my|the) server .*)$/,
+    tell: ({ server }) => {
+      if (!server) return { text: 'Aucun serveur n’est affiché dans Hune. Tu peux le relier dans les réglages.', see: ['server'] }
+      const { machine: mc, metrics: m } = server
+      if (!mc.online || !m) return { text: `${mc.name} ne répond pas. Est-il allumé, et sur le même réseau que ce PC ?`, see: ['home', 'server'] }
+      const todo = watchList(mc)
+      const room = m.disks.map((d) => `${formatGb(Math.max(0, d.totalGb - d.usedGb))} sur ${d.mount}`)
+      return { text: `${todo.length ? `À surveiller : ${list(todo)}.` : `${mc.name} va bien.`} Processeur à ${Math.round(m.cpuPercent)} %, mémoire à ${Math.round(pct(m.ramUsedGb, m.ramTotalGb))} %.${room.length ? ` Place libre : ${list(room)}.` : ''} Allumé depuis ${formatUptime(mc.uptimeSeconds)}.`, see: ['home'] }
+    },
+  },
   {
     parts: true,
     fr: /^(?:c est quoi |quel(?:le)? (?:est |sont )?|quels (?:sont )?|combien |j ai |qu est ce que j ai (?:comme )?).*\b(?:mon|ma|mes|j ai|ai je|a mon)\b.*\b(?:carte graphique|gpu|processeur|cpu|composants|config|configuration|ram|memoire vive|carte mere)\b|^(?:quel(?:le)?|quels|combien)(?: de)? (?:carte graphique|gpu|processeur|cpu|ram|memoire|carte mere).*\b(?:j ai|ai je|a mon|dans mon)\b/,

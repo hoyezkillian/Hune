@@ -46,6 +46,8 @@
 .tour-bubble p { margin: 0 0 16px; font-size: 15px; line-height: 1.5; }
 .tour-bubble .tour-say { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--panel-2); font-size: 14px; line-height: 1.4; }
 .tour-say svg { flex: none; width: 18px; height: 18px; }
+.tour-say .button { flex: none; margin-left: auto; }
+.tour-says { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
 .tour-foot { display: flex; align-items: center; gap: 10px; }
 .tour-dots { display: flex; gap: 5px; margin-right: auto; }
 .tour-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--rule); transition: background .2s, width .2s; }
@@ -68,6 +70,7 @@
   .tour-bubble h2 { margin-bottom: 2px; }
   .tour-bubble p { margin-bottom: 10px; font-size: 14px; line-height: 1.4; }
   .tour-bubble .tour-say { padding: 7px 10px; font-size: 13px; }
+  .tour-says { margin-bottom: 10px; }
   .tour-foot { gap: 8px; }
   .tour-dots { gap: 4px; }
 }

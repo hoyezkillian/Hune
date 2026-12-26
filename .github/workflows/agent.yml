@@ -48,7 +48,7 @@ jobs:
       - run: go test -v ./internal/actions
         env:
           HUNE_SYSTEM_TESTS: '1'
-      - run: go test ./internal/live ./internal/savings ./internal/transfer ./internal/safefile ./internal/home ./cmd/hune
+      - run: go test ./internal/live ./internal/savings ./internal/transfer ./internal/safefile ./internal/home ./internal/server ./internal/update ./cmd/hune
       - run: go test -v ./internal/security
         env:
           HUNE_SYSTEM_TESTS: '1'

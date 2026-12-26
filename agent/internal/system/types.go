@@ -12,6 +12,14 @@ type Machine struct {
 	IP            string `json:"ip"`
 	Online        bool   `json:"online"`
 	UptimeSeconds uint64 `json:"uptimeSeconds"`
+	// Server : ton serveur, lu à distance (package server) ; nil pour ce PC.
+	Server *ServerInfo `json:"server,omitempty"`
+}
+
+// ServerInfo : ce qui demande ton attention sur le serveur.
+type ServerInfo struct {
+	Failed []string `json:"failed"` // services en panne
+	Reboot bool     `json:"reboot"` // redémarrage demandé par une mise à jour
 }
 
 type Disk struct {

@@ -3,6 +3,7 @@
 import type { AlertAction } from '../actions/actions'
 import type { HomeOverview, Machine, Metrics, Proc, Status, TwitchOverview, UpdateInfo } from '../../core/types'
 import type { Issue } from '../security/issues'
+import { watchList } from '../server/watch'
 
 export interface Attention {
   /** ok = simple information (live prévu, mise à jour…) */
@@ -33,22 +34,25 @@ const order: Record<Status, number> = { critical: 0, warning: 1, ok: 2 }
 
 export function findAttention(i: AttentionInput): Attention[] {
   const out: Attention[] = []
-  for (const m of i.machines) if (!m.online) out.push({ level: 'critical', text: 'Machine hors ligne', where: m.name, href: '#/home' })
+  for (const m of i.machines) if (!m.online) out.push({ level: m.server ? 'warning' : 'critical', text: 'Machine hors ligne', where: m.name, href: '#/home' })
+  for (const m of i.machines) for (const text of watchList(m)) out.push({ level: 'warning', text, where: m.name, href: '#/home' })
   for (const s of i.issues) out.push({ level: s.level, text: s.text, where: s.machine, href: '#/security', action: s.action })
 
   const t = i.home?.thresholds
   for (const m of Object.values(i.metrics)) {
     if (!t) break
-    const where = i.machines.find((x) => x.id === m.machineId)?.name ?? m.machineId
+    const machine = i.machines.find((x) => x.id === m.machineId)
+    const where = machine?.name ?? m.machineId
+    const href = machine?.server ? '#/home' : '#/care' // « Mon PC » ne nettoie que ce PC
     for (const d of m.disks) {
       const p = d.totalGb ? (d.usedGb / d.totalGb) * 100 : 0
       if (p >= t.diskWarning) {
         const free = Math.max(0, d.totalGb - d.usedGb)
-        out.push({ level: p >= t.diskCritical ? 'critical' : 'warning', text: `Disque ${d.mount} plein à ${Math.round(p)} % (${free.toFixed(0)} Go libres)`, where, href: '#/care' })
+        out.push({ level: p >= t.diskCritical ? 'critical' : 'warning', text: `Disque ${d.mount} plein à ${Math.round(p)} % (${free.toFixed(0)} Go libres)`, where, href })
       }
     }
     const ram = m.ramTotalGb ? (m.ramUsedGb / m.ramTotalGb) * 100 : 0
-    if (ram >= t.ram) out.push({ level: 'warning', text: `Mémoire utilisée à ${Math.round(ram)} %`, where, href: '#/care', heavy: i.home?.processes.machineId === m.machineId ? i.home.processes.byRam : undefined })
+    if (ram >= t.ram) out.push({ level: 'warning', text: `Mémoire utilisée à ${Math.round(ram)} %`, where, href, heavy: i.home?.processes.machineId === m.machineId ? i.home.processes.byRam : undefined })
   }
 
   for (const b of i.home?.backups ?? []) {

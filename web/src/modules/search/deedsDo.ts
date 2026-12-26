@@ -1,9 +1,9 @@
 // Faire ce que deeds.ts a compris, et le raconter en phrases simples.
-import { addGoal, addStreamPlan, captureScreen, captureZone, createBackup, deleteBackup, deleteStreamIdea, deleteStreamPlan, downloadVod, getAlertSettings, isLive, readNow, refreshDeals, requestElevation, reloadWhenAgentIsBack, runAction, runShortcut, saveAlertSettings, saveMode, savePanel, saveShortcuts, send, sendObs, setAutostart, setGoalDone, setStreamIdeaStatus, testAlert, testPhone, undoSort, applyUpdate, checkUpdateNow, readObs } from '../../core/api'
+import { addGoal, addStreamPlan, captureScreen, captureZone, createBackup, deleteBackup, deleteStreamIdea, deleteStreamPlan, downloadVod, getAlertSettings, isLive, readNow, refreshDeals, requestElevation, reloadWhenAgentIsBack, runAction, runShortcut, saveAlertSettings, saveMode, savePanel, saveShortcuts, send, sendObs, setAutostart, setGoalDone, setStreamIdeaStatus, showServer, testAlert, testPhone, undoSort, applyUpdate, checkUpdateNow, readObs } from '../../core/api'
 import { agree } from '../../core/format'
 import { goTo } from '../../core/goto'
 import { demoShortcuts } from '../../core/mockShortcuts'
-import type { BriefOverview, EditorOverview, ModesOverview, ShortcutsOverview, SecurityReport } from '../../core/types'
+import type { BriefOverview, EditorOverview, ModesOverview, ShortcutsOverview, SecurityReport, ServerState } from '../../core/types'
 import { editMenu } from '../../components/menuEditing'
 import { catalog, loadBoard, postBoard, toggleWidget, type WidgetId } from '../overview/layout'
 import { LINKS_KEY, LINKS_MAX, NOTE_KEY, NOTE_MAX, parseLinks, siteName } from '../overview/siteLinks'
@@ -16,14 +16,14 @@ const done = (...lines: string[]): Outcome => ({ ok: true, lines })
 const sorry = (...lines: string[]): Outcome => ({ ok: false, lines })
 const toPhone: Outcome['next'] = { label: 'Relier mon téléphone', route: 'settings', anchors: ['phone'] }
 
-const keep = (key: string, value: string) => {
+export const keep = (key: string, value: string) => {
   try { localStorage.setItem(key, value) } catch { throw new Error('Impossible de garder ça dans ce navigateur.') }
   window.dispatchEvent(new Event('hune:own')) // le bloc déjà affiché se relit
 }
-const read = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
+export const read = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
 
 /** Le bloc qui montre ce qu'on vient d'ajouter doit être sur la page. */
-function showBlock(id: WidgetId): string[] {
+export function showBlock(id: WidgetId): string[] {
   const board = loadBoard()
   if (board.widgets.some((w) => w.id === id)) return []
   postBoard({ ...board, widgets: toggleWidget(board.widgets, id) })
@@ -37,7 +37,7 @@ export async function perform(d: Deed): Promise<Outcome> {
   const obsPage = (label: string): Outcome['next'] => ({ label, route: 'stream', anchors: ['obs-scenes'] })
   switch (d.do) {
     case 'go': goTo(d.route, d.anchors); return done('C’est ouvert.')
-    case 'tour': showGuide({ view: 'ask' }); return done('La visite commence.')
+    case 'tour': showGuide({ view: d.assistant ? 'assistant' : 'ask' }); return done('La visite commence.')
     case 'edit-menu': editMenu(); return done('Le menu est prêt à être rangé.')
 
     // OBS
@@ -120,6 +120,12 @@ export async function perform(d: Deed): Promise<Outcome> {
     }
 
     // Réglages
+    case 'server': {
+      const now = await readNow<ServerState>('/api/server')
+      if (!now.linked) return { ...sorry('Aucun serveur n’est relié à Hune.'), next: { label: 'Relier mon serveur', route: 'settings', anchors: ['server'] } }
+      await showServer(d.on)
+      return d.on ? { ...done('Ton serveur s’affiche à côté de ton PC.'), next: { label: 'Voir les deux', route: 'home', anchors: ['together'] } } : done('Ton serveur est masqué. Il reste relié.')
+    }
     case 'autostart': await setAutostart(d.on); return done(d.on ? 'Hune se lancera avec Windows, sans fenêtre.' : 'Hune ne se lance plus avec Windows.')
     case 'update': {
       const u = await checkUpdateNow()
