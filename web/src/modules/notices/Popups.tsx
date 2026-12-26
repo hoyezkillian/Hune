@@ -73,7 +73,7 @@ export function Popups({ route }: { route: string }) {
   const reminders = rung.slice(0, MAX_SHOWN - 1)
   const left = rung.length - reminders.length
   return (
-    <section className={`popups is-${prefs.popupPlace}`} aria-label="Notifications de Hune">
+    <section className={`popups is-${prefs.popupPlace} ${route === 'assistant' ? 'is-raised' : ''}`} aria-label="Notifications de Hune">
       {news.slice(-(MAX_SHOWN - reminders.length)).map((p) => <Bubble key={p.id} p={p} />)}
       {reminders.map((r) => <Bell key={r.id} {...r} onAnswer={reload} />)}
       {left > 0 && <button type="button" className="popup popup-more" onClick={() => goTo('settings', ['reminders'])}>{left > 1 ? `${left} autres rappels t’attendent` : 'Un autre rappel t’attend'}</button>}
