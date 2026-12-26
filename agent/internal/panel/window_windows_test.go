@@ -22,7 +22,12 @@ func TestMain(m *testing.M) {
 const testPage = `<!doctype html><title>x</title><body style="margin:0;background:#2a6"><script>
 const say = (m) => window.chrome.webview.postMessage(m)
 let n = 0
-addEventListener('hune-panel', (e) => { if (e.detail.state !== 'closed') requestAnimationFrame(() => say('drawn:' + e.detail.state)); fetch('/seen?s=' + e.detail.state + '&v=' + document.visibilityState) })
+const seen = (s) => fetch('/seen?s=' + s + '&v=' + document.visibilityState)
+addEventListener('hune-panel', (e) => {
+  const s = e.detail.state
+  if (s === 'closed') seen(s)
+  else requestAnimationFrame(() => { say('drawn:' + s); seen(s) }) // une page cachée ne passe jamais ici
+})
 addEventListener('keydown', (e) => { if (e.key === 'Escape') say('close') })
 say('size:300'); say('ready')
 </script>`

@@ -546,15 +546,16 @@ func (h *host) prepare(state string, at windows.HWND) {
 	mon, _, _ := procMonitorFromWindow.Call(uintptr(at), 2) // l'écran du jeu
 	h.screen = windows.HWND(mon)
 	h.state = state
-	h.tellPage()
 	if h.shown { // déjà à l'écran en version discrète
+		h.tellPage()
 		h.reveal()
 		return
 	}
 	h.look()
-	note("show", h.view.Show())
+	note("show", h.view.Show()) // avant de lui parler : une page cachée ne dessine rien
 	h.layout()
 	procShowWindow.Call(uintptr(h.hwnd), swShowNA)
+	h.tellPage()
 	h.timer(timerSlow, pageAfter)
 }
 
