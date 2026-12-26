@@ -55,8 +55,9 @@ func liveDeps(collector *system.Collector, sec *security.Collector, homeMod *hom
 			}
 			return &live.Game{Name: s.Name, FPS: s.FPSNow, GPUTemp: temp, Exes: gm.CurrentExes(ctx)}
 		},
-		Risk:   func() string { return sec.Report().Detection.Risk.Level },
-		Twitch: twitchForLive{tw},
+		Risk:     func() string { return sec.Report().Detection.Risk.Level },
+		Twitch:   twitchForLive{tw},
+		ChatOpen: tw.ChatOpen,
 		LiveSince: func() time.Time {
 			if l := tw.LiveNow(); l != nil {
 				return l.StartedAt

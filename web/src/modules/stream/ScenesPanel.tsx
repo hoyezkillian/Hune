@@ -4,10 +4,10 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { isLive, launchObs, obsSource, send, sendObs, useObs } from '../../core/api'
-import type { ObsChoice, ObsScene, ObsSound, ObsState } from '../../core/types'
+import type { ObsChoice, ObsItem, ObsScene, ObsSound, ObsState } from '../../core/types'
 import { AddItem, SceneItems } from './SceneItems'
 import { IconCross, IconMic, IconSpeaker } from './sceneIcons'
-import { templates } from './scenes'
+import { sideMode, templates, type SideMode } from './scenes'
 import { FavoriteStar } from './LivePlan'
 import { setMini, useMini, watchStage } from './mini'
 import { SceneStage } from './SceneStage'
@@ -32,6 +32,7 @@ export function ScenesPanel() {
 function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
   const [editing, setEditing] = useState('')
   const [item, setItem] = useState<number | null>(null)
+  const [modes, setModes] = useState<Record<string, SideMode>>({}) // choix « Couper / Étirer », par source
   const [adding, setAdding] = useState(false)
   const [missing, setMissing] = useState<string[]>([])
   const show = useAction(reload)
@@ -43,6 +44,7 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
   // La caméra virtuelle montre la scène affichée : pour une autre, les images prises une à une suffisent.
   const live = scene?.name === obs.current
   const video = useObsVideo(obs.video && live, obs.streaming)
+  const side = (i: ObsItem) => modes[i.name] ?? sideMode(i)
   const edit = (name: string) => { setEditing(name); setItem(null) }
   const removeScene = (name: string) => del.run(async () => {
     await sendObs('DELETE', `/scenes?scene=${encodeURIComponent(name)}`)
@@ -75,11 +77,11 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
           <SceneHead key={scene.name} scene={scene} obs={obs} onRenamed={(n) => { edit(n); reload() }} removing={del.busy} onRemove={() => removeScene(scene.name)} />
           <div className="scene-grid">
             <div>
-              <div ref={watchStage}><SceneStage streaming={obs.streaming} video={live ? video : null} scene={scene} ratio={obs.width / obs.height || 16 / 9} selected={item} onSelect={setItem}
-                onPlace={(id, rect) => place.run(() => sendObs('PUT', '/items', { scene: scene.name, id, rect })).then(() => new Promise((r) => setTimeout(r, 250)))} /></div>
+              <div ref={watchStage}><SceneStage streaming={obs.streaming} video={live ? video : null} scene={scene} ratio={obs.width / obs.height || 16 / 9} selected={item} onSelect={setItem} side={side}
+                onPlace={(id, at) => place.run(() => sendObs('PUT', '/items', { scene: scene.name, id, ...at })).then(() => new Promise((r) => setTimeout(r, 250)))} /></div>
               {place.msg && !place.msg.ok
                 ? <p className="accent-text-warn small">{place.msg.text}</p>
-                : <p className="muted small stage-tip">Glisse un élément pour le déplacer, tire un coin pour l’agrandir.{isLive && <> <button type="button" className="linkbtn" title="Ouvre une fenêtre d’OBS avec cette scène" onClick={() => place.run(() => sendObs('POST', '/projector', { scene: scene.name }))}>Ouvrir l’aperçu en grand</button></>}{video.on && <> · <button type="button" className="linkbtn" onClick={video.turnOff}>Couper la vidéo fluide</button></>}</p>}
+                : <p className="muted small stage-tip">Glisse un élément pour le déplacer. Tire un coin pour l’agrandir, ou un côté pour changer seulement sa largeur ou sa hauteur.{isLive && <> <button type="button" className="linkbtn" title="Ouvre une fenêtre d’OBS avec cette scène" onClick={() => place.run(() => sendObs('POST', '/projector', { scene: scene.name }))}>Ouvrir l’aperçu en grand</button></>}{video.on && <> · <button type="button" className="linkbtn" onClick={video.turnOff}>Couper la vidéo fluide</button></>}</p>}
               {video.offered && (
                 <div className="video-offer">
                   <button type="button" className="button button-primary button-sm" onClick={video.turnOn}>Passer en vidéo fluide</button>
@@ -89,7 +91,7 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
               {video.error && <p className="accent-text-warn small">{video.error}</p>}
               <AddItem scene={scene.name} kinds={obs.kinds} onAdded={(id) => { setItem(id); reload() }} />
             </div>
-            <SceneItems scene={scene} selected={item} onSelect={setItem} onChange={reload} />
+            <SceneItems scene={scene} canvas={{ ratio: obs.width / obs.height || 16 / 9, height: obs.height || 1080 }} streaming={obs.streaming} side={side} onSide={(name, m) => setModes((all) => ({ ...all, [name]: m }))} selected={item} onSelect={setItem} onChange={reload} />
           </div>
         </section>
       )}

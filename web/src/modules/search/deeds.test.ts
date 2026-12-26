@@ -31,7 +31,7 @@ describe('tout le reste, demandé en une phrase', () => {
     ['crée une scène pause', { do: 'scene-new', template: 'pause' }], ['create a chatting scene', { do: 'scene-new', template: 'chat' }], ['crée mes scènes', { do: 'scene-new', template: 'pack' }],
     ['supprime la scène Discussion', { do: 'scene-delete', name: 'Discussion' }], ['renomme la scène Pause en Je reviens', { do: 'scene-rename', from: 'Pause', to: 'Je reviens' }],
     ['cache ma webcam', { do: 'item-show', scene: 'En jeu', name: 'Webcam', visible: false }], ['hide my webcam', { do: 'item-show', visible: false }],
-    ['ajoute ma webcam dans la scène Pause', { do: 'item-new', scene: 'Pause', what: 'webcam' }], ['ajoute le texte « Je ne suis pas là » dans la scène Pause', { do: 'item-new', scene: 'Pause', what: 'text', text: 'Je ne suis pas là' }],
+    ['ajoute ma webcam dans la scène Pause', { do: 'item-new', scene: 'Pause', what: 'webcam' }], ['ajoute le chat dans la scène Pause', { do: 'item-new', scene: 'Pause', what: 'chat' }], ['ajoute le texte « Je ne suis pas là » dans la scène Pause', { do: 'item-new', scene: 'Pause', what: 'text', text: 'Je ne suis pas là' }],
     ['coupe l’annonce discord', { do: 'discord-live', which: 'announce', on: false }], ['active le récap discord', { do: 'discord-live', which: 'recap', on: true }],
     ['garde mon live en petit', { do: 'mini', video: true }], ['mets le chat en petit en haut à gauche', { do: 'mini', chat: true, corner: 'tl' }],
     ['prévois un live demain à 21h sur Elden Ring', { do: 'plan', start: new Date(2026, 11, 27, 21), title: 'Live ELDEN RING', game: 'ELDEN RING', minutes: 180 }],

@@ -26,6 +26,8 @@ type OBS struct {
 	conn     *websocket.Conn
 	nextID   int
 	rest     time.Time // pas de nouvelle connexion avant
+
+	chatPage string // adresse de la page de chat servie par Hune, clé comprise (chat.go)
 }
 
 func NewOBS(addr, password string) *OBS { return &OBS{addr: addr, password: password} }

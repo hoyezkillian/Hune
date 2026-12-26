@@ -75,6 +75,8 @@ type Deps struct {
 	Twitch  Twitch
 	// LiveSince : début du live d'après Twitch, zéro sans live. Optionnel.
 	LiveSince func() time.Time
+	// ChatOpen : la page de chat qui porte cet identifiant est-elle ouverte dans OBS ?
+	ChatOpen func(id string) bool
 }
 
 type current struct {
@@ -103,6 +105,7 @@ type Module struct {
 	obsErr     string
 	obsRun     bool // OBS ouvert, lu à obsRunAt
 	obsRunAt   time.Time
+	chatsAt    time.Time // dernière vérification des chats posés dans OBS (chat.go)
 	busyUntil  time.Time // OBS saute des images en plein live : l'aperçu ralentit jusque-là
 	discordErr string
 	reports    []Report
@@ -175,6 +178,7 @@ func (m *Module) Run(ctx context.Context) {
 		}
 		tick++
 		m.step(ctx, tick)
+		m.keepChats(ctx)
 		m.checkVideo(ctx)
 	}
 }

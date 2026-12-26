@@ -813,8 +813,17 @@ export interface CareDiagnosis { at: string; level: Status; headline: string; fi
 
 // ── Scènes OBS (agent/internal/live/scenes.go) ──
 export interface ObsRect { x: number; y: number; w: number; h: number }
-export type ObsKind = 'screen' | 'game' | 'window' | 'webcam' | 'text' | 'image' | 'web' | 'color' | 'media' | 'audio' | 'scene' | 'group' | 'other'
-export interface ObsItem { id: number; name: string; kind: ObsKind; visible: boolean; rect: ObsRect | null; ratio: number; shared: string[] }
+export type ObsKind = 'screen' | 'game' | 'window' | 'webcam' | 'chat' | 'text' | 'image' | 'web' | 'color' | 'media' | 'audio' | 'scene' | 'group' | 'other'
+/** Ce qui est coupé sur chaque bord, en fractions de l'image d'origine */
+export interface ObsCrop { l: number; t: number; r: number; b: number }
+/** Le chat Twitch posé dans une scène, vu par les viewers */
+export interface ObsChatLook { background: string; opacity: number; size: number; fade: number; commands: boolean }
+export interface ObsItem {
+  id: number; name: string; kind: ObsKind; visible: boolean; rect: ObsRect | null; ratio: number; shared: string[]
+  crop: ObsCrop; stretched: boolean; chat: ObsChatLook | null
+}
+/** Une place, avec ce qui va avec : bords coupés, image étirée, taille du texte du chat */
+export interface ObsPlace { rect: ObsRect; crop?: ObsCrop; stretch?: boolean; chat?: ObsChatLook }
 export interface ObsScene { name: string; items: ObsItem[] }
 export interface ObsSound { name: string; kind: 'mic' | 'desktop' | 'media'; muted: boolean; volume: number }
 export interface ObsState {
@@ -841,7 +850,7 @@ export interface ObsState {
 export interface ObsChoice { value: string | number; label: string; detail: string; current: boolean; screen: ObsRect | null }
 export interface ObsSource { kind: ObsKind | 'mic' | 'desktop' | ''; choices: ObsChoice[]; text: string; color: string; url: string }
 /** Ce qui change sur un élément d'une scène (absent = inchangé) */
-export interface ObsItemChange { visible?: boolean; rect?: ObsRect; move?: 1 | -1; choice?: string | number; text?: string; color?: string; url?: string }
+export interface ObsItemChange { visible?: boolean; rect?: ObsRect; move?: 1 | -1; choice?: string | number; text?: string; color?: string; url?: string; crop?: ObsCrop; stretch?: boolean; chat?: ObsChatLook }
 
 // ── Raccourcis clavier et Stream Deck ─────────────────────
 

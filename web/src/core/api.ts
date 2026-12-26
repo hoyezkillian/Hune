@@ -573,6 +573,8 @@ export async function obsFrame(scene: string, width: number, signal: AbortSignal
 }
 /** Allume la caméra virtuelle d'OBS. À rappeler tant qu'on la regarde : sinon Hune l'éteint. */
 export const watchObsVideo = () => send<{ busy: boolean }>('POST', '/api/live/obs/video')
+/** De faux messages pendant 20 s, pour régler le chat des viewers avant que quelqu'un n'écrive */
+export const sampleObsChat = async () => { if (isLive) await send('POST', '/api/twitch/overlay/sample') }
 export const obsSource = async (name: string): Promise<ObsSource> =>
   isLive ? fetchJSON<ObsSource>(`/api/live/obs/source?name=${encodeURIComponent(name)}`) : demoSource(name)
 

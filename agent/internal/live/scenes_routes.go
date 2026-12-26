@@ -328,11 +328,12 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 	})
 	add("POST /api/live/obs/items", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
-			Scene string `json:"scene"`
-			Kind  string `json:"kind"`
-			Text  string `json:"text"`
-			URL   string `json:"url"`
-			Image string `json:"image"` // base64
+			Scene string    `json:"scene"`
+			Kind  string    `json:"kind"`
+			Text  string    `json:"text"`
+			URL   string    `json:"url"`
+			Image string    `json:"image"` // base64
+			Chat  *ChatLook `json:"chat"`
 		}
 		if !httpx.Decode(w, r, 15<<20, &in) {
 			return
@@ -356,6 +357,14 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 				return
 			}
 			n.File = file
+		case "chat":
+			if in.Chat != nil {
+				if !in.Chat.valid() {
+					httpx.Error(w, http.StatusBadRequest, "réglage du chat invalide")
+					return
+				}
+				n.Chat = *in.Chat
+			}
 		case "screen", "game", "window", "webcam":
 		default:
 			httpx.Error(w, http.StatusBadRequest, "élément inconnu")

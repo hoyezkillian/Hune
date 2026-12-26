@@ -1,0 +1,115 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Hune</title>
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; }
+  body { font: 600 var(--size) / 1.35 "Segoe UI", Inter, system-ui, sans-serif; color: var(--text); }
+  #back { position: fixed; inset: 0; background: var(--bg); opacity: var(--opacity); transition: opacity .6s; border-radius: calc(var(--size) * .5); }
+  body.is-empty #back { opacity: 0; } /* personne ne parle : pas de cadre vide à l'antenne */
+  body.is-bare { text-shadow: 0 0 .12em #000, 0 0 .12em #000, 0 .06em .2em #000; }
+  ul { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: .45em .6em; list-style: none; }
+  li { padding: .16em 0; overflow-wrap: anywhere; transition: opacity .6s; animation: in .25s ease-out; }
+  li.is-gone { opacity: 0; }
+  li.is-cut { visibility: hidden; }
+  @keyframes in { from { opacity: 0; transform: translateY(.5em); } }
+  b { font-weight: 800; }
+  .badge { display: inline-block; margin-right: .35em; padding: 0 .4em; border-radius: .3em; background: var(--badge); font-size: .68em; line-height: 1.6; vertical-align: .12em; }
+  .action { font-style: italic; }
+  img { height: 1.6em; margin: -.3em .05em; vertical-align: middle; }
+</style>
+</head>
+<body class="is-empty">
+<div id="back"></div>
+<ul></ul>
+<script nonce="__NONCE__">
+'use strict'
+const badges = __BADGES__
+const q = new URLSearchParams(location.search)
+const num = (k, d) => (q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : d)
+const bg = /^[0-9a-f]{6}$/i.test(q.get('bg') || '') ? q.get('bg') : ''
+const fade = num('fade', 0) * 1000, commands = q.get('cmd') === '1'
+const rgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))
+const light = bg && rgb(bg).reduce((s, v, i) => s + v * [.299, .587, .114][i], 0) > 150
+const text = light ? [20, 20, 19] : [255, 255, 255]
+const root = document.documentElement.style
+root.setProperty('--size', num('size', 28) + 'px')
+root.setProperty('--bg', bg ? '#' + bg : 'transparent')
+root.setProperty('--opacity', num('op', 70) / 100)
+root.setProperty('--text', `rgb(${text})`)
+root.setProperty('--badge', light ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.22)')
+document.body.classList.toggle('is-bare', !bg)
+
+const list = document.querySelector('ul')
+const shown = new Map()
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e }
+
+function line(m) {
+  const li = el('li')
+  for (const b of m.badges) if (badges[b]) li.append(el('span', 'badge', badges[b]))
+  const name = el('b', '', m.name)
+  // Un pseudo bleu nuit reste lisible : sa couleur est rapprochée de celle du texte.
+  if (m.color) name.style.color = `rgb(${rgb(m.color.slice(1)).map((v, i) => Math.round(v * .6 + text[i] * .4))})`
+  li.append(name)
+  if (m.notice) li.append(' ' + m.notice)
+  if (m.bits > 0) li.append(' ', el('span', 'badge', m.bits + ' bits'))
+  if (m.parts.length) {
+    li.append(m.action || m.notice ? ' ' : ' : ')
+    const said = el('span', m.action ? 'action' : '')
+    for (const p of m.parts) {
+      if (!p.emote) { said.append(p.text); continue }
+      const img = el('img')
+      img.alt = p.text
+      img.src = `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(p.emote)}/default/${light ? 'light' : 'dark'}/${num('size', 28) > 36 ? '3.0' : '2.0'}`
+      img.onload = trim
+      said.append(img)
+    }
+    li.append(said)
+  }
+  return li
+}
+
+// Un message coupé en deux par le haut du cadre n'est pas montré.
+function trim() {
+  for (const li of list.children) li.classList.toggle('is-cut', li.offsetTop + list.offsetTop < 0)
+  document.body.classList.toggle('is-empty', !list.querySelector('li:not(.is-gone)'))
+}
+
+function drop(id, soft) {
+  const x = shown.get(id)
+  if (!x || x.leaving) return
+  clearTimeout(x.timer)
+  if (!soft) { x.li.remove(); shown.delete(id); return }
+  x.leaving = true
+  x.li.classList.add('is-gone')
+  trim()
+  setTimeout(() => { x.li.remove(); x.li = el('li') }, 650) // gardé dans « shown » : ne revient pas
+}
+
+function draw(view) {
+  const now = Date.now(), ids = new Set()
+  for (const m of view.messages) {
+    ids.add(m.id)
+    if (shown.has(m.id)) continue
+    if (!commands && m.parts.length && /^!\w/.test(m.parts[0].text)) continue
+    const left = fade ? fade - (now - Date.parse(m.time)) : 0
+    if (fade && left <= 0) continue
+    const x = { li: line(m), leaving: false, timer: fade ? setTimeout(() => drop(m.id, true), left) : 0 }
+    shown.set(m.id, x)
+    list.append(x.li)
+  }
+  for (const id of [...shown.keys()]) if (!ids.has(id)) drop(id, false)
+  trim()
+}
+
+addEventListener('resize', trim)
+function connect() {
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/twitch/overlay?k=${encodeURIComponent(q.get('k'))}&id=${encodeURIComponent(q.get('id') || '')}`)
+  ws.onmessage = (e) => draw(JSON.parse(e.data))
+  ws.onclose = () => setTimeout(connect, 2000) // Hune fermé ou relancé : les derniers messages restent
+}
+connect()
+</script>
+</body>
+</html>

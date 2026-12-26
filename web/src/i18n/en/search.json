@@ -916,5 +916,9 @@
   "Séparer le chat et la caméra": "Separate the chat and the camera",
   "Enlever ta caméra du panneau": "Remove your camera from the panel",
   "Montrer ta caméra dans le panneau": "Show your camera in the panel",
-  "Remettre la taille d’origine du panneau": "Set the panel back to its original size"
+  "Remettre la taille d’origine du panneau": "Set the panel back to its original size",
+  "Montrer mon chat Twitch aux viewers": "Show my Twitch chat to viewers",
+  "chat tchat afficher incruster spectateurs viewers overlay messages scene obs live": "chat show embed viewers audience overlay messages scene obs live stream",
+  "Changer la taille d’un élément de ma scène": "Resize an item in my scene",
+  "taille largeur hauteur couper rogner etirer recadrer agrandir webcam camera image cote obs scene": "size width height cut crop stretch resize bigger webcam camera image side obs scene"
 }

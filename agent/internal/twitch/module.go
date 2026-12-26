@@ -117,6 +117,8 @@ type Module struct {
 	store *Store
 	chat  *chat
 
+	overlay *overlay // le chat dans les scènes OBS (overlay.go)
+
 	// OnMessage reçoit chaque message du chat, à la suite et hors de tout verrou.
 	// À poser avant Run. Un traitement long retarderait les messages suivants.
 	OnMessage func(ChatMessage)
@@ -136,7 +138,7 @@ type Module struct {
 
 // New charge twitch.json et ouvre twitch.db.
 func New(settingsPath, dbPath string) (*Module, error) {
-	m := &Module{path: settingsPath, wake: make(chan struct{}, 1), chat: newChat()}
+	m := &Module{path: settingsPath, wake: make(chan struct{}, 1), chat: newChat(), overlay: loadOverlay(filepath.Join(filepath.Dir(settingsPath), "chat-obs.json"))}
 	if b, err := os.ReadFile(settingsPath); err == nil {
 		if err := json.Unmarshal(b, &m.s); err != nil {
 			log.Printf("twitch.json : %v", err)
@@ -368,6 +370,7 @@ var channelRe = regexp.MustCompile(`^[a-zA-Z0-9_]{3,25}$`)
 func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 	m.authRoutes(add)
 	m.chatRoutes(add)
+	m.sampleRoute(add)
 	add("GET /api/twitch", func(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, m.Overview(r.Context()))
 	})

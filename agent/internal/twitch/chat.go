@@ -74,6 +74,8 @@ type chat struct {
 	changed chan struct{}      // fermé puis remplacé à chaque nouveauté
 	cut     context.CancelFunc // coupe la liaison en cours
 	done    <-chan struct{}    // arrêt de Hune
+
+	sampleUntil time.Time // messages d'exemple dans OBS jusque-là (overlay.go)
 }
 
 func newChat() *chat {
@@ -128,6 +130,13 @@ func (c *chat) wait(ctx context.Context, seen int64) ChatView {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.view
+}
+
+// stopped est fermé quand Hune s'arrête (nil, donc jamais, avant run).
+func (c *chat) stopped() <-chan struct{} {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.done
 }
 
 // run garde la liaison ouverte et la refait au besoin, de moins en moins vite.

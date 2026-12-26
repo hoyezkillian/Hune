@@ -9,7 +9,7 @@
       "Rappels : « rappelle-moi de lancer le live à 20 h ». Hune te prévient à l’heure sous Windows, même en jeu. Tu peux aussi activer de petites notifications dans Hune, coupées au départ.",
       "Réglages réunis sur une page en 9 sections, et IA en ligne gratuite avec OpenRouter : ta clé est vérifiée dès que tu l’enregistres.",
       "Ton PC et ton serveur Linux côte à côte dans Network. À relier dans Réglages, Comptes et services. La température du processeur s’affiche aussi, quand Windows la donne.",
-      "Vignette par-dessus le jeu à ton goût : fond, opacité, taille, ta caméra et le chat où tu veux.",
+      "Vignette par-dessus le jeu à ton goût : fond, opacité, taille, ta caméra et le chat où tu veux. Dans tes scènes OBS, tire un côté pour changer la largeur ou la hauteur, et montre ton chat Twitch à tes viewers.",
       "Corrections : sauvegardes, fausses alertes de sécurité, annonce de live en double, exports d’Editor, panneau par-dessus le jeu qui disparaissait, Gaming lent à s’ouvrir."
     ],
     "en": [
@@ -19,7 +19,7 @@
       "Reminders: “remind me to start the stream at 8pm”. Hune tells you on time in Windows, even in a game. You can also turn on small notifications in Hune, off by default.",
       "Settings gathered on one page with 9 sections, and free online AI with OpenRouter: your key is checked as soon as you save it.",
       "Your PC and your Linux server side by side in Network. Link it in Settings, Accounts and services. Processor temperature shows too, when Windows gives it.",
-      "Make the in-game overlay yours: background, opacity, size, your camera and the chat wherever you want.",
+      "Make the in-game overlay yours: background, opacity, size, your camera and the chat wherever you want. In your OBS scenes, pull a side to change width or height, and show your Twitch chat to viewers.",
       "Fixes: backups, false security alerts, double stream announcement, Editor exports, in-game panel that disappeared, Gaming slow to open."
     ]
   },
