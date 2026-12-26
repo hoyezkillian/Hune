@@ -48,7 +48,7 @@ export function MachinesWidget({ machines, metrics }: { machines: Machine[]; met
         const m = metrics[mc.id]
         return (
           <Card key={mc.id} title={mc.name} action={<span className="mono muted">{mc.os}</span>}>
-            <p className="machine-meta"><StatusDot status={mc.online ? 'ok' : 'critical'} label={mc.online ? `en ligne · ${formatUptime(mc.uptimeSeconds)}` : 'hors ligne'} /></p>
+            <p className="machine-meta"><StatusDot status={mc.online ? 'ok' : mc.server ? 'warning' : 'critical'} label={mc.online ? `en ligne · ${formatUptime(mc.uptimeSeconds)}` : 'hors ligne'} /></p>
             {m ? (
               <>
                 {block.shows('cpu') && <div className="kv"><span>processeur</span><span>{m.cpuPercent} %</span></div>}
@@ -61,7 +61,7 @@ export function MachinesWidget({ machines, metrics }: { machines: Machine[]; met
                 )}
               </>
             ) : (
-              <EmptyArt art={String.raw` [ x_x ]`} text="Injoignable. Est-elle allumée, avec Hune lancé ?" />
+              <EmptyArt art={String.raw` [ x_x ]`} text={mc.server ? 'Il ne répond pas. Est-il allumé, et sur le même réseau ?' : 'Injoignable. Est-elle allumée, avec Hune lancé ?'} />
             )}
           </Card>
         )

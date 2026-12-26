@@ -1,9 +1,9 @@
 // Faire ce que deeds.ts a compris, et le raconter en phrases simples.
-import { addGoal, addStreamPlan, captureScreen, captureZone, createBackup, deleteBackup, deleteStreamIdea, deleteStreamPlan, downloadVod, getAlertSettings, isLive, readNow, refreshDeals, requestElevation, reloadWhenAgentIsBack, runAction, runShortcut, saveAlertSettings, saveMode, savePanel, saveShortcuts, send, sendObs, setAutostart, setGoalDone, setStreamIdeaStatus, testAlert, testPhone, undoSort, applyUpdate, checkUpdateNow, readObs } from '../../core/api'
+import { addGoal, addStreamPlan, captureScreen, captureZone, createBackup, deleteBackup, deleteStreamIdea, deleteStreamPlan, downloadVod, getAlertSettings, isLive, readNow, refreshDeals, requestElevation, reloadWhenAgentIsBack, runAction, runShortcut, saveAlertSettings, saveMode, savePanel, saveShortcuts, send, sendObs, setAutostart, setGoalDone, setStreamIdeaStatus, showServer, testAlert, testPhone, undoSort, applyUpdate, checkUpdateNow, readObs } from '../../core/api'
 import { agree } from '../../core/format'
 import { goTo } from '../../core/goto'
 import { demoShortcuts } from '../../core/mockShortcuts'
-import type { BriefOverview, EditorOverview, ModesOverview, ShortcutsOverview, SecurityReport } from '../../core/types'
+import type { BriefOverview, EditorOverview, ModesOverview, ShortcutsOverview, SecurityReport, ServerState } from '../../core/types'
 import { editMenu } from '../../components/menuEditing'
 import { catalog, loadBoard, postBoard, toggleWidget, type WidgetId } from '../overview/layout'
 import { LINKS_KEY, LINKS_MAX, NOTE_KEY, NOTE_MAX, parseLinks, siteName } from '../overview/siteLinks'
@@ -122,6 +122,12 @@ export async function perform(d: Deed): Promise<Outcome> {
     }
 
     // Réglages
+    case 'server': {
+      const now = await readNow<ServerState>('/api/server')
+      if (!now.linked) return { ...sorry('Aucun serveur n’est relié à Hune.'), next: { label: 'Relier mon serveur', route: 'settings', anchors: ['server'] } }
+      await showServer(d.on)
+      return d.on ? { ...done('Ton serveur s’affiche à côté de ton PC.'), next: { label: 'Voir les deux', route: 'home', anchors: ['together'] } } : done('Ton serveur est masqué. Il reste relié.')
+    }
     case 'autostart': await setAutostart(d.on); return done(d.on ? 'Hune se lancera avec Windows, sans fenêtre.' : 'Hune ne se lance plus avec Windows.')
     case 'update': {
       const u = await checkUpdateNow()

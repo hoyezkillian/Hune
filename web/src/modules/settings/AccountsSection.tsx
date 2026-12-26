@@ -2,15 +2,17 @@
 // Les formulaires sont ceux des modules : rien n'est dupliqué.
 import { useState, type ReactNode } from 'react'
 import { Card } from '../../components/ui'
-import { isLive, useGaming, useLive, usePublish, useTidy, useTwitch } from '../../core/api'
+import { isLive, useGaming, useLive, usePublish, useServer, useTidy, useTwitch } from '../../core/api'
 import { PublishAccounts } from '../editor/Publish'
 import { GamingSettingsCard } from '../gaming/GamingSettingsCard'
+import { ServerCard } from '../server/ServerCard'
+import { serverStatus } from '../server/watch'
 import { LiveSettingsForm } from '../stream/LiveSettingsForm'
 import { TwitchSetup } from '../stream/TwitchSetup'
 import { ExtensionCard } from '../tidy/ExtensionCard'
 import { Row } from './fields'
 
-type ServiceId = 'twitch' | 'obs' | 'steam' | 'publish' | 'tabs'
+type ServiceId = 'twitch' | 'obs' | 'steam' | 'publish' | 'tabs' | 'server'
 interface Service { id: ServiceId; label: string; state: string; form: ReactNode }
 
 export function AccountsSection() {
@@ -20,6 +22,7 @@ export function AccountsSection() {
   const gaming = useGaming()
   const publish = usePublish()
   const tidy = useTidy()
+  const server = useServer()
   const close = () => setOpen(null)
 
   const services: Service[] = []
@@ -48,6 +51,10 @@ export function AccountsSection() {
     id: 'tabs', label: 'Onglets du navigateur', state: browsers.some((b) => b.connected) ? 'Relié. Tu peux ajouter un autre navigateur.' : 'Pas encore relié. Pour ranger tes onglets.',
     form: <ExtensionCard browsers={tidy.data!.browsers} />,
   })
+  if (server.data) services.push({
+    id: 'server', label: 'Ton serveur', state: serverStatus(server.data),
+    form: <ServerCard s={server.data} onChange={server.reload} />,
+  })
 
   return (
     <>
@@ -56,7 +63,7 @@ export function AccountsSection() {
         <ul className="settings-list">
           {services.map((s) => (
             <Row key={s.id} label={s.label} hint={s.state}>
-              {isLive && <button type="button" className="button button-sm" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? 'Fermer' : 'Régler'}</button>}
+              {isLive && <button type="button" className="button button-sm" data-opens={s.id === 'server' ? 'server' : undefined} aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? 'Fermer' : 'Régler'}</button>}
             </Row>
           ))}
         </ul>

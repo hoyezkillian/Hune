@@ -55,4 +55,19 @@ describe('findAttention', () => {
     i.home!.backups = [{ ...i.home!.backups[0], name: 'Docs', lastStatus: 'failed', lastError: 'disque absent' }]
     expect(findAttention(i)[0].text).toBe('Sauvegarde « Docs » en échec : disque absent')
   })
+
+  it('parle du serveur sans crier au feu, et sans envoyer vers « Mon PC »', () => {
+    const i = base()
+    i.home!.backups = []
+    const server = { ...machines[0], id: 'server', name: 'acer', server: { failed: ['nginx'], reboot: false } }
+    i.machines.push(server)
+    i.metrics.server = { ...metrics(97).pc, machineId: 'server' }
+    const about = findAttention(i).filter((a) => a.where === 'acer')
+    expect(about.map((a) => a.href)).toEqual(['#/home', '#/home'])
+    expect(about.some((a) => a.text === 'Service en panne : nginx')).toBe(true)
+    // PC emmené hors de la maison : le serveur ne répond pas, ce n'est pas une urgence.
+    i.machines[1] = { ...server, online: false, server: { failed: [], reboot: false } }
+    delete i.metrics.server
+    expect(findAttention(i).find((a) => a.where === 'acer')).toMatchObject({ level: 'warning', text: 'Machine hors ligne' })
+  })
 })

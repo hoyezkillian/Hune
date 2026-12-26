@@ -40,7 +40,7 @@ export type Deed =
   | { do: 'backup-new'; input: BackupInput } | { do: 'backup-remove'; id: string; name: string }
   | { do: 'undo-sort' }
   // Réglages
-  | { do: 'autostart'; on: boolean } | { do: 'update' } | { do: 'elevate' }
+  | { do: 'autostart'; on: boolean } | { do: 'server'; on: boolean } | { do: 'update' } | { do: 'elevate' }
   | { do: 'phone-test' } | { do: 'phone-off' } | { do: 'phone-kind'; kind: PhoneKind; on: boolean }
   | { do: 'discord-test' } | { do: 'severity'; critical: boolean }
   | { do: 'panel-set'; patch: Partial<PanelSettings> }
@@ -505,6 +505,14 @@ const settingsAsks: Reader = (raw, ctx) => {
   if (ctx.panel && s.eat(words('admin administrateur administrator')) && /hune/i.test(raw)) {
     s.eat(ON); s.eat(words('relance relancer redemarre redemarrer lance restart relaunch run mode'))
     if (s.only()) return gear('elevate', 'Relancer Hune en administrateur', 'Pour voir le journal de Windows et les FPS', { do: 'elevate' }, { ...sure('Hune se ferme et se rouvre. Windows te demande ton accord : réponds Oui.', 'Relancer'), replaces: ['admin'] })
+  }
+
+  // « affiche mon serveur », « masque le serveur »
+  s = said(raw)
+  if (!any(tokenize(raw), 'discord') && s.eat(words('serveur server'))) {
+    const show = !!s.eat(SHOW), hide = !show && !!s.eat(HIDE)
+    s.eat(words('a cote avec next to beside pc hune maison linux home'))
+    if (s.only() && (show || hide)) return gear('server-show', show ? 'Voir ton serveur à côté de ton PC' : 'Masquer ton serveur', show ? 'S’il est relié à Hune' : 'Il reste relié, Hune ne s’y connecte plus', { do: 'server', on: show }, { replaces: ['server'] })
   }
 
   // Téléphone et Discord

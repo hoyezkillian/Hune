@@ -7,7 +7,7 @@ export const sections = [
   { id: 'menu', label: 'Menu et accueil', opens: ['menu-modules', 'home-page'] },
   { id: 'alerts', label: 'Notifications', opens: ['phone', 'alerts', 'brief-setup'] },
   { id: 'ai', label: 'Intelligence artificielle', opens: ['ai'] },
-  { id: 'accounts', label: 'Comptes et services', opens: ['accounts'] },
+  { id: 'accounts', label: 'Comptes et services', opens: ['accounts', 'server'] },
   { id: 'keys', label: 'Raccourcis et jeu', opens: ['shortcuts', 'stream-deck', 'panel'] },
   { id: 'data', label: 'Sauvegarde et dossiers', opens: ['transfer', 'editor-folders'] },
   { id: 'help', label: 'Aide', opens: ['tour', 'report'] },

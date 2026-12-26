@@ -328,5 +328,7 @@
   "Ctrl",
   "Alt",
   "Shift",
-  "Notifications"
+  "Notifications",
+  "~/.ssh/authorized_keys",
+  "°C"
 ]

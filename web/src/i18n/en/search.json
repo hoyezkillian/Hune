@@ -822,5 +822,14 @@
   "dossier emplacement enregistrements obs musiques exports montages changer ranger disque": "folder location recordings obs music exports edits change move disk",
   "Relier Steam": "Link Steam",
   "reglages connecter brancher cle api compte youtube regler": "settings connect api key account youtube set up",
-  "admin administrateur mode droits relancer redemarrer windows autorisation fps": "admin administrator mode rights restart relaunch windows permission fps"
+  "admin administrateur mode droits relancer redemarrer windows autorisation fps": "admin administrator mode rights restart relaunch windows permission fps",
+  "Voir mon serveur à côté de mon PC": "See my server next to my PC",
+  "serveur maison homelab linux debian raspberry nas ssh relier connecter ajouter machine distance acer afficher masquer deux ensemble": "server home homelab linux debian raspberry nas ssh link connect add machine remote show hide both together",
+  "Voir ton serveur à côté de ton PC": "See your server next to your PC",
+  "Masquer ton serveur": "Hide your server",
+  "S’il est relié à Hune": "If it is linked to Hune",
+  "Il reste relié, Hune ne s’y connecte plus": "It stays linked, Hune no longer connects to it",
+  "Aucun serveur n’est relié à Hune.": "No server is linked to Hune.",
+  "Ton serveur s’affiche à côté de ton PC.": "Your server now shows next to your PC.",
+  "Ton serveur est masqué. Il reste relié.": "Your server is hidden. It stays linked."
 }

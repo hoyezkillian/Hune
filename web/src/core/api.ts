@@ -9,10 +9,10 @@
 // Les écritures (relance admin, réglages des alertes) passent aussi par ici.
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { actionsState, hardware as mockHardware, homeOverview, machines as mockMachines, securityEvents, securityReports, tickMetrics } from './mock'
+import { actionsState, hardware as mockHardware, homeOverview, machines as mockMachines, securityEvents, securityReports, serverState, tickMetrics } from './mock'
 import { demoDeals, demoSearch, demoTutorial, gamingOverview } from './mockGaming'
 import { demoChat } from './mockAssistant'
-import type { ChatTurn } from './types'
+import type { ChatTurn, ServerState } from './types'
 import { briefOverview } from './mockBrief'
 import { demoCategories, liveOverview } from './mockLive'
 import { demoObs, demoShot, demoSource } from './mockObs'
@@ -432,6 +432,15 @@ export const setAutostart = (enabled: boolean) => send<Autostart>('PUT', '/api/a
 
 export const useActionsState = () => usePolled<ActionsState>('/api/actions', actionsState, 15_000)
 export const runAction = (kind: string, target: string) => send<{ message: string }>('POST', '/api/actions', { kind, target })
+
+// ── Ton serveur, à côté du PC ────────────────────────────────
+
+export const useServer = () => usePolled<ServerState>('/api/server', serverState, 3000)
+/** fingerprint renvoyée non vide : serveur jamais vu, à accepter en la renvoyant. */
+export const linkServer = (input: { address: string; user: string; password: string; fingerprint: string }) => send<{ fingerprint: string }>('POST', '/api/server', input)
+export const showServer = (enabled: boolean) => send<ServerState>('PUT', '/api/server', { enabled })
+/** keyLeft : le serveur ne répondait pas, la clé de Hune y est encore. */
+export const removeServer = () => send<{ keyLeft: boolean }>('DELETE', '/api/server')
 
 // ── HUNE Network ─────────────────────────────────────────────
 

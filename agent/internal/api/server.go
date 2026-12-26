@@ -50,6 +50,12 @@ type Source interface {
 	Hardware() system.Hardware
 }
 
+// ServerSource : le serveur relié (package server). false : aucun, ou pas de mesure.
+type ServerSource interface {
+	Machine() (system.Machine, bool)
+	Metrics() (system.Metrics, bool)
+}
+
 type Config struct {
 	Token          string         // jeton secret attendu dans l'en-tête Authorization
 	AllowedOrigins []string       // sites web autorisés à appeler l'API depuis un navigateur (CORS)
@@ -64,6 +70,7 @@ type Config struct {
 	OpenURL func(url string) error
 	History HistorySource // historique SQLite (optionnel)
 	Alerts  AlertSettings // réglages des alertes Discord (optionnel)
+	Server  ServerSource  // serveur affiché à côté de ce PC (optionnel)
 	// Elevate relance l'agent en administrateur (POST /api/elevate). Optionnel.
 	Elevate func() error
 	// Modules : HUNE Network, Twitch, Gaming… Chacun déclare ses routes dans son
@@ -141,11 +148,23 @@ func NewHandler(src Source, cfg Config) http.Handler {
 
 	// Routes protégées par le jeton.
 	mux.Handle("GET /api/machines", guard(func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, []system.Machine{src.Machine()})
+		out := []system.Machine{src.Machine()} // ce PC toujours en premier
+		if cfg.Server != nil {
+			if mc, ok := cfg.Server.Machine(); ok {
+				out = append(out, mc)
+			}
+		}
+		writeJSON(w, out)
 	}))
 	mux.Handle("GET /api/metrics", guard(func(w http.ResponseWriter, r *http.Request) {
 		m := src.Metrics()
-		writeJSON(w, map[string]system.Metrics{m.MachineID: m})
+		out := map[string]system.Metrics{m.MachineID: m}
+		if cfg.Server != nil {
+			if sm, ok := cfg.Server.Metrics(); ok {
+				out[sm.MachineID] = sm
+			}
+		}
+		writeJSON(w, out)
 	}))
 
 	mux.Handle("GET /api/hardware", guard(func(w http.ResponseWriter, r *http.Request) {
