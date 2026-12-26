@@ -1,5 +1,5 @@
 // Dire une date comme on la dit : « demain à 20:00 ».
-import type { Reminder } from '../../core/types'
+import type { NoticeSettings, Reminder } from '../../core/types'
 
 const clock = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const days = (d: Date, now: Date) => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000)
@@ -21,6 +21,13 @@ export const dueText = (at: Date, now: Date) => (days(at, now) === 0 ? clock(at)
 export function repeatText(repeat: Reminder['repeat'], at: Date): string {
   if (!repeat) return ''
   return repeat === 'day' ? 'tous les jours' : `chaque ${at.toLocaleDateString('fr-FR', { weekday: 'long' })}`
+}
+
+/** Dit au moment de créer un rappel, car il allume une notification. null : pas sur un PC Windows. inHune : montré dans la page */
+export function howText(s: NoticeSettings | null, inHune: boolean): string {
+  if (!s || !(s.windows || s.game)) return inHune ? 'Il s’affichera dans Hune.' : 'Attention : tes rappels sont coupés dans les Réglages, rien ne s’affichera.'
+  const way = s.windows ? (s.game ? 'Une notification Windows te préviendra, même en jeu.' : 'Une notification Windows te préviendra.') : 'Une petite carte te préviendra pendant tes jeux.'
+  return `${way} ${s.sound ? 'Avec un son, que tes spectateurs peuvent entendre en live. ' : ''}Tu peux changer ça dans les Réglages.`
 }
 
 /** Pour <input type="datetime-local">, à l'heure du PC */

@@ -8,7 +8,8 @@ import { addReminder, isLive, removeReminder, saveNoticeSettings, snoozeReminder
 import type { NoticeSettings, Reminder } from '../../core/types'
 import { useBlock } from '../overview/blockContext'
 import { Choice, Row } from '../settings/fields'
-import { dayText, localValue, nextHour, repeatText } from './when'
+import { allowed } from '../notices/popups'
+import { dayText, howText, localValue, nextHour, repeatText } from './when'
 import './reminders.css'
 
 const repeats: { value: Reminder['repeat']; text: string }[] = [{ value: '', text: 'Une fois' }, { value: 'day', text: 'Tous les jours' }, { value: 'week', text: 'Toutes les semaines' }]
@@ -68,6 +69,7 @@ export function RemindersCard({ settings = false }: { settings?: boolean }) {
 }
 
 function NewReminder({ onDone }: { onDone: () => void }) {
+  const outside = useNoticeSettings().data
   const [text, setText] = useState('')
   const [at, setAt] = useState(() => localValue(nextHour(new Date())))
   const [repeat, setRepeat] = useState<Reminder['repeat']>('')
@@ -94,6 +96,7 @@ function NewReminder({ onDone }: { onDone: () => void }) {
         <button type="submit" className="button button-sm button-primary" disabled={!text.trim() || !at}>Me le rappeler</button>
         <button type="button" className="button button-sm" onClick={onDone}>Annuler</button>
       </div>
+      <p className="muted small">{howText(outside?.available ? outside.settings : null, allowed('reminder'))}</p>
       {error && <p className="accent-text-warn small" role="alert">{error}</p>}
     </form>
   )

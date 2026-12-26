@@ -735,6 +735,12 @@ export const tryReminder = (game: boolean) => send('POST', '/api/reminders/try',
 /** after = 0 : rien d'ancien, seulement les rappels qui attendent une réponse */
 export const readNotices = (after: number) => readNow<NoticeFeed>(`/api/notices?after=${after}`)
 export const useNoticeSettings = () => usePolled<{ available: boolean; settings: NoticeSettings }>('/api/notices/settings', { available: false, settings: { windows: true, game: true, sound: true } })
+/** null : pas de notification hors de Hune ici */
+export async function readNoticeSettings(): Promise<NoticeSettings | null> {
+  if (!isLive) return null
+  const { available, settings } = await readNow<{ available: boolean; settings: NoticeSettings }>('/api/notices/settings')
+  return available ? settings : null
+}
 export const saveNoticeSettings = (patch: Partial<NoticeSettings>) => send('PUT', '/api/notices/settings', patch)
 
 /** Applis et onglets évités grâce à Hune */

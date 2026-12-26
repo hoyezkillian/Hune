@@ -54,7 +54,7 @@ export interface Prefs {
   moduleIcons: Partial<Record<ModuleId, MenuIconId>>
   /** Liens retirés de la barre du haut */
   footHidden: FootId[]
-  /** Petites notifications dans Hune : montrées ou non, leur coin, et les sortes coupées */
+  /** Petites notifications dans Hune : montrées ou non (coupées au départ ; un rappel, demandé exprès, n'en dépend pas), leur coin, et les sortes coupées */
   popups: boolean
   popupPlace: PopupPlace
   popupsOff: PopupKind[]
@@ -66,7 +66,7 @@ export const defaultMenu = {
   families: defaultFamilies, names: {}, moduleIcons: {}, footHidden: [],
 } satisfies Partial<Prefs>
 
-export const defaultPrefs: Prefs = { ...defaultMenu, palette: 'hune', tint: defaultTint, glow: 'normal', text: 'normal', motion: true, ascii: true, menu: true, popups: true, popupPlace: 'br', popupsOff: [] }
+export const defaultPrefs: Prefs = { ...defaultMenu, palette: 'hune', tint: defaultTint, glow: 'normal', text: 'normal', motion: true, ascii: true, menu: true, popups: false, popupPlace: 'br', popupsOff: [] }
 
 const KEY = 'hune-prefs'
 

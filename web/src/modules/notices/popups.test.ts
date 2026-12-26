@@ -10,7 +10,7 @@ vi.mock('../../core/prefs', async (original) => ({ ...(await original<object>())
 const setPrefs = (patch: Partial<Prefs>) => { prefs = { ...prefs, ...patch } }
 
 beforeEach(() => {
-  prefs = defaultPrefs
+  prefs = { ...defaultPrefs, popups: true }
   for (const id of ids()) closePopup(id)
 })
 
@@ -32,11 +32,16 @@ describe('petites notifications', () => {
     setPrefs({ popups: false })
     expect(allowed('task')).toBe(false)
   })
+  it('sont coupées au départ, sauf un rappel demandé', () => {
+    for (const kind of ['alert', 'task', 'news'] as const) expect(allowed(kind, defaultPrefs)).toBe(false)
+    expect(allowed('reminder', defaultPrefs)).toBe(true)
+    expect(allowed('reminder', { ...defaultPrefs, popupsOff: ['reminder'] })).toBe(false)
+  })
   it('laissent plus de temps pour un problème', () => {
     const p = { id: 'a', kind: 'alert', title: '' } as const
     expect(staysFor({ ...p, tone: 'critical' })).toBeGreaterThan(staysFor(p))
   })
   it('gardent des réglages valables', () => {
-    expect(parsePrefs('{"popupPlace":"milieu","popupsOff":["task","rien"]}')).toMatchObject({ popups: true, popupPlace: defaultPrefs.popupPlace, popupsOff: ['task'] })
+    expect(parsePrefs('{"popupPlace":"milieu","popupsOff":["task","rien"]}')).toMatchObject({ popups: false, popupPlace: defaultPrefs.popupPlace, popupsOff: ['task'] })
   })
 })

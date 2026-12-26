@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayText, dueText, localValue, nextHour, repeatText } from './when'
+import { dayText, dueText, howText, localValue, nextHour, repeatText } from './when'
 
 const now = new Date(2026, 11, 26, 13, 50) // samedi
 
@@ -18,6 +18,13 @@ describe('dire une date', () => {
     expect(repeatText('', now)).toBe('')
     expect(repeatText('day', now)).toBe('tous les jours')
     expect(repeatText('week', now)).toBe('chaque samedi')
+  })
+  it('explique comment Hune préviendra', () => {
+    const on = { windows: true, game: true, sound: true }
+    expect(howText(on, true)).toContain('même en jeu')
+    expect(howText({ ...on, sound: false }, true)).not.toContain('son')
+    expect(howText(null, true)).toContain('dans Hune')
+    expect(howText({ ...on, windows: false, game: false }, false)).toContain('coupés')
   })
   it('propose la prochaine heure ronde, jamais tout de suite', () => {
     expect(nextHour(now).getHours()).toBe(15)

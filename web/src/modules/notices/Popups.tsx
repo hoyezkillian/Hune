@@ -62,7 +62,7 @@ export function Popups({ route }: { route: string }) {
   const prefs = usePrefs()
   const list = usePopups()
   const guide = useGuide()
-  const [pinned, reload] = useFeed(prefs.popups)
+  const [pinned, reload] = useFeed(prefs.popups || allowed('reminder', prefs))
   useNews()
   const demo = useReminders(0).data?.rung ?? []
   const rung = !allowed('reminder', prefs) ? [] : isLive ? pinned.map((n) => ({ id: n.ref!, text: n.title, at: n.at })) : demo

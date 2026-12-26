@@ -1,5 +1,5 @@
 // Faire ce que deeds.ts a compris, et le raconter en phrases simples.
-import { addGoal, addReminder, addStreamPlan, captureScreen, captureZone, createBackup, deleteBackup, deleteStreamIdea, deleteStreamPlan, downloadVod, getAlertSettings, isLive, readNow, refreshDeals, requestElevation, reloadWhenAgentIsBack, runAction, runShortcut, saveAlertSettings, saveMode, savePanel, saveShortcuts, send, sendObs, setAutostart, setGoalDone, setStreamIdeaStatus, showServer, testAlert, testPhone, undoSort, applyUpdate, checkUpdateNow, readObs, readReminders, removeReminder } from '../../core/api'
+import { addGoal, addReminder, addStreamPlan, captureScreen, captureZone, createBackup, deleteBackup, deleteStreamIdea, deleteStreamPlan, downloadVod, getAlertSettings, isLive, readNow, refreshDeals, requestElevation, reloadWhenAgentIsBack, runAction, runShortcut, saveAlertSettings, saveMode, savePanel, saveShortcuts, send, sendObs, setAutostart, setGoalDone, setStreamIdeaStatus, showServer, testAlert, testPhone, undoSort, applyUpdate, checkUpdateNow, readNoticeSettings, readObs, readReminders, removeReminder } from '../../core/api'
 import { agree } from '../../core/format'
 import { goTo } from '../../core/goto'
 import { demoShortcuts } from '../../core/mockShortcuts'
@@ -7,7 +7,8 @@ import type { BriefOverview, EditorOverview, ModesOverview, ShortcutsOverview, S
 import { editMenu } from '../../components/menuEditing'
 import { catalog, loadBoard, postBoard, toggleWidget, type WidgetId } from '../overview/layout'
 import { LINKS_KEY, LINKS_MAX, NOTE_KEY, NOTE_MAX, parseLinks, siteName } from '../overview/siteLinks'
-import { dayText, repeatText } from '../reminders/when'
+import { allowed } from '../notices/popups'
+import { dayText, howText, repeatText } from '../reminders/when'
 import { showGuide } from '../setup/guide'
 import { setMini } from '../stream/mini'
 import { shortcutFor, type Deed } from './deeds'
@@ -202,7 +203,8 @@ export async function perform(d: Deed): Promise<Outcome> {
       const now = new Date()
       if (d.do === 'remind') {
         await addReminder(d.text, d.at, d.repeat)
-        return { ...done(`C’est noté. Je te préviens ${d.repeat ? repeatText(d.repeat, d.at) : dayText(d.at, now)}.`, ...(d.repeat ? [`Le premier : ${dayText(d.at, now)}.`] : [])), next }
+        const how = await readNoticeSettings().then((s) => [howText(s, allowed('reminder'))], () => []) // le rappel, lui, est créé
+        return { ...done(`C’est noté. Je te préviens ${d.repeat ? repeatText(d.repeat, d.at) : dayText(d.at, now)}.`, ...(d.repeat ? [`Le premier : ${dayText(d.at, now)}.`] : []), ...how), next }
       }
       if (d.do === 'remind-remove') { await removeReminder(d.id); return done(`Le rappel « ${d.text} » est supprimé.`) }
       const { reminders, rung } = await readReminders()
