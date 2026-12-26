@@ -15,15 +15,16 @@ const (
 	doneFrames  = 14 // 700 ms : la phrase est finie
 	waitFrames  = 34 // 1,7 s : même si elle semblait attendre une suite
 	aheadFrames = 14 // au moins 700 ms entre deux écritures pendant qu'on parle
-	sameFor     = 2 * rate
+	sameFrames  = 40 // 2 s de « voix » sans un mot de plus : ce n'est que du bruit
 )
 
 // draft : ce qui est écrit, et jusqu'où le son a été lu.
 type draft struct {
-	text string
-	upTo int
-	took time.Duration
-	err  error
+	text   string
+	upTo   int
+	voiced int // combien de voix il contient, pour savoir si la phrase avance encore
+	took   time.Duration
+	err    error
 }
 
 // heard : une écoute finie.
@@ -53,24 +54,24 @@ func (m *Module) listen(ctx context.Context, id int64, stop <-chan struct{}, dev
 	peak := 0.0
 	ask := func() {
 		busy, askedAt = true, e.frames
-		part, short := h.samples, e.voiced < shortFrames
+		part, voiced := h.samples, e.voiced
 		go func() {
 			start := time.Now()
-			text, err := m.transcribe(part, hot(), short)
-			drafts <- draft{text: text, upTo: len(part), took: time.Since(start), err: err}
+			text, err := m.transcribe(part, hot(), voiced < shortFrames)
+			drafts <- draft{text: text, upTo: len(part), voiced: voiced, took: time.Since(start), err: err}
 		}()
 	}
 	take := func(d draft) {
 		busy = false
 		if d.text != last.text {
-			since = d.upTo
+			since = d.voiced
 			m.set(id, func() { m.st.Partial = d.text })
 		}
 		last = d
 	}
 	covered := func() bool { return !busy && last.err == nil && last.upTo > voiceUpTo+2*frameSize }
 	// Le son d'un jeu peut passer pour une voix : la phrase est finie aussi quand elle ne change plus.
-	same := func() bool { return last.upTo-since >= sameFor && (last.text != "" || e.frames >= emptyFrames) }
+	same := func() bool { return last.voiced-since >= sameFrames && (last.text != "" || e.frames >= emptyFrames) }
 	end := func(asked bool) (heard, error) {
 		if err := e.verdict(asked); err != nil {
 			return h, err
@@ -128,6 +129,7 @@ func (m *Module) listen(ctx context.Context, id int64, stop <-chan struct{}, dev
 		case e.quiet >= waitFrames && (!covered() || last.text != "" || e.frames >= emptyFrames): // un simple bruit ne finit rien
 			return end(false)
 		case busy || covered():
+		case e.quiet < pauseFrames && e.voiced < 10: // trop tôt : il devinerait n'importe quoi
 		case e.quiet < pauseFrames:
 			// Pendant qu'on parle : jamais plus du quart du temps, pour laisser le PC au jeu.
 			if gap := max(aheadFrames, int(4*last.took/(50*time.Millisecond))); e.frames-askedAt >= gap {

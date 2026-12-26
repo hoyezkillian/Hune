@@ -78,3 +78,14 @@ func loudness(rms float64) float64 {
 	}
 	return min(1, max(0, (20*math.Log10(rms)+50)/40)) // de -50 à -10 décibels
 }
+
+// clipped : le micro est si fort que le son touche son maximum, plus de quelques fois.
+func clipped(samples []int16) bool {
+	n := 0
+	for _, v := range samples {
+		if v >= math.MaxInt16-8 || v <= math.MinInt16+8 {
+			n++
+		}
+	}
+	return n > rate/100
+}

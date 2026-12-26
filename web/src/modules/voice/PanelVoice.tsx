@@ -10,7 +10,7 @@ import type { PanelState } from '../panel/host'
 import { AskConfirm } from '../search/AskPanel'
 import { showKeys } from '../stream/keys'
 import { hear } from './hear'
-import { Meter } from './MicButton'
+import { Meter, Words } from './MicButton'
 import './voice.css'
 import { PANEL, useHeard } from './voice'
 
@@ -60,7 +60,7 @@ export function PanelVoice({ state, onEnd }: { state: Exclude<PanelState, 'close
 }
 
 const Status = ({ voice }: { voice: VoiceState }) => (
-  <p className="panel-hearing"><Meter level={voice.level} still={voice.phase !== 'listening'} /><b>{voice.phase === 'listening' ? 'Je t’écoute…' : 'J’écris ta phrase…'}</b></p>
+  <p className="panel-hearing"><Meter level={voice.level} still={voice.phase !== 'listening'} />{voice.partial ? <span><Words text={voice.partial} /></span> : <b>{voice.phase === 'listening' ? 'Je t’écoute…' : 'J’écris ta phrase…'}</b>}</p>
 )
 
 function Answer() {

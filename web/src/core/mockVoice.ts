@@ -3,8 +3,8 @@ import type { VoiceOverview, VoiceSettings, VoiceState } from './types'
 
 const example = 'Il me reste combien de place ?'
 
-let state: VoiceState = { v: 1, available: true, on: true, phase: 'idle', step: '', progress: 0, level: 0, id: 0, target: '', ready: false, error: '' }
-let settings: VoiceSettings = { on: true, model: 'precise', device: '', sound: true }
+let state: VoiceState = { v: 1, available: true, on: true, missing: false, phase: 'idle', progress: 0, level: 0, id: 0, target: '', ready: false, partial: '', peak: 0, clipped: false, took: 0, error: '' }
+let settings: VoiceSettings = { on: true, device: '', sound: true }
 let timers: ReturnType<typeof setTimeout>[] = []
 const listeners = new Set<() => void>()
 
@@ -18,7 +18,7 @@ const forget = () => { timers.forEach(clearTimeout); timers = [] }
 function write() {
   forget()
   set({ phase: 'writing', level: 0 })
-  later(900, () => set({ phase: 'idle', ready: true }))
+  later(300, () => set({ phase: 'idle', partial: '', peak: 0.72, took: 710, ready: true }))
 }
 
 export const demoVoice = {
@@ -29,11 +29,13 @@ export const demoVoice = {
     if (state.phase === 'listening') return write()
     if (state.phase !== 'idle') return
     forget()
-    set({ phase: 'listening', target: client, id: state.id + 1, ready: false, error: '' })
+    set({ phase: 'listening', target: client, id: state.id + 1, ready: false, partial: '', error: '' })
     for (let i = 1; i < 12; i++) later(i * 180, () => set({ level: i < 10 ? 0.35 + 0.5 * Math.abs(Math.sin(i * 1.7)) : 0.05 }))
+    const words = example.split(' ')
+    words.forEach((_, i) => later(500 + i * 230, () => set({ partial: words.slice(0, i + 1).join(' ') })))
     later(2300, write)
   },
-  cancel() { forget(); set({ phase: 'idle', level: 0, ready: false }) },
+  cancel() { forget(); set({ phase: 'idle', level: 0, partial: '', ready: false }) },
   take() { set({ ready: false }); return example },
   save(change: Partial<VoiceSettings>) { settings = { ...settings, ...change }; set({ on: settings.on }) },
 }

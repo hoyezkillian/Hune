@@ -63,10 +63,15 @@ export function AssistantPage() {
   // Le champ grandit avec le texte.
   useLayoutEffect(() => {
     const el = field.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight}px`
-  }, [draft])
+    if (!el || hearing) return // caché pendant l'écoute, il mesurerait zéro
+    const measure = () => {
+      el.style.height = 'auto'
+      if (el.scrollHeight) el.style.height = `${el.scrollHeight}px`
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [draft, hearing])
 
   // Une phrase à relire avant de l'envoyer (visite de l'Assistant)
   useEffect(() => onTry((phrase) => {

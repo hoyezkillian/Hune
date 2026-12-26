@@ -921,7 +921,9 @@ export interface VoiceState {
   /** Activé et installé : prêt à écouter */
   on: boolean
   phase: 'idle' | 'installing' | 'listening' | 'writing'
-  step: string
+  /** Activé, mais il manque ce qu'il faut pour écrire */
+  missing: boolean
+  /** De l'installation, de 0 à 1 */
   progress: number
   /** Force de la voix, de 0 à 1 */
   level: number
@@ -929,10 +931,17 @@ export interface VoiceState {
   /** La fenêtre qui aura la phrase */
   target: string
   ready: boolean
+  /** Ce qui est déjà écrit pendant qu'on parle */
+  partial: string
+  /** La voix la plus forte de l'écoute, de 0 à 1 */
+  peak: number
+  /** Trop fort : le son est coupé en haut */
+  clipped: boolean
+  /** Millisecondes entre le dernier mot et la phrase écrite */
+  took: number
   error: string
 }
-export type VoiceModel = 'precise' | 'fast'
-export interface VoiceSettings { on: boolean; model: VoiceModel; /** '' : celui de Windows */ device: string; sound: boolean }
+export interface VoiceSettings { on: boolean; /** '' : celui de Windows */ device: string; sound: boolean }
 export interface VoiceOverview { state: VoiceState; settings: VoiceSettings; devices: string[] }
 
 // ── Sauvegarder et retrouver ses réglages (agent/internal/transfer) ──

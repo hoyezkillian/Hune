@@ -63,6 +63,7 @@ type State struct {
 	Ready    bool    `json:"ready"`   // une phrase attend sa page
 	Partial  string  `json:"partial"` // ce qui est déjà écrit pendant qu'on parle
 	Peak     float64 `json:"peak"`    // la voix la plus forte de cette écoute, de 0 à 1
+	Clipped  bool    `json:"clipped"` // trop fort : le son est coupé en haut
 	Took     int64   `json:"took"`    // millisecondes entre le dernier mot et la phrase écrite
 	Error    string  `json:"error"`
 }
@@ -265,7 +266,7 @@ func (m *Module) session(ctx context.Context, id int64, stop <-chan struct{}, s 
 		err = errors.New("Je n’ai pas compris. Réessaie, un peu plus près du micro.")
 	}
 	m.set(id, func() {
-		m.st.Phase, m.st.Level, m.st.Partial, m.st.Peak = idle, 0, "", loudness(h.peak)
+		m.st.Phase, m.st.Level, m.st.Partial, m.st.Peak, m.st.Clipped = idle, 0, "", loudness(h.peak), clipped(h.samples)
 		if strings.HasPrefix(m.st.Target, trial) {
 			m.clip = h.samples
 		}
@@ -395,7 +396,7 @@ func (m *Module) saveLocked(next Settings) error {
 // connaître en même temps : c'est à elle que le raccourci parlera.
 func (m *Module) wait(ctx context.Context, v int64, client string, front bool) State {
 	m.mu.Lock()
-	if front && client != "" && client != Panel {
+	if front && client != "" && client != Panel && !strings.HasPrefix(client, trial) {
 		for id, p := range m.pages {
 			if p.watching == 0 && time.Since(p.seen) > time.Minute {
 				delete(m.pages, id)

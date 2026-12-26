@@ -6,7 +6,7 @@ export const sections = [
   { id: 'look', label: 'Apparence', opens: ['colors', 'comfort'] },
   { id: 'menu', label: 'Menu et accueil', opens: ['menu-modules', 'home-page'] },
   { id: 'alerts', label: 'Notifications', opens: ['reminders', 'popups', 'phone', 'alerts', 'brief-setup'] },
-  { id: 'ai', label: 'Intelligence artificielle', opens: ['ai', 'voice'] },
+  { id: 'ai', label: 'Intelligence artificielle', opens: ['ai', 'voice', 'voice-test'] },
   { id: 'accounts', label: 'Comptes et services', opens: ['accounts', 'server'] },
   { id: 'keys', label: 'Raccourcis et jeu', opens: ['shortcuts', 'stream-deck', 'panel'] },
   { id: 'data', label: 'Sauvegarde et dossiers', opens: ['transfer', 'editor-folders'] },

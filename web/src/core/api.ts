@@ -21,7 +21,7 @@ import type { ObsSource, ObsState } from './types'
 import { demoShortcuts } from './mockShortcuts'
 import type { ShortcutsOverview } from './types'
 import { demoPanel } from './mockPanel'
-import type { PanelNow, PanelOverview, PanelSettings, VoiceModel, VoiceOverview, VoiceSettings, VoiceState } from './types'
+import type { PanelNow, PanelOverview, PanelSettings, VoiceOverview, VoiceSettings, VoiceState } from './types'
 import { demoVoice } from './mockVoice'
 import { modeChoices, modesOverview } from './mockModes'
 import { demoReminders } from './mockReminders'
@@ -604,9 +604,15 @@ export function useVoiceSettings() {
 }
 export const saveVoice = async (change: Partial<Pick<VoiceSettings, 'on' | 'device' | 'sound'>>) => { if (isLive) await send('PUT', '/api/voice/settings', change); else demoVoice.save(change) }
 /** Télécharge ce qu'il faut pour ce modèle, puis active le micro */
-export const installVoice = async (model: VoiceModel) => { if (isLive) await send('POST', '/api/voice/install', { model }); else demoVoice.save({ on: true, model }) }
+export const installVoice = async () => { if (isLive) await send('POST', '/api/voice/install'); else demoVoice.save({ on: true }) }
 /** Allume le micro, ou dit que la phrase est finie */
 export const toggleVoice = async (client: string) => { if (isLive) await send('POST', '/api/voice/toggle', { client }); else demoVoice.toggle(client) }
+/** Le son du dernier essai de micro, gardé une minute en mémoire par Hune. */
+export async function trialSound(): Promise<Blob> {
+  const res = await fetch(`${API_URL}/api/voice/trial`, { headers: auth() })
+  if (!res.ok) throw new Error('Ta voix a déjà été effacée. Refais un essai.')
+  return res.blob()
+}
 export const cancelVoice = async () => { if (isLive) await send('POST', '/api/voice/cancel'); else demoVoice.cancel() }
 /** La phrase écrite, donnée une seule fois ; '' si elle n'est plus là */
 export const takeVoice = async (id: number, client: string) => (isLive ? (await send<{ text: string }>('POST', '/api/voice/take', { id, client })).text : demoVoice.take())

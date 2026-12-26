@@ -382,3 +382,18 @@ func TestDownload(t *testing.T) {
 		t.Errorf("laissé : %q", left)
 	}
 }
+
+// Une voix normale touche le maximum un instant ; un micro réglé trop fort y reste.
+func TestClipped(t *testing.T) {
+	sound := make([]int16, rate)
+	sound[10], sound[20] = math.MaxInt16, math.MinInt16
+	if clipped(sound) {
+		t.Error("deux pointes ne font pas un micro trop fort")
+	}
+	for i := range rate / 50 {
+		sound[i] = math.MaxInt16
+	}
+	if !clipped(sound) {
+		t.Error("un son coupé en haut doit être signalé")
+	}
+}

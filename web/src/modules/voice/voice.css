@@ -8,6 +8,9 @@
 
 .hearing { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 40px; }
 .hearing > span:not(.voice-meter) { flex: 1; min-width: 0; }
+/* Une ligne : les derniers mots dits restent visibles */
+.hearing > span:not(.voice-meter) { overflow: hidden; }
+.hearing .voice-words { display: flex; justify-content: flex-end; width: fit-content; max-width: 100%; white-space: nowrap; }
 .voice-meter { display: inline-flex; flex: none; align-items: center; gap: 3px; height: 22px; color: var(--green); }
 .voice-meter i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transition: transform .18s ease-out; }
 .voice-meter.is-still { color: var(--dim); }
@@ -17,7 +20,6 @@
 .voice-first h2 { padding-right: 40px; }
 .voice-first p { margin: 0 0 8px; }
 .assistant-card.voice-first .row-buttons { justify-content: flex-start; align-items: center; }
-.voice-model { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; }
 .voice-progress { display: grid; gap: 8px; margin-top: 12px; }
 .voice-progress p { margin: 0; }
 
@@ -39,3 +41,13 @@
 .panel-ask .row-buttons { justify-content: flex-end; margin-top: 12px; }
 .panel-ask .ask-accept { bottom: -12px; margin: 12px -12px -12px; padding: 10px 12px 12px; border-radius: 0 0 10px 10px; }
 .panel-places { margin: 8px 0 0; padding-left: 18px; }
+
+/* ── Tester son micro ── */
+.voice-test { margin: 14px 0 6px; }
+.voice-test p { margin: 0; }
+.voice-test-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.voice-test-top > div { flex: 1 1 220px; }
+.voice-test > [role="status"] { margin-top: 12px; }
+.voice-test > [role="status"] > * + * { margin-top: 6px; }
+.voice-test .voice-said { font-size: 17px; overflow-wrap: anywhere; }
+.voice-test > [role="alert"] { margin-top: 10px; }

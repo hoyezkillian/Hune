@@ -19,7 +19,7 @@ const (
 	maxSamples  = 40 * rate
 	loadTimeout = 40 * time.Second // un vieux disque lit les 670 Mo lentement, la première fois
 	writeLimit  = 20 * time.Second
-	restAfter   = 5 * time.Minute // sans parler depuis ce temps : rendre la mémoire
+	restAfter   = 2 * time.Minute // sans parler depuis ce temps : rendre la mémoire (900 Mo)
 )
 
 // request, reply : ce que se disent Hune et le programme qui écrit (sherpa.go).

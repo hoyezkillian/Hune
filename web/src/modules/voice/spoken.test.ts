@@ -15,8 +15,18 @@ describe('une phrase dite', () => {
     ['Ferme Chrome et mais le thème sombre.', 'Ferme Chrome et mets le thème sombre'],
     ['Lance mon livre.', 'Lance mon live'],
     ['Prépare mon livre avec mes scènes favorites.', 'Prépare mon live avec mes scènes favorites'],
+    ['Monte le son de Spotefell.', 'Monte le son de Spotify'],
+    ['Best Spotify.', 'Baisse Spotify'],
+    ['Mets Discorde à 30%.', 'Mets Discord à 30%'],
+    ['Cherche une recette de crêpes sur brève.', 'Cherche une recette de crêpes sur Brave'],
+    ['mon PCRAM.', 'mon PC rame'],
+    ['Mets-toi mon PC.', 'Nettoie mon PC'],
+    ['Éteint le PC.', 'Éteins le PC'],
+    ['A grandi le texte.', 'Agrandis le texte'],
+    ['Montre la saine pause.', 'Montre la scène pause'],
+    ['Pas sur la scène gameplay.', 'Passe sur la scène gameplay'],
   ])('remet « %s » d’aplomb', (said, meant) => expect(fixSpoken(said)).toBe(meant))
-  it.each(['Mes scènes favorites sont lesquelles ?', 'Note que je lis un livre ce soir', 'Il marche, mais il rame'])('ne touche pas à « %s »', (t) => expect(fixSpoken(t)).toBe(t))
+  it.each(['Mes scènes favorites sont lesquelles ?', 'Note que je lis un livre ce soir', 'Il marche, mais il rame', 'Mon PC a 16 Go de RAM', 'Sois bref', 'Un spot de pub', 'Note que la réunion sera brève'])('ne touche pas à « %s »', (t) => expect(fixSpoken(t)).toBe(t))
 })
 
 describe('oui ou non', () => {

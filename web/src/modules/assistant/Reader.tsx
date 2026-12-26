@@ -10,7 +10,7 @@ import { asksFact, asksParts } from './facts'
 /** Au plus, avant de répondre avec ce qu'on a */
 const PATIENCE_MS = 6000
 /** Au moins, pour qu'on voie que la question est lue */
-const PAUSE_MS = 450
+const PAUSE_MS = 150
 
 /** Lit une phrase : affiché le temps de relire l'état du PC, pour ne jamais répondre avec de vieilles informations. */
 export function Reader({ text }: { text: string }) {

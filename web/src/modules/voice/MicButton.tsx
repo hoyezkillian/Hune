@@ -14,11 +14,14 @@ export function Hearing({ voice }: { voice: VoiceState }) {
   return (
     <div className="hearing" role="status">
       <Meter level={voice.level} still={writing} />
-      <span>{writing ? 'J’écris ta phrase…' : 'Je t’écoute…'}</span>
+      <span className={voice.partial ? '' : 'muted'}>{voice.partial ? <Words text={voice.partial} /> : writing ? 'J’écris ta phrase…' : 'Je t’écoute…'}</span>
       <button type="button" className="icon-button" title="Oublier" aria-label="Oublier ce que je viens de dire" onClick={() => { cancelVoice().catch(() => {}) }}><IconCross /></button>
     </div>
   )
 }
+
+/** Ce qui est déjà écrit : les derniers mots restent visibles quand la phrase est longue. */
+export const Words = ({ text }: { text: string }) => <bdi className="voice-words">{text}</bdi>
 
 const shape = [.45, .75, 1, .65, .9, .5]
 export const Meter = ({ level, still }: { level: number; still?: boolean }) => (

@@ -58,7 +58,7 @@ jobs:
         env:
           HUNE_SYSTEM_TESTS: '1'
       - run: go test -v ./internal/shortcuts
-      # Parler à l'Assistant : micro (la CI n'en a pas), puis le vrai Whisper téléchargé et essayé.
+      # Parler à l'Assistant : micro (la CI n'en a pas), puis le vrai moteur (690 Mo) téléchargé et essayé.
       - run: go test -v ./internal/voice
         env:
           HUNE_TEST_TOOLS: ${{ runner.temp }}\voice

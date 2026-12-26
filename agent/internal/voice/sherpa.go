@@ -3,7 +3,7 @@
 package voice
 
 // Le programme qui écrit ce qu'il entend : `hune -ear`, lancé par engine.go. Il vit à part pour deux
-// raisons : une erreur dans la bibliothèque ne ferme pas Hune, et ses 700 Mo de mémoire sont rendus
+// raisons : une erreur dans la bibliothèque ne ferme pas Hune, et ses 900 Mo de mémoire sont rendus
 // dès qu'on ne parle plus.
 //
 // La bibliothèque est sherpa-onnx (Apache 2.0), appelée directement, sans cgo (purego). Les structures
