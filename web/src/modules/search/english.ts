@@ -6,7 +6,8 @@
 //  - une négation, une question ou un « except » se traduit toujours, sinon Hune agirait à contresens ;
 //  - un mot inconnu reste tel quel : asks.ts ne le reconnaît pas et ne propose rien.
 import { chain } from './chain'
-import { livePlan, understand, wantsApps, wantsSound, type AskContext, type Understood } from './asks'
+import { dictatedDeed } from './deeds'
+import { directly, livePlan, understand, wantsApps, wantsSound, type AskContext, type Understood } from './asks'
 import { language } from '../../i18n'
 
 type Rule = [RegExp, string]
@@ -121,7 +122,7 @@ export function toFrench(raw: string, all = true): string {
 /** understand() dans la langue de Hune. Les noms d'applis passent avant : « open Game Bar ». */
 export function understandEnglish(raw: string, ctx: AskContext): Understood {
   // Un titre ne se traduit pas : la préparation d'un live se lit sur la phrase d'origine.
-  const planned = livePlan(raw, ctx)
+  const planned = dictatedDeed(raw, ctx) ?? livePlan(raw, ctx) ?? directly(raw, ctx)
   if (planned) return planned
   const first = understand(toFrench(raw), ctx)
   if (first.asks.length || first.note) return first
@@ -131,5 +132,5 @@ export function understandEnglish(raw: string, ctx: AskContext): Understood {
 const english = language === 'en'
 /** Une ou plusieurs demandes dans la même phrase. */
 export const grasp = (raw: string, ctx: AskContext) => (english ? chain(raw, ctx, understandEnglish, toFrench) : chain(raw, ctx, understand))
-export const speaksOfApps = english ? (raw: string) => wantsApps(toFrench(raw)) : wantsApps
+export const speaksOfApps = english ? (raw: string) => wantsApps(raw) || wantsApps(toFrench(raw)) : wantsApps
 export const speaksOfSound = english ? (raw: string) => wantsSound(toFrench(raw)) : wantsSound

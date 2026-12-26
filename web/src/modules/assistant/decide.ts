@@ -2,6 +2,7 @@
 // ce que Hune sait du PC (facts.ts), montrer le bon endroit, et en dernier seulement passer la main à l'IA.
 import { language } from '../../i18n'
 import type { Ask, AskContext } from '../search/asks'
+import { looksAsk } from '../search/looks'
 import { suggestedIds } from '../search/commands'
 import { grasp } from '../search/english'
 import { filler, search, tokenize } from '../search/match'
@@ -29,13 +30,17 @@ export function decide(raw: string, { entries, context, facts, aiReady }: { entr
 
   if (hello.test(text)) return say('Salut ! Dis-moi ce que tu veux faire.', [], { examples: true })
   if (thanks.test(text)) return say('Avec plaisir.')
-  if (abilities.test(text)) return say('J’ouvre et je ferme tes applis, je range ton PC, je prépare ton live, je règle le son, et je réponds à tes questions. Par exemple :', [], { examples: true })
+  if (abilities.test(text)) return say('Presque tout ce que Hune sait faire : ouvrir et fermer tes applis, ranger ton PC, préparer ton live, piloter OBS, changer les couleurs, le menu et les réglages, noter quelque chose, et répondre à tes questions. Par exemple :', [], { examples: true })
   if (who.test(text)) return say('Je suis Hune. La hune, c’est la plateforme en haut du mât d’un navire, d’où l’on voit tout. Ici, je veille sur ton PC et je fais ce que tu me demandes.')
 
   const { asks, note } = grasp(raw, context)
   if (asks.length === 1) return { kind: 'do', ask: asks[0] }
   if (asks.length) return { kind: 'say', text: 'Je peux faire plusieurs choses. Laquelle ?', entries: asks.map((ask) => ({ id: ask.id, title: ask.title, sub: ask.sub, words: '', icon: ask.icon, ask })) }
   if (note) return say(note)
+
+  // « Quelle couleur ? » « Bleu et rose. »
+  const color = tokens.length <= 4 && context.look ? looksAsk(String.raw`mets un fond ${raw}`, context.look)?.asks[0] : undefined
+  if (color?.id === 'ask-look-colors' && !raw.includes('?')) return { kind: 'do', ask: color }
 
   const fact = tellFact(raw, facts)
   if (fact) return say(fact.text, fact.see)

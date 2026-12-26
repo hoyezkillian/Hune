@@ -312,6 +312,9 @@ function groupByMachine(events: SecurityEvent[]) {
   return out
 }
 
+/** Lit l'état d'un module une fois, au moment d'agir */
+export const readNow = <T>(path: string) => fetchJSON<T>(path)
+
 /** Réglages des alertes (téléphone, Discord). En démo : null (rien à régler). */
 export const getAlertSettings = () => (isLive ? fetchJSON<AlertSettings>('/api/settings/alerts') : Promise.resolve(null))
 

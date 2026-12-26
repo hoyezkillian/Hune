@@ -13,11 +13,15 @@ type Read = (raw: string, ctx: AskContext) => Understood
 
 const verbs = new Set(tokenize(`ouvre ouvrir lance lancer demarre demarrer ferme fermer quitte quitter coupe couper arrete arreter stoppe baisse baisser monte monter augmente diminue
   mets mettre passe passer affiche montre change changer prepare preparer range ranger rouvre rouvrir vide vider nettoie nettoyer redemarre redemarrer eteins eteindre note noter
-  compresse convertis fusionne sauvegarde remets reactive ajoute retire enleve joue allume verifie`))
+  compresse convertis fusionne sauvegarde remets reactive ajoute retire enleve joue allume verifie
+  cache masque agrandis reduis supprime efface annule cree renomme bloque debloque enregistre garde active desactive personnalise teste envoie telecharge prevois planifie deplace capture
+  hide show make turn set switch add remove delete create rename block unblock record keep save test send download plan schedule undo put move enable disable`))
 /** Ne laissent rien faire après elles. */
 const last = ['restart', 'shutdown', 'live-start', 'live-stop']
 const between = /\s*[,;]\s*(?:(?:et|puis|ensuite|and|then|après|also)\s+)*|\s+(?:(?:et|puis|ensuite|and|then|après|also)\s+)+/giu
 const field = /^\s*\S+\s+(?:(?:la|le|les|mon|ma|mes|my|the|a|as|en|une?)\s+|l['’])*(?:titre|title|desc|cat[ée]gor|sc[èe]ne)/i
+/** Une note va jusqu'au bout : « note que je dois appeler Léa et envoyer le mail » */
+const memo = /^\s*(?:note|retiens|rappelle|souviens|remember|remind|write down)(?!\p{L})|(?<!\p{L})(?:objectif|goal)(?!\p{L})/iu
 const idea = /(?<!\p{L})(?:id[ée]e|idea)/iu
 
 /** Coupe là où une autre demande commence, reconnue à son verbe. */
@@ -28,10 +32,11 @@ export function split(raw: string, toFrench: (s: string) => string = (s) => s): 
   for (const m of masked.matchAll(between)) {
     const at = m.index + m[0].length
     const now = raw.slice(start, m.index)
-    if (!now.trim() || !verbs.has(tokenize(toFrench(masked.slice(at)))[0])) continue
+    const next = masked.slice(at)
+    if (!now.trim() || !(verbs.has(tokenize(next)[0]) || verbs.has(tokenize(toFrench(next))[0]))) continue
     const live = readLive(now, true)
     const open = (text?: string) => !!text && ![...now.matchAll(quoted)].some((q) => q[0].includes(text))
-    if (idea.test(hideQuotes(now)) || open(live?.details.title) || open(live?.details.description)) break
+    if (idea.test(hideQuotes(now)) || memo.test(now) || open(live?.details.title) || open(live?.details.description)) break
     // « prépare mon live, mets le titre X » : la même préparation.
     if (live?.prepare && field.test(masked.slice(at))) continue
     parts.push(now)
@@ -71,7 +76,7 @@ export function chain(raw: string, ctx: AskContext, read: Read, toFrench?: (s: s
       else final = ask
       continue
     }
-    if (!asks.some((a) => a.id === ask.id)) asks.push(ask)
+    if (!asks.some((a) => a.id === ask.id && a.title === ask.title)) asks.push(ask)
   }
   if (final) asks.push(final)
   if (!asks.length || (asks.length === 1 && !missed.length)) return read(raw, ctx)
@@ -79,7 +84,8 @@ export function chain(raw: string, ctx: AskContext, read: Read, toFrench?: (s: s
     asks: [{
       id: 'ask-chain', title: asks.length > 1 ? `Faire ces ${asks.length} choses` : asks[0].title, sub: asks.map((a) => a.title).join(' · '), icon: 'bolt',
       job: { kind: 'chain', asks, missed },
-      confirm: { steps: [], close: [], button: 'Tout faire', danger: asks.some((a) => a.confirm?.danger) },
+      // Que de l'affichage : rien à perdre, et « remets comme avant » revient en arrière.
+      ...(!missed.length && asks.every((a) => a.job.kind === 'look') ? {} : { confirm: { steps: [], close: [], button: 'Tout faire', danger: asks.some((a) => a.confirm?.danger) } }),
     }],
   }
 }

@@ -1,15 +1,19 @@
 // Faire ce que l'utilisateur a choisi dans Ctrl+K (voir asks.ts), et le raconter en phrases simples.
 import { addStreamIdea, checkUpdateNow, closePanel, emptyRecycleBin, isLive, launchObs, openPanel, openRecycleBin, openWindowsSettings, readTemps, readObs, reopenStash, restartComputer, runBackup, runMode, runOnce, saveDescription, send, sendObs, setSound, shutdownComputer, tidyUp } from '../../core/api'
+import type { Route } from '../../App'
+import { setLanguage } from '../../core/language'
 import type { ModeItem, ModeProgram, ModeResult } from '../../core/types'
 import { demoResults, summary } from '../modes/modes'
 import { reopenSummary, tidySummary } from '../tidy/tidy'
 import type { Ask, Job, LivePlan } from './asks'
+import { inPage, perform as doDeed, pretend } from './deedsDo'
+import { changeLook, undoLook } from './looksDo'
 
 export interface Outcome {
   ok: boolean
   lines: string[]
   /** Suite logique, proposée sur un bouton */
-  next?: { label: string; route: 'stream'; anchors: string[] }
+  next?: { label: string } & ({ route: Exclude<Route, 'landing'>; anchors: string[] } | { /** une autre action, sans accord à demander */ job: Extract<Job, { kind: 'look-undo' }> })
 }
 
 async function apps(open: ModeItem[], close: ModeProgram[]): Promise<ModeResult[]> {
@@ -132,17 +136,23 @@ async function perform(job: Exclude<Job, { kind: 'show' | 'chain' }>): Promise<O
     }
     case 'backup': await runBackup(job.id); return done(`La sauvegarde « ${job.name} » est lancée. Son résultat s’affiche dans HUNE Network.`)
     case 'game': window.location.href = `steam://rungameid/${job.appId}`; return done(`Steam lance ${job.name}.`)
+    case 'look': return { ...done(job.done), next: { label: 'Remettre comme avant', job: { kind: 'look-undo', group: changeLook(job.change) } } }
+    case 'look-undo': return undoLook(job.group) ? done('C’est comme avant.') : { ok: false, lines: ['Il n’y a rien à annuler. Je sais revenir sur un changement d’affichage que tu m’as demandé.'] }
+    case 'language': await setLanguage(job.to); return done('Hune change de langue.')
+    case 'deed': return doDeed(job.deed)
   }
 }
 
 // Ce qui se manipule aussi en démo : fausses scènes, faux sons, faux programmes.
-const inDemo = ['mode', 'apps', 'prepare-live', 'favorite', 'scene', 'sound', 'volume', 'tidy', 'tidy-back', 'temperature']
+const inDemo = ['look', 'look-undo', 'language', 'mode', 'apps', 'prepare-live', 'favorite', 'scene', 'sound', 'volume', 'tidy', 'tidy-back', 'temperature']
 
 export async function runAsk(job: Exclude<Job, { kind: 'show' }>): Promise<Outcome> {
   if (job.kind === 'chain') return runChain(job.asks)
-  if (!isLive && !inDemo.includes(job.kind)) return done('Démo : dans l’application, Hune l’aurait fait pour de vrai.')
+  const deed = job.kind === 'deed' ? job.deed.do : null
+  const harmless = ['temperature', 'look', 'look-undo', 'language'].includes(job.kind) || (deed !== null && inPage.includes(deed))
+  if (!isLive && !harmless && !inDemo.includes(job.kind) && !(deed && pretend.includes(deed))) return done('Démo : dans l’application, Hune l’aurait fait pour de vrai.')
   const out = await perform(job)
-  if (job.kind === 'temperature') return out
+  if (harmless) return out
   if (!isLive) out.lines.push('Démo : rien n’a bougé sur ton PC.')
   return out
 }

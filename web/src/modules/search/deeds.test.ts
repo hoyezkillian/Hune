@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+import { defaultPrefs } from '../../core/prefs'
+import { homeOverview } from '../../core/mock'
+import { gamingOverview } from '../../core/mockGaming'
+import { liveOverview } from '../../core/mockLive'
+import { modeChoices, modesOverview } from '../../core/mockModes'
+import { demoObs } from '../../core/mockObs'
+import { demoPanel } from '../../core/mockPanel'
+import { demoShortcuts } from '../../core/mockShortcuts'
+import { demoTidy } from '../../core/mockTidy'
+import { twitchOverview } from '../../core/mockTwitch'
+import { defaultBoard } from '../overview/layout'
+import { understand, type AskContext } from './asks'
+import { readKeys, shortcutFor } from './deeds'
+import { grasp } from './english'
+
+const ctx: AskContext = {
+  modes: modesOverview, choices: modeChoices, obs: demoObs.state, live: liveOverview, backups: homeOverview.backups, games: gamingOverview.library, now: demoPanel.now, panel: true, tidy: demoTidy.state,
+  twitch: { ...twitchOverview, plans: [{ ...twitchOverview.plans[0], start: '2026-12-28T18:00:00Z' }] }, goals: gamingOverview.goals,
+  look: { prefs: { ...defaultPrefs }, theme: 'dark', board: defaultBoard() }, today: new Date(2026, 11, 26, 10, 0),
+}
+const first = (q: string, c = ctx) => understand(q, c).asks[0]
+const deed = (q: string, c = ctx) => { const job = (understand(q, c).asks[0] ?? grasp(q, c).asks[0])?.job; return job?.kind === 'deed' ? job.deed : null }
+
+describe('tout le reste, demandé en une phrase', () => {
+  it.each([
+    // OBS et live
+    ['enregistre ma partie', { do: 'record', on: true }], ['lance l’enregistrement', { do: 'record', on: true }], ['arrête l’enregistrement', { do: 'record', on: false }], ['start recording', { do: 'record', on: true }], ['stop recording', { do: 'record', on: false }],
+    ['garde ce moment', { do: 'replay' }], ['save that moment', { do: 'replay' }], ['affiche obs', { do: 'obs-window', show: true }], ['cache OBS', { do: 'obs-window', show: false }],
+    ['mets la transition fondu', { do: 'transition', name: 'Fondu' }], ['mets mon micro à 80 %', { do: 'obs-volume', name: 'Micro', volume: 80 }], ['monte mon micro', { do: 'obs-volume', name: 'Micro', volume: 100 }],
+    ['crée une scène pause', { do: 'scene-new', template: 'pause' }], ['create a chatting scene', { do: 'scene-new', template: 'chat' }], ['crée mes scènes', { do: 'scene-new', template: 'pack' }],
+    ['supprime la scène Discussion', { do: 'scene-delete', name: 'Discussion' }], ['renomme la scène Pause en Je reviens', { do: 'scene-rename', from: 'Pause', to: 'Je reviens' }],
+    ['cache ma webcam', { do: 'item-show', scene: 'En jeu', name: 'Webcam', visible: false }], ['hide my webcam', { do: 'item-show', visible: false }],
+    ['ajoute ma webcam dans la scène Pause', { do: 'item-new', scene: 'Pause', what: 'webcam' }], ['ajoute le texte « Je ne suis pas là » dans la scène Pause', { do: 'item-new', scene: 'Pause', what: 'text', text: 'Je ne suis pas là' }],
+    ['coupe l’annonce discord', { do: 'discord-live', which: 'announce', on: false }], ['active le récap discord', { do: 'discord-live', which: 'recap', on: true }],
+    ['garde mon live en petit', { do: 'mini', video: true }], ['mets le chat en petit en haut à gauche', { do: 'mini', chat: true, corner: 'tl' }],
+    ['prévois un live demain à 21h sur Elden Ring', { do: 'plan', start: new Date(2026, 11, 27, 21), title: 'Live ELDEN RING', game: 'ELDEN RING', minutes: 180 }],
+    ['plan a stream tomorrow at 9pm for 2 hours', { do: 'plan', start: new Date(2026, 11, 27, 21), minutes: 120 }],
+    ['annule mon live du 28 décembre', { do: 'plan-remove', id: 'p1' }], ['annule mon prochain live', { do: 'plan-remove', id: 'p1' }], ['supprime l’idée tier list', { do: 'idea-remove', id: 'i3' }],
+    ['mets un live lundi à 20h30 sur hades 2 dans le planning', { do: 'plan', start: new Date(2026, 11, 28, 20, 30), title: 'Live Hades II', game: 'Hades II' }], ['prévois un live warthunder demain à 21h', { do: 'plan', title: 'Live warthunder', game: '' }],
+    // PC
+    ['fais une capture dans 5 secondes', { do: 'capture', delay: 5 }], ['capture une zone de l’écran', { do: 'snip' }], ['take a screenshot in 5 seconds', { do: 'capture', delay: 5 }],
+    ['bloque l’adresse 185.220.101.4', { do: 'ip', block: true, ip: '185.220.101.4' }], ['unblock 185.220.101.4', { do: 'ip', block: false, ip: '185.220.101.4' }],
+    ['réactive le pare-feu', { do: 'firewall' }], ['ouvre l’antivirus', { do: 'defender' }], ['fais mon brief', { do: 'brief', discord: false }], ['envoie le brief sur discord', { do: 'brief', discord: true }],
+    ['mets le brief à 7h', { do: 'brief-hour', hour: 7 }], ['send my brief on discord every day', { do: 'brief-discord', on: true }],
+    ['sauvegarde C:\\Users\\moi\\Photos dans D:\\Copies tous les jours', { do: 'backup-new', input: { name: 'Photos', source: 'C:\\Users\\moi\\Photos', destination: 'D:\\Copies', everyHours: 24, keep: 7 } }],
+    ['supprime la sauvegarde photos', { do: 'backup-remove', name: 'Photos' }], ['annule le rangement des téléchargements', { do: 'undo-sort' }],
+    // Réglages
+    ['lance Hune avec Windows', { do: 'autostart', on: true }], ['ne lance plus Hune avec Windows', { do: 'autostart', on: false }], ['start Hune with Windows', { do: 'autostart', on: true }], ['installe la mise à jour de Hune', { do: 'update' }], ['relance Hune en administrateur', { do: 'elevate' }],
+    ['teste mon téléphone', { do: 'phone-test' }], ['coupe les notifications du téléphone', { do: 'phone-off' }], ['active les notifications du chat sur mon téléphone', { do: 'phone-kind', kind: 'chat', on: true }], ['teste discord', { do: 'discord-test' }],
+    ['envoie seulement les alertes graves', { do: 'severity', critical: true }], ['cache le panneau dans mon live', { do: 'panel-set', patch: { hidden: true } }],
+    ['mets le raccourci ctrl + maj + h pour le panneau', { do: 'key', keys: 'Ctrl+Shift+H', what: 'panneau' }], ['enlève le raccourci du micro', { do: 'key', keys: '', what: 'micro' }],
+    ['ajoute Spotify au mode travail', { do: 'mode-edit', mode: 'work', open: { add: [{ kind: 'app', name: 'Spotify' }] } }], ['retire Discord du mode jeu', { do: 'mode-edit', mode: 'game' }], ['add Spotify to work mode', { do: 'mode-edit', mode: 'work' }],
+    ['refais la visite', { do: 'tour' }], ['personnalise le menu', { do: 'edit-menu' }], ['ouvre les réglages', { do: 'go', route: 'settings' }], ['va dans Gaming', { do: 'go', route: 'gaming' }], ['go to settings', { do: 'go', route: 'settings' }], ['ouvre mon planning', { do: 'go', route: 'stream', anchors: ['planning'] }],
+    ['open Spotify when I’m in work mode', { do: 'mode-edit', mode: 'work' }], ['mets ctrl+maj+h pour ouvrir le panneau', { do: 'key', keys: 'Ctrl+Shift+H' }], ['coupe les notifications', { do: 'phone-off' }], ['relie mon téléphone', { do: 'go', anchors: ['phone'] }], ['mets hune à jour', { do: 'update' }],
+    // Jeux, vidéos, notes
+    ['ajoute du pain à ma liste', { do: 'memo', text: 'pain' }], ['ajoute youtube à mes liens', { do: 'link-add', url: 'https://youtube.com/' }],
+    ['cherche les promos steam', { do: 'deals' }], ['ajoute un objectif sur Elden Ring : battre Malenia sans tricher', { do: 'goal', appId: 1245620, title: 'battre Malenia sans tricher' }], ['télécharge ma dernière vod', { do: 'vod' }],
+    ['note que je dois acheter du pain', { do: 'memo', text: 'je dois acheter du pain' }], ['note : ne pas oublier le mail', { do: 'memo', text: 'ne pas oublier le mail' }], ['remember to buy bread', { do: 'memo', text: 'buy bread' }], ['lis mes notes', { do: 'memo-read' }], ['efface mon pense-bête', { do: 'memo-clear' }],
+    ['ajoute wikipedia.org à mes liens', { do: 'link-add', url: 'https://wikipedia.org/' }], ['retire github.com de mes liens', { do: 'link-remove' }],
+  ])('« %s »', (q, want) => expect(deed(q)).toMatchObject(want))
+
+  it.each(['supprime la scène Discussion', 'crée mes scènes', 'bloque l’adresse 1.2.3.4', 'annule mon prochain live', 'supprime l’idée tier list', 'supprime la sauvegarde photos', 'installe la mise à jour de Hune', 'relance Hune en administrateur', 'coupe les notifications du téléphone', 'active les notifications du chat sur mon téléphone', 'efface mon pense-bête', 'envoie le brief sur discord'])(
+    '« %s » attend un accord', (q) => expect(first(q)?.confirm).toBeTruthy())
+
+  it.each([
+    'n’enregistre pas ma partie', 'comment enregistrer ma partie ?', 'ne bloque pas 1.2.3.4', 'comment couper mon pare-feu', 'ne note rien', 'pourquoi mon brief est vide', 'est-ce que mon téléphone reçoit les alertes ?', 'comment prévoir un live demain à 21h',
+    'supprime toutes mes sauvegardes', 'supprime mon jeu', 'supprime mes photos', 'téléphone', 'discord', 'don’t record my game', 'how do I hide my webcam?', 'bloque ma sœur', 'garde', 'mon live', 'raccourci', 'ouvre la page 3 de mon pdf', 'supprime toutes les scènes', 'enregistre',
+  ])('« %s » ne fait rien', (q) => { expect(deed(q)).toBeNull() })
+
+  it('protège le PC et le live', () => {
+    expect(understand('coupe le pare-feu', ctx)).toMatchObject({ asks: [], note: expect.stringContaining('jamais') })
+    expect(understand('désactive l’antivirus', ctx).asks).toEqual([])
+    expect(understand('supprime la scène Discussion', { ...ctx, obs: { ...demoObs.state, streaming: true } }).asks).toEqual([])
+    expect(understand('prévois un live demain', ctx).note).toMatch(/heure/)
+    expect(understand('ouvre une fois mon planning', { ...ctx, obs: null })).toBeTruthy()
+    expect(understand('enregistre ma partie', { ...ctx, obs: { ...demoObs.state, connected: false } }).note).toMatch(/OBS/)
+  })
+
+  it('laisse leur sens aux demandes d’avant', () => {
+    const id = (q: string) => first(q)?.id
+    expect(id('note une idée de stream : soirée horreur')).toBe('ask-idea')
+    expect(id('fais une capture d’écran')).toBe('ask-capture')
+    expect(id('mets la scène pause')).toBe('ask-scene')
+    expect(id('coupe mon micro')).toBe('ask-sound-Micro')
+    expect(id('lance la sauvegarde photos')).toBe('ask-backup')
+    expect(id('range mes téléchargements')).toBe('ask-sort-downloads')
+    expect(id('mise à jour')).toBe('ask-update')
+    expect(id('ouvre youtube')).toBe('ask-apps')
+    expect(id('mode jeu')).toBe('ask-mode-game')
+    expect(id('ouvre discord')).toBe('ask-apps')
+  })
+
+  it('lit une touche et trouve son action', () => {
+    expect(readKeys('mets alt ctrl F9 pour le live')?.keys).toBe('Ctrl+Alt+F9')
+    expect(readKeys('mets un raccourci pour le live')).toBeNull()
+    const { actions } = demoShortcuts.state
+    expect(shortcutFor('panneau', actions)?.id).toBe('panel:toggle')
+    expect(shortcutFor('couper micro', actions)?.id).toBe('sound:Micro')
+    expect(shortcutFor('scene pause', actions)?.id).toBe('scene:Pause')
+    expect(shortcutFor('mode jeu', actions)?.id).toBe('mode:game')
+    expect(shortcutFor('cuisine', actions)).toBeNull()
+  })
+})

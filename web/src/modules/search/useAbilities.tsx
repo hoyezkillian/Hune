@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { IconArchive, IconBolt, IconBroom, IconGamepad, IconGear, IconGrid, IconHelp, IconLookout, IconScissors, IconServer, IconShield, IconSliders, IconSun, IconTwitch, IconWrench } from '../../components/icons'
 import { editMenu } from '../../components/menuEditing'
 import { useTheme } from '../../components/theme'
-import { isLive, runBackup, useAppsWhen, useGaming, useHome, useLive, useModes, useObs, usePanel, useSoundWhen, useTidy } from '../../core/api'
+import { isLive, runBackup, useAppsWhen, useGaming, useHome, useLive, useModes, useObs, usePanel, useSoundWhen, useTidy, useTwitch } from '../../core/api'
 import { selectGame } from '../../core/goto'
 import type { ModuleId } from '../../core/menu'
 import { setPrefs, usePrefs } from '../../core/prefs'
@@ -13,6 +13,7 @@ import type { Pick } from './aiAsk'
 import type { Ask, AskContext } from './asks'
 import { actionCommands, staticCommands, type ActionName, type Command, type IconName } from './commands'
 import { grasp, speaksOfSound } from './english'
+import { readLook } from './looksDo'
 import { search } from './match'
 
 export const icons: Record<IconName, ReactNode> = {
@@ -76,6 +77,7 @@ export function useAbilities(text: string, appsWanted: boolean) {
   const live = useLive()
   const obs = useObs()
   const tidy = useTidy()
+  const twitch = useTwitch(0)
   const games = gaming.data?.library ?? []
   const jobs = home.data?.backups ?? []
 
@@ -93,12 +95,12 @@ export function useAbilities(text: string, appsWanted: boolean) {
     })),
   ]
 
-  const context: AskContext = { modes: modes.data, choices: apps.data, obs: obs.data, live: live.data, backups: jobs, games, now: sound, panel: panel.data?.available ?? false, tidy: tidy.data }
+  const context: AskContext = { modes: modes.data, choices: apps.data, obs: obs.data, live: live.data, backups: jobs, games, now: sound, panel: panel.data?.available ?? false, tidy: tidy.data, twitch: twitch.data, goals: gaming.data?.goals ?? [], look: readLook() }
   const settings = gaming.data?.settings
   return {
     entries, context, apps,
     /** Chaque module a répondu, ou échoué : la phrase peut être lue */
-    settled: [gaming, home, panel, modes, live, obs, tidy].every((r) => r.data !== null || r.error !== null) && (!appsWanted || apps.data !== null || apps.failed) && (!speaksOfSound(text) || sound !== null),
+    settled: [gaming, home, panel, modes, live, obs, tidy, twitch].every((r) => r.data !== null || r.error !== null) && (!appsWanted || apps.data !== null || apps.failed) && (!speaksOfSound(text) || sound !== null),
     /** L'IA réglée dans HUNE Gaming. `to` : chez qui partent les phrases, null si elle tourne sur ce PC */
     ai: { ready: settings?.aiReady ?? false, to: settings ? recipient(settings.aiKind, settings.aiBaseUrl) : null },
   }

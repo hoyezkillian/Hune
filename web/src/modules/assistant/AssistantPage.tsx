@@ -10,11 +10,11 @@ import { AskConfirm } from '../search/AskPanel'
 import { fromPicks, icons, useAbilities, useCommandActions, type Entry } from '../search/useAbilities'
 import { setVideoLink } from '../tools/link'
 import './assistant.css'
-import { cancel, consent, consult, draft as keepDraft, isBusy, perform, propose, say, startOver, tell, useConversation, type Item } from './conversation'
+import { cancel, consent, consult, follow, draft as keepDraft, isBusy, perform, propose, say, startOver, tell, useConversation, type Item } from './conversation'
 import { Lookout, type Mood } from './Lookout'
 import { Reader } from './Reader'
 
-const examples = ['Prépare mon live avec mes scènes favorites', 'Il me reste combien de place ?', 'Range tout', 'Mon PC va bien ?', 'C’est quoi, les FPS ?']
+const examples = ['Prépare mon live avec mes scènes favorites', 'Il me reste combien de place ?', 'Mets un fond bleu et violet', 'Range tout', 'Mon PC va bien ?', 'C’est quoi, les FPS ?']
 
 function greeting() {
   const hour = new Date().getHours()
@@ -155,7 +155,7 @@ function AskLine({ item }: { item: Extract<Item, { kind: 'ask' }> }) {
         : outcome ? outcome.lines.map((l) => <p key={l}>{l}</p>)
           : ask.confirm && job.kind !== 'show' ? <AskConfirm ask={ask} busy={state === 'busy'} onDraft={(j) => keepDraft(item.id, j)} onCancel={() => cancel(item.id)} onAccept={(j) => void perform(item.id, j)} />
             : <p className="muted">Un instant…</p>}
-      {next && <div className="row-buttons"><button type="button" className="button button-primary button-sm" onClick={() => goTo(next.route, next.anchors)}>{next.label}</button></div>}
+      {next && <div className="row-buttons"><button type="button" className={`button button-sm ${'job' in next ? '' : 'button-primary'}`} onClick={() => ('job' in next ? follow(item.id, { id: 'ask-next', title: next.label, sub: '', icon: ask.icon, job: next.job }) : goTo(next.route, next.anchors))}>{next.label}</button></div>}
     </div>
   )
 }
