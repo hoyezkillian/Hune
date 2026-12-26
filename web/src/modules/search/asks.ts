@@ -5,14 +5,18 @@
 // Règles à garder :
 //  - ce qui ferme, supprime, redémarre ou passe en direct porte un `confirm` ;
 //  - dans le doute (négation, « sauf », question « comment… »), on ne propose pas d'agir.
-import type { BackupJob, Game, LiveOverview, Mode, ModeChoices, ModeItem, ModeProgram, ModesOverview, ObsState, PanelNow, TidyOverview, TidyRequest } from '../../core/types'
+import type { BackupJob, Game, Goal, LiveOverview, Mode, ModeChoices, ModeItem, ModeProgram, ModesOverview, ObsState, PanelNow, TidyOverview, TidyRequest, TwitchOverview } from '../../core/types'
+import type { Language } from '../../i18n'
 import { isBrowser, modeInfo, parseSite } from '../modes/modes'
 import { buildRequest, count, requestSize, stashTabs } from '../tidy/tidy'
 import { videoLinkIn } from '../tools/link'
 import type { IconName } from './commands'
 import type { Route } from '../../App'
 import { readLive, type LiveDetails } from './liveDetails'
-import { filler, tokenize, typos } from './match'
+import { filler, tokenize } from './match'
+import { dictatedDeed, namesApps, plainDeed, type Deed } from './deeds'
+import { looksAsk, type Look, type LookChange } from './looks'
+import { any, forbids, has, level, list, named, noMore, same, sceneIn, sites, tooMuch, words } from './words'
 
 export type Job =
   | { kind: 'show'; route: Exclude<Route, 'landing'>; anchors: string[]; press?: string; link?: string }
@@ -33,6 +37,10 @@ export type Job =
   | { kind: 'windows-settings'; page: 'update' | 'printers' } | { kind: 'check-update' } | { kind: 'temperature' }
   | { kind: 'backup'; id: string; name: string }
   | { kind: 'game'; appId: number; name: string }
+  /** L'allure de Hune (looks.ts) ; `done` : la phrase du bilan */
+  | { kind: 'look'; change: LookChange; done: string } | { kind: 'look-undo'; group?: number } | { kind: 'language'; to: Language }
+  /** Tout le reste (deeds.ts) */
+  | { kind: 'deed'; deed: Deed }
 
 /** Un live à préparer. La carte (stream/LivePlan.tsx) montre `details`, à corriger, et rend `plan`. */
 export interface LiveJob {
@@ -91,12 +99,17 @@ export interface AskContext {
   /** Le panneau par-dessus le jeu existe ici (Windows) */
   panel: boolean
   tidy: TidyOverview | null
+  twitch?: TwitchOverview | null
+  goals?: Goal[]
+  /** Couleurs, menu et vue d'ensemble en ce moment */
+  look?: Look
+  /** L'heure qu'il est, pour les essais */
+  today?: Date
 }
 
 /** note : pourquoi rien n'est proposé, quand Hune a compris la demande */
 export interface Understood { asks: Ask[]; note?: string }
 
-const words = (s: string) => new Set(tokenize(s))
 const OPEN = words('ouvre ouvrir ouvres lance lancer lances demarre demarrer allume allumer')
 const CLOSE = words('ferme fermer fermes quitte quitter vire virer')
 const STOP = words('arrete arreter stoppe stopper stop coupe couper termine terminer finis finir')
@@ -108,30 +121,6 @@ const SHOW = words('passe passer mets mettre affiche afficher montre montrer bas
 const CHANGE = words('change changer mets mettre modifie modifier renomme renommer passe')
 const PC = words('pc ordi ordinateur windows machine')
 const SLOW = words('rame ramer lent lente lenteur lentement ralentit ralenti lag lague laguer freeze freezer saccade')
-
-/** Le mot tapé, à une faute près s'il est assez long. La première lettre est la bonne : « blague » n'est pas « lague ». */
-const same = (typed: string, word: string) => typed === word || (typed.length >= 5 && word.length >= 5 && typed[0] === word[0] && typos(typed, word) <= 1)
-const has = (tokens: string[], set: Set<string>) => tokens.some((t) => set.has(t) || [...set].some((w) => same(t, w)))
-const any = (tokens: string[], ...list: string[]) => has(tokens, new Set(list))
-
-/** Celui dont le nom contient tous les mots tapés. Le nom exact d'abord, puis le plus court. */
-export function named<T>(typed: string[], items: T[], nameOf: (item: T) => string): T | null {
-  if (!typed.length) return null
-  let best: { item: T; score: number } | null = null
-  for (const item of items) {
-    const name = tokenize(nameOf(item))
-    let score = -name.length / 100
-    for (const t of typed) {
-      const s = Math.max(...name.map((w) => (w === t ? 3 : w.startsWith(t) && t.length >= 3 ? 2 : same(t, w) ? 1 : 0)), 0)
-      if (!s) { score = -1; break }
-      score += s
-    }
-    if (score > 0 && (!best || score > best.score)) best = { item, score }
-  }
-  return best?.item ?? null
-}
-
-const list = (names: string[]) => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}`)
 
 const closeList = (programs: ModeProgram[]) => programs.map((program) => ({ program, checked: true }))
 const browserWarning = (programs: ModeProgram[]) => {
@@ -157,15 +146,7 @@ function modeAsk(m: Mode): Ask {
   }
 }
 
-/** Celle des scènes que la phrase nomme en entier ; la première citée. */
-function sceneIn(text: string, { obs }: AskContext): string {
-  const t = tokenize(text)
-  const names = [...new Set([...(obs?.scenes ?? []).map((s) => s.name), ...(obs?.favorites ?? [])])]
-  return names
-    .map((name) => ({ name, key: tokenize(name).filter((w) => !filler.has(w)) }))
-    .filter((s) => s.key.length > 0 && s.key.every((w) => t.some((x) => same(x, w))))
-    .sort((a, b) => t.findIndex((x) => same(x, a.key[0])) - t.findIndex((x) => same(x, b.key[0])) || b.key.length - a.key.length)[0]?.name ?? ''
-}
+const sceneNames = ({ obs }: AskContext) => [...(obs?.scenes ?? []).map((s) => s.name), ...(obs?.favorites ?? [])]
 
 /** Une préparation demandée en une phrase, ou null si la phrase ne parle pas de ça. */
 export function livePlan(raw: string, ctx: AskContext): Understood | null {
@@ -174,7 +155,7 @@ export function livePlan(raw: string, ctx: AskContext): Understood | null {
   const { prepare, change } = request
   const details = asTitle(request.details)
   const { title, description, category, favorites, suggest } = details
-  const scene = details.scene && sceneIn(details.scene, ctx)
+  const scene = details.scene && sceneIn(details.scene, sceneNames(ctx))
   // « change le titre en X », « mets la scène Pause » : des demandes plus simples, avec leurs propres règles.
   if (!prepare && (!change || !(request.details.description || category || (title && !/(titre|title).*(\s(en|pour|par|to)\s|[:=«"“])/i.test(raw))))) return null
   if (prepare && ctx.obs?.streaming) return { asks: [], note: 'Tu es déjà en live. Demande-moi plutôt de changer le titre ou la scène.' }
@@ -192,7 +173,7 @@ export function moreLive(raw: string, job: LiveJob, ctx: AskContext): Ask | null
   const request = readLive(raw, true)
   if (!request || !Object.keys(request.details).length) return null
   const { scene, description, ...rest } = asTitle(request.details, request.details.title ?? job.details.title)
-  return prepareLive(ctx, { ...job.details, ...rest, ...(description && { description }), ...(scene && { scene: sceneIn(scene, ctx) || scene }) }, job.only)
+  return prepareLive(ctx, { ...job.details, ...rest, ...(description && { description }), ...(scene && { scene: sceneIn(scene, sceneNames(ctx)) || scene }) }, job.only)
 }
 
 function prepareLive({ live, obs, modes, choices }: AskContext, details: LiveDetails = {}, only = false): Ask {
@@ -230,7 +211,7 @@ function liveAsks(t: string[], raw: string, ctx: AskContext): Ask[] {
   // « ajoute la scène Pause à mes favorites »
   const star = t.some((w) => /^(favori\w*|favou?rites?|etoile)$/.test(w))
   if (star && any(t, 'ajoute', 'ajouter', 'mets', 'garde', 'marque', 'retire', 'retirer', 'enleve', 'enlever', 'supprime', 'add', 'remove')) {
-    const name = sceneIn(raw, ctx)
+    const name = sceneIn(raw, sceneNames(ctx))
     const on = !any(t, 'retire', 'retirer', 'enleve', 'enlever', 'supprime', 'remove')
     return name ? [{ id: 'ask-favorite', title: on ? `Ajouter « ${name} » à tes scènes favorites` : `Retirer « ${name} » de tes scènes favorites`, sub: 'Proposées en premier quand tu prépares un live', icon: 'twitch', job: { kind: 'favorite', name, on } }] : []
   }
@@ -382,13 +363,6 @@ export const wantsSound = (raw: string) => {
   return [DOWN, UP, MUTE, UNMUTE].some((set) => has(t, set)) || any(t, 'son', 'volume', 'fort') || level(raw) !== null
 }
 
-/** « à 30 », « 30 % » */
-function level(raw: string): number | null {
-  const m = /(?:^|\s)[àa]\s+(\d{1,3})(?=\s*%|\s|$)|(\d{1,3})\s*%/i.exec(raw)
-  const n = m ? Number(m[1] ?? m[2]) : NaN
-  return n <= 100 ? n : null
-}
-
 const PLAYERS = ['spotify', 'deezer', 'music', 'musique', 'tidal', 'vlc', 'foobar2000']
 
 /** Le volume de Windows : tout le PC (id vide) ou une seule appli. */
@@ -501,14 +475,8 @@ function toolAsks(t: string[]): Ask[] {
   return []
 }
 
-// Sites que l'on ouvre par leur nom, quand aucune appli ne porte ce nom.
-const sites: Record<string, string> = {
-  youtube: 'youtube.com', netflix: 'netflix.com', twitch: 'twitch.tv', tiktok: 'tiktok.com', gmail: 'mail.google.com', google: 'google.com', instagram: 'instagram.com',
-  facebook: 'facebook.com', twitter: 'x.com', reddit: 'reddit.com', wikipedia: 'fr.wikipedia.org', amazon: 'amazon.fr', github: 'github.com', chatgpt: 'chatgpt.com', deezer: 'deezer.com', whatsapp: 'web.whatsapp.com',
-}
-
 /** La phrase parle-t-elle d'ouvrir ou de fermer ? Si oui, il faut la liste des applis de Windows. */
-export const wantsApps = (raw: string) => { const t = tokenize(raw); return has(t, OPEN) || has(t, CLOSE) || any(t, 'joue', 'jouer') }
+export const wantsApps = (raw: string) => { const t = tokenize(raw); return namesApps(raw) || has(t, OPEN) || has(t, CLOSE) || any(t, 'joue', 'jouer') }
 
 function appAsks(raw: string, ctx: AskContext): Understood {
   const all = tokenize(raw)
@@ -554,16 +522,23 @@ function appAsks(raw: string, ctx: AskContext): Understood {
   return { asks, note: !asks.length && closed.length ? `${list(closed)} ${closed.length > 1 ? 'ne sont pas ouverts' : 'n’est pas ouvert'} en ce moment.` : undefined }
 }
 
+/** L'allure de Hune et tout ce que deeds.ts sait faire. Lu dans les deux langues, sur la phrase d'origine. */
+export const directly = (said: string, ctx: AskContext): Understood | null => {
+  const raw = tooMuch(noMore(said))
+  return forbids(raw) ? null : (ctx.look ? looksAsk(raw, ctx.look) : null) ?? plainDeed(raw, ctx)
+}
+
 /** Ce que Hune propose de faire pour cette phrase, le plus probable d'abord. */
 export function understand(raw: string, ctx: AskContext): Understood {
-  const text = raw.trim()
+  // « est-ce que tu peux… » est une demande, pas une question.
+  const text = raw.trim().replace(/^est[- ]ce que (?:tu|on) (?:peux|peut|pourrais|pourrait)\s+/i, '')
   const t = tokenize(text)
   if (!t.length) return { asks: [] }
   // Un lien contient n'importe quelles lettres : on le regarde avant les mots. « ouvre <lien> » reste une ouverture de site.
   const link = videoLinkIn(text)
   if (link && !has(tokenize(text.split(/https?:/i)[0]), OPEN)) return { asks: [toolAsk('video-link', 'Récupérer cette vidéo en MP4', 'Si c’est la tienne, ou si tu en as le droit', 'video-link', ['video-link'], { link })] }
   // Avant les mots interdits : un titre a le droit de contenir « pas » ou « jamais ».
-  const planned = livePlan(text, ctx)
+  const planned = dictatedDeed(text, ctx) ?? livePlan(text, ctx) ?? directly(text, ctx)
   if (planned) return planned
   const question = ['comment', 'pourquoi', 'est', 'quand', 'quel', 'quels', 'quelle', 'quelles'].includes(t[0])
   const negated = t.includes('pas') || t.includes('jamais') || t.includes('plus') && t.some((w) => w === 'ne' || w === 'n')

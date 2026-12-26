@@ -40,7 +40,7 @@ const marks: [Field, string][] = [
   ['title', String.raw`titres?|title|titled|intitulé`],
   ['description', String.raw`d[ée]sc(?!en)\p{L}*`],
   ['category', String.raw`cat[ée]gor\p{L}*|(?:je|on) (?:joue|stream) (?:à|a|au|aux|sur)|(?:i['’]?m |i am )?playing|jeu(?=\s*[:=])|game(?=\s*[:=])|(?<=(?:live|stream|lives|streams)(?: twitch)? )(?:sur|on)(?!\s+(?:twitch|obs|hune|mon|ma|la|my|the)(?!\p{L}))`],
-  ['scene', String.raw`(?:propose|propos|sugg[èe]re|conseille|suggest|recommend|cr[ée]e|create)\p{L}*(?:[- ](?:moi|me))?\s+(?:(?:des|les|mes|some|a few|my|new|nouvelles)\s+)*sc[èe]nes?|(?:(?:commence|commencer|commençant|démarre|démarrer|start|starting|begin)\s+(?:sur|par|avec|on|with)\s+)?(?:la |ma |mes |les |the |my )?sc[èe]nes?|(?:commence|commencer|commençant|démarre|démarrer|starting|begin)\s+(?:sur|par|on)`],
+  ['scene', String.raw`(?:propose|propos|sugg[èe]re|conseille|suggest|recommend|cr[ée]e|create)\p{L}*(?:[- ](?:moi|me))?\s+(?:(?:des|les|mes|some|a few|my|new|nouvelles)\s+)*sc[èe]nes?|(?:(?:commence|commencer|commençant|démarre|démarrer|start|starting|begin)\s+(?:sur|par|avec|on|with)\s+)?(?:la |ma |mes |les |the |my )?(?:favou?rite |usual )?sc[èe]nes?|(?:commence|commencer|commençant|démarre|démarrer|starting|begin)\s+(?:sur|par|on)`],
 ]
 const mark = new RegExp(marks.map(([f, w]) => String.raw`(?<![\p{L}\p{N}])(?<${f}>${w})(?![\p{L}\p{N}])`).join('|'), 'giu')
 

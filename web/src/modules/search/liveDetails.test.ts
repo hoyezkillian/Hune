@@ -22,6 +22,7 @@ describe('readLive', () => {
     ['prépare mon live sur twitch', {}],
     ['change le titre de mon live en Soirée chill et la catégorie en Minecraft', { title: 'Soirée chill', category: 'Minecraft' }],
     ['prepare my stream on Elden Ring with the title We beat Malenia and the description Chill night', { category: 'Elden Ring', title: 'We beat Malenia', description: 'Chill night' }],
+    ['prepare my stream on Elden Ring with the title Boss night and my favorite scenes', { favorites: true, title: 'Boss night', category: 'Elden Ring' }],
     ['get my stream ready with my favorite scenes, title: No sleep', { favorites: true, title: 'No sleep' }],
     ['prépare mon live avec le titre Go et propose-moi des scènes', { title: 'Go', suggest: true }],
     ['prepare my stream and suggest some scenes', { suggest: true }],

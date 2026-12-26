@@ -65,6 +65,12 @@ export function AskConfirm({ ask, busy, focus = false, onCancel, onAccept, onDra
     ? { ...ask.job, asks: parts.flatMap((p, i) => (usable[i] ? [{ ...p, job: jobs.current[i] }] : [])) }
     : jobs.current[0] as Doable)
 
+  // Le clavier va sur le bouton sans faire défiler : la carte se lit depuis le début.
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (focus) row.current?.querySelector<HTMLButtonElement>(confirm.danger ? 'button' : '.button-primary')?.focus({ preventScroll: true })
+  }, [focus, confirm.danger])
+
   return (
     <>
       {ask.job.kind !== 'chain' ? <AskForm ask={ask} busy={busy} onChange={report(0)} /> : (
@@ -78,9 +84,9 @@ export function AskConfirm({ ask, busy, focus = false, onCancel, onAccept, onDra
         </ol>
       )}
       {missed.length > 0 && <div className="notice small">{missed.map((m) => <p key={m}>{m}</p>)}</div>}
-      <div className="row-buttons">
-        <button type="button" className="button button-sm" autoFocus={focus && confirm.danger} disabled={busy} onClick={onCancel}>Annuler</button>
-        <button type="button" className="button button-primary button-sm" autoFocus={focus && !confirm.danger} disabled={busy || !usable.some(Boolean)} onClick={accept}>{busy ? 'En cours…' : confirm.button}</button>
+      <div ref={row} className="row-buttons ask-accept">
+        <button type="button" className="button button-sm" disabled={busy} onClick={onCancel}>Annuler</button>
+        <button type="button" className="button button-primary button-sm" disabled={busy || !usable.some(Boolean)} onClick={accept}>{busy ? 'En cours…' : confirm.button}</button>
       </div>
     </>
   )
@@ -117,7 +123,7 @@ export function AskPanel({ ask: asked, back, again, close }: { ask: Ask; back: (
           <div className="row-buttons">
             <button type="button" className="button button-sm" onClick={again}>Autre demande</button>
             {out.next
-              ? <button type="button" key="next" className="button button-primary button-sm" autoFocus onClick={() => { close(); if (out.next) goTo(out.next.route, out.next.anchors) }}>{out.next.label}</button>
+              ? <button type="button" key="next" className="button button-primary button-sm" autoFocus onClick={() => { const { next } = out; if (next && 'job' in next) attempt(next.job).then(setOut); else { close(); if (next) goTo(next.route, next.anchors) } }}>{out.next.label}</button>
               : <button type="button" key="end" className="button button-primary button-sm" autoFocus onClick={close}>Fermer</button>}
           </div>
         </>

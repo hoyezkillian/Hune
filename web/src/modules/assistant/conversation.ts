@@ -88,6 +88,14 @@ export function propose(ask: Ask) {
   if (ask.job.kind !== 'show' && !ask.confirm) void perform(id, ask.job)
 }
 
+/** Le bouton sous un bilan (« Remettre comme avant ») : il ne sert qu'une fois. */
+export function follow(id: number, ask: Ask) {
+  const item = state.items.find((i) => i.id === id)
+  if (item?.kind !== 'ask' || !item.outcome?.next) return
+  update(id, { outcome: { ...item.outcome, next: undefined } })
+  propose(ask)
+}
+
 /** Ce que la personne a déjà changé sur une carte qui attend, pour ne pas le perdre si elle la complète en parlant */
 const drafts = new Map<number, Doable>()
 export const draft = (id: number, job: Doable) => { drafts.set(id, job) }

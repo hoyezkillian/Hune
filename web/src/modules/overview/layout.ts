@@ -151,6 +151,12 @@ export function applyProfileLayout(layout: Placed[], storage: Pick<Storage, 'get
   return true
 }
 
+/** Enregistre la page et la montre tout de suite, si elle est ouverte (demande à l'Assistant). */
+export function postBoard(board: Board) {
+  saveBoard(board)
+  window.dispatchEvent(new Event(CHANGED))
+}
+
 /** Prévient la page déjà ouverte qu'un nouveau rangement vient d'être posé. */
 export function onLayoutApplied(cb: () => void) {
   window.addEventListener(CHANGED, cb)

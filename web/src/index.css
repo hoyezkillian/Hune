@@ -1303,6 +1303,8 @@ summary:not(.fold > *, .care-section > *)::before { content: ""; display: inline
 .ask-panel legend { padding: 0 6px; color: var(--dim); font-size: 13px; }
 .ask-panel .check { min-height: 34px; cursor: pointer; }
 .ask-panel .row-buttons { flex-wrap: wrap; justify-content: flex-end; margin-top: 18px; }
+/* Une longue carte défile sous ses boutons : ils restent toujours visibles. */
+.ask-panel .ask-accept { position: sticky; z-index: 1; bottom: -22px; margin: 18px -22px -22px; padding: 12px 22px 22px; background: linear-gradient(to bottom, transparent, var(--panel) 14px); }
 .search-help { display: flex; gap: 18px; margin: 0; padding: 10px 16px; border-top: 1px solid var(--rule); color: var(--dim); font-size: 12.5px; }
 .search-help kbd { padding: 1px 6px; border: 1px solid var(--rule); border-radius: 5px; font: 11px var(--mono); }
 /* Endroit où la recherche vient d'emmener : entouré un instant */

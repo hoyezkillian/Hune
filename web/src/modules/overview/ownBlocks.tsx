@@ -41,8 +41,17 @@ const write = (key: string, value: string) => {
   }
 }
 
+/** L'Assistant vient d'écrire ici : relire. */
+function useRefresh(cb: () => void) {
+  useEffect(() => {
+    window.addEventListener('hune:own', cb)
+    return () => window.removeEventListener('hune:own', cb)
+  })
+}
+
 export function NoteWidget() {
   const [text, setText] = useState(() => read(NOTE_KEY) ?? '')
+  useRefresh(() => setText(read(NOTE_KEY) ?? ''))
   const [kept, setKept] = useState(true)
   return (
     <Card title="Pense-bête" anchor="note" className="note-card">
@@ -55,6 +64,7 @@ export function NoteWidget() {
 export function LinksWidget() {
   const block = useBlock()
   const [links, setLinks] = useState<SiteLink[]>(() => parseLinks(read(LINKS_KEY)))
+  useRefresh(() => setLinks(parseLinks(read(LINKS_KEY))))
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState('')
   const [address, setAddress] = useState('')

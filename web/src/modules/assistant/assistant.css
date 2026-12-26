@@ -46,10 +46,11 @@
 .assistant-me { align-self: flex-end; max-width: min(80%, 560px); padding: 9px 15px; border-radius: 16px 16px 4px 16px; background: var(--panel-2); overflow-wrap: anywhere; white-space: pre-wrap; }
 .assistant-hune { display: grid; gap: 10px; justify-items: start; align-self: flex-start; width: min(100%, 620px); overflow-wrap: anywhere; }
 .assistant-card { display: block; justify-items: normal; padding: 16px 18px; border: 1px solid var(--rule); border-radius: var(--radius); background: color-mix(in srgb, var(--panel) 86%, transparent); }
-.assistant-card.ask-panel { max-height: none; }
+.assistant-card.ask-panel { max-height: none; overflow: visible; }
 .assistant-card h2 { margin: 0 0 8px; font-size: 16px; }
 .assistant-card p + p { margin-top: 8px; }
 .assistant-card .row-buttons { justify-content: flex-end; margin-top: 14px; }
+.assistant-card .ask-accept { bottom: -18px; margin: 14px -18px -16px; padding: 12px 18px 16px; border-radius: 0 0 var(--radius) var(--radius); }
 .assistant-hune .md > :first-child { margin-top: 0; }
 .assistant-hune .md > :last-child { margin-bottom: 0; }
 .assistant-hune .md p + p { margin-top: 10px; }

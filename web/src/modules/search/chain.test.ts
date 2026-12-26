@@ -6,6 +6,8 @@ import { modeChoices, modesOverview } from '../../core/mockModes'
 import { demoObs } from '../../core/mockObs'
 import { demoPanel } from '../../core/mockPanel'
 import { demoTidy } from '../../core/mockTidy'
+import { defaultPrefs } from '../../core/prefs'
+import { defaultBoard } from '../overview/layout'
 import { livePlan, moreLive, understand, type Ask, type AskContext, type LiveJob } from './asks'
 import { chain, split } from './chain'
 import { toFrench, understandEnglish } from './english'
@@ -18,6 +20,19 @@ const missed = (asks: Ask[]) => (asks[0]?.job.kind === 'chain' ? asks[0].job.mis
 const plan = (q: string, c = ctx) => livePlan(q, c)?.asks[0]?.job as LiveJob | undefined
 
 describe('plusieurs demandes', () => {
+  it('mêle l’allure de Hune et le reste', () => {
+    const c: AskContext = { ...ctx, look: { prefs: { ...defaultPrefs }, theme: 'dark', board: defaultBoard() } }
+    const looks = chain('mets un fond vert et coupe les animations', c, understand).asks
+    expect(inside(looks)).toEqual(['ask-look-colors', 'ask-look-motion'])
+    expect(looks[0].confirm).toBeUndefined() // se défait d'un mot : pas d'accord à demander
+    const mixed = chain('range tout et mets un fond bleu', c, understand).asks
+    expect(inside(mixed)).toEqual(['ask-tidy', 'ask-look-colors'])
+    expect(mixed[0].confirm).toBeTruthy()
+    expect(inside(chain('hide my webcam and set a green background', c, understandEnglish, toFrench).asks)).toEqual(['ask-item-show', 'ask-look-colors'])
+    expect(inside(chain('note que je dois appeler Léa et ferme Chrome', c, understand).asks)).toEqual(['ask-memo'])
+  })
+
+
   it.each([
     ['ferme discord et coupe mon micro', ['ask-apps', 'ask-sound-Micro']],
     ['ferme discord, ouvre spotify et coupe mon micro', ['ask-apps', 'ask-sound-Micro']],

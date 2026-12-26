@@ -1,17 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { homeOverview, machines, securityReports, tickMetrics } from '../../core/mock'
+import { hardware, homeOverview, machines, securityReports, tickMetrics } from '../../core/mock'
 import { gamingOverview } from '../../core/mockGaming'
+import { twitchOverview } from '../../core/mockTwitch'
 import { liveOverview } from '../../core/mockLive'
 import { modeChoices, modesOverview } from '../../core/mockModes'
 import { demoObs } from '../../core/mockObs'
 import { demoTidy } from '../../core/mockTidy'
+import { defaultPrefs } from '../../core/prefs'
+import { defaultBoard } from '../overview/layout'
 import type { AskContext } from '../search/asks'
 import { staticCommands } from '../search/commands'
 import { decide } from './decide'
 import { asksFact, tellFact, type PcFacts } from './facts'
 
 const context: AskContext = { modes: modesOverview, choices: modeChoices, obs: demoObs.state, live: liveOverview, backups: homeOverview.backups, games: gamingOverview.library, now: null, panel: true, tidy: demoTidy.state }
-const facts: PcFacts = { machine: machines[1], metrics: tickMetrics()['pc-gaming'], home: homeOverview, security: securityReports['pc-gaming'], now: new Date(2026, 11, 25, 18, 5) }
+const facts: PcFacts = { machine: machines[1], metrics: tickMetrics()['pc-gaming'], home: homeOverview, security: securityReports['pc-gaming'], now: new Date(2026, 11, 25, 18, 5), hardware: hardware['pc-gaming'], twitch: twitchOverview, games: gamingOverview.library, goals: gamingOverview.goals, obs: demoObs.state }
 const answer = (text: string, aiReady = true) => decide(text, { entries: staticCommands, context, facts, aiReady })
 
 describe('decide', () => {
@@ -21,6 +24,11 @@ describe('decide', () => {
   it('demande un oui avant de fermer', () => {
     const d = answer('ferme Discord')
     expect(d.kind === 'do' && d.ask.confirm).toBeTruthy()
+  })
+  it('comprend une couleur seule, après « Quelle couleur ? »', () => {
+    const look = { prefs: { ...defaultPrefs }, theme: 'dark' as const, board: defaultBoard() }
+    const d = decide('bleu et rose', { entries: staticCommands, context: { ...context, look }, facts, aiReady: true })
+    expect(d.kind === 'do' && d.ask.id).toBe('ask-look-colors')
   })
   it('sans IA, montre toujours une suite', () => {
     const d = answer('raconte une blague', false)
@@ -41,6 +49,9 @@ describe('facts', () => {
     ['Est-ce que je suis protégé ?', 'Am I protected?'],
     ['Quand est ma dernière sauvegarde ?', 'When was my last backup?'],
     ['Quelle heure est-il ?', 'What time is it?'],
+    ['Quelle est ma carte graphique ?', 'What’s my graphics card?'], ['Combien de RAM j’ai ?', 'How much RAM do I have?'], ['Quel est mon processeur ?', 'What is my processor?'],
+    ['Combien de viewers sur mon live ?', 'How many viewers do I have?'], ['C’est quand mon prochain live ?', 'When is my next stream?'], ['Quel est le titre de mon live ?', 'What is my stream title?'],
+    ['Quelles sont mes scènes ?', 'What are my scenes?'], ['Quels sont mes objectifs ?', 'What are my goals?'], ['Combien d’heures j’ai joué à Elden Ring ?', 'How many hours have I played Elden Ring?'], ['Combien de temps j’ai joué cette semaine ?', 'How long did I play this week?'],
   ])('%s', (fr, en) => {
     const said = tellFact(fr, facts, 'fr')?.text
     expect(said).toBeTruthy()
