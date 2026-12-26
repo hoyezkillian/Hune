@@ -41,6 +41,7 @@ jobs:
         with:
           go-version-file: agent/go.mod
           cache-dependency-path: agent/go.sum
+      - run: go test -v ./internal/panel ./internal/mixer
       - run: go test -v ./internal/modes ./internal/system
       - run: go test -v ./internal/tidy
         env:
@@ -53,7 +54,6 @@ jobs:
         env:
           HUNE_SYSTEM_TESTS: '1'
       - run: go test -v ./internal/shortcuts
-      - run: go test -v ./internal/panel ./internal/mixer
       # Parler à l'Assistant : micro (la CI n'en a pas), puis le vrai Whisper téléchargé et essayé.
       - run: go test -v ./internal/voice
         env:
