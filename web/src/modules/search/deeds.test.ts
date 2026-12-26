@@ -52,6 +52,7 @@ describe('tout le reste, demandé en une phrase', () => {
     ['envoie seulement les alertes graves', { do: 'severity', critical: true }], ['cache le panneau dans mon live', { do: 'panel-set', patch: { hidden: true } }],
     ['mets le raccourci ctrl + maj + h pour le panneau', { do: 'key', keys: 'Ctrl+Shift+H', what: 'panneau' }], ['enlève le raccourci du micro', { do: 'key', keys: '', what: 'micro' }],
     ['ajoute Spotify au mode travail', { do: 'mode-edit', mode: 'work', open: { add: [{ kind: 'app', name: 'Spotify' }] } }], ['retire Discord du mode jeu', { do: 'mode-edit', mode: 'game' }], ['add Spotify to work mode', { do: 'mode-edit', mode: 'work' }],
+    ['montre-moi ce que tu sais faire', { do: 'tour', assistant: true }], ['show me what you can do', { do: 'tour', assistant: true }], ['Show me what you can do!', { do: 'tour', assistant: true }],
     ['quoi de neuf ?', { do: 'news' }], ['montre-moi les nouveautés de Hune', { do: 'news' }], ["what's new?", { do: 'news' }], ['what’s new in Hune', { do: 'news' }], ['show me the release notes', { do: 'news' }],
     ['refais la visite', { do: 'tour' }], ['personnalise le menu', { do: 'edit-menu' }], ['ouvre les réglages', { do: 'go', route: 'settings' }], ['va dans Gaming', { do: 'go', route: 'gaming' }], ['go to settings', { do: 'go', route: 'settings' }], ['ouvre mon planning', { do: 'go', route: 'stream', anchors: ['planning'] }],
     ['open Spotify when I’m in work mode', { do: 'mode-edit', mode: 'work' }], ['mets ctrl+maj+h pour ouvrir le panneau', { do: 'key', keys: 'Ctrl+Shift+H' }], ['coupe les notifications', { do: 'phone-off' }], ['relie mon téléphone', { do: 'go', anchors: ['phone'] }], ['mets hune à jour', { do: 'update' }],
@@ -68,7 +69,7 @@ describe('tout le reste, demandé en une phrase', () => {
     '« %s » attend un accord', (q) => expect(first(q)?.confirm).toBeTruthy())
 
   it.each([
-    'quoi de neuf sur Twitch ?', 'what’s new on YouTube?', 'ne montre pas les nouveautés', 'n’enregistre pas ma partie', 'comment enregistrer ma partie ?', 'ne bloque pas 1.2.3.4', 'comment couper mon pare-feu', 'ne note rien', 'pourquoi mon brief est vide', 'est-ce que mon téléphone reçoit les alertes ?', 'comment prévoir un live demain à 21h',
+    'show me what you can do on Twitch', 'don’t show me what you can do', 'quoi de neuf sur Twitch ?', 'what’s new on YouTube?', 'ne montre pas les nouveautés', 'n’enregistre pas ma partie', 'comment enregistrer ma partie ?', 'ne bloque pas 1.2.3.4', 'comment couper mon pare-feu', 'ne note rien', 'pourquoi mon brief est vide', 'est-ce que mon téléphone reçoit les alertes ?', 'comment prévoir un live demain à 21h',
     'supprime toutes mes sauvegardes', 'supprime mon jeu', 'supprime mes photos', 'téléphone', 'discord', 'don’t record my game', 'how do I hide my webcam?', 'bloque ma sœur', 'garde', 'mon live', 'raccourci', 'ouvre la page 3 de mon pdf', 'supprime toutes les scènes', 'enregistre',
   ])('« %s » ne fait rien', (q) => { expect(deed(q)).toBeNull() })
 

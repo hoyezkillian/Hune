@@ -69,6 +69,7 @@ export const inPage: Deed['do'][] = [...ownPage, 'remind', 'remind-list', 'remin
 const sure = (step: string, button: string, more: { danger?: boolean; warning?: string } = {}): Pick<Ask, 'confirm'> => ({ confirm: { steps: [step], close: [], button, ...more } })
 const one = (ask: Ask): Understood => ({ asks: [ask] })
 const note = (text: string): Understood => ({ asks: [], note: text })
+const assistantTour = () => one(make('assistant-tour', 'Faire la visite de l’Assistant', 'Ce que tu peux me demander, exemple par exemple', 'gear', { do: 'tour', assistant: true }, { replaces: ['assistant-tour'] }))
 
 const START = words('lance lancer demarre demarrer commence commencer start begin fais faire do make')
 const END = words('arrete arreter stoppe stopper stop termine terminer finis finir coupe couper end finish')
@@ -603,7 +604,7 @@ const settingsAsks: Reader = (raw, ctx) => {
   // « montre-moi ce que tu sais faire », « visite de l'assistant »
   if (s.take(/\b(?:(?:tout )?ce que (?:tu|l assistant) (?:sais|sait|peux|peut) faire|(?:everything |all )?(?:what )?(?:you|the assistant) can do|de quoi (?:tu es|t es) capable|(?:visite(?: guidee)?|tour|tuto(?:riel)?|presentation) (?:de |of |du |pour )?(?:l |the )?assistant|assistant (?:guided )?tour)\b/)) {
     s.eat(ON); s.eat(words('montre montrer explique expliquer refais refaire lance relance revoir show take start redo tell what'))
-    if (s.only()) return gear('assistant-tour', 'Faire la visite de l’Assistant', 'Ce que tu peux me demander, exemple par exemple', { do: 'tour', assistant: true }, { replaces: ['assistant-tour'] })
+    if (s.only()) return assistantTour()
   }
   s = said(raw)
   if (s.take(/\b(?:visite guidee|visite|guided tour|tour|tutoriel de hune|premiere question)\b/)) {
@@ -696,6 +697,8 @@ export const dictatedDeed = (raw: string, ctx: AskContext) => run(dictated, raw,
 /** « quoi de neuf ? », « what’s new? » : une question, mais dont toute la phrase est connue. Lue avant les mots interdits. */
 export function newsAsk(raw: string): Understood | null {
   if (/\b(?:ne|pas|jamais|not|never|don['’]?t)\b/i.test(raw)) return null
+  // « show me what you can do » : son « what » passerait pour une question.
+  if (/^(?:please )?(?:show|tell) me what (?:you|the assistant) can do(?: please)?[ .!?]*$/i.test(raw.trim())) return assistantTour()
   const s = said(raw)
   if (s.take(/\b(?:quoi de neuf|what s new|(?:dernieres? )?nouveautes?|(?:new features?|release notes|changelog)|qu est ce qui (?:a change|est nouveau)|what (?:has )?changed)\b/)) {
     s.eat(SHOW); s.eat(words('hune dans in les la des the of version derniere last latest maj mise jour a update voir see regarder'))
