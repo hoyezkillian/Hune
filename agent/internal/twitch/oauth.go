@@ -286,6 +286,7 @@ func (m *Module) authRoutes(add func(string, http.HandlerFunc)) {
 // PublicRoutes : le retour de Twitch arrive sans le jeton de l'agent (c'est une
 // simple navigation). Il est protégé par le « state » à usage unique.
 func (m *Module) PublicRoutes(add func(string, http.HandlerFunc)) {
+	m.overlayRoutes(add)
 	add("GET /api/twitch/auth/callback", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		state := q.Get("state")

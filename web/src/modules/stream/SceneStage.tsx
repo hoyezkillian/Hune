@@ -1,8 +1,9 @@
-// L'image de la scène en grand. Un élément se glisse et s'agrandit par ses coins, comme sur Canva.
+// L'image de la scène en grand. Un élément se glisse, s'agrandit par ses coins et se règle par
+// ses côtés, comme sur Canva.
 import { useState, type PointerEvent } from 'react'
 import { isLive } from '../../core/api'
-import type { ObsRect, ObsScene } from '../../core/types'
-import { kindLabels, moveRect, resizeRect, type Corner } from './scenes'
+import type { ObsItem, ObsPlace, ObsRect, ObsScene } from '../../core/types'
+import { cropSide, dragSide, kindLabels, moveRect, resizeRect, sides, type Corner, type Side, type SideMode } from './scenes'
 import type { ObsVideo } from './useObsVideo'
 import { useLiveView, useShot } from './useShots'
 
@@ -30,33 +31,44 @@ export function ScenePicture({ scene, streaming, video }: { scene: ObsScene; str
   return isLive ? <LiveView scene={scene.name} streaming={streaming} video={video} /> : <DemoView scene={scene} />
 }
 
-export function SceneStage({ scene, ratio, streaming, video, selected, onSelect, onPlace }: {
+export function SceneStage({ scene, ratio, streaming, video, selected, onSelect, side, onPlace }: {
   scene: ObsScene; ratio: number; streaming: boolean; video: ObsVideo | null; selected: number | null
-  onSelect: (id: number | null) => void; onPlace: (id: number, rect: ObsRect) => Promise<unknown>
+  onSelect: (id: number | null) => void; side: (i: ObsItem) => SideMode; onPlace: (id: number, place: ObsPlace) => Promise<unknown>
 }) {
   // Pendant le geste, le cadre suit la souris ; OBS reçoit la place au relâchement.
   const [draft, setDraft] = useState<{ id: number; rect: ObsRect } | null>(null)
 
-  function grab(e: PointerEvent<HTMLElement>, id: number, r0: ObsRect, corner: Corner | null) {
+  function grab(e: PointerEvent<HTMLElement>, item: ObsItem, r0: ObsRect, handle: Corner | Side | null) {
     if (e.button !== 0) return
     e.preventDefault()
     e.stopPropagation()
+    const id = item.id
     onSelect(id)
     const box = (e.currentTarget.closest('.stage') as HTMLElement).getBoundingClientRect()
     const from = { x: e.clientX, y: e.clientY }
-    let rect: ObsRect | null = null
+    let place: ObsPlace | null = null
+    const at = (x: number, y: number): ObsPlace => {
+      if (!handle) return { rect: moveRect(r0, (x - from.x) / box.width, (y - from.y) / box.height) }
+      const px = (x - box.left) / box.width, py = (y - box.top) / box.height
+      if (handle.length === 2) {
+        const rect = resizeRect(r0, handle as Corner, px, py)
+        // Un coin du chat agrandit aussi son texte ; un côté laisse juste plus de place aux messages.
+        return item.chat ? { rect, chat: { ...item.chat, size: Math.min(200, Math.max(8, Math.round((item.chat.size * rect.w) / r0.w))) } } : { rect }
+      }
+      const s = handle as Side, p = s === 'w' || s === 'e' ? px : py
+      if (item.chat) return { rect: dragSide(r0, s, p) }
+      return side(item) === 'crop' ? cropSide(r0, item.crop, s, p) : { rect: dragSide(r0, s, p), stretch: true }
+    }
     const move = (ev: globalThis.PointerEvent) => {
-      if (!rect && Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 4) return // simple clic : on ne bouge rien
-      rect = corner
-        ? resizeRect(r0, corner, (ev.clientX - box.left) / box.width, (ev.clientY - box.top) / box.height)
-        : moveRect(r0, (ev.clientX - from.x) / box.width, (ev.clientY - from.y) / box.height)
-      setDraft({ id, rect })
+      if (!place && Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 4) return // simple clic : on ne bouge rien
+      place = at(ev.clientX, ev.clientY)
+      setDraft({ id, rect: place.rect })
     }
     const stop = (ev: globalThis.PointerEvent) => {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', stop)
       window.removeEventListener('pointercancel', stop)
-      if (rect && ev.type === 'pointerup') onPlace(id, rect).finally(() => setDraft(null))
+      if (place && ev.type === 'pointerup') onPlace(id, place).finally(() => setDraft(null))
       else setDraft(null)
     }
     window.addEventListener('pointermove', move)
@@ -73,9 +85,10 @@ export function SceneStage({ scene, ratio, streaming, video, selected, onSelect,
         const on = selected === i.id
         return (
           <div key={i.id} className={`stage-box${on ? ' is-on' : ''}`} style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }}
-            onPointerDown={(e) => grab(e, i.id, r, null)}>
+            onPointerDown={(e) => grab(e, i, r, null)}>
             <span className="stage-label">{i.name || kindLabels[i.kind]}</span>
-            {on && (['nw', 'ne', 'sw', 'se'] as Corner[]).map((c) => <span key={c} className={`stage-handle h-${c}`} onPointerDown={(e) => grab(e, i.id, r, c)} />)}
+            {on && sides.map((s) => <span key={s} className={`stage-side s-${s}`} onPointerDown={(e) => grab(e, i, r, s)} />)}
+            {on && (['nw', 'ne', 'sw', 'se'] as Corner[]).map((c) => <span key={c} className={`stage-handle h-${c}`} onPointerDown={(e) => grab(e, i, r, c)} />)}
           </div>
         )
       })}

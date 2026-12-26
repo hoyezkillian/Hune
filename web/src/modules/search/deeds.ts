@@ -339,7 +339,7 @@ const templates: [string, Set<string>, string][] = [
   ['pause', words('pause brb'), 'Pause'], ['end', words('fin end ending'), 'Fin'], ['soon', words('commence commencer attente debut starting soon intro'), 'Ça commence'],
   ['chat', words('discussion chat chatting'), 'Discussion'], ['screen', words('ecran screen desktop'), 'Écran + webcam'], ['game', words('jeu game gaming'), 'Jeu + webcam'], ['empty', words('vide empty blank'), 'Vide'],
 ]
-const itemKinds: [ObsKind, Set<string>][] = [['webcam', words('webcam camera cam')], ['text', words('texte text')], ['screen', words('ecran screen')], ['game', words('jeu game')], ['image', words('image logo')], ['window', words('fenetre window')]]
+const itemKinds: [ObsKind, Set<string>][] = [['webcam', words('webcam camera cam')], ['chat', words('chat tchat')], ['text', words('texte text')], ['screen', words('ecran screen')], ['game', words('jeu game')], ['image', words('image logo')], ['window', words('fenetre window')]]
 
 const obsAsks: Reader = (raw, ctx) => {
   const { obs } = ctx
@@ -428,7 +428,7 @@ const obsAsks: Reader = (raw, ctx) => {
     const add = !!s.eat(words('ajoute ajouter add insere inserer')), hide = !add && !!s.eat(HIDE), show = !add && !hide && !!s.eat(SHOW)
     // Sans « scène », seule la webcam ne se confond avec rien.
     if (s.only() && (named || kind === 'webcam')) {
-      if (add && (kind !== 'text' || quote) && kind !== 'image') return twitch('item-new', `Ajouter ${kind === 'webcam' ? 'ta webcam' : kind === 'text' ? `le texte « ${quote} »` : kind === 'screen' ? 'ton écran' : kind === 'game' ? 'ton jeu' : 'une fenêtre'} à « ${scene} »`, 'Dans OBS', { do: 'item-new', scene, what: kind, ...(quote && { text: quote }) }, { replaces: ['obs-scenes'] })
+      if (add && (kind !== 'text' || quote) && kind !== 'image') return twitch('item-new', `Ajouter ${kind === 'webcam' ? 'ta webcam' : kind === 'text' ? `le texte « ${quote} »` : kind === 'screen' ? 'ton écran' : kind === 'game' ? 'ton jeu' : kind === 'chat' ? 'ton chat' : 'une fenêtre'} à « ${scene} »`, 'Dans OBS', { do: 'item-new', scene, what: kind, ...(quote && { text: quote }) }, { replaces: ['obs-scenes'] })
       if ((hide || show) && items.length === 0) return note(`Je ne trouve pas ça dans la scène « ${scene} ».`)
       const item = items.find((i) => i.visible === hide)
       if ((hide || show) && !item) return note(hide ? 'C’est déjà caché.' : 'C’est déjà affiché.')

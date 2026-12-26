@@ -329,6 +329,7 @@ func main() {
 
 	// Mode Live : préparation, OBS, annonce Discord, suivi et rapport après chaque live.
 	liveMod := live.New(filepath.Join(dataDir, "live.json"), liveDeps(collector, sec, homeMod, twitchMod, gamingMod))
+	liveMod.ServeChat(localURL(addr) + "/chat-obs?k=" + twitchMod.ChatKey())
 
 	// Modes en un clic : Jeu, Travail, Soirée (ouvrir et fermer des applis).
 	modesMod := modes.New(filepath.Join(dataDir, "modes.json"), launcher.OpenBrowser)
