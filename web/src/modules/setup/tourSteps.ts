@@ -3,6 +3,7 @@
 // n'y est pas (déjà réglé, rien à montrer), la zone reste éclairée, sans cadre.
 // Un test vérifie que les repères des pages existent encore.
 import type { Route } from '../../App'
+import { assistantSteps, type AssistantStopId } from './assistantTour'
 import type { ProfileId } from './profiles'
 
 interface Stop {
@@ -17,6 +18,8 @@ interface Stop {
   setup?: { area: string; button: string; text: string }
   /** Ce qu'on peut dire à l'Assistant pour la même chose ; un test vérifie qu'il le comprend, dans les deux langues */
   say?: string
+  /** Plusieurs exemples au choix, à la fin de la visite de l'Assistant */
+  says?: readonly string[]
 }
 
 const anchor = (id: string) => '#contenu [data-anchor="' + id + '"]'
@@ -95,11 +98,11 @@ const stops = {
   },
 } as const satisfies Record<string, Stop>
 
-export type StopId = keyof typeof stops
+export type StopId = keyof typeof stops | AssistantStopId
 /** `id` sert aussi à trouver la petite scène animée de l'étape (`scenes.tsx`). */
 export interface TourStep extends Stop { id: StopId }
 
-const middle: Record<ProfileId, readonly StopId[]> = {
+const middle: Record<ProfileId, readonly (keyof typeof stops)[]> = {
   games: ['tonight', 'gameMode', 'panel'],
   stream: ['live', 'scenes', 'clips'],
   work: ['tidy', 'files', 'scam'],
@@ -120,4 +123,4 @@ export const stepsFor = (id: ProfileId, hidden: readonly string[] = []): TourSte
     .map((s): TourStep => (s === 'assistant' ? { ...stops[s], say: first[id] } : stops[s]))
     .filter((s) => !s.route || !hidden.includes(s.route))
 
-export const allSteps: TourStep[] = Object.values(stops)
+export const allSteps: TourStep[] = [...Object.values(stops), ...assistantSteps]

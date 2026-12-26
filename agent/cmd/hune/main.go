@@ -446,7 +446,9 @@ func main() {
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},
-			OpenURL: openURL,
+			OpenURL:      openURL,
+			OpenIn:       launcher.OpenIn,
+			KnownBrowser: launcher.KnownBrowser,
 			Elevate: func() error {
 				// Avec HUNE_TOKEN, la copie admin (lancée par Windows, sans nos variables
 				// d'environnement) n'aurait pas le même jeton : on ne propose pas la relance.

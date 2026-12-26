@@ -748,6 +748,9 @@ export const disconnectPublish = (p: 'youtube' | 'tiktok') => send('POST', `/api
 export const publishVideo = (p: 'youtube' | 'tiktok', input: PublishInput) => send<EditorJob>('POST', `/api/editor/publish/${p}/upload`, input)
 /** Ouvre une adresse dans le navigateur par défaut (via l'agent), sinon dans un nouvel onglet. */
 export const openExternal = (url: string) => send('POST', '/api/open', { url }).catch(() => { window.open(url, '_blank', 'noopener') })
+/** Ouvre une recherche, dans le navigateur nommé s'il y en a un. false : il n'est pas installé, l'habituel a pris le relais. */
+export const openSearch = async (url: string, browser?: string): Promise<boolean> =>
+  (await send<{ found: boolean } | undefined>('POST', '/api/open', { url, browser }))?.found ?? true
 export const deleteEditorMedia = (id: string) => send('DELETE', `/api/editor/media?id=${encodeURIComponent(id)}`)
 /**
  * Adresse de lecture pour la balise <video> (lien temporaire donné par l'agent).

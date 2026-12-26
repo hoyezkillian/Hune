@@ -6,8 +6,7 @@
 //  - une négation, une question ou un « except » se traduit toujours, sinon Hune agirait à contresens ;
 //  - un mot inconnu reste tel quel : asks.ts ne le reconnaît pas et ne propose rien.
 import { chain } from './chain'
-import { dictatedDeed } from './deeds'
-import { directly, livePlan, understand, wantsApps, wantsSound, type AskContext, type Understood } from './asks'
+import { asWritten, directly, understand, wantsApps, wantsSound, type AskContext, type Understood } from './asks'
 import { language } from '../../i18n'
 
 type Rule = [RegExp, string]
@@ -122,7 +121,7 @@ export function toFrench(raw: string, all = true): string {
 /** understand() dans la langue de Hune. Les noms d'applis passent avant : « open Game Bar ». */
 export function understandEnglish(raw: string, ctx: AskContext): Understood {
   // Un titre ne se traduit pas : la préparation d'un live se lit sur la phrase d'origine.
-  const planned = dictatedDeed(raw, ctx) ?? livePlan(raw, ctx) ?? directly(raw, ctx)
+  const planned = asWritten(raw, ctx) ?? directly(raw, ctx)
   if (planned) return planned
   const first = understand(toFrench(raw), ctx)
   if (first.asks.length || first.note) return first

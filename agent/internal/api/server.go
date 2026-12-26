@@ -68,9 +68,13 @@ type Config struct {
 	// OpenURL ouvre un lien externe dans le navigateur par défaut du PC (POST /api/open).
 	// Optionnel : absent en mode mot de passe, où la page peut être sur un autre appareil.
 	OpenURL func(url string) error
-	History HistorySource // historique SQLite (optionnel)
-	Alerts  AlertSettings // réglages des alertes Discord (optionnel)
-	Server  ServerSource  // serveur affiché à côté de ce PC (optionnel)
+	// OpenIn fait de même dans un navigateur nommé (« cherche … sur Brave »). false : il n'est pas
+	// installé, le navigateur par défaut a pris le relais. KnownBrowser dit quels noms sont acceptés.
+	OpenIn       func(browser, url string) (bool, error)
+	KnownBrowser func(name string) bool
+	History      HistorySource // historique SQLite (optionnel)
+	Alerts       AlertSettings // réglages des alertes Discord (optionnel)
+	Server       ServerSource  // serveur affiché à côté de ce PC (optionnel)
 	// Elevate relance l'agent en administrateur (POST /api/elevate). Optionnel.
 	Elevate func() error
 	// Modules : HUNE Network, Twitch, Gaming… Chacun déclare ses routes dans son
@@ -280,7 +284,8 @@ func NewHandler(src Source, cfg Config) http.Handler {
 		// demande à l'agent de les passer au navigateur par défaut. Seulement depuis ce PC.
 		mux.Handle("POST /api/open", guard(func(w http.ResponseWriter, r *http.Request) {
 			var in struct {
-				URL string `json:"url"`
+				URL     string `json:"url"`
+				Browser string `json:"browser"` // facultatif
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, 4096)
 			if err := json.NewDecoder(r.Body).Decode(&in); err != nil || !ExternalURL(in.URL) {
@@ -289,6 +294,19 @@ func NewHandler(src Source, cfg Config) http.Handler {
 			}
 			if !isLoopback(r.RemoteAddr) {
 				http.Error(w, `{"error":"only from this computer"}`, http.StatusForbidden)
+				return
+			}
+			if in.Browser != "" {
+				if cfg.OpenIn == nil || !cfg.KnownBrowser(in.Browser) {
+					http.Error(w, `{"error":"unknown browser"}`, http.StatusBadRequest)
+					return
+				}
+				found, err := cfg.OpenIn(in.Browser, in.URL)
+				if err != nil {
+					http.Error(w, `{"error":"open failed"}`, http.StatusInternalServerError)
+					return
+				}
+				writeJSON(w, map[string]bool{"found": found})
 				return
 			}
 			if err := cfg.OpenURL(in.URL); err != nil {

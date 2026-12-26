@@ -100,7 +100,7 @@ function useTarget(step: TourStep): Target | null {
 
 const box = (r: Rect): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h })
 
-export function Tour({ steps }: { steps: TourStep[] }) {
+export function Tour({ steps, onTry }: { steps: readonly TourStep[]; /** Visite de l'Assistant : écrit la phrase dans son champ, sans l'envoyer */ onTry?: (phrase: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const bubble = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
@@ -145,6 +145,7 @@ export function Tour({ steps }: { steps: TourStep[] }) {
   }, [])
 
   const quit = () => showGuide(null)
+  const attempt = (phrase: string) => { quit(); onTry?.(phrase) }
   const go = (d: 1 | -1) => (d === 1 && last ? quit() : setI(Math.max(0, i + d)))
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -175,7 +176,12 @@ export function Tour({ steps }: { steps: TourStep[] }) {
           <h2 id="tour-title">{step.title}</h2>
           <p>{found && target.setup && step.setup ? step.setup.text : step.text}</p>
           {step.say && !(found && target.setup) && (
-            <p className="tour-say">{assistantItem.icon}<span>{step.id === 'assistant' ? 'Essaie par exemple :' : 'Ou dis à l’Assistant :'} <b>{step.say}</b></span></p>
+            <p className="tour-say">{assistantItem.icon}<span>{onTry ? 'Dis-lui :' : step.id === 'assistant' ? 'Essaie par exemple :' : 'Ou dis à l’Assistant :'} <b>{step.say}</b></span>
+              {onTry && <button type="button" className="button button-sm" onClick={() => attempt(step.say!)}>L’essayer</button>}
+            </p>
+          )}
+          {step.says && onTry && (
+            <div className="tour-says">{step.says.map((say) => <button key={say} type="button" className="button button-sm" onClick={() => attempt(say)}>{say}</button>)}</div>
           )}
         </div>
         <div className="tour-foot">

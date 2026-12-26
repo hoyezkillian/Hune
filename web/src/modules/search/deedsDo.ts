@@ -16,14 +16,14 @@ const done = (...lines: string[]): Outcome => ({ ok: true, lines })
 const sorry = (...lines: string[]): Outcome => ({ ok: false, lines })
 const toPhone: Outcome['next'] = { label: 'Relier mon téléphone', route: 'settings', anchors: ['phone'] }
 
-const keep = (key: string, value: string) => {
+export const keep = (key: string, value: string) => {
   try { localStorage.setItem(key, value) } catch { throw new Error('Impossible de garder ça dans ce navigateur.') }
   window.dispatchEvent(new Event('hune:own')) // le bloc déjà affiché se relit
 }
-const read = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
+export const read = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
 
 /** Le bloc qui montre ce qu'on vient d'ajouter doit être sur la page. */
-function showBlock(id: WidgetId): string[] {
+export function showBlock(id: WidgetId): string[] {
   const board = loadBoard()
   if (board.widgets.some((w) => w.id === id)) return []
   postBoard({ ...board, widgets: toggleWidget(board.widgets, id) })
@@ -39,7 +39,7 @@ export async function perform(d: Deed): Promise<Outcome> {
   const obsPage = (label: string): Outcome['next'] => ({ label, route: 'stream', anchors: ['obs-scenes'] })
   switch (d.do) {
     case 'go': goTo(d.route, d.anchors); return done('C’est ouvert.')
-    case 'tour': showGuide({ view: 'ask' }); return done('La visite commence.')
+    case 'tour': showGuide({ view: d.assistant ? 'assistant' : 'ask' }); return done('La visite commence.')
     case 'edit-menu': editMenu(); return done('Le menu est prêt à être rangé.')
 
     // OBS

@@ -1,9 +1,10 @@
 import { mark } from '../../core/format'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Card } from '../../components/ui'
 import { generateTutorial, searchTutorials } from '../../core/api'
 import type { Game, Goal, ResearchSource, SearchResult, Tutorial } from '../../core/types'
 import { compact } from './format'
+import { takeResearch, waitingResearch } from './research'
 
 const kindLabel = { note: 'ma note', youtube: 'YouTube', guide: 'guide Steam' } as const
 
@@ -12,10 +13,10 @@ const kindLabel = { note: 'ma note', youtube: 'YouTube', guide: 'guide Steam' } 
  * notés, à cocher. L'IA reçoit en plus, d'office, toutes mes notes et mes objectifs sur ce jeu.
  */
 export function ResearchPanel({ game, goals, notes, aiReady, onTutorial }: { game: Game; goals: Goal[]; notes: number; aiReady: boolean; onTutorial: (t: Tutorial) => void }) {
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(() => waitingResearch(game.appId))
   const [res, setRes] = useState<SearchResult | null>(null)
   const [picked, setPicked] = useState<Record<string, ResearchSource>>({})
-  const [busy, setBusy] = useState<'search' | 'ai' | null>(null)
+  const [busy, setBusy] = useState<'search' | 'ai' | null>(query ? 'search' : null)
   const [err, setErr] = useState<string | null>(null)
 
   const open = goals.filter((g) => !g.done)
@@ -33,6 +34,11 @@ export function ResearchPanel({ game, goals, notes, aiReady, onTutorial }: { gam
       setBusy(null)
     }
   }
+  // Demandée à l'Assistant ou dans Ctrl+K : la recherche part toute seule.
+  useEffect(() => {
+    const asked = takeResearch(game.appId)
+    if (asked) searchTutorials(game.appId, game.name, asked).then(setRes).catch((e: Error) => setErr(e.message)).finally(() => setBusy(null))
+  }, [game.appId, game.name])
   const search = (e: FormEvent) => {
     e.preventDefault()
     run(query.trim())

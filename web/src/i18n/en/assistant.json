@@ -56,7 +56,6 @@
   "le disque {0} est presque plein": "drive {0} is almost full",
   "Prépare mon live avec mes scènes favorites": "Prepare my stream with my favorite scenes",
   "Mets un fond bleu et violet": "Set a blue and purple background",
-  "Presque tout ce que Hune sait faire : ouvrir et fermer tes applis, ranger ton PC, préparer ton live, piloter OBS, changer les couleurs, le menu et les réglages, noter quelque chose, et répondre à tes questions. Par exemple :": "Almost everything Hune can do: open and close your apps, tidy your PC, get your stream ready, control OBS, change the colors, the menu and the settings, write something down, and answer your questions. For example:",
   "Ta carte graphique : {0}.": "Your graphics card: {0}.",
   "{0} ({1} Go)": "{0} ({1} GB)",
   "Ta carte mère : {0} {1}.": "Your motherboard: {0} {1}.",
@@ -85,5 +84,7 @@
   "{0} Processeur à {1} %, mémoire à {2} %.{3} Allumé depuis {4}.": "{0} Processor at {1}%, memory at {2}%.{3} On for {4}.",
   "À surveiller : {0}.": "Keep an eye on: {0}.",
   "{0} va bien.": "{0} is doing fine.",
-  "Place libre : {0}.": "Free space: {0}."
+  "Place libre : {0}.": "Free space: {0}.",
+  "Voir tout ce que je sais faire": "See everything I can do",
+  "Presque tout ce que Hune sait faire : ouvrir et fermer tes applis, ranger ton PC, chercher sur Internet, t’écrire un tuto, faire le planning de ta soirée, préparer ton live, piloter OBS, changer les couleurs et les réglages, et répondre à tes questions. Par exemple :": "Almost everything Hune can do: open and close your apps, tidy your PC, search the Internet, write you a tutorial, plan your evening, get your stream ready, control OBS, change colors and settings, and answer your questions. For example:"
 }
