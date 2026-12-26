@@ -84,6 +84,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/trial"
 	"github.com/hoyezkillian/hune/agent/internal/twitch"
 	"github.com/hoyezkillian/hune/agent/internal/update"
+	"github.com/hoyezkillian/hune/agent/internal/voice"
 	"github.com/hoyezkillian/hune/agent/internal/webui"
 	"golang.org/x/term"
 )
@@ -331,9 +332,12 @@ func main() {
 	toolboxMod := toolbox.New(dataDir, toolbox.Deps{Tool: editorMod.Tool, Local: !passwordMode})
 	toolboxMod.OnDone = countToolbox(savingsMod)
 
+	// Parler à l'Assistant : Whisper, déjà utilisé par les sous-titres de l'éditeur, écrit la phrase sur ce PC.
+	voiceMod := voice.New(filepath.Join(dataDir, "voice.json"), voiceDeps(!passwordMode, editorMod, panelMod, liveMod, modesMod))
+
 	// Raccourcis clavier et Stream Deck : les actions viennent du Mode Live, des modes et des outils.
 	shortcutsMod := shortcuts.New(filepath.Join(dataDir, "shortcuts.json"), filepath.Join(dataDir, "deck.json"), localURL(addr),
-		panelShortcuts{panelMod}, liveShortcuts{liveMod}, modeShortcuts{modesMod}, toolShortcuts{toolboxMod})
+		voiceShortcuts{voiceMod}, panelShortcuts{panelMod}, liveShortcuts{liveMod}, modeShortcuts{modesMod}, toolShortcuts{toolboxMod})
 	liveMod.OnSceneRenamed = func(from, to string) { shortcutsMod.Rename("scene:"+from, "scene:"+to) }
 	modesMod.OnDone = countModes(savingsMod)
 	shortcutsMod.OnDone = countShortcuts(savingsMod)
@@ -432,7 +436,7 @@ func main() {
 			Security:       sec,
 			History:        hist,
 			Alerts:         notifier,
-			Modules:        []api.Module{i18n.Module{Dir: dataDir}, homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, transferMod, autostart.New(startupVersion), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
+			Modules:        []api.Module{i18n.Module{Dir: dataDir}, homeMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, voiceMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, transferMod, autostart.New(startupVersion), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
 			Watch:          savingsMod.Watch(savingsRules(func() bool { return twitchMod.LiveNow() != nil })),
 			Launch: func(mode string) error {
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)

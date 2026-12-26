@@ -59,6 +59,8 @@ type PhoneKind = 'security' | 'live' | 'upload' | 'chat'
 const NOW = 'Tout de suite'
 const make = (id: string, title: string, sub: string, icon: IconName, deed: Deed, more: Pick<Ask, 'confirm' | 'replaces'> = {}): Ask =>
   ({ id: `ask-${id}`, title, sub, icon, job: { kind: 'deed', deed }, ...more })
+/** Ce qui se fait dans la page elle-même : pareil en démo que dans l'appli. */
+export const inPage: Deed['do'][] = ['go', 'tour', 'edit-menu', 'memo', 'memo-read', 'memo-clear', 'link-add', 'link-remove', 'mini']
 const sure = (step: string, button: string, more: { danger?: boolean; warning?: string } = {}): Pick<Ask, 'confirm'> => ({ confirm: { steps: [step], close: [], button, ...more } })
 const one = (ask: Ask): Understood => ({ asks: [ask] })
 const note = (text: string): Understood => ({ asks: [], note: text })
@@ -239,7 +241,8 @@ export function shortcutFor(what: string, actions: ShortcutAction[]): ShortcutAc
   const t = tokenize(what)
   const id = (x: string) => actions.find((a) => a.id === x) ?? null
   if (any(t, 'panneau', 'overlay', 'panel')) return id('panel:toggle')
-  if (any(t, 'micro', 'microphone') || t.includes('mic')) return actions.find((a) => a.mic) ?? null
+  if (any(t, 'parler', 'dicter', 'talk', 'speak', 'dictate') || t.includes('hune')) return id('voice:toggle')
+  if (any(t, 'micro', 'microphone') || t.includes('mic')) return actions.find((a) => a.group === 'sound' && a.mic) ?? null
   if (any(t, 'zone', 'region')) return id('tool:snip')
   if (any(t, 'capture', 'screenshot')) return id('tool:capture')
   if (any(t, 'enregistrement', 'enregistrer', 'record', 'recording')) return id('live:record')

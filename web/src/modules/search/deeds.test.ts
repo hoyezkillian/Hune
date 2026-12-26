@@ -97,6 +97,7 @@ describe('tout le reste, demandé en une phrase', () => {
     const { actions } = demoShortcuts.state
     expect(shortcutFor('panneau', actions)?.id).toBe('panel:toggle')
     expect(shortcutFor('couper micro', actions)?.id).toBe('sound:Micro')
+    expect(shortcutFor('parler à Hune', actions)?.id).toBe('voice:toggle')
     expect(shortcutFor('scene pause', actions)?.id).toBe('scene:Pause')
     expect(shortcutFor('mode jeu', actions)?.id).toBe('mode:game')
     expect(shortcutFor('cuisine', actions)).toBeNull()

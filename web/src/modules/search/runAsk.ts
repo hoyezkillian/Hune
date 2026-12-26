@@ -6,7 +6,8 @@ import type { ModeItem, ModeProgram, ModeResult } from '../../core/types'
 import { demoResults, summary } from '../modes/modes'
 import { reopenSummary, tidySummary } from '../tidy/tidy'
 import type { Ask, Job, LivePlan } from './asks'
-import { inPage, perform as doDeed, pretend } from './deedsDo'
+import { inPage } from './deeds'
+import { perform as doDeed, pretend } from './deedsDo'
 import { changeLook, undoLook } from './looksDo'
 
 export interface Outcome {
