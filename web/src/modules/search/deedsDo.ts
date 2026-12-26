@@ -7,6 +7,7 @@ import type { BriefOverview, EditorOverview, ModesOverview, ShortcutsOverview, S
 import { editMenu } from '../../components/menuEditing'
 import { catalog, loadBoard, postBoard, toggleWidget, type WidgetId } from '../overview/layout'
 import { LINKS_KEY, LINKS_MAX, NOTE_KEY, NOTE_MAX, parseLinks, siteName } from '../overview/siteLinks'
+import { openNews } from '../news/news'
 import { allowed } from '../notices/popups'
 import { dayText, howText, repeatText } from '../reminders/when'
 import { showGuide } from '../setup/guide'
@@ -43,6 +44,7 @@ export async function perform(d: Deed): Promise<Outcome> {
   switch (d.do) {
     case 'go': goTo(d.route, d.anchors); return done('C’est ouvert.')
     case 'tour': showGuide({ view: d.assistant ? 'assistant' : 'ask' }); return done('La visite commence.')
+    case 'news': openNews(); return done('Les nouveautés sont ouvertes.')
     case 'edit-menu': editMenu(); return done('Le menu est prêt à être rangé.')
 
     // OBS
