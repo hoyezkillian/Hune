@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { IconBell, IconClose } from '../../components/icons'
 import { useNow } from '../../components/useNow'
-import { isLive, readNotices, removeReminder, snoozeReminder, useReminders } from '../../core/api'
+import { isLive, readNotices, removeReminder, snoozeReminder, useReminders, useUpdate } from '../../core/api'
 import { goTo } from '../../core/goto'
 import { usePrefs } from '../../core/prefs'
 import type { Notice, NoticeFeed } from '../../core/types'
@@ -44,11 +44,25 @@ function useFeed(on: boolean): [Notice[], () => void] {
   return [on ? pinned : [], () => setAgain((n) => n + 1)]
 }
 
+const TOLD = 'hune-update-told'
+/** Une nouvelle version : dite une seule fois. Le bouton du haut de la page, lui, reste. */
+function useNews() {
+  const update = useUpdate().data
+  const latest = isLive && update?.available ? update.latest : ''
+  useEffect(() => {
+    try {
+      if (!latest || localStorage.getItem(TOLD) === latest) return
+      if (popup({ id: 'update', kind: 'news', title: `Hune ${latest.replace(/^v/, '')} est disponible`, text: 'Pour l’installer, clique sur « Mettre à jour », en haut de la page.' })) localStorage.setItem(TOLD, latest)
+    } catch { /* stockage coupé : on ne le répète pas à chaque page */ }
+  }, [latest])
+}
+
 export function Popups({ route }: { route: string }) {
   const prefs = usePrefs()
   const list = usePopups()
   const guide = useGuide()
   const [pinned, reload] = useFeed(prefs.popups)
+  useNews()
   const demo = useReminders(0).data?.rung ?? []
   const rung = !allowed('reminder', prefs) ? [] : isLive ? pinned.map((n) => ({ id: n.ref!, text: n.title, at: n.at })) : demo
   const news = list.filter((p) => allowed(p.kind, prefs) && p.go?.route !== route)

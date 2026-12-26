@@ -5,7 +5,7 @@
 // Règles à garder :
 //  - ce qui ferme, supprime, redémarre ou passe en direct porte un `confirm` ;
 //  - dans le doute (négation, « sauf », question « comment… »), on ne propose pas d'agir.
-import type { BackupJob, Game, Goal, LiveOverview, Mode, ModeChoices, ModeItem, ModeProgram, ModesOverview, ObsState, PanelNow, TidyOverview, TidyRequest, TwitchOverview } from '../../core/types'
+import type { BackupJob, Game, Goal, LiveOverview, Mode, ModeChoices, ModeItem, ModeProgram, ModesOverview, ObsState, PanelNow, Reminders, TidyOverview, TidyRequest, TwitchOverview } from '../../core/types'
 import type { Language } from '../../i18n'
 import { isBrowser, modeInfo, parseSite } from '../modes/modes'
 import { buildRequest, count, requestSize, stashTabs } from '../tidy/tidy'
@@ -101,6 +101,7 @@ export interface AskContext {
   tidy: TidyOverview | null
   twitch?: TwitchOverview | null
   goals?: Goal[]
+  reminders?: Reminders | null
   /** Couleurs, menu et vue d'ensemble en ce moment */
   look?: Look
   /** L'heure qu'il est, pour les essais */

@@ -14,7 +14,7 @@ import { cancel, consent, consult, follow, draft as keepDraft, isBusy, perform, 
 import { Lookout, type Mood } from './Lookout'
 import { Reader } from './Reader'
 
-const examples = ['Prépare mon live avec mes scènes favorites', 'Il me reste combien de place ?', 'Mets un fond bleu et violet', 'Range tout', 'Mon PC va bien ?', 'C’est quoi, les FPS ?']
+const examples = ['Prépare mon live avec mes scènes favorites', 'Il me reste combien de place ?', 'Mets un fond bleu et violet', 'Range tout', 'Rappelle-moi de lancer le live à 20 h', 'Mon PC va bien ?', 'C’est quoi, les FPS ?']
 
 function greeting() {
   const hour = new Date().getHours()

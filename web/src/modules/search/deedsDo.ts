@@ -1,5 +1,5 @@
 // Faire ce que deeds.ts a compris, et le raconter en phrases simples.
-import { addGoal, addStreamPlan, captureScreen, captureZone, createBackup, deleteBackup, deleteStreamIdea, deleteStreamPlan, downloadVod, getAlertSettings, isLive, readNow, refreshDeals, requestElevation, reloadWhenAgentIsBack, runAction, runShortcut, saveAlertSettings, saveMode, savePanel, saveShortcuts, send, sendObs, setAutostart, setGoalDone, setStreamIdeaStatus, testAlert, testPhone, undoSort, applyUpdate, checkUpdateNow, readObs } from '../../core/api'
+import { addGoal, addReminder, addStreamPlan, captureScreen, captureZone, createBackup, deleteBackup, deleteStreamIdea, deleteStreamPlan, downloadVod, getAlertSettings, isLive, readNow, refreshDeals, requestElevation, reloadWhenAgentIsBack, runAction, runShortcut, saveAlertSettings, saveMode, savePanel, saveShortcuts, send, sendObs, setAutostart, setGoalDone, setStreamIdeaStatus, testAlert, testPhone, undoSort, applyUpdate, checkUpdateNow, readObs, readReminders, removeReminder } from '../../core/api'
 import { agree } from '../../core/format'
 import { goTo } from '../../core/goto'
 import { demoShortcuts } from '../../core/mockShortcuts'
@@ -7,6 +7,7 @@ import type { BriefOverview, EditorOverview, ModesOverview, ShortcutsOverview, S
 import { editMenu } from '../../components/menuEditing'
 import { catalog, loadBoard, postBoard, toggleWidget, type WidgetId } from '../overview/layout'
 import { LINKS_KEY, LINKS_MAX, NOTE_KEY, NOTE_MAX, parseLinks, siteName } from '../overview/siteLinks'
+import { dayText, repeatText } from '../reminders/when'
 import { showGuide } from '../setup/guide'
 import { setMini } from '../stream/mini'
 import { shortcutFor, type Deed } from './deeds'
@@ -31,7 +32,7 @@ function showBlock(id: WidgetId): string[] {
 }
 
 /** Ce qui se fait dans la page elle-même : pareil en démo que dans l'appli. */
-export const inPage: Deed['do'][] = ['go', 'tour', 'edit-menu', 'memo', 'memo-read', 'memo-clear', 'link-add', 'link-remove', 'mini']
+export const inPage: Deed['do'][] = ['go', 'tour', 'edit-menu', 'memo', 'memo-read', 'memo-clear', 'link-add', 'link-remove', 'mini', 'remind', 'remind-list', 'remind-remove', 'remind-clear']
 /** Ce que la démo sait montrer, sans rien changer sur le PC */
 export const pretend: Deed['do'][] = ['record', 'replay', 'obs-window', 'transition', 'obs-volume', 'scene-new', 'scene-delete', 'item-show', 'item-new', 'panel-set', 'key']
 
@@ -189,6 +190,22 @@ export async function perform(d: Deed): Promise<Outcome> {
       if (!vod) return sorry('Je ne trouve pas de rediffusion sur ta chaîne.')
       await downloadVod(vod.id, vod.title)
       return { ...done(`« ${vod.title} » se télécharge.`), next }
+    }
+    case 'remind': case 'remind-list': case 'remind-remove': case 'remind-clear': {
+      const next: Outcome['next'] = { label: 'Voir mes rappels', route: 'settings', anchors: ['reminders'] }
+      const now = new Date()
+      if (d.do === 'remind') {
+        await addReminder(d.text, d.at, d.repeat)
+        return { ...done(`C’est noté. Je te préviens ${d.repeat ? repeatText(d.repeat, d.at) : dayText(d.at, now)}.`, ...(d.repeat ? [`Le premier : ${dayText(d.at, now)}.`] : [])), next }
+      }
+      if (d.do === 'remind-remove') { await removeReminder(d.id); return done(`Le rappel « ${d.text} » est supprimé.`) }
+      const { reminders, rung } = await readReminders()
+      if (d.do === 'remind-clear') {
+        for (const r of [...reminders, ...rung]) await removeReminder(r.id)
+        return done('Tu n’as plus de rappel.')
+      }
+      if (!reminders.length) return { ...done('Tu n’as pas de rappel. Dis-moi par exemple : « rappelle-moi de lancer le live à 20 h ».') }
+      return { ...done(...reminders.slice(0, 8).map((r) => `${r.text} : ${[dayText(new Date(r.at), now), repeatText(r.repeat, new Date(r.at))].filter(Boolean).join(', ')}.`)), next }
     }
     case 'memo': {
       const before = read(NOTE_KEY) ?? ''

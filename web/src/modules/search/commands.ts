@@ -6,7 +6,7 @@
 import type { Route } from '../../App'
 import type { Prefs } from '../../core/prefs'
 
-export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt' | 'wrench' | 'help' | 'lookout'
+export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt' | 'wrench' | 'help' | 'lookout' | 'bell'
 export type ActionName = 'theme' | 'text' | 'text-small' | 'menu' | 'motion' | 'ascii' | 'hints' | 'edit-menu' | 'tour'
 
 export interface Command {
@@ -44,8 +44,8 @@ const places: Command[] = [
   // Vue d'ensemble
   { id: 'customize', title: 'Choisir ce que j’affiche à l’accueil', sub: 'Vue d’ensemble', words: 'personnaliser widgets cartes blocs deplacer glisser ranger ordre masquer ajouter agrandir reduire taille couleur renommer colonnes espace horloge heure', icon: 'grid', route: 'overview', anchors: ['customize'] },
   { id: 'note', title: 'Noter quelque chose', sub: 'Vue d’ensemble', words: 'note pense bete memo liste courses', icon: 'grid', route: 'overview', anchors: ['note', 'customize'] },
-  { id: 'reminders', title: 'Voir ou ajouter un rappel', sub: 'Réglages', words: 'rappel rappels rappeler prevenir heure alarme minuteur reveil notification windows jeu oublier', icon: 'gear', route: 'settings', anchors: ['reminders'] },
-  { id: 'popups', title: 'Régler les petites notifications de Hune', sub: 'Réglages', words: 'pop up popup popups notification notifications coin activer desactiver couper bulle message', icon: 'gear', route: 'settings', anchors: ['popups'] },
+  { id: 'reminders', title: 'Voir ou ajouter un rappel', sub: 'Réglages', words: 'rappel rappels rappeler prevenir heure alarme minuteur reveil notification windows jeu oublier', icon: 'bell', route: 'settings', anchors: ['reminders'] },
+  { id: 'popups', title: 'Régler les petites notifications de Hune', sub: 'Réglages', words: 'pop up popup popups notification notifications coin activer desactiver couper bulle message', icon: 'bell', route: 'settings', anchors: ['popups'] },
   { id: 'links', title: 'Ouvrir mes sites préférés', sub: 'Vue d’ensemble', words: 'liens favoris sites raccourcis internet adresse ajouter', icon: 'grid', route: 'overview', anchors: ['links', 'customize'] },
   { id: 'brief', title: 'Lire mon brief du matin', sub: 'Vue d’ensemble', words: 'resume journee jour actualiser nouvelles', icon: 'grid', route: 'overview', anchors: ['brief'] },
   { id: 'brief-setup', title: 'Changer l’heure du brief du matin', sub: 'Vue d’ensemble', words: 'regler reglages horaire discord', icon: 'grid', route: 'overview', anchors: ['brief-setup', 'brief'] },

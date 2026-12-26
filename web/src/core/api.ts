@@ -714,6 +714,7 @@ async function changeReminders(method: 'POST' | 'DELETE', path: string, body?: u
   await send(method, `/api/reminders${path}`, body)
   window.dispatchEvent(new Event(REMINDERS))
 }
+export const readReminders = async (): Promise<Reminders> => (isLive ? readNow<Reminders>('/api/reminders') : demoReminders.state)
 /** Crée un rappel : Hune prévient à l'heure, même page fermée. */
 export const addReminder = async (text: string, at: Date, repeat: Reminder['repeat'] = '') => (isLive ? changeReminders('POST', '', { text, at: at.toISOString(), repeat }) : demoReminders.add(text, at, repeat))
 /** Supprime un rappel à venir, ou range celui qui a sonné (« C'est fait ») */
