@@ -30,6 +30,11 @@ const list = [
     say: 'Fais mon planning de la soirée',
   },
   {
+    ...page, id: 'ask-remind', title: 'N’oublie plus rien',
+    text: 'Dis quoi et quand. Hune te prévient à l’heure, même en plein jeu. Laisse-le juste ouvert près de l’horloge.',
+    say: 'Rappelle-moi de lancer le live à 20 h',
+  },
+  {
     ...page, id: 'ask-live', title: 'Prépare ton live',
     text: 'Titre, jeu, scène, applis à fermer : tout est sur une carte. Tu passes en direct quand tu veux.',
     say: 'Prépare mon live sur Elden Ring avec le titre On finit Malenia',

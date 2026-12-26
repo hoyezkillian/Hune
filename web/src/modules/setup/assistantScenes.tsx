@@ -1,7 +1,7 @@
 // Les petites scènes de la visite de l'Assistant : à gauche la hune, en haut la demande, dessous ce
 // qu'elle fait. Mêmes règles que `scenes.tsx` (SVG 300 × 116, une image par instant).
 import type { AssistantStopId } from './assistantTour'
-import { Asked, Box, Check, Glass, Hune, Play, Win } from './sceneParts'
+import { Asked, Bell, Box, Check, Glass, Hune, Pad, Play, Win } from './sceneParts'
 import type { Scene } from './scenes'
 import { at, seen } from './sceneStyle'
 
@@ -65,6 +65,24 @@ export const assistantScenes: Record<AssistantStopId, Scene> = {
             <text className={i === 0 ? 's-on-text' : ''} x={56} y={14}>{i === 0 ? 'Mon jeu' : i === 1 ? 'Pause' : 'Un film'}</text>
           </g>
         ))}
+      </>
+    ),
+  },
+  'ask-remind': {
+    steps: 5,
+    draw: (s) => (
+      <>
+        <Asked s={s} happy={s >= 4} w={134}>Rappelle-moi à 20 h</Asked>
+        <g style={{ ...at(92, 42), ...seen(s >= 1), transitionDelay: s === 1 ? '.35s' : '0s' }}>
+          <Box x={0} y={0} w={196} h={64} r={8} />
+          <g style={{ ...at(18, 20), ...seen(s < 4, .35) }}><Pad /></g>
+          <text className="s-mid" x={171} y={16}>{s >= 3 ? '20:00' : s === 2 ? '19:59' : '18:30'}</text>
+        </g>
+        <g style={{ ...at(168, s >= 4 ? 66 : 80), ...seen(s >= 4) }}>
+          <Box x={0} y={0} w={114} h={34} r={7} c="s-on" />
+          <g style={at(10, 9)}><Bell /></g>
+          <text className="s-on-text" x={32} y={21}>Lancer le live</text>
+        </g>
       </>
     ),
   },

@@ -1,8 +1,9 @@
 // Le planning de la soirée, à corriger avant de dire oui : une ligne par moment, son heure, une croix.
 import { useEffect, useState } from 'react'
 import { IconPlus } from '../../components/icons'
+import { useNow } from '../../components/useNow'
 import type { EveningJob } from './asks'
-import { inOrder } from './evening'
+import { inOrder, momentOf } from './evening'
 import './evening.css'
 
 let last = 0
@@ -10,8 +11,11 @@ const row = (at: string, text: string) => ({ id: ++last, at, text })
 
 export function EveningPlan({ job, busy, onChange }: { job: EveningJob; busy: boolean; onChange: (job: EveningJob, ready: boolean) => void }) {
   const [rows, setRows] = useState(() => job.steps.map((s) => row(s.at, s.text)))
+  const [remind, setRemind] = useState(false)
   const steps = inOrder(rows.map(({ at, text }) => ({ at, text })))
-  useEffect(() => onChange({ ...job, steps }, steps.length > 0))
+  const now = useNow(30_000)
+  const ahead = steps.some((s) => +momentOf(job.day, s.at) > +now)
+  useEffect(() => onChange({ ...job, steps, remind: remind && ahead }, steps.length > 0))
   const edit = (id: number, patch: { at?: string; text?: string }) => setRows((l) => l.map((r) => (r.id === id ? { ...r, ...patch } : r)))
 
   return (
@@ -27,6 +31,7 @@ export function EveningPlan({ job, busy, onChange }: { job: EveningJob; busy: bo
         ))}
       </ul>
       <button type="button" className="button button-sm" onClick={() => setRows((l) => [...l, row(l.at(-1)?.at ?? '20:00', '')])}><IconPlus />Ajouter</button>
+      {ahead && <label className="check small"><input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} /> Me prévenir à chaque étape</label>}
       <p className="muted small">Change ce que tu veux. Je le garde dans ton pense-bête, sur la vue d’ensemble.</p>
     </fieldset>
   )

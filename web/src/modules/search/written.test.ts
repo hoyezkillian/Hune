@@ -6,7 +6,7 @@ import { twitchOverview } from '../../core/mockTwitch'
 import { understand, type AskContext } from './asks'
 import { chain } from './chain'
 import { toFrench, understandEnglish } from './english'
-import { writeEvening } from './evening'
+import { momentOf, writeEvening, writtenSteps } from './evening'
 
 const ctx: AskContext = {
   modes: modesOverview, choices: modeChoices, obs: null, live: null, backups: [], games: gamingOverview.library, now: null, panel: true, tidy: demoTidy.state,
@@ -100,6 +100,12 @@ describe('le planning de la soirée', () => {
   })
   it.each(['ne fais pas mon planning de la soirée', 'lance le mode soirée', 'prévois un live ce soir à 21h', 'comment organiser ma soirée ?', 'montre mon planning'])('rien : %s', (q) => expect(steps(q)).toBeNull())
   it('remplace celui du même soir, sans toucher au reste', () => {
+    const day = new Date(2026, 11, 26)
+    expect(momentOf(day, '21:00')).toEqual(new Date(2026, 11, 26, 21))
+    expect(momentOf(day, '00:30')).toEqual(new Date(2026, 11, 27, 0, 30))
+    const plan = [{ at: '20:00', text: 'Jeu' }, { at: '00:30', text: 'Dodo' }]
+    expect(writtenSteps(writeEvening('Acheter du pain', 'Soirée du samedi', plan), 'Soirée du samedi')).toEqual(plan)
+    expect(writtenSteps('Acheter du pain', 'Soirée du samedi')).toEqual([])
     const one = writeEvening('Acheter du pain', 'Soirée du samedi', [{ at: '20:00', text: 'Jeu' }])
     expect(one).toBe('Acheter du pain\n\nSoirée du samedi\n20:00  Jeu')
     expect(writeEvening(`${one}\n\nAppeler Léa`, 'Soirée du samedi', [{ at: '00:30', text: 'Dodo' }, { at: '21:00', text: 'Film' }])).toBe('Acheter du pain\n\nSoirée du samedi\n21:00  Film\n00:30  Dodo\n\nAppeler Léa')

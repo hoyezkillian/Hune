@@ -39,6 +39,7 @@ export const Button = ({ x, y, w, children, pressed }: { x: number; y: number; w
     <g style={seen(!pressed, .7)}><text className="s-mid s-on-text" x={w / 2} y={16}>{children}</text></g>
   </g>
 )
+export const Bell = () => <path className="s-line" style={{ stroke: 'var(--panel-2)' }} d="M1 12H14C12 10 12 8 12 6C12 -1 3 -1 3 6C3 8 3 10 1 12ZM6 15H9" />
 /** La hune de l'Assistant, avec ses yeux ; elle sourit une fois la demande faite */
 export const Hune = ({ happy }: { happy: boolean }) => (
   <>

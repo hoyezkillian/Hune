@@ -50,7 +50,7 @@ export type Job =
   | { kind: 'deed'; deed: Deed }
 
 /** Le planning d'un soir (evening.ts) ; la carte rend `steps` corrigées. */
-export interface EveningJob { kind: 'evening'; date: string; steps: Step[] }
+export interface EveningJob { kind: 'evening'; date: string; /** Le soir en question, à minuit */ day: Date; steps: Step[]; /** Un rappel à chaque étape */ remind?: boolean }
 
 /** Un live à préparer. La carte (stream/LivePlan.tsx) montre `details`, à corriger, et rend `plan`. */
 export interface LiveJob {

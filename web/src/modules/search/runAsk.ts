@@ -1,15 +1,15 @@
 // Faire ce que l'utilisateur a choisi dans Ctrl+K (voir asks.ts), et le raconter en phrases simples.
-import { addStreamIdea, checkUpdateNow, closePanel, emptyRecycleBin, generateTutorial, isLive, launchObs, openPanel, openRecycleBin, openSearch, openWindowsSettings, readTemps, readObs, reopenStash, restartComputer, runBackup, runMode, runOnce, saveDescription, searchTutorials, send, sendObs, setSound, shutdownComputer, tidyUp } from '../../core/api'
+import { addReminder, addStreamIdea, checkUpdateNow, closePanel, emptyRecycleBin, generateTutorial, isLive, launchObs, openPanel, openRecycleBin, openSearch, openWindowsSettings, readTemps, readObs, readReminders, removeReminder, reopenStash, restartComputer, runBackup, runMode, runOnce, saveDescription, searchTutorials, send, sendObs, setSound, shutdownComputer, tidyUp } from '../../core/api'
 import type { Route } from '../../App'
 import { setLanguage } from '../../core/language'
 import type { ModeItem, ModeProgram, ModeResult } from '../../core/types'
 import { demoResults, summary } from '../modes/modes'
 import { reopenSummary, tidySummary } from '../tidy/tidy'
-import type { Ask, Job, LivePlan } from './asks'
+import type { Ask, EveningJob, Job, LivePlan } from './asks'
 import { askResearch } from '../gaming/research'
 import { NOTE_KEY, NOTE_MAX } from '../overview/siteLinks'
 import { inPage, keep as keepNote, perform as doDeed, pretend, read as readNote, showBlock } from './deedsDo'
-import { writeEvening } from './evening'
+import { momentOf, writeEvening, writtenSteps } from './evening'
 import { changeLook, undoLook } from './looksDo'
 
 export interface Outcome {
@@ -173,10 +173,13 @@ async function perform(job: Exclude<Job, { kind: 'show' | 'chain' }>): Promise<O
     }
     case 'tuto': return makeTuto(job)
     case 'evening': {
-      const text = writeEvening(readNote(NOTE_KEY) ?? '', `Soirée du ${job.date}`, job.steps)
+      const before = readNote(NOTE_KEY) ?? ''
+      const heading = `Soirée du ${job.date}`
+      const text = writeEvening(before, heading, job.steps)
       if (text.length > NOTE_MAX) return { ok: false, lines: ['Ton pense-bête est plein. Fais un peu de tri, puis réessaie.'] }
       keepNote(NOTE_KEY, text)
-      return { ...done('Ta soirée est prête.'), lines: ['Ta soirée est prête.', ...showBlock('note')], next: { label: 'Voir mon planning', route: 'overview', anchors: ['note'] } }
+      const lines = ['Ta soirée est prête.', ...await eveningReminders(job, writtenSteps(before, heading)), ...showBlock('note')]
+      return { ok: true, lines, next: { label: 'Voir mon planning', route: 'overview', anchors: ['note'] } }
     }
     case 'deed': return doDeed(job.deed)
   }
@@ -194,6 +197,21 @@ export async function runAsk(job: Exclude<Job, { kind: 'show' }>): Promise<Outco
   if (harmless) return out
   if (!isLive) out.lines.push('Démo : rien n’a bougé sur ton PC.')
   return out
+}
+
+/** Un rappel par étape à venir. Ceux de l'ancien planning du même soir partent, sinon Hune préviendrait aux mauvaises heures. */
+async function eveningReminders({ day, steps, remind }: EveningJob, old: EveningJob['steps']): Promise<string[]> {
+  if (!remind && !old.length) return []
+  try {
+    const { reminders } = await readReminders()
+    for (const r of reminders) if (!r.repeat && old.some((s) => s.text === r.text && +momentOf(day, s.at) === Date.parse(r.at))) await removeReminder(r.id)
+    if (!remind) return []
+    const ahead = steps.filter((s) => +momentOf(day, s.at) > Date.now())
+    for (const s of ahead) await addReminder(s.text.trim(), momentOf(day, s.at))
+    return ahead.length ? ['Je te préviens à chaque étape.'] : []
+  } catch (e) {
+    return [`Je n’ai pas pu créer tous les rappels. ${e instanceof TypeError ? 'Hune ne répond pas.' : (e as Error).message}`]
+  }
 }
 
 /** L'une après l'autre : une étape ratée n'empêche pas les suivantes. */

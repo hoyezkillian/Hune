@@ -109,10 +109,20 @@ export function readEvening(raw: string, ctx: AskContext): Understood | null {
   }
   const title = date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   return { asks: [{
-    id: 'ask-evening', title: day ? 'Ton planning de demain soir' : 'Ton planning de la soirée', sub: steps.map((s) => s.text).slice(0, 3).join(' · '), icon: 'grid', job: { kind: 'evening', date: title, steps },
+    id: 'ask-evening', title: day ? 'Ton planning de demain soir' : 'Ton planning de la soirée', sub: steps.map((s) => s.text).slice(0, 3).join(' · '), icon: 'grid', job: { kind: 'evening', date: title, day: date, steps },
     confirm: { steps: [], close: [], button: 'Garder ce planning' },
   }] }
 }
+
+/** L'heure exacte d'une étape : 00:30 tombe le lendemain. */
+export function momentOf(day: Date, at: string): Date {
+  const minutes = minutesOf(at)
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(minutes / 60), minutes % 60)
+}
+
+/** Les étapes déjà écrites dans le pense-bête pour ce soir-là */
+export const writtenSteps = (note: string, heading: string): Step[] =>
+  (note.split(/\n{2,}/).find((p) => p.split('\n')[0] === heading) ?? '').split('\n').slice(1).map((l) => ({ at: l.slice(0, 5), text: l.slice(7) }))
 
 /** Le pense-bête avec ce planning ; celui du même soir est remplacé. */
 export function writeEvening(note: string, heading: string, steps: Step[]): string {
