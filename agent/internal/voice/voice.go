@@ -465,7 +465,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		ov := Overview{State: m.stateLocked(), Settings: m.s, Devices: []string{}}
 		m.mu.Unlock()
 		if ov.State.Available {
-			ov.Devices = append(ov.Devices, listMics()...)
+			ov.Devices = append(ov.Devices, mics.Last()...)
 		}
 		httpx.JSON(w, ov)
 	})
