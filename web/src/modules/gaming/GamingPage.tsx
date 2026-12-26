@@ -78,7 +78,7 @@ export function GamingPage() {
       />
       <AgentError error={error} />
       {gm.error && <p className="notice accent-text-warn small">{gm.error}</p>}
-      {isLive && !gm.steam.found && gm.steam.source === 'local' && !gm.settings.steamKey && (
+      {isLive && gm.updatedAt && !gm.steam.found && gm.steam.source === 'local' && !gm.settings.steamKey && (
         <p className="notice small">Steam est introuvable sur ce PC. Ouvre « Réglages » pour relier ton compte.</p>
       )}
       {showSettings && <div className="stack mb"><GamingSettingsCard s={gm.settings} onSaved={() => { reload(); setTimeout(reload, 2000) }} /><AISettingsCard s={gm.settings} onSaved={reload} /></div>}
@@ -112,7 +112,7 @@ export function GamingPage() {
 
               <div className="grid-gaming mt">
                 <Card anchor="library" title="Bibliothèque" flush action={<input className="input input-sm" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filtrer…" aria-label="Filtrer les jeux" />}>
-                  {library.length === 0 ? <p className="empty muted">Aucun jeu trouvé.</p> : (
+                  {library.length === 0 ? <p className="empty muted">{gm.updatedAt ? 'Aucun jeu trouvé.' : 'Hune cherche tes jeux…'}</p> : (
                     <>
                       <ul className="items game-list">
                         {shown.map((g) => (

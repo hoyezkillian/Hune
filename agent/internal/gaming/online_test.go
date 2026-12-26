@@ -107,6 +107,7 @@ func TestOpenRouterTriesOtherModelsAndWaits(t *testing.T) {
 	onlineAIs["openrouter"] = local
 
 	m, _ := New(filepath.Join(t.TempDir(), "gaming.json"), filepath.Join(t.TempDir(), "gaming.db"))
+	t.Cleanup(func() { _ = m.store.Close() }) // Windows n'efface pas un fichier ouvert
 	mux := http.NewServeMux()
 	m.Routes(func(p string, h http.HandlerFunc) { mux.HandleFunc(p, h) })
 	do := func(method, path, body string) *httptest.ResponseRecorder {
@@ -166,6 +167,7 @@ func TestParseClaudeCode(t *testing.T) {
 func TestClaudeCodeIsOffByDefault(t *testing.T) {
 	t.Setenv("HUNE_CLAUDE_CODE", "")
 	m, _ := New(filepath.Join(t.TempDir(), "gaming.json"), filepath.Join(t.TempDir(), "gaming.db"))
+	t.Cleanup(func() { _ = m.store.Close() }) // Windows n'efface pas un fichier ouvert
 	mux := http.NewServeMux()
 	m.Routes(func(p string, h http.HandlerFunc) { mux.HandleFunc(p, h) })
 	rec := httptest.NewRecorder()

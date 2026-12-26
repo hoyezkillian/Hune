@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/hoyezkillian/hune/agent/internal/env"
+	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -73,16 +74,26 @@ type ollama struct {
 	mu      sync.Mutex
 	st      OllamaStatus
 	checked time.Time
+	asking  bool // une relecture de fond est en cours (Last)
 }
 
 func newOllama() *ollama {
-	return &ollama{base: OllamaURL(), http: &http.Client{Timeout: 2 * time.Second}, st: OllamaStatus{Models: []string{}}}
+	return &ollama{base: OllamaURL(), http: &http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{
+		// Sous Windows, une porte fermée sur ce PC met 2 s à le dire (l'appel est refait plusieurs fois).
+		// Ouverte, elle répond tout de suite : inutile d'attendre plus.
+		DialContext: (&net.Dialer{Timeout: time.Second}).DialContext,
+	}}, st: OllamaStatus{Models: []string{}}}
 }
 
-// Status relit Ollama au plus toutes les 15 s (la page et le brief l'appellent souvent).
+// Status relit Ollama au plus toutes les 15 s (la page et le brief l'appellent souvent), et plus vite
+// s'il était éteint : la personne vient peut-être de l'installer.
 func (o *ollama) Status(ctx context.Context) OllamaStatus {
 	o.mu.Lock()
-	fresh := time.Since(o.checked) < 15*time.Second
+	keep := 15 * time.Second
+	if !o.st.Running {
+		keep = 3 * time.Second
+	}
+	fresh := time.Since(o.checked) < keep
 	st := o.st
 	o.mu.Unlock()
 	if fresh {
@@ -97,6 +108,23 @@ func (o *ollama) Status(ctx context.Context) OllamaStatus {
 	o.st.Running = err == nil
 	o.st.Models = models
 	o.st.Model = PickModel(models)
+	return o.st
+}
+
+// Last donne le dernier état connu sans jamais attendre Ollama, et le relit derrière s'il a vieilli :
+// pour l'affichage d'une page. Pour se servir de l'IA, passer par Status.
+func (o *ollama) Last() OllamaStatus {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if !o.asking && time.Since(o.checked) >= 15*time.Second {
+		o.asking = true
+		go func() {
+			o.Status(context.Background())
+			o.mu.Lock()
+			o.asking = false
+			o.mu.Unlock()
+		}()
+	}
 	return o.st
 }
 
@@ -197,7 +225,10 @@ func (m *Module) effectiveAI(ctx context.Context) AISettings {
 	if a.Kind != "" {
 		return a
 	}
-	st := m.ollama.Status(ctx)
+	return m.autoAI(a, m.ollama.Status(ctx))
+}
+
+func (m *Module) autoAI(a AISettings, st OllamaStatus) AISettings {
 	if st.Running && st.Model != "" {
 		return AISettings{Kind: "openai", BaseURL: m.ollama.base + "/v1", Model: st.Model}
 	}
