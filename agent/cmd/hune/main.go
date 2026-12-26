@@ -59,6 +59,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/autostart"
 	"github.com/hoyezkillian/hune/agent/internal/brief"
 	"github.com/hoyezkillian/hune/agent/internal/care"
+	"github.com/hoyezkillian/hune/agent/internal/challenge"
 	"github.com/hoyezkillian/hune/agent/internal/clips"
 	"github.com/hoyezkillian/hune/agent/internal/console"
 	"github.com/hoyezkillian/hune/agent/internal/editor"
@@ -328,7 +329,9 @@ func main() {
 	go briefMod.Run(ctx)
 
 	// Mode Live : préparation, OBS, annonce Discord, suivi et rapport après chaque live.
-	liveMod := live.New(filepath.Join(dataDir, "live.json"), liveDeps(collector, sec, homeMod, twitchMod, gamingMod))
+	challengeMod := challenge.New(filepath.Join(dataDir, "challenge.json"), twitchMod.ChatKey()) // le défi montré aux viewers
+	liveMod := live.New(filepath.Join(dataDir, "live.json"), liveDeps(collector, sec, homeMod, twitchMod, gamingMod, challengeMod))
+	liveMod.ServeChallenge(localURL(addr) + "/challenge-obs?k=" + twitchMod.ChatKey())
 	liveMod.ServeChat(localURL(addr) + "/chat-obs?k=" + twitchMod.ChatKey())
 
 	// Modes en un clic : Jeu, Travail, Soirée (ouvrir et fermer des applis).
@@ -370,7 +373,7 @@ func main() {
 
 	// Raccourcis clavier et Stream Deck : les actions viennent du Mode Live, des modes et des outils.
 	shortcutsMod := shortcuts.New(filepath.Join(dataDir, "shortcuts.json"), filepath.Join(dataDir, "deck.json"), localURL(addr),
-		voiceShortcuts{voiceMod}, panelShortcuts{panelMod}, liveShortcuts{liveMod}, modeShortcuts{modesMod}, toolShortcuts{toolboxMod})
+		voiceShortcuts{voiceMod}, panelShortcuts{panelMod}, liveShortcuts{liveMod}, challengeShortcuts{challengeMod}, modeShortcuts{modesMod}, toolShortcuts{toolboxMod})
 	liveMod.OnSceneRenamed = func(from, to string) { shortcutsMod.Rename("scene:"+from, "scene:"+to) }
 	modesMod.OnDone = countModes(savingsMod)
 	shortcutsMod.OnDone = countShortcuts(savingsMod)
@@ -472,7 +475,7 @@ func main() {
 			History:        hist,
 			Alerts:         notifier,
 			Server:         serverMod,
-			Modules:        []api.Module{i18n.Module{Dir: dataDir}, noticesMod, remindersMod, homeMod, serverMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, voiceMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, transferMod, autostart.New(startupVersion), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
+			Modules:        []api.Module{i18n.Module{Dir: dataDir}, noticesMod, remindersMod, homeMod, serverMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, challengeMod, modesMod, panelMod, voiceMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, transferMod, autostart.New(startupVersion), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
 			Watch:          savingsMod.Watch(savingsRules(func() bool { return twitchMod.LiveNow() != nil })),
 			Launch: func(mode string) error {
 				if mode == "show" {
@@ -504,6 +507,7 @@ func main() {
 	}
 	go func() {
 		<-ctx.Done()
+		challengeMod.Close()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		_ = srv.Shutdown(shutdownCtx)

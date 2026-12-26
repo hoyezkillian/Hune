@@ -75,13 +75,17 @@ func TestCropAndStretch(t *testing.T) {
 }
 
 func TestChatAddress(t *testing.T) {
-	want := ChatLook{ID: "abc", Background: "#ffffff", Opacity: 35, Size: 40, Fade: 30, Commands: true}
+	want := ChatLook{ID: "abc", Background: "#ffffff", Opacity: 35, Size: 40, Fade: 30, Commands: true, Bubbles: true, Names: "#c06a2b", Border: 8, Color: "#ffd400", Radius: 90, Top: true}
 	got, ok := readChat(want.url("http://127.0.0.1:8484/chat-obs?k=secret"))
 	if !ok || got != want {
 		t.Fatalf("%+v", got)
 	}
-	bare := ChatLook{ID: "x", Opacity: 0, Size: 28}
+	bare := ChatLook{ID: "x", Opacity: 0, Size: 28, Color: "#ffffff"}
 	if got, _ = readChat(bare.url("http://127.0.0.1:8485/chat-obs?k=autre")); got != bare {
+		t.Fatalf("%+v", got)
+	}
+	// Un chat posé par une version d'avant garde son allure.
+	if got, _ = readChat("http://127.0.0.1:8484/chat-obs?bg=0b0b0a&id=a&op=60&size=28&fade=0"); got.Radius != 50 || got.Color != "#ffffff" || got.Bubbles || !got.valid() {
 		t.Fatalf("%+v", got)
 	}
 	for _, u := range []string{"https://streamelements.com/chat-obs?size=28", "http://127.0.0.1:8484/", "::"} {

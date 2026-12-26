@@ -365,7 +365,7 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 				}
 				n.Chat = *in.Chat
 			}
-		case "screen", "game", "window", "webcam":
+		case "screen", "game", "window", "webcam", "challenge":
 		default:
 			httpx.Error(w, http.StatusBadRequest, "élément inconnu")
 			return

@@ -10,6 +10,7 @@ const names: Record<string, string> = {
   'modes.json': 'Modes Jeu, Travail et Soirée',
   'shortcuts.json': 'Raccourcis',
   'panel.json': 'Panneau en jeu',
+  'challenge.json': 'Défi affiché en live',
   'voice.json': 'Micro de l’Assistant',
   'tidy.json': 'Choix de « Tout ranger »',
   'editor.json': 'Dossiers de HUNE Editor',

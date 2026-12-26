@@ -40,6 +40,7 @@ var sources = []source{
 	{name: "modes.json", only: []string{"modes"}},
 	{name: "shortcuts.json"},
 	{name: "panel.json"},
+	{name: "challenge.json"},
 	{name: "voice.json", only: []string{"on", "sound"}}, // le micro lui-même est propre à ce PC
 	{name: "tidy.json", only: []string{"choices"}},
 	{name: "editor.json"},

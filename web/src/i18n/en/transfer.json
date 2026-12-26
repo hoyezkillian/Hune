@@ -39,5 +39,6 @@
   "Sauvegarde du dossier « {0} » : ce dossier n’existe pas sur ce PC.": "Backup of the folder “{0}”: this folder doesn’t exist on this PC.",
   "{0} : Hune n’a pas pu reprendre cette partie.": "{0}: Hune couldn’t restore this part.",
   "« {0} » est dans tes téléchargements. Copie-le sur une clé USB ou dans ton cloud : c’est lui qu’il faudra redonner à Hune.": "“{0}” is in your downloads. Copy it to a USB stick or your cloud: it’s the file you’ll give back to Hune.",
-  "Notifications Windows": "Windows notifications"
+  "Notifications Windows": "Windows notifications",
+  "Défi affiché en live": "Challenge shown on stream"
 }

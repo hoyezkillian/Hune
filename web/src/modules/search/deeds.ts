@@ -8,7 +8,7 @@
 //  - ce qui supprime, bloque ou envoie quelque chose ailleurs porte un `confirm` ;
 //  - ce qui affaiblirait la protection du PC (couper le pare-feu) n'est jamais proposé.
 import type { Route } from '../../App'
-import type { BackupInput, ModeId, ModeItem, ModeProgram, ObsKind, PanelChange, Reminder, ShortcutAction } from '../../core/types'
+import type { BackupInput, ChallengePress, ModeId, ModeItem, ModeProgram, ObsKind, PanelChange, Reminder, ShortcutAction } from '../../core/types'
 import { isIp } from '../actions/actions'
 import { modeInfo } from '../modes/modes'
 import { siteAddress, siteName } from '../overview/siteLinks'
@@ -31,6 +31,7 @@ export type Deed =
   | { do: 'transition'; name: string } | { do: 'obs-volume'; name: string; volume: number }
   | { do: 'scene-new'; template: string } | { do: 'scene-rename'; from: string; to: string } | { do: 'scene-delete'; name: string }
   | { do: 'item-show'; scene: string; id: number; name: string; visible: boolean } | { do: 'item-new'; scene: string; what: ObsKind; text?: string }
+  | { do: 'challenge'; what: ChallengePress; name?: string }
   | { do: 'discord-live'; which: 'announce' | 'recap'; on: boolean }
   | { do: 'plan'; start: Date; minutes: number; title: string; game: string } | { do: 'plan-remove'; id: string; title: string }
   | { do: 'idea-status'; id: string; title: string } | { do: 'idea-remove'; id: string; title: string }
@@ -341,7 +342,7 @@ const templates: [string, Set<string>, string][] = [
   ['pause', words('pause brb'), 'Pause'], ['end', words('fin end ending'), 'Fin'], ['soon', words('commence commencer attente debut starting soon intro'), 'Ça commence'],
   ['chat', words('discussion chat chatting'), 'Discussion'], ['screen', words('ecran screen desktop'), 'Écran + webcam'], ['game', words('jeu game gaming'), 'Jeu + webcam'], ['empty', words('vide empty blank'), 'Vide'],
 ]
-const itemKinds: [ObsKind, Set<string>][] = [['webcam', words('webcam camera cam')], ['chat', words('chat tchat')], ['text', words('texte text')], ['screen', words('ecran screen')], ['game', words('jeu game')], ['image', words('image logo')], ['window', words('fenetre window')]]
+const itemKinds: [ObsKind, Set<string>][] = [['webcam', words('webcam camera cam')], ['chat', words('chat tchat')], ['challenge', words('defi challenge')], ['text', words('texte text')], ['screen', words('ecran screen')], ['game', words('jeu game')], ['image', words('image logo')], ['window', words('fenetre window')]]
 
 const obsAsks: Reader = (raw, ctx) => {
   const { obs } = ctx
@@ -416,6 +417,16 @@ const obsAsks: Reader = (raw, ctx) => {
     }
   }
 
+  // Le défi montré aux viewers : « ajoute une mort », « boss battu : Malenia », « nouvelle tentative »
+  const toChallenge = String.raw`(?:\s+(?:à|au|dans|sur|to|in)\s+(?:mon|le|my|the)\s+(?:d[ée]fi|challenge))?`
+  const counted = new RegExp(String.raw`^(?:\+\s?1|ajoute|compte|add|count)\s+(?:une?\s+|a\s+|one\s+)?(mort|death|boss)${toChallenge}\s*[.!]?$`, 'i').exec(raw.trim())
+  const beaten = /^(?:boss battu|j[’']ai battu le boss|boss beaten|i beat the boss)\s*:?\s+(.{1,60}?)\s*[.!]?$/i.exec(raw.trim())
+  if (counted || beaten) {
+    const boss = !!beaten || counted?.[1].toLowerCase() === 'boss', name = beaten?.[1]
+    return twitch('challenge', boss ? (name ? `Compter « ${name} » dans ton défi` : 'Compter un boss de plus dans ton défi') : 'Compter une mort dans ton défi', 'Visible par tes viewers si ton défi est dans la scène', { do: 'challenge', what: boss ? 'boss' : 'death', ...(name && { name }) }, { replaces: ['obs-challenge'] })
+  }
+  if (new RegExp(String.raw`^(?:nouvelle tentative|new attempt)${toChallenge}\s*[.!]?$`, 'i').test(raw.trim())) return twitch('challenge', 'Commencer une nouvelle tentative', 'Dans ton défi', { do: 'challenge', what: 'attempt' }, { ...sure('Tous les compteurs repartent à zéro. Tes jeux et tes textes restent.', 'Recommencer'), replaces: ['obs-challenge'] })
+
   // Un élément de la scène affichée : « cache ma webcam », « ajoute le texte « À tout de suite » dans la scène Pause »
   const quote = /[«"“]\s*(.+?)\s*[»"”]/.exec(raw)?.[1]
   s = said(quote ? raw.replace(quote, ' ') : raw)
@@ -430,7 +441,7 @@ const obsAsks: Reader = (raw, ctx) => {
     const add = !!s.eat(words('ajoute ajouter add insere inserer')), hide = !add && !!s.eat(HIDE), show = !add && !hide && !!s.eat(SHOW)
     // Sans « scène », seule la webcam ne se confond avec rien.
     if (s.only() && (named || kind === 'webcam')) {
-      if (add && (kind !== 'text' || quote) && kind !== 'image') return twitch('item-new', `Ajouter ${kind === 'webcam' ? 'ta webcam' : kind === 'text' ? `le texte « ${quote} »` : kind === 'screen' ? 'ton écran' : kind === 'game' ? 'ton jeu' : kind === 'chat' ? 'ton chat' : 'une fenêtre'} à « ${scene} »`, 'Dans OBS', { do: 'item-new', scene, what: kind, ...(quote && { text: quote }) }, { replaces: ['obs-scenes'] })
+      if (add && (kind !== 'text' || quote) && kind !== 'image') return twitch('item-new', `Ajouter ${kind === 'webcam' ? 'ta webcam' : kind === 'text' ? `le texte « ${quote} »` : kind === 'screen' ? 'ton écran' : kind === 'game' ? 'ton jeu' : kind === 'chat' ? 'ton chat' : kind === 'challenge' ? 'ton défi' : 'une fenêtre'} à « ${scene} »`, 'Dans OBS', { do: 'item-new', scene, what: kind, ...(quote && { text: quote }) }, { replaces: ['obs-scenes'] })
       if ((hide || show) && items.length === 0) return note(`Je ne trouve pas ça dans la scène « ${scene} ».`)
       const item = items.find((i) => i.visible === hide)
       if ((hide || show) && !item) return note(hide ? 'C’est déjà caché.' : 'C’est déjà affiché.')

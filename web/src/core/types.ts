@@ -813,14 +813,26 @@ export interface CareDiagnosis { at: string; level: Status; headline: string; fi
 
 // ── Scènes OBS (agent/internal/live/scenes.go) ──
 export interface ObsRect { x: number; y: number; w: number; h: number }
-export type ObsKind = 'screen' | 'game' | 'window' | 'webcam' | 'chat' | 'text' | 'image' | 'web' | 'color' | 'media' | 'audio' | 'scene' | 'group' | 'other'
+export type ObsKind = 'screen' | 'game' | 'window' | 'webcam' | 'chat' | 'challenge' | 'text' | 'image' | 'web' | 'color' | 'media' | 'audio' | 'scene' | 'group' | 'other'
 /** Ce qui est coupé sur chaque bord, en fractions de l'image d'origine */
 export interface ObsCrop { l: number; t: number; r: number; b: number }
 /** Le chat Twitch posé dans une scène, vu par les viewers */
-export interface ObsChatLook { background: string; opacity: number; size: number; fade: number; commands: boolean }
+export interface ObsChatLook {
+  background: string; opacity: number; size: number; fade: number; commands: boolean
+  /** Une bulle par message ; names : couleur de l'étiquette du pseudo, vide = sans */
+  bubbles: boolean; names: string
+  /** Contour et coins, en % de la taille du texte */
+  border: number; color: string; radius: number
+  /** Les anciens messages s'effacent vers le haut */
+  top: boolean
+}
+/** Contour (en millièmes), coins et fondu (en %) mesurés sur le petit côté de l'image */
+export interface ObsDecor { border: number; color: string; radius: number; fade: number; opacity: number }
 export interface ObsItem {
   id: number; name: string; kind: ObsKind; visible: boolean; rect: ObsRect | null; ratio: number; shared: string[]
   crop: ObsCrop; stretched: boolean; chat: ObsChatLook | null
+  /** null si OBS ne peut pas habiller cet élément */
+  decor: ObsDecor | null
 }
 /** Une place, avec ce qui va avec : bords coupés, image étirée, taille du texte du chat */
 export interface ObsPlace { rect: ObsRect; crop?: ObsCrop; stretch?: boolean; chat?: ObsChatLook }
@@ -850,7 +862,22 @@ export interface ObsState {
 export interface ObsChoice { value: string | number; label: string; detail: string; current: boolean; screen: ObsRect | null }
 export interface ObsSource { kind: ObsKind | 'mic' | 'desktop' | ''; choices: ObsChoice[]; text: string; color: string; url: string }
 /** Ce qui change sur un élément d'une scène (absent = inchangé) */
-export interface ObsItemChange { visible?: boolean; rect?: ObsRect; move?: 1 | -1; choice?: string | number; text?: string; color?: string; url?: string; crop?: ObsCrop; stretch?: boolean; chat?: ObsChatLook }
+export interface ObsItemChange { visible?: boolean; rect?: ObsRect; move?: 1 | -1; choice?: string | number; text?: string; color?: string; url?: string; crop?: ObsCrop; stretch?: boolean; chat?: ObsChatLook; decor?: ObsDecor }
+
+// ── Défi montré aux viewers (agent/internal/challenge) ──
+
+export interface ChallengeGame { id: string; name: string; appId: number; image: string; done: number; total: number }
+export interface ChallengeLook { background: string; opacity: number; accent: string; serif: boolean; border: number; radius: number }
+export type ChallengePart = 'attempt' | 'last' | 'deaths' | 'clock' | 'games'
+export interface Challenge {
+  title: string; subtitle: string; rule: string
+  /** Ce qu'on compte ; vide = « boss » */
+  unit: string
+  games: ChallengeGame[]; current: string; last: string; attempt: number; deaths: number; hide: ChallengePart[]; look: ChallengeLook
+  elapsedMs: number; running: boolean
+}
+export type ChallengePatch = Partial<Pick<Challenge, 'title' | 'subtitle' | 'rule' | 'unit' | 'games' | 'current' | 'last' | 'hide' | 'look'>>
+export type ChallengePress = 'boss' | 'death' | 'attempt' | 'clock' | 'clock-reset'
 
 // ── Raccourcis clavier et Stream Deck ─────────────────────
 
@@ -915,7 +942,7 @@ export interface PanelSound {
 
 export interface PanelNow { stats: PanelStats; sound: PanelSound | null }
 
-export type ShortcutGroup = 'panel' | 'scene' | 'sound' | 'live' | 'mode' | 'tool'
+export type ShortcutGroup = 'panel' | 'scene' | 'sound' | 'live' | 'challenge' | 'mode' | 'tool'
 
 export interface ShortcutAction {
   id: string

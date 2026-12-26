@@ -339,5 +339,16 @@
   "Qwant",
   "Ecosia",
   "Reddit",
-  "stroke=\"#000\" stroke-width=\"{0}\" paint-order=\"stroke\""
+  "stroke=\"#000\" stroke-width=\"{0}\" paint-order=\"stroke\"",
+  "Immortal Run",
+  "Dark Souls",
+  "Dark Souls II",
+  "Dark Souls III",
+  "Messages",
+  "Total {0} : {1} / {2}",
+  "fill=\"none\" stroke=\"{0}\" stroke-width=\"{1}\"",
+  "stroke=\"{0}\" stroke-width=\"{1}\"",
+  "Georgia, serif",
+  "Inter, Segoe UI, sans-serif",
+  "fill=\"{0}\" fill-opacity=\"{1}\""
 ]

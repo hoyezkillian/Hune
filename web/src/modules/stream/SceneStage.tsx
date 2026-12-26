@@ -3,7 +3,7 @@
 import { useState, type PointerEvent } from 'react'
 import { isLive } from '../../core/api'
 import type { ObsItem, ObsPlace, ObsRect, ObsScene } from '../../core/types'
-import { cropSide, dragSide, kindLabels, moveRect, resizeRect, sides, type Corner, type Side, type SideMode } from './scenes'
+import { cropSide, dragSide, isPage, kindLabels, moveRect, resizeRect, sides, type Corner, type Side, type SideMode } from './scenes'
 import type { ObsVideo } from './useObsVideo'
 import { useLiveView, useShot } from './useShots'
 
@@ -56,7 +56,7 @@ export function SceneStage({ scene, ratio, streaming, video, selected, onSelect,
         return item.chat ? { rect, chat: { ...item.chat, size: Math.min(200, Math.max(8, Math.round((item.chat.size * rect.w) / r0.w))) } } : { rect }
       }
       const s = handle as Side, p = s === 'w' || s === 'e' ? px : py
-      if (item.chat) return { rect: dragSide(r0, s, p) }
+      if (isPage(item)) return { rect: dragSide(r0, s, p) }
       return side(item) === 'crop' ? cropSide(r0, item.crop, s, p) : { rect: dragSide(r0, s, p), stretch: true }
     }
     const move = (ev: globalThis.PointerEvent) => {

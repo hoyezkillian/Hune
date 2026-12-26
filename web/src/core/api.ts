@@ -24,6 +24,8 @@ import { demoPanel } from './mockPanel'
 import type { PanelChange, PanelNow, PanelOverview, VoiceOverview, VoiceSettings, VoiceState } from './types'
 import { demoVoice } from './mockVoice'
 import { modeChoices, modesOverview } from './mockModes'
+import { demoChallenge } from './mockChallenge'
+import type { Challenge, ChallengePatch, ChallengePress } from './types'
 import { demoReminders } from './mockReminders'
 import type { NoticeFeed, NoticeSettings, Reminder, Reminders } from './types'
 import { demoTidy } from './mockTidy'
@@ -575,6 +577,30 @@ export async function obsFrame(scene: string, width: number, signal: AbortSignal
 export const watchObsVideo = () => send<{ busy: boolean }>('POST', '/api/live/obs/video')
 /** De faux messages pendant 20 s, pour régler le chat des viewers avant que quelqu'un n'écrive */
 export const sampleObsChat = async () => { if (isLive) await send('POST', '/api/twitch/overlay/sample') }
+
+const CHALLENGE = 'hune-challenge'
+/** Le défi montré aux viewers */
+export function useChallenge(intervalMs = 5_000) {
+  const live = usePolled<Challenge>('/api/challenge', demoChallenge.state, intervalMs)
+  const demo = useSyncExternalStore(demoChallenge.subscribe, () => demoChallenge.state)
+  const { reload } = live
+  useEffect(() => {
+    window.addEventListener(CHALLENGE, reload)
+    return () => window.removeEventListener(CHALLENGE, reload)
+  })
+  return isLive ? live : { ...live, data: demo }
+}
+export async function setChallenge(patch: ChallengePatch) {
+  if (!isLive) return demoChallenge.set(patch)
+  await send('PUT', '/api/challenge', patch)
+  window.dispatchEvent(new Event(CHALLENGE))
+}
+/** Change un compteur : by = -1 pour corriger ; sans jeu, celui en cours */
+export async function pressChallenge(what: ChallengePress, more: { by?: number; game?: string; name?: string } = {}) {
+  if (!isLive) return demoChallenge.press(what, more)
+  await send('POST', '/api/challenge/press', { what, ...more })
+  window.dispatchEvent(new Event(CHALLENGE))
+}
 export const obsSource = async (name: string): Promise<ObsSource> =>
   isLive ? fetchJSON<ObsSource>(`/api/live/obs/source?name=${encodeURIComponent(name)}`) : demoSource(name)
 

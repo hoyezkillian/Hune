@@ -1,8 +1,8 @@
 // Petits calculs de la page Scènes OBS (testés dans scenes.test.ts).
-import type { ObsCrop, ObsItem, ObsKind, ObsPlace, ObsRect } from '../../core/types'
+import type { ObsCrop, ObsDecor, ObsItem, ObsKind, ObsPlace, ObsRect } from '../../core/types'
 
 export const kindLabels: Record<ObsKind, string> = {
-  screen: 'Écran', game: 'Jeu', window: 'Fenêtre', webcam: 'Webcam', chat: 'Chat', text: 'Texte', image: 'Image', web: 'Page web',
+  screen: 'Écran', game: 'Jeu', window: 'Fenêtre', webcam: 'Webcam', chat: 'Chat', challenge: 'Défi', text: 'Texte', image: 'Image', web: 'Page web',
   color: 'Fond', media: 'Vidéo', audio: 'Son', scene: 'Autre scène', group: 'Groupe', other: 'Élément',
 }
 
@@ -13,6 +13,7 @@ export const addHelp: Partial<Record<ObsKind, string>> = {
   window: 'un seul logiciel',
   webcam: 'ta caméra',
   chat: 'ton chat Twitch, visible par tes viewers',
+  challenge: 'ton défi : jeux, boss, morts, chrono',
   text: 'un message à l’écran',
   image: 'un logo ou un fond',
   web: 'alertes, widget Twitch',
@@ -64,6 +65,33 @@ export const chatPlaces: typeof places = [
   { id: 'ct', label: 'Bande en haut', rect: { x: M, y: 0.04, w: 1 - 2 * M, h: 0.2 } },
   { id: 'cb', label: 'Bande en bas', rect: { x: M, y: 0.76, w: 1 - 2 * M, h: 0.2 } },
 ]
+
+/** Le défi est plus large que haut */
+export const challengePlaces: typeof places = [
+  { id: 'dnw', label: 'En haut à gauche', rect: { x: M, y: 0.04, w: 0.4, h: 0.36 } },
+  { id: 'dne', label: 'En haut à droite', rect: { x: 0.58, y: 0.04, w: 0.4, h: 0.36 } },
+  { id: 'dsw', label: 'En bas à gauche', rect: { x: M, y: 0.6, w: 0.4, h: 0.36 } },
+  { id: 'dse', label: 'En bas à droite', rect: { x: 0.58, y: 0.6, w: 0.4, h: 0.36 } },
+  { id: 'dc', label: 'Au centre', rect: { x: 0.15, y: 0.18, w: 0.7, h: 0.64 } },
+]
+
+/** Une page dessinée par Hune : elle remplit son cadre, rien n'est coupé ni étiré. */
+export const isPage = (i: ObsItem) => i.kind === 'chat' || i.kind === 'challenge'
+
+export const noDecor: ObsDecor = { border: 0, color: '#ffffff', radius: 0, fade: 0, opacity: 100 }
+
+/** Le plus grand carré au milieu de ce qu'on voit, à la même hauteur : la base d'une webcam ronde. */
+export function squarePlace(i: ObsItem, canvas: number): ObsPlace | null {
+  const { rect: r, crop: c, ratio } = i
+  if (!r || !ratio) return null
+  const [cw, ch] = [1 - c.l - c.r, 1 - c.t - c.b]
+  const [lostW, lostH] = ratio > 1 ? [cw * (1 - 1 / ratio), 0] : [0, ch * (1 - ratio)]
+  const h = Math.min(r.h, r.w * canvas), w = h / canvas
+  return {
+    rect: { x: round(r.x + (r.w - w) / 2), y: round(r.y + (r.h - h) / 2), w: round(w), h: round(h) },
+    crop: { l: round(c.l + lostW / 2), t: round(c.t + lostH / 2), r: round(c.r + lostW / 2), b: round(c.b + lostH / 2) }, stretch: false,
+  }
+}
 
 export const noCrop: ObsCrop = { l: 0, t: 0, r: 0, b: 0 }
 

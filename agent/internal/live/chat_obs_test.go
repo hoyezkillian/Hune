@@ -92,7 +92,7 @@ func TestSidesWithRealOBS(t *testing.T) {
 	c, err := o.Add(ctx, scene, NewItem{Kind: "chat", Chat: defaultChat})
 	must(err)
 	at := Rect{0.02, 0.1, 0.3, 0.8}
-	look := ChatLook{Size: 40, Fade: 0}
+	look := ChatLook{Background: "#1d2f4a", Opacity: 80, Size: 40, Bubbles: true, Names: "#b4622d", Border: 6, Color: "#ffffff", Radius: 60}
 	must(o.Change(ctx, scene, c.ID, ItemChange{Rect: &at, Chat: &look}))
 	it := read(c.ID)
 	if look.ID = it.Chat.ID; it.Kind != "chat" || *it.Chat != look || !near(*it.Rect, at) {

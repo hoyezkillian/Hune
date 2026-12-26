@@ -8,6 +8,7 @@ const paths: Record<ObsKind, string> = {
   window: 'M3 5h18v14H3zM3 9h18M6 7h.01M9 7h.01',
   webcam: 'M12 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM8 21h8M12 17v4',
   chat: 'M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5',
+  challenge: 'M7 4h10v5a5 5 0 0 1-10 0zM7 5H4c0 3 1 5 3.5 5.5M17 5h3c0 3-1 5-3.5 5.5M12 14v6M8 20h8',
   text: 'M5 6V4h14v2M12 4v16M9 20h6',
   image: 'M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5M15.5 9h.01',
   web: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
