@@ -1,0 +1,94 @@
+[
+  {
+    "version": "v1.0.1",
+    "date": "2026-12-26",
+    "fr": [
+      "L’Assistant fait presque tout dans Hune, et prépare ton live à partir d’une seule phrase.",
+      "Réglages réunis sur une page en 9 sections, avec l’IA, tes comptes et le mode administrateur.",
+      "IA en ligne gratuite avec OpenRouter, et une clé vérifiée dès que tu l’enregistres.",
+      "Température du processeur affichée quand Windows la donne.",
+      "Ces nouveautés s’ouvrent d’un clic sur le numéro de version, en haut.",
+      "Corrections : sauvegardes, fausses alertes de sécurité, annonce de live en double, exports d’Editor."
+    ],
+    "en": [
+      "The Assistant does almost everything in Hune, and gets your stream ready from a single sentence.",
+      "Settings gathered on one page with 9 sections, including AI, your accounts and administrator mode.",
+      "Free online AI with OpenRouter, and your key is checked as soon as you save it.",
+      "Processor temperature shown when Windows gives it.",
+      "This list opens with a click on the version number, at the top.",
+      "Fixes: backups, false security alerts, double stream announcement, Editor exports."
+    ]
+  },
+  {
+    "version": "v1.0.0",
+    "date": "2026-12-25",
+    "fr": [
+      "Première grande version de Hune.",
+      "Assistant : demande-lui une action ou pose-lui une question sur ton PC. Il demande ton accord avant de fermer ou d’éteindre quoi que ce soit.",
+      "Nouvelle barre du haut, et vue d’ensemble où chaque bloc se règle : taille, couleur et contenu.",
+      "Ctrl+K comprend aussi les mises à jour, l’arrêt du PC, les imprimantes et la température.",
+      "Chaque page revue une par une, avec de nombreuses corrections."
+    ],
+    "en": [
+      "The first major version of Hune.",
+      "Assistant: ask it to do something, or ask a question about your PC. It checks with you before closing or shutting down anything.",
+      "New top bar, and an overview where you can set the size, color and content of every block.",
+      "Ctrl+K also understands updates, shutting down the PC, printers and temperature.",
+      "Every page reviewed one by one, with many fixes."
+    ]
+  },
+  {
+    "version": "v0.9.40",
+    "date": "2026-12-25",
+    "fr": [
+      "Visite guidée redessinée, avec des petites scènes animées.",
+      "Correction des cadres blancs vides pendant la visite."
+    ],
+    "en": [
+      "Guided tour redrawn, with small animated scenes.",
+      "Fixed the empty white frames during the tour."
+    ]
+  },
+  {
+    "version": "v0.9.38",
+    "date": "2026-12-25",
+    "fr": [
+      "Hune en français et en anglais.",
+      "Thèmes de couleur et menu à personnaliser.",
+      "Visite guidée au premier lancement, et réglages à emporter sur un autre PC."
+    ],
+    "en": [
+      "Hune in French and in English.",
+      "Color themes and a menu you can customize.",
+      "Guided tour on first launch, and settings you can take to another PC."
+    ]
+  },
+  {
+    "version": "v0.9.37",
+    "date": "2026-12-25",
+    "fr": [
+      "Tout ranger : applis et onglets mis de côté, puis rouverts.",
+      "Ctrl+K comprend des demandes comme « prépare mon live ».",
+      "Panneau par-dessus le jeu, page Outils et compteur « Tu as économisé »."
+    ],
+    "en": [
+      "Tidy up: apps and tabs set aside, then reopened.",
+      "Ctrl+K understands requests like “prepare my stream”.",
+      "Panel over your game, Tools page and “You saved” counter."
+    ]
+  },
+  {
+    "version": "v0.9.35",
+    "date": "2026-12-24",
+    "fr": [
+      "Aperçu OBS fluide et retour du live en petit sur toutes les pages.",
+      "Chat Twitch, et clips proposés après un live.",
+      "Démarrage avec Windows et alertes sur le téléphone, au choix."
+    ],
+    "en": [
+      "Smooth OBS preview, and your stream in a small window on every page.",
+      "Twitch chat, and clips suggested after a stream.",
+      "Start with Windows and phone alerts, both optional."
+    ]
+  }
+]

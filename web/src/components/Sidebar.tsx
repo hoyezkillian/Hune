@@ -7,6 +7,7 @@ import { usePrefs } from '../core/prefs'
 import { IconChevron, IconPencil } from './icons'
 import { MenuEdge, MenuEditor } from './MenuEditor'
 import { editMenu, useMenuEditing } from './menuEditing'
+import './topbar.css' // .top-link
 import './sidebar.css'
 
 function NavItem({ id, label, sub, icon, current }: { id: Route; label: string; sub: string; icon: ReactNode; current: Route }) {
@@ -130,7 +131,7 @@ export function Sidebar({ current }: { current: Route }) {
       )}
 
       {!editing && (
-        <button type="button" className="side-link" onClick={editMenu}><IconPencil /><span>Personnaliser le menu</span></button>
+        <button type="button" className="top-link side-edit" onClick={editMenu}><IconPencil /><span>Personnaliser le menu</span></button>
       )}
       {menu && <MenuEdge />}
       {tip && <span className="menu-tip" style={{ top: tip.top }} aria-hidden>{tip.text}</span>}
