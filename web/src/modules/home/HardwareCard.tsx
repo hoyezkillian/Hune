@@ -1,6 +1,6 @@
 // Fiche des composants de la machine, présentée comme une fiche technique.
 import { Card } from '../../components/ui'
-import { agree, formatGb, mark } from '../../core/format'
+import { agree, dec, formatGb, mark } from '../../core/format'
 import type { Hardware } from '../../core/types'
 
 const dash = (s: string | number | undefined) => (s === undefined || s === '' || s === 0 ? '—' : s)
@@ -42,7 +42,7 @@ export function HardwareCard({ hw }: { hw: Hardware | undefined }) {
     <Card anchor="hardware" title="Composants" action={<span className="mono muted">{hw.os.arch}</span>} className="mt">
       <div className="spec-grid">
         <ul className="spec">
-          <Row label="processeur" value={hw.cpu.model} sub={`${hw.cpu.cores} cœurs · ${hw.cpu.threads} threads${hw.cpu.baseMhz ? ` · ${(hw.cpu.baseMhz / 1000).toFixed(2)} GHz` : ''}`} />
+          <Row label="processeur" value={hw.cpu.model} sub={`${hw.cpu.cores} cœurs · ${hw.cpu.threads} threads${hw.cpu.baseMhz ? ` · ${dec(hw.cpu.baseMhz / 1000, 2)} GHz` : ''}`} />
           {hw.gpus.length === 0 ? <Row label="carte graphique" value="" /> : hw.gpus.map((g, i) => (
             <Row key={g.name + i} label={i === 0 ? 'carte graphique' : ''} value={g.name} sub={join(g.vramGb ? `${g.vramGb} Go de VRAM` : '', g.driverVersion ? `· pilote ${g.driverVersion}` : '')} />
           ))}

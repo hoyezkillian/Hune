@@ -1,5 +1,5 @@
 // Logique de l'éditeur, sans React (testée dans segments.test.ts).
-import { mark } from '../../core/format'
+import { dec, mark } from '../../core/format'
 import type { ClipIdea, ClipKind, EditorSegment, EditorText } from '../../core/types'
 
 /** 3723.4 → « 1:02:03 », 65 → « 1:05 » */
@@ -49,7 +49,7 @@ export type Quality = (typeof QUALITIES)[number]['id']
 /** Taille approximative d'une VOD de `seconds` secondes : « ≈ 2,6 Go », « ≈ 540 Mo » */
 export function estimateSize(seconds: number, mbps: number): string {
   const mb = (seconds * mbps) / 8
-  return mb >= 1000 ? `≈ ${(mb / 1024).toFixed(1).replace('.', ',')} Go` : `≈ ${Math.max(1, Math.round(mb / 10) * 10)} Mo`
+  return mb >= 1000 ? `≈ ${dec(mb / 1024)} Go` : `≈ ${Math.max(1, Math.round(mb / 10) * 10)} Mo`
 }
 
 /** Le texte apparaît-il dans le montage ? (il doit toucher au moins un morceau gardé) */
