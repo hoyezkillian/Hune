@@ -4,7 +4,7 @@ import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { saveGamingSettings, testAI } from '../../core/api'
 import type { AiKind, GamingSettings } from '../../core/types'
-import { isOnlineAI } from './aiPrivacy'
+import { choicesFor, isOnlineAI } from './aiPrivacy'
 import { AutoAI } from './AutoAI'
 import { AIPrivacy, OnlineAIChoice, MyClaude } from './OnlineAI'
 
@@ -26,7 +26,7 @@ export function GamingSettingsCard({ s, onSaved }: { s: GamingSettings; onSaved:
   const trial = useAction()
   const tryAI = () => trial.run(testAI, 'Ton IA répond, tout est prêt.')
 
-  // « En ligne » regroupe OpenRouter, Groq et Mistral, « Claude » la clé API et Claude Code.
+  // « En ligne » : OpenRouter, ou l'ancienne IA d'une clé déjà enregistrée, « Claude » la clé API et Claude Code.
   const tabs: [AiKind, string][] = [['', 'Automatique'], ['openrouter', 'En ligne'], ['anthropic', 'Claude'], ['openai', 'Autre IA'], ['off', 'Aucune']]
   const tab: AiKind = isOnlineAI(ai.kind) ? 'openrouter' : ai.kind === 'claude-code' ? 'anthropic' : ai.kind
   // Changer de service vide la clé tapée : elle ne doit pas partir chez un autre.
@@ -38,12 +38,15 @@ export function GamingSettingsCard({ s, onSaved }: { s: GamingSettings; onSaved:
     trial.clear()
     const changed = ai.kind !== s.aiKind || ai.baseUrl !== s.aiBaseUrl || ai.model !== s.aiModel || ai.apiKey.trim() !== ''
     const hasKey = ai.apiKey.trim() !== '' || (s.aiKeySet && ai.kind === s.aiKind)
+    // Sans clé, on garde l'IA d'avant : passer à une autre effacerait une clé qui marche encore.
+    const keyMissing = !hasKey && (isOnlineAI(ai.kind) || ai.kind === 'anthropic')
     const saved = await run(() => saveGamingSettings({
       steamId,
       ...(steamKey.trim() ? { steamApiKey: steamKey } : {}),
       ...(ytKey.trim() ? { youtubeApiKey: ytKey } : {}),
-      ai: { kind: ai.kind, baseUrl: ai.baseUrl, model: ai.model, ...(ai.apiKey.trim() ? { apiKey: ai.apiKey } : {}) },
+      ...(keyMissing ? {} : { ai: { kind: ai.kind, baseUrl: ai.baseUrl, model: ai.model, ...(ai.apiKey.trim() ? { apiKey: ai.apiKey } : {}) } }),
     }).then(() => { setSteamKey(''); setYtKey(''); setAi((a) => ({ ...a, apiKey: '' })) }), 'Réglages enregistrés.')
+    if (saved && keyMissing) return void trial.run(() => Promise.reject(new Error('Colle ta clé pour changer d’IA. En attendant, rien ne change.')))
     if (saved && changed && ai.kind !== '' && ai.kind !== 'off' && (hasKey || ai.kind === 'openai' || ai.kind === 'claude-code')) await tryAI()
   }
   const remove = (field: 'steamApiKey' | 'youtubeApiKey') => run(() => saveGamingSettings({ [field]: '' }), 'Clé retirée.')
@@ -84,10 +87,10 @@ export function GamingSettingsCard({ s, onSaved }: { s: GamingSettings; onSaved:
           <legend>Ton IA</legend>
           <div className="segmented" role="group" aria-label="Type d’IA">
             {tabs.map(([k, label]) => (
-              <button key={k} type="button" className={tab === k ? 'is-active' : ''} aria-pressed={tab === k} onClick={() => pick(k)}>{label}</button>
+              <button key={k} type="button" className={tab === k ? 'is-active' : ''} aria-pressed={tab === k} onClick={() => { if (tab !== k) pick(k) }}>{label}</button>
             ))}
           </div>
-          {isOnlineAI(ai.kind) && <OnlineAIChoice kind={ai.kind} onPick={pick} />}
+          {isOnlineAI(ai.kind) && <OnlineAIChoice kind={ai.kind} choices={choicesFor(s.aiKind, s.aiKeySet)} onPick={pick} />}
           {tab === 'anthropic' && s.claudeCode.allowed && (
             <div className="segmented" role="group" aria-label="Accès à Claude">
               {([['claude-code', 'Mon abonnement'], ['anthropic', 'Clé API']] as [AiKind, string][]).map(([k, label]) => (
@@ -108,7 +111,7 @@ export function GamingSettingsCard({ s, onSaved }: { s: GamingSettings; onSaved:
             </>
           )}
           {(ai.kind === 'anthropic' || ai.kind === 'openai') && (
-            <label>Modèle<input className="input" value={ai.model} onChange={(e) => setAi({ ...ai, model: e.target.value })} placeholder={ai.kind === 'anthropic' ? 'claude-opus-5-5 (par défaut)' : 'llama3.1, gpt-…, mistral-large-latest'} /></label>
+            <label>Modèle<input className="input" value={ai.model} onChange={(e) => setAi({ ...ai, model: e.target.value })} placeholder={ai.kind === 'anthropic' ? 'claude-opus-5-5 (par défaut)' : 'llama3.1, gpt-…'} /></label>
           )}
           {(ai.kind === 'anthropic' || ai.kind === 'openai' || isOnlineAI(ai.kind)) && (
             <>

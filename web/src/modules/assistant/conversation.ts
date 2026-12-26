@@ -157,7 +157,8 @@ async function chat(question: string, resolve: Resolve) {
     add({ kind: 'say', text: text || 'Voilà ce que je te conseille :', entries: resolve(toPicks(picks)), ai: true })
   } catch (e) {
     if (mine !== talk) return
-    add({ kind: 'say', text: e instanceof TypeError ? 'Hune ne répond pas. Est-il toujours ouvert ?' : (e as Error).message, entries: [], failed: true })
+    const lost = e instanceof TypeError // Hune est fermé ; sinon c'est l'IA qui refuse, et son réglage est à un clic
+    add({ kind: 'say', text: lost ? 'Hune ne répond pas. Est-il toujours ouvert ?' : (e as Error).message, entries: lost ? [] : resolve([{ command: 'gaming-setup' }]), failed: true })
     feel('sorry')
   }
   set({ thinking: false })

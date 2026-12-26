@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// IA en ligne : chacun crée son compte et colle sa propre clé. Groq a une offre gratuite.
-// OpenRouter aussi (modèles « :free », 50 demandes par jour). Mistral n'en a plus pour l'API :
+// IA en ligne : chacun crée son compte et colle sa propre clé. La page ne propose qu'OpenRouter
+// (modèles « :free », 50 demandes par jour) ; Groq et Mistral restent pour les clés déjà enregistrées. Mistral n'en a plus pour l'API :
 // sans crédits, une clé valable reçoit un refus 402 (docs.mistral.ai/admin/billing-usage/usage-limits).
 // Relu le 25 déc. 2026.
 // L'adresse et le modèle sont fixés ici, pour n'avoir que la clé à donner, et pour
@@ -27,8 +27,8 @@ type onlineAI struct {
 	// Modèles à essayer ensuite si le premier manque (OpenRouter seulement, 3 en tout)
 	Backups  []string
 	KeyStart string // début d'une clé de ce service, pour aider à voir une mauvaise clé
-	KeySite  string
-	Paid     bool // pas d'offre gratuite
+	KeySite  string // où en créer une ; les deux vides = service qui n'est plus proposé
+	Paid     bool   // pas d'offre gratuite
 }
 
 var onlineAIs = map[string]onlineAI{
@@ -38,9 +38,9 @@ var onlineAIs = map[string]onlineAI{
 		Backups:  []string{"google/gemma-4-26b-a4b-it:free", "openrouter/free"},
 		KeyStart: "sk-or-", KeySite: "openrouter.ai/settings/keys",
 	},
-	"mistral": {Name: "Mistral", BaseURL: "https://api.mistral.ai/v1", Model: "mistral-small-latest", KeySite: "console.mistral.ai", Paid: true},
+	"mistral": {Name: "Mistral", BaseURL: "https://api.mistral.ai/v1", Model: "mistral-small-latest", Paid: true},
 	// Effort bas : l'offre gratuite de Groq compte aussi les mots de réflexion.
-	"groq": {Name: "Groq", BaseURL: "https://api.groq.com/openai/v1", Model: "openai/gpt-oss-120b", Effort: "low", KeyStart: "gsk_", KeySite: "console.groq.com"},
+	"groq": {Name: "Groq", BaseURL: "https://api.groq.com/openai/v1", Model: "openai/gpt-oss-120b", Effort: "low"},
 }
 
 // UsedModel : le modèle à afficher, y compris quand l'utilisateur n'en a pas choisi.
@@ -104,7 +104,7 @@ func (o onlineAI) explain(res *http.Response, model string) error {
 		if o.KeyStart != "" {
 			return fmt.Errorf("clé %s refusée : vérifie qu'elle commence par %s et qu'elle est entière, ou crée-en une nouvelle sur %s, puis colle-la dans Hune", o.Name, o.KeyStart, o.KeySite)
 		}
-		return fmt.Errorf("clé %s refusée : crée-en une nouvelle sur %s, puis colle-la dans Hune", o.Name, o.KeySite)
+		return fmt.Errorf("clé %s refusée : choisis plutôt une IA gratuite dans HUNE Gaming, « Réglages »", o.Name)
 	case code == 402 && !o.Paid:
 		return fmt.Errorf("ton compte %s a un solde négatif : regarde tes crédits sur leur site", o.Name)
 	case code == 402 || res.Header.Get("X-Ratelimit-Limit-Req-Minute") == "0": // 0 par minute : Mistral, compte sans crédits

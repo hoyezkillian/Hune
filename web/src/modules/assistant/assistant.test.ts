@@ -73,7 +73,14 @@ describe('conversation avec une IA', () => {
     expect(sent.mock.calls[0][0]).toEqual([{ mine: true, text: 'une question' }])
     // Autre service : l'accord est redemandé.
     await new Promise((r) => setTimeout(r))
-    c.consult('encore', 'Groq', () => [])
+    c.consult('encore', 'OpenRouter', () => [])
     expect(sent).toHaveBeenCalledTimes(1)
+  })
+  it('montre où régler l’IA quand elle refuse', async () => {
+    const c = await import('./conversation')
+    const resolve = vi.fn(() => [])
+    sent.mockRejectedValueOnce(new Error('clé refusée'))
+    c.consult('une question', null, resolve)
+    await vi.waitFor(() => expect(resolve).toHaveBeenCalledWith([{ command: 'gaming-setup' }]))
   })
 })

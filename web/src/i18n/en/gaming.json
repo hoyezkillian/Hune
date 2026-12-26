@@ -211,7 +211,8 @@
   "Ton PC a une bonne carte graphique ? Choisis plutôt « Automatique » : gratuite, sans clé et sans limite.": "Does your PC have a good graphics card? Pick “Automatic” instead: free, no key and no limit.",
   "Gratuite, sans carte bancaire. Environ 50 demandes par jour. Réservée aux 18 ans et plus.": "Free, no credit card. About 50 requests a day. For people 18 and over.",
   "OpenRouter confie tes textes à une IA gratuite, qui peut les garder un moment, souvent aux États-Unis. Dans ton compte, rubrique Privacy, tu choisis s’ils peuvent servir à entraîner des IA.": "OpenRouter hands your texts to a free AI, which may keep them for a while, often in the United States. In your account, under Privacy, you choose whether they can be used to train AIs.",
-  "Gratuite et très rapide, environ 100 demandes par jour. Réservée aux 18 ans et plus, pour développeurs. Si leur site refuse ton compte, prends OpenRouter.": "Free and very fast, about 100 requests a day. For people 18 and over, for developers. If their site refuses your account, use OpenRouter.",
-  "IA française, payante : ta clé ne marche que si tu achètes des crédits chez Mistral.": "French AI, paid: your key only works if you buy credits from Mistral.",
-  "Dans ton compte Mistral, rubrique Privacy, tu choisis si tes textes peuvent servir à entraîner son IA.": "In your Mistral account, under Privacy, you choose whether your texts can be used to train its AI."
+  "Dans ton compte Mistral, rubrique Privacy, tu choisis si tes textes peuvent servir à entraîner son IA.": "In your Mistral account, under Privacy, you choose whether your texts can be used to train its AI.",
+  "Hune ne propose plus Groq, car leur site refuse souvent les comptes. Si ta clé marche encore, tu peux la garder. Sinon, passe à OpenRouter, gratuite aussi.": "Hune no longer offers Groq, because their site often refuses accounts. If your key still works, you can keep it. Otherwise, switch to OpenRouter, also free.",
+  "Mistral est devenue payante : sans crédits achetés chez eux, ta clé est refusée. Passe à OpenRouter, gratuite.": "Mistral now charges: without credits bought from them, your key is refused. Switch to OpenRouter, it’s free.",
+  "Colle ta clé pour changer d’IA. En attendant, rien ne change.": "Paste your key to change AI. Until then, nothing changes."
 }

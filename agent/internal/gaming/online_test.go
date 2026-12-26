@@ -28,7 +28,7 @@ func TestOnlineAI(t *testing.T) {
 	defer srv.Close()
 	old := onlineAIs["groq"]
 	defer func() { onlineAIs["groq"] = old }()
-	onlineAIs["groq"] = onlineAI{Name: "Groq", BaseURL: srv.URL, Model: "m", Effort: "low", KeyStart: "gsk_", KeySite: "console.groq.com"}
+	onlineAIs["groq"] = onlineAI{Name: "Groq", BaseURL: srv.URL, Model: "m", Effort: "low"}
 
 	// L'adresse réglée avant (« Autre IA ») ne doit pas détourner la clé
 	ai := AISettings{Kind: "groq", APIKey: "cle", BaseURL: "http://127.0.0.1:1"}
@@ -38,7 +38,7 @@ func TestOnlineAI(t *testing.T) {
 	if out, err := ai.Generate(t.Context(), "s", "q"); err != nil || out != "ok" {
 		t.Fatalf("%q %v", out, err)
 	}
-	for code, want := range map[int]string{401: "gsk_", 402: "solde", 403: "autorise-le", 413: "trop longue", 429: "d'un coup", 503: "en panne"} {
+	for code, want := range map[int]string{401: "IA gratuite", 402: "solde", 403: "autorise-le", 413: "trop longue", 429: "d'un coup", 503: "en panne"} {
 		status = code
 		if _, err := ai.Generate(t.Context(), "s", "q"); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%d : %v", code, err)
@@ -55,7 +55,8 @@ func TestOnlineAIExplains(t *testing.T) {
 		// Une clé Mistral valable, sans crédits
 		{"mistral", `{"message":"You need a subscription to access this API."}`, "", 402, "pas de crédits"},
 		{"mistral", `{"message":"Rate limit exceeded"}`, "0", 429, "pas de crédits"},
-		{"mistral", `{"detail":"Invalid API Key"}`, "", 401, "console.mistral.ai"},
+		{"mistral", `{"detail":"Invalid API Key"}`, "", 401, "IA gratuite"},
+		{"openrouter", `{"error":{"code":401}}`, "", 401, "sk-or-"},
 		{"groq", `error code: 1010`, "", 403, "VPN"},
 		{"groq", `{"error":{"type":"permissions_error"}}`, "", 403, "autorise-le"},
 		{"groq", `{"error":{"message":"Rate limit reached on requests per day (RPD)"}}`, "", 429, "demain"},

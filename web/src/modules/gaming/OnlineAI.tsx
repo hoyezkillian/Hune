@@ -3,24 +3,28 @@ import type { AiKind, ClaudeCodeStatus } from '../../core/types'
 import { onlineAIs, isOnlineAI, recipient, type OnlineAI } from './aiPrivacy'
 
 /** Choix d'une IA en ligne, avec les étapes pour obtenir sa clé. */
-export function OnlineAIChoice({ kind, onPick }: { kind: OnlineAI; onPick: (k: OnlineAI) => void }) {
+export function OnlineAIChoice({ kind, choices, onPick }: { kind: OnlineAI; choices: OnlineAI[]; onPick: (k: OnlineAI) => void }) {
   const ai = onlineAIs[kind]
   return (
     <>
-      <div className="segmented" role="group" aria-label="IA en ligne">
-        {(Object.keys(onlineAIs) as OnlineAI[]).map((k) => (
-          <button key={k} type="button" className={kind === k ? 'is-active' : ''} aria-pressed={kind === k} onClick={() => onPick(k)}>{onlineAIs[k].name}</button>
-        ))}
-      </div>
-      <p className="muted small">{ai.pitch}</p>
+      {choices.length > 1 && (
+        <div className="segmented" role="group" aria-label="IA en ligne">
+          {choices.map((k) => (
+            <button key={k} type="button" className={kind === k ? 'is-active' : ''} aria-pressed={kind === k} onClick={() => onPick(k)}>{onlineAIs[k].name}</button>
+          ))}
+        </div>
+      )}
+      <p className="muted small">{kind === 'openrouter' && <><b>OpenRouter</b> · </>}{ai.pitch}</p>
       <p className="muted small">Ton PC a une bonne carte graphique ? Choisis plutôt « Automatique » : gratuite, sans clé et sans limite.</p>
-      <HowTo title="Où trouver ma clé ?">
-        <ol>
-          <li>Ouvre <a href={ai.keyUrl} target="_blank" rel="noopener noreferrer">{ai.keySite}</a> et crée un compte.</li>
-          <li>Crée une nouvelle clé et nomme-la <b>Hune</b>.</li>
-          <li>Copie-la tout de suite : elle ne s’affiche qu’une fois.</li>
-        </ol>
-      </HowTo>
+      {kind === 'openrouter' && (
+        <HowTo title="Où trouver ma clé ?">
+          <ol>
+            <li>Ouvre <a href={ai.keyUrl} target="_blank" rel="noopener noreferrer">{ai.keySite}</a> et crée un compte.</li>
+            <li>Crée une nouvelle clé et nomme-la <b>Hune</b>.</li>
+            <li>Copie-la tout de suite : elle ne s’affiche qu’une fois.</li>
+          </ol>
+        </HowTo>
+      )}
     </>
   )
 }
