@@ -19,6 +19,7 @@ import (
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
 	"github.com/hoyezkillian/hune/agent/internal/mixer"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
 // Settings : gardés dans panel.json.
@@ -257,7 +258,7 @@ func (m *Module) Update(c Change) error {
 
 func (m *Module) saveLocked() error {
 	b, _ := json.MarshalIndent(m.s, "", "  ")
-	return os.WriteFile(m.path, b, 0o600)
+	return safefile.Write(m.path, b, 0o600)
 }
 
 // Now : ce que le panneau relit chaque seconde. Sound est absent quand la page n'en a pas besoin.

@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
 // Action : ce qu'un raccourci peut faire. ID vaut « famille:nom », par exemple « scene:Pause ».
@@ -355,7 +356,7 @@ func (m *Module) Rename(from, to string) {
 
 func (m *Module) saveLocked() error {
 	b, _ := json.MarshalIndent(m.data, "", "  ")
-	return os.WriteFile(m.path, b, 0o600)
+	return safefile.Write(m.path, b, 0o600)
 }
 
 func (m *Module) Routes(add func(string, http.HandlerFunc)) {

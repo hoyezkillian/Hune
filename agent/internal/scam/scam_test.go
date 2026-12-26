@@ -6,17 +6,21 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 )
 
 // fakeWeb répond à la place d'Internet et note chaque site contacté.
 type fakeWeb struct {
+	mu      sync.Mutex // plusieurs vérifications partent en même temps
 	hosts   []string
 	answers map[string]func() *http.Response // clé : hôte + chemin
 }
 
 func (f *fakeWeb) RoundTrip(r *http.Request) (*http.Response, error) {
+	f.mu.Lock()
 	f.hosts = append(f.hosts, r.URL.Host)
+	f.mu.Unlock()
 	if a, ok := f.answers[r.URL.Host+r.URL.Path+"?"+r.URL.Query().Get("name")]; ok {
 		res := a()
 		res.Request = r

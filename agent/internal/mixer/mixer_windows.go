@@ -67,15 +67,24 @@ func (o *object) call(method int, args ...uintptr) error {
 //
 //go:uintptrescapes
 func (o *object) get(method int, args ...uintptr) (*object, error) {
-	var out *object
-	if err := o.call(method, append(args, uintptr(unsafe.Pointer(&out)))...); err != nil {
+	out := newSlot()
+	err := o.call(method, append(args, uintptr(unsafe.Pointer(out)))...)
+	runtime.KeepAlive(out)
+	if err != nil {
 		return nil, err
 	}
-	if out == nil {
+	if *out == nil {
 		return nil, errors.New("réponse vide de Windows")
 	}
-	return out, nil
+	return *out, nil
 }
+
+// newSlot : la case où Windows écrit l'adresse du nouvel objet. « noinline » l'oblige à être sur
+// le tas : une variable locale serait sur la pile, que Go peut déplacer pendant l'appel (l'adresse
+// passe ici par append, où « uintptrescapes » ne la voit plus), et Windows écrirait à côté.
+//
+//go:noinline
+func newSlot() **object { return new(*object) }
 
 func (o *object) as(iid *windows.GUID) (*object, error) {
 	return o.get(0, uintptr(unsafe.Pointer(iid)))

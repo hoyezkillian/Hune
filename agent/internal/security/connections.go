@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net"
 	"sort"
+	"sync"
+	"time"
 
 	psnet "github.com/shirou/gopsutil/v4/net"
 	"github.com/shirou/gopsutil/v4/process"
@@ -92,10 +94,48 @@ func isLoopback(ip string) bool {
 	return p != nil && p.IsLoopback()
 }
 
+// tailnet : adresses données par Tailscale à tes propres appareils (100.64.0.0/10).
+var tailnet = &net.IPNet{IP: net.IPv4(100, 64, 0, 0).To4(), Mask: net.CIDRMask(10, 32)}
+
+var home struct {
+	sync.Mutex
+	read time.Time
+	nets []*net.IPNet
+}
+
+// sameHome : en IPv6, les appareils de la maison ont des adresses publiques, mais le même début
+// (/64) que ce PC. Les cartes réseau sont relues au plus toutes les minutes.
+func sameHome(ip net.IP) bool {
+	if ip.To4() != nil {
+		return false
+	}
+	home.Lock()
+	defer home.Unlock()
+	if time.Since(home.read) > time.Minute {
+		home.read, home.nets = time.Now(), nil
+		addrs, _ := net.InterfaceAddrs()
+		for _, a := range addrs {
+			if n, ok := a.(*net.IPNet); ok && n.IP.To4() == nil && n.IP.IsGlobalUnicast() {
+				home.nets = append(home.nets, &net.IPNet{IP: n.IP.Mask(net.CIDRMask(64, 128)), Mask: net.CIDRMask(64, 128)})
+			}
+		}
+	}
+	return inNets(ip, home.nets)
+}
+
+func inNets(ip net.IP, nets []*net.IPNet) bool {
+	for _, n := range nets {
+		if n.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
 // Scope dit si une adresse est sur le réseau local (box, autres appareils) ou sur Internet.
 func Scope(ip string) string {
 	p := net.ParseIP(ip)
-	if p != nil && (p.IsPrivate() || p.IsLinkLocalUnicast() || p.IsLoopback()) {
+	if p != nil && (p.IsPrivate() || p.IsLinkLocalUnicast() || p.IsLoopback() || tailnet.Contains(p) || sameHome(p)) {
 		return "lan"
 	}
 	return "internet"

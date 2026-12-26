@@ -160,6 +160,9 @@ func (m *Module) latest(ctx context.Context, fresh bool) (release, error) {
 	if since := time.Since(m.checked); since < 30*time.Second || (!fresh && since < CheckEvery) {
 		return m.last, m.lastErr
 	}
+	// Une page fermée en route ne doit pas passer pour une panne de GitHub pendant 10 min.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+	defer cancel()
 	m.checked = time.Now()
 	m.last, m.lastErr = m.fetch(ctx)
 	return m.last, m.lastErr
@@ -196,7 +199,9 @@ func (m *Module) fetch(ctx context.Context) (release, error) {
 }
 
 // Apply télécharge la nouvelle version, la met à la place du .exe actuel et relance.
+// Une fois lancée, elle va au bout même si la page est fermée.
 func (m *Module) Apply(ctx context.Context) error {
+	ctx = context.WithoutCancel(ctx)
 	m.mu.Lock()
 	if m.busy {
 		m.mu.Unlock()

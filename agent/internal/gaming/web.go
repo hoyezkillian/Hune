@@ -45,13 +45,19 @@ func (w *Web) getJSON(ctx context.Context, u string, out any) error {
 	}
 	defer res.Body.Close()
 	if res.StatusCode == 401 || res.StatusCode == 403 {
-		return errors.New("clé refusée (vérifie-la dans les réglages)")
+		return errKey
 	}
 	if res.StatusCode != 200 {
-		return fmt.Errorf("le service a répondu %d", res.StatusCode)
+		return httpStatus(res.StatusCode)
 	}
 	return json.NewDecoder(res.Body).Decode(out)
 }
+
+type httpStatus int
+
+func (s httpStatus) Error() string { return fmt.Sprintf("le service a répondu %d", int(s)) }
+
+var errKey = errors.New("clé refusée (vérifie-la dans les réglages)")
 
 // ── Steam ──
 
@@ -153,7 +159,15 @@ func (w *Web) Achievements(ctx context.Context, key, steamID string, appID int) 
 		} `json:"playerstats"`
 	}
 	q := url.Values{"key": {key}, "steamid": {steamID}, "appid": {strconv.Itoa(appID)}, "l": {"french"}}
-	if err := w.getJSON(ctx, w.SteamAPI+"/ISteamUserStats/GetPlayerAchievements/v1/?"+q.Encode(), &player); err != nil {
+	if err := w.getJSON(ctx, w.SteamAPI+"/ISteamUserStats/GetPlayerAchievements/v1/?"+q.Encode(), &player); errors.Is(err, httpStatus(400)) {
+		return []Achievement{}, nil // réponse de Steam pour un jeu qui n'a aucun succès
+	} else if errors.Is(err, errKey) {
+		// Steam refuse de la même façon une mauvaise clé et un profil dont les jeux sont privés.
+		if _, kerr := w.Profile(ctx, key, steamID); kerr == nil {
+			return nil, errors.New("Steam garde tes succès privés : sur ton profil Steam, mets « Détails des jeux » sur Public")
+		}
+		return nil, err
+	} else if err != nil {
 		return nil, err
 	}
 	var schema struct {

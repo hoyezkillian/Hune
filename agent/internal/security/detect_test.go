@@ -13,16 +13,26 @@ func TestFindAttackers(t *testing.T) {
 		{Kind: "login_failed", Severity: "warning", SourceIP: "192.168.1.20", User: "killian", Method: "rdp", Time: base},
 		{Kind: "login_success", Severity: "ok", SourceIP: "192.168.1.20", User: "killian", Time: base.Add(time.Minute)},
 	}
-	got := FindAttackers(evs)
-	if len(got) != 2 {
-		t.Fatalf("%d sources, attendu 2", len(got))
+	// 203.0.113.9 : trois échecs, puis il entre. 203.0.113.10 : entré avant ses échecs.
+	for i := range 3 {
+		for _, ip := range []string{"203.0.113.9", "203.0.113.10"} {
+			evs = append(evs, Event{Kind: "login_failed", Severity: "warning", SourceIP: ip, User: "root", Time: base.Add(time.Duration(i) * time.Minute)})
+		}
 	}
-	a := got[0]
+	evs = append(evs, Event{Kind: "login_success", SourceIP: "203.0.113.9", Time: base.Add(time.Hour)}, Event{Kind: "login_success", SourceIP: "203.0.113.10", Time: base.Add(-time.Hour)})
+	got := FindAttackers(evs)
+	if len(got) != 4 {
+		t.Fatalf("%d sources, attendu 4", len(got))
+	}
+	if got[0].Source != "203.0.113.10" || got[0].Succeeded || got[1].Source != "203.0.113.9" || !got[1].Succeeded {
+		t.Errorf("seul celui qui entre après ses échecs inquiète : %+v", got[:2])
+	}
+	a := got[2]
 	if a.Source != "185.220.101.47" || a.Failures != 2 || !a.BruteForce || a.Scope != "internet" || len(a.Users) != 2 || a.Succeeded {
 		t.Errorf("première source inattendue : %+v", a)
 	}
-	if !got[1].Succeeded || got[1].Method != "rdp" {
-		t.Errorf("la source locale a fini par se connecter : %+v", got[1])
+	if got[3].Succeeded || got[3].hostile() || got[3].Method != "rdp" {
+		t.Errorf("une faute de frappe à la maison n'est pas une attaque : %+v", got[3])
 	}
 }
 
@@ -35,7 +45,7 @@ func TestFindSuspicious(t *testing.T) {
 		{Process: "chrome.exe", LocalPort: 50200, RemoteIP: "142.250.1.1", RemotePort: 443, Scope: "internet"},    // normal
 		{Process: "app.exe", LocalPort: 8080, RemoteIP: "192.168.1.30", RemotePort: 50000, Scope: "lan"},          // réseau local
 	}
-	got := FindSuspicious(conns, listening, []Attacker{{Source: "185.220.101.47"}})
+	got := FindSuspicious(conns, listening, []Attacker{{Source: "185.220.101.47", BruteForce: true}})
 	if len(got) != 3 {
 		t.Fatalf("%d connexions suspectes, attendu 3 : %+v", len(got), got)
 	}

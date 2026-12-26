@@ -100,13 +100,19 @@ func (c *Collector) update(ctx context.Context, full bool) {
 		c.report.Listening, c.report.Connections = listening, conns
 	}
 	if full {
+		if old := c.report.Protection; prot.defenderUnknown && old.Available && !old.defenderUnknown {
+			// Windows tarde à répondre (démarrage, mise à jour) : on garde le dernier état connu.
+			prot.DefenderEnabled, prot.RealTime, prot.defenderUnknown = old.DefenderEnabled, old.RealTime, false
+			prot.SignatureVersion, prot.SignatureUpdated, prot.QuickScanAgeDays = old.SignatureVersion, old.SignatureUpdated, old.QuickScanAgeDays
+		}
 		c.report.Protection, c.report.Services, c.report.Events = prot, svc, events
 	}
-	c.detect()
+	c.detect(err == nil)
 }
 
 // detect met à jour la partie Détection (appelée avec le verrou pris).
-func (c *Collector) detect() {
+// seen : les connexions ont bien été lues ; sinon, tous les ports paraîtraient fermés puis nouveaux.
+func (c *Collector) detect(seen bool) {
 	r := &c.report
 	attackers := FindAttackers(r.Events.Items)
 	if c.blocked != nil {
@@ -114,9 +120,13 @@ func (c *Collector) detect() {
 			attackers[i].Blocked = c.blocked(attackers[i].Source)
 		}
 	}
+	newPorts := r.Detection.NewPorts
+	if seen {
+		newPorts = c.ports.update(r.Listening, r.UpdatedAt)
+	}
 	r.Detection = Detection{
 		Attackers:  attackers,
-		NewPorts:   c.ports.update(r.Listening, r.UpdatedAt),
+		NewPorts:   newPorts,
 		Suspicious: FindSuspicious(r.Connections, r.Listening, attackers),
 	}
 	r.Detection.Risk = ScoreRisk(*r)

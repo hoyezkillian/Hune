@@ -326,9 +326,20 @@ func (m *Module) captions(in CaptionInput) (*Job, error) {
 				return err
 			}
 		}
-		work, err := os.MkdirTemp("", "hune-captions-")
+		if !remote && !hasSound(ctx, ffmpeg, src) {
+			return errors.New("cette vidéo n'a pas de son : il n'y a rien à écrire")
+		}
+		// Whisper tourne dans le dossier des outils, avec des chemins relatifs : sous Windows, il ne
+		// sait pas ouvrir un chemin qui contient un accent (C:\Users\Rémi\…).
+		work, err := os.MkdirTemp(m.toolsDir, "captions-")
 		if err != nil {
 			return err
+		}
+		inTools := func(p string) string {
+			if rel, err := filepath.Rel(m.toolsDir, p); err == nil {
+				return rel
+			}
+			return p
 		}
 		defer os.RemoveAll(work)
 		wav := filepath.Join(work, "voice.wav")
@@ -342,12 +353,12 @@ func (m *Module) captions(in CaptionInput) (*Job, error) {
 			return err
 		}
 		m.update(j, "l'IA écoute ta voix…", 0.4)
-		args := []string{"-m", model, "-f", wav, "-l", in.Language, "-oj", "-of", filepath.Join(work, "words"),
+		args := []string{"-m", inTools(model), "-f", inTools(wav), "-l", in.Language, "-oj", "-of", inTools(filepath.Join(work, "words")),
 			"-ml", "1", "-sow", "-t", strconv.Itoa(max(1, runtime.NumCPU()-1))}
 		if in.Translate {
 			args = append(args, "-tr")
 		}
-		err = runTool(ctx, cli, args, func(l string) {
+		err = runToolIn(ctx, m.toolsDir, cli, args, func(l string) {
 			if s := whisperStamp.FindStringSubmatch(strings.TrimSpace(l)); s != nil && total > 0 {
 				h, _ := strconv.Atoi(s[1])
 				mi, _ := strconv.Atoi(s[2])

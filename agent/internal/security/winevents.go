@@ -1,9 +1,11 @@
 package security
 
 import (
+	"bytes"
 	"encoding/xml"
 	"strings"
 	"time"
+	"unicode/utf16"
 )
 
 // Lecture des événements du journal de sécurité Windows (format XML de wevtutil).
@@ -47,13 +49,38 @@ var logonMethods = map[string]string{
 
 // ParseWinEvents lit la sortie XML de wevtutil (des <Event> les uns après les autres).
 func ParseWinEvents(out []byte) ([]winEvent, error) {
+	out = toUTF8(out)
 	var doc struct {
 		Events []winEvent `xml:"Event"`
 	}
 	if err := xml.Unmarshal(append(append([]byte("<Events>"), out...), []byte("</Events>")...), &doc); err != nil {
-		return nil, err
+		// Un seul événement mal écrit ne doit pas cacher tout le journal : on les lit un par un.
+		var events []winEvent
+		for _, part := range bytes.SplitAfter(out, []byte("</Event>")) {
+			var e winEvent
+			if xml.Unmarshal(part, &e) == nil {
+				events = append(events, e)
+			}
+		}
+		if len(events) == 0 {
+			return nil, err
+		}
+		return events, nil
 	}
 	return doc.Events, nil
+}
+
+// toUTF8 : wevtutil écrit en UTF-16 avec /uni:true. Sans cette option, il utilise l'ancien
+// codage de la console et les accents (compte « Rémi ») rendent tout le journal illisible.
+func toUTF8(b []byte) []byte {
+	if n := len(b); n >= 2 && (b[0] == 0xFF && b[1] == 0xFE || b[0] != 0 && b[1] == 0) {
+		u := make([]uint16, 0, n/2)
+		for i := 0; i+1 < n; i += 2 {
+			u = append(u, uint16(b[i])|uint16(b[i+1])<<8)
+		}
+		b = []byte(strings.TrimPrefix(string(utf16.Decode(u)), "\uFEFF"))
+	}
+	return bytes.ToValidUTF8(b, []byte("\uFFFD"))
 }
 
 // systemAccount : comptes techniques de Windows, sans intérêt pour l'utilisateur.
@@ -100,7 +127,7 @@ func InterpretWinEvent(e winEvent) (Event, bool) {
 		ev.Kind, ev.Severity, ev.User = "account_change", "warning", user
 		ev.Message = "Nouveau compte utilisateur créé par " + e.get("SubjectUserName")
 	case 4732:
-		ev.Kind, ev.Severity, ev.User = "account_change", "warning", e.get("MemberName")
+		ev.Kind, ev.Severity, ev.User = "account_change", "warning", strings.TrimPrefix(e.get("MemberName"), "-") // « - » pour un compte de ce PC
 		ev.Message = "Compte ajouté au groupe " + e.get("TargetUserName")
 		if strings.EqualFold(e.get("TargetUserName"), "Administrateurs") || strings.EqualFold(e.get("TargetUserName"), "Administrators") {
 			ev.Severity = "critical"

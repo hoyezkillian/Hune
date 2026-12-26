@@ -180,16 +180,34 @@ func (f *fpsMonitor) watch(ctx context.Context, pids []int32) {
 		f.set(fpsNeedsAdmin, "relance Hune en admin pour mesurer les FPS")
 		return
 	}
-	go f.run(ctx)
+	ctx, cancel := context.WithCancel(ctx)
+	f.mu.Lock()
+	f.cancel = cancel // dès maintenant : une longue installation ne doit pas être lancée deux fois
+	f.mu.Unlock()
+	go f.run(ctx, cancel)
 }
 
-func (f *fpsMonitor) run(ctx context.Context) {
+func (f *fpsMonitor) run(ctx context.Context, cancel context.CancelFunc) {
+	defer func() {
+		cancel()
+		f.mu.Lock()
+		f.cancel = nil
+		f.mu.Unlock()
+	}()
+	f.mu.Lock()
 	path := f.installed
+	f.mu.Unlock()
 	if path == "" {
 		f.set(fpsInstalling, "installation de PresentMon…")
 		p, err := ensurePresentMon(ctx, f.dir)
 		if errors.Is(err, errFPSUnsupported) {
 			f.set(fpsUnsupport, err.Error())
+			return
+		}
+		if ctx.Err() != nil { // partie finie pendant l'installation : la prochaine recommencera
+			f.mu.Lock()
+			f.status, f.lastTry = FPSStatus{}, time.Time{}
+			f.mu.Unlock()
 			return
 		}
 		if err != nil {
@@ -201,18 +219,7 @@ func (f *fpsMonitor) run(ctx context.Context) {
 		f.installed = p
 		f.mu.Unlock()
 	}
-	cctx, cancel := context.WithCancel(ctx)
-	f.mu.Lock()
-	f.cancel = cancel
-	f.mu.Unlock()
-	defer func() {
-		cancel()
-		f.mu.Lock()
-		f.cancel = nil
-		f.mu.Unlock()
-	}()
-
-	cmd := command(cctx, path, "--output_stdout", "--no_console_stats", "--stop_existing_session", "--session_name", "Hune")
+	cmd := command(ctx, path, "--output_stdout", "--no_console_stats", "--stop_existing_session", "--session_name", "Hune")
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		f.set(fpsError, err.Error())
@@ -225,7 +232,7 @@ func (f *fpsMonitor) run(ctx context.Context) {
 	f.set(fpsRunning, "")
 	f.read(out)
 	err = cmd.Wait()
-	if cctx.Err() == nil { // arrêt que l'on n'a pas demandé
+	if ctx.Err() == nil { // arrêt que l'on n'a pas demandé
 		msg := "PresentMon s'est arrêté"
 		if err != nil {
 			msg += " : " + err.Error()

@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
 // IDs : les modes proposés, dans l'ordre d'affichage. Leurs noms sont dans l'interface.
@@ -116,7 +117,7 @@ func newModule(path string, d desktop) *Module {
 
 func (m *Module) saveLocked() error {
 	b, _ := json.MarshalIndent(m.data, "", "  ")
-	return os.WriteFile(m.path, b, 0o600)
+	return safefile.Write(m.path, b, 0o600)
 }
 
 func known(id string) bool {

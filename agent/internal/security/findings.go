@@ -27,7 +27,7 @@ func Findings(r Report, now time.Time) []Event {
 		for _, a := range p.Antivirus {
 			onlyDefender = onlyDefender && strings.Contains(strings.ToLower(a), "defender")
 		}
-		if onlyDefender && !p.DefenderEnabled {
+		if onlyDefender && !p.DefenderEnabled && !p.defenderUnknown {
 			add("prot-av-off-"+day, "protection", "critical", "Antivirus Microsoft Defender désactivé")
 		}
 		if p.DefenderEnabled && !p.RealTime {
@@ -59,7 +59,9 @@ func Findings(r Report, now time.Time) []Event {
 	}
 	for _, s := range d.Suspicious {
 		ev := Event{
-			ID:   fmt.Sprintf("susp-%s-%s-%d-%d-%s", s.Process, s.RemoteIP, s.RemotePort, s.LocalPort, day),
+			// Sans les ports : l'un des deux change à chaque connexion, et le même programme qui se
+			// reconnecte enverrait une alerte à chaque fois.
+			ID:   fmt.Sprintf("susp-%s-%s-%s-%s", s.Process, s.RemoteIP, s.Reason, day),
 			Time: now.UTC(), Kind: "suspicious", Severity: s.Severity, MachineID: r.MachineID, SourceIP: s.RemoteIP,
 			Message: fmt.Sprintf("%s : %s", s.Process, s.Reason),
 		}
@@ -67,7 +69,8 @@ func Findings(r Report, now time.Time) []Event {
 	}
 	for _, np := range d.NewPorts {
 		out = append(out, Event{
-			ID: fmt.Sprintf("port-%d-%d", np.Port, np.Since.Unix()), Time: np.Since, Kind: "new_port", Severity: "warning", MachineID: r.MachineID,
+			// Sans la date : le port d'un jeu ou de Steam se rouvre chaque jour, une alerte suffit.
+			ID: fmt.Sprintf("port-%d-%s", np.Port, np.Process), Time: np.Since, Kind: "new_port", Severity: "warning", MachineID: r.MachineID,
 			Message: fmt.Sprintf("Nouveau port ouvert au réseau : %d (%s)", np.Port, np.Process),
 		})
 	}

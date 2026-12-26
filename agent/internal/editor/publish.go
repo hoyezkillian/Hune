@@ -38,6 +38,7 @@ import (
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
 	"github.com/hoyezkillian/hune/agent/internal/i18n"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
 // Endpoints : adresses des plateformes (remplacées dans les tests).
@@ -106,6 +107,9 @@ func newPublisher(path string) *Publisher {
 	if b, err := os.ReadFile(path); err == nil {
 		_ = json.Unmarshal(b, &pb.p)
 	}
+	if pb.p == nil { // fichier qui ne contient que « null »
+		pb.p = map[string]*Platform{}
+	}
 	for _, name := range []string{"youtube", "tiktok"} {
 		if pb.p[name] == nil {
 			pb.p[name] = &Platform{}
@@ -116,11 +120,7 @@ func newPublisher(path string) *Publisher {
 
 func (pb *Publisher) saveLocked() error {
 	b, _ := json.MarshalIndent(pb.p, "", "  ")
-	tmp := pb.path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, pb.path)
+	return safefile.Write(pb.path, b, 0o600)
 }
 
 // redirectURI : l'adresse de retour. Google veut 127.0.0.1, TikTok « localhost » ;
@@ -579,7 +579,7 @@ func (m *Module) publishRoutes(add func(string, http.HandlerFunc)) {
 			httpx.Error(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		httpx.JSON(w, j)
+		httpx.JSON(w, m.snapshot(j))
 	})
 }
 

@@ -22,6 +22,7 @@ import (
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
 	"github.com/hoyezkillian/hune/agent/internal/i18n"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
 //go:embed plugin
@@ -61,7 +62,7 @@ func newDeck(file, url string) *deck {
 	}
 	c.URL = url
 	b, _ := json.Marshal(c)
-	if err := os.WriteFile(file, b, 0o600); err != nil {
+	if err := safefile.Write(file, b, 0o600); err != nil {
 		log.Printf("stream deck : %v", err)
 	}
 	return &deck{file: file, key: c.Key}

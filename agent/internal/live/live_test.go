@@ -287,3 +287,55 @@ func TestSaveChannelWithoutGoingLive(t *testing.T) {
 		t.Fatal("le live ne doit pas démarrer")
 	}
 }
+
+// Une gêne qui dure ne donne qu'un moment ; les plus graves et le pic restent toujours.
+func TestReportMomentsStayReadable(t *testing.T) {
+	s := samples(t0, 721, func(i int, s *Sample) {
+		if m := i / 12; m >= 5 && m < 25 { // 20 minutes d'affilée
+			s.CPU = 95
+		}
+		s.Dropped = max(0, i-660) * 100 // à la fin, une vraie coupure
+	})
+	r := BuildReport("e", "", "", s, true)
+	kinds := map[string]int{}
+	for _, m := range r.Moments {
+		kinds[m.Kind]++
+	}
+	if kinds["cpu"] != 1 || kinds["network"] != 1 || kinds["peak"] != 1 {
+		t.Fatalf("%v : %+v", kinds, r.Moments)
+	}
+
+	s = samples(t0, 1441, func(i int, s *Sample) {
+		if (i/12)%5 == 0 { // une minute sur cinq
+			s.CPU = 95
+		}
+		s.Dropped = max(0, i-1400) * 100
+	})
+	r = BuildReport("f", "", "", s, true)
+	critical := 0
+	for _, m := range r.Moments {
+		if m.Level == "critical" {
+			critical++
+		}
+	}
+	if len(r.Moments) != maxMoments || critical == 0 {
+		t.Fatalf("%d moments, %d graves", len(r.Moments), critical)
+	}
+}
+
+// Hune relancé en plein live : le live a déjà été annoncé, il ne l'est pas deux fois.
+func TestLiveSinceSeesTheRealStart(t *testing.T) {
+	m := planModule(filepath.Join(t.TempDir(), "live.json"))
+	now := time.Now().UTC()
+	twitch := now.Add(-time.Hour)
+	m.deps.LiveSince = func() time.Time { return twitch }
+	if got := m.liveSince(now, nil, true, now); !got.Equal(twitch) {
+		t.Fatalf("d'après Twitch : %v", got)
+	}
+	if got := m.liveSince(now, &OBSStats{Streaming: true, DurationMs: 2 * 3600_000}, true, now); !got.Equal(now.Add(-2 * time.Hour)) {
+		t.Fatalf("d'après OBS : %v", got)
+	}
+	if got := m.liveSince(now, nil, false, now); !got.Equal(now) {
+		t.Fatalf("sans rien d'autre : %v", got)
+	}
+}

@@ -26,6 +26,7 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
 	"github.com/hoyezkillian/hune/agent/internal/modes"
 	"github.com/hoyezkillian/hune/agent/internal/procs"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 	"github.com/hoyezkillian/hune/agent/internal/text"
 )
 
@@ -154,11 +155,7 @@ func (m *Module) saveLocked() error {
 	if err != nil {
 		return err
 	}
-	tmp := m.path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, m.path)
+	return safefile.Write(m.path, b, 0o600)
 }
 
 // Run note, toutes les 10 s, quel programme est au premier plan. Gardé en mémoire seulement.
@@ -364,7 +361,9 @@ func (m *Module) Tidy(ctx context.Context, in Request) (Report, error) {
 		}
 	}
 	before := m.data.Stashes
-	m.data.Stashes = append([]Stash{st}, before...)
+	saved := st // une copie : la suite retire de st ce qui n'est pas parti, pendant que la page lit la liste
+	saved.Apps, saved.Browsers = slices.Clone(st.Apps), slices.Clone(st.Browsers)
+	m.data.Stashes = append([]Stash{saved}, before...)
 	err = m.saveLocked()
 	if err != nil {
 		m.data.Stashes = before

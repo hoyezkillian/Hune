@@ -277,6 +277,11 @@ func (m *Module) Tool(ctx context.Context, name string, step func(string)) (stri
 	return m.tool(ctx, nil, name)
 }
 
+// ytdlp : le même, pour les VOD Twitch de l'éditeur.
+func (m *Module) ytdlp(ctx context.Context, j *Job) (string, error) {
+	return m.Tool(ctx, "yt-dlp", func(step string) { m.update(j, step, -1) })
+}
+
 // ffmpegURL : le fichier vient bien de la page Releases officielle des builds de ffmpeg.
 func ffmpegURL(u string) bool {
 	for _, p := range []string{"https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/", "https://github.com/BtbN/FFmpeg-Builds/releases/download/"} {

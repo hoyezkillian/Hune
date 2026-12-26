@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
 // Droits demandés : modifier le titre et la catégorie de la chaîne.
@@ -147,7 +148,7 @@ func (m *Module) userToken(ctx context.Context) (string, *Client, string, error)
 func (m *Module) saveLocked() error {
 	b, _ := json.MarshalIndent(m.s, "", "  ")
 	_ = os.MkdirAll(filepath.Dir(m.path), 0o700)
-	return os.WriteFile(m.path, b, 0o600)
+	return safefile.Write(m.path, b, 0o600)
 }
 
 // Category : une catégorie (jeu) Twitch, pour choisir celle du live.

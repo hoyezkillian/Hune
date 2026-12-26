@@ -15,6 +15,7 @@ import (
 
 	"github.com/hoyezkillian/hune/agent/internal/alerts"
 	"github.com/hoyezkillian/hune/agent/internal/home"
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
 const (
@@ -153,11 +154,7 @@ func restoreFile(dir, before, oldHome string, s source, saved any) (skipped []Sk
 
 // write passe par un fichier à part : une coupure ne laisse jamais un réglage à moitié écrit.
 func write(path string, b []byte) error {
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
+	return safefile.Write(path, b, 0o600)
 }
 
 // fit adapte un réglage à ce PC et refait les contrôles des modules : le fichier vient de

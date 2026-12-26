@@ -69,6 +69,8 @@ type Report struct {
 	Samples     []Sample   `json:"samples"` // une mesure par minute, pour le graphique
 }
 
+const maxMoments = 8
+
 func pct(part, total int) float64 {
 	if total <= 0 {
 		return 0
@@ -172,12 +174,19 @@ func BuildReport(id, title, game string, s []Sample, hasOBS bool) Report {
 	r.DroppedPct, r.RenderPct, r.EncodePct = pct(drop, tot), pct(rs, rt), pct(es, et)
 
 	// Moments : minutes où ça a coincé, avec les spectateurs présents à ce moment.
+	last := map[string]time.Time{} // dernière minute gênée, par sorte
 	add := func(w window, kind, level, text string) {
 		// une même gêne sur des minutes qui se suivent ne compte qu'une fois
-		for i := len(r.Moments) - 1; i >= 0; i-- {
-			m := r.Moments[i]
-			if m.Kind == kind && w.at.Sub(m.At) <= 2*time.Minute {
-				return
+		before, had := last[kind]
+		last[kind] = w.at
+		if had && w.at.Sub(before) <= 2*time.Minute {
+			for i := len(r.Moments) - 1; i >= 0; i-- { // elle a empiré : garder le pire
+				if m := &r.Moments[i]; m.Kind == kind {
+					if level == "critical" && m.Level != "critical" {
+						m.Level, m.Text = level, text
+					}
+					return
+				}
 			}
 		}
 		r.Moments = append(r.Moments, Moment{At: w.at, Offset: int(w.at.Sub(r.Start.Truncate(time.Minute)) / time.Minute), Kind: kind, Level: level, Text: text, Viewers: w.viewers})
@@ -202,8 +211,13 @@ func BuildReport(id, title, game string, s []Sample, hasOBS bool) Report {
 			Text: fmt.Sprintf("Pic à %d spectateurs", r.PeakViewers), Viewers: r.PeakViewers})
 	}
 	sort.SliceStable(r.Moments, func(i, j int) bool { return r.Moments[i].At.Before(r.Moments[j].At) })
-	if len(r.Moments) > 8 {
-		r.Moments = r.Moments[:8]
+	for i := len(r.Moments) - 1; i >= 0 && len(r.Moments) > maxMoments; i-- { // les plus graves et le pic restent
+		if r.Moments[i].Level == "warning" {
+			r.Moments = append(r.Moments[:i], r.Moments[i+1:]...)
+		}
+	}
+	if len(r.Moments) > maxMoments {
+		r.Moments = r.Moments[:maxMoments]
 	}
 
 	r.Verdict, r.Level = verdict(r)

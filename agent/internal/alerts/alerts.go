@@ -24,6 +24,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 	"github.com/hoyezkillian/hune/agent/internal/security"
 )
 
@@ -183,7 +184,7 @@ func (n *Notifier) Update(c Change) error {
 	if err := os.MkdirAll(filepath.Dir(n.path), 0o700); err != nil {
 		return err
 	}
-	if err := os.WriteFile(n.path, b, 0o600); err != nil {
+	if err := safefile.Write(n.path, b, 0o600); err != nil {
 		return err
 	}
 	n.s = s

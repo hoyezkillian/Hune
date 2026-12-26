@@ -117,3 +117,14 @@ func TestIdeasAndPlans(t *testing.T) {
 		t.Fatal("plan non supprimé")
 	}
 }
+
+func TestChannelNameAcceptsAddresses(t *testing.T) {
+	for in, want := range map[string]string{
+		"Keywoz": "keywoz", " @keywoz ": "keywoz", "twitch.tv/keywoz": "keywoz", "https://www.twitch.tv/Keywoz?sr=a": "keywoz",
+		"http://m.twitch.tv/keywoz/videos": "keywoz", "": "", "deux mots": "deux mots", "a/b": "a/b",
+	} {
+		if got := channelName(in); got != want {
+			t.Errorf("%q : %q, attendu %q", in, got, want)
+		}
+	}
+}

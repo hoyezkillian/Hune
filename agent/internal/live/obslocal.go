@@ -16,6 +16,8 @@ import (
 	"strings"
 
 	"github.com/shirou/gopsutil/v4/process"
+
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
 var errNoOBS = errors.New("OBS introuvable sur ce PC : installe-le depuis obsproject.com, puis réessaie")
@@ -68,7 +70,7 @@ func localOBS(path string, running bool) (addr, password string, err error) {
 		authRequired = true
 		cfg["server_enabled"], cfg["auth_required"], cfg["server_password"] = true, true, password
 		out, _ := json.MarshalIndent(cfg, "", "    ")
-		if err := os.WriteFile(path, out, 0o600); err != nil {
+		if err := safefile.Write(path, out, 0o600); err != nil {
 			return "", "", errors.New("impossible d’activer le serveur d’OBS : branche-le à la main")
 		}
 	}

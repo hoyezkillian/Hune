@@ -19,6 +19,8 @@ import (
 	"sync/atomic"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
 const (
@@ -81,7 +83,7 @@ func (m Module) Routes(add func(string, http.HandlerFunc)) {
 			return
 		}
 		b, _ := json.Marshal(in)
-		if err := os.WriteFile(filepath.Join(m.Dir, fileName), b, 0o600); err != nil {
+		if err := safefile.Write(filepath.Join(m.Dir, fileName), b, 0o600); err != nil {
 			http.Error(w, `{"error":"language not saved"}`, http.StatusInternalServerError)
 			return
 		}
