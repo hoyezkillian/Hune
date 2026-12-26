@@ -69,9 +69,10 @@ func closeInstalled() bool {
 		return false
 	}
 	for {
-		quit()
 		// 8 s : le temps que Hune range tout. Lancé en administrateur, il n'écoute pas l'essai.
+		// Redemandé à chaque tour : un Hune qui vient de s'ouvrir n'a pas encore son icône.
 		for range 40 {
+			quit()
 			if !running() {
 				time.Sleep(500 * time.Millisecond) // il ferme ses bases juste après son port
 				return true
