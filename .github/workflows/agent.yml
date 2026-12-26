@@ -54,6 +54,16 @@ jobs:
           HUNE_SYSTEM_TESTS: '1'
       - run: go test -v ./internal/shortcuts
       - run: go test -v ./internal/panel ./internal/mixer
+      # Rappels : la vraie carte affichée par-dessus un jeu, et son image à regarder.
+      - run: go test -v ./internal/notices ./internal/reminders ./internal/tray
+        env:
+          HUNE_CARD_SHOTS: ${{ runner.temp }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: carte-de-rappel
+          path: ${{ runner.temp }}/carte-*.png
+          if-no-files-found: ignore
       - run: go test -v ./internal/autostart
       # Version d'essai : un vrai Hune ouvert, l'essai qui demande à le fermer, puis ses réglages copiés.
       - run: go test -v ./internal/trial

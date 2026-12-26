@@ -5,6 +5,7 @@ package tray
 import (
 	"context"
 	"runtime"
+	"sync/atomic"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -49,6 +50,8 @@ const (
 	wmRButtonUp   = 0x0205
 	wmApp         = 0x8000
 	wmTrayIcon    = wmApp + 1
+	wmNotify      = wmApp + 2
+	balloonClick  = 0x0405 // NIN_BALLOONUSERCLICK
 	nimAdd        = 0
 	nimModify     = 1
 	nimDelete     = 2
@@ -57,6 +60,7 @@ const (
 	nifTip        = 0x04
 	nifInfo       = 0x10
 	niifUser      = 0x04
+	niifNoSound   = 0x10
 	niifLargeIcon = 0x20
 	mfString      = 0x0000
 	mfGrayed      = 0x0001
@@ -161,8 +165,11 @@ func Run(ctx context.Context, o Options) {
 	copy(nid.Tip[:len(nid.Tip)-1], windows.StringToUTF16(o.Tooltip))
 	add()
 	if o.Notice != "" {
-		showNotice(o.Notice)
+		showNotice(notice{title: "Hune", text: o.Notice, sound: true})
 	}
+	target.Store(uintptr(hwnd))
+	defer target.Store(0)
+	procPostMessage.Call(uintptr(hwnd), wmNotify, 0, 0) // celles arrivées avant l'icône
 
 	go func() {
 		<-ctx.Done()
@@ -184,13 +191,38 @@ func add() {
 	procShellNotifyIcon.Call(nimAdd, uintptr(unsafe.Pointer(&nid)))
 }
 
+type notice struct {
+	title, text string
+	sound       bool
+}
+
+var (
+	notices = make(chan notice, 8)
+	target  atomic.Uintptr // la fenêtre de l'icône, 0 si elle n'est pas là
+)
+
+// Notify affiche une notification Windows. Un clic dessus ouvre Hune.
+func Notify(title, text string, sound bool) {
+	select {
+	case notices <- notice{title, text, sound}:
+	default:
+		return
+	}
+	if w := target.Load(); w != 0 {
+		procPostMessage.Call(w, wmNotify, 0, 0)
+	}
+}
+
 // showNotice : la bulle de Windows (« Hune tourne en arrière-plan… »).
-func showNotice(text string) {
+func showNotice(what notice) {
 	n := nid
 	n.Flags = nifInfo
-	copy(n.InfoTitle[:len(n.InfoTitle)-1], windows.StringToUTF16("Hune"))
-	copy(n.Info[:len(n.Info)-1], windows.StringToUTF16(text))
+	copy(n.InfoTitle[:len(n.InfoTitle)-1], windows.StringToUTF16(what.title))
+	copy(n.Info[:len(n.Info)-1], windows.StringToUTF16(what.text))
 	n.InfoFlags = niifUser | niifLargeIcon
+	if !what.sound {
+		n.InfoFlags |= niifNoSound
+	}
 	procShellNotifyIcon.Call(nimModify, uintptr(unsafe.Pointer(&n)))
 }
 
@@ -198,12 +230,22 @@ func wndProc(w windows.HWND, message uint32, wParam, lParam uintptr) uintptr {
 	switch {
 	case message == wmTrayIcon:
 		switch lParam & 0xFFFF {
-		case wmLButtonUp:
+		case wmLButtonUp, balloonClick:
 			go opts.OnOpen()
 		case wmRButtonUp:
 			showMenu()
 		}
 		return 0
+	case message == wmNotify:
+		for {
+			select {
+			case n := <-notices:
+				showNotice(n)
+				continue
+			default:
+			}
+			return 0
+		}
 	case message == wmCommand:
 		switch wParam & 0xFFFF {
 		case cmdOpen:
