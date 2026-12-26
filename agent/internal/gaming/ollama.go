@@ -88,7 +88,9 @@ func (o *ollama) Status(ctx context.Context) OllamaStatus {
 	if fresh {
 		return st
 	}
-	models, err := o.list(ctx)
+	// La réponse est gardée pour tout le monde : une page fermée pendant la vérification
+	// ne doit pas faire croire qu'Ollama est éteint. Le délai de o.http (2 s) reste.
+	models, err := o.list(context.WithoutCancel(ctx))
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	o.checked = time.Now()
