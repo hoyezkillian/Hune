@@ -8,7 +8,7 @@ import { reopenSummary, tidySummary } from '../tidy/tidy'
 import type { Ask, EveningJob, Job, LivePlan } from './asks'
 import { askResearch } from '../gaming/research'
 import { NOTE_KEY, NOTE_MAX } from '../overview/siteLinks'
-import { inPage, keep as keepNote, perform as doDeed, pretend, read as readNote, showBlock } from './deedsDo'
+import { inPage, keep as keepNote, perform as doDeed, pretend, read as readNote, reminderWays, showBlock } from './deedsDo'
 import { momentOf, writeEvening, writtenSteps } from './evening'
 import { changeLook, undoLook } from './looksDo'
 
@@ -208,7 +208,7 @@ async function eveningReminders({ day, steps, remind }: EveningJob, old: Evening
     if (!remind) return []
     const ahead = steps.filter((s) => +momentOf(day, s.at) > Date.now())
     for (const s of ahead) await addReminder(s.text.trim(), momentOf(day, s.at))
-    return ahead.length ? ['Je te préviens à chaque étape.'] : []
+    return ahead.length ? ['Je te préviens à chaque étape.', ...await reminderWays()] : []
   } catch (e) {
     return [`Je n’ai pas pu créer tous les rappels. ${e instanceof TypeError ? 'Hune ne répond pas.' : (e as Error).message}`]
   }

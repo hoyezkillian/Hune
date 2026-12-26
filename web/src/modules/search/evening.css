@@ -6,7 +6,7 @@
 .evening-plan .input { width: 100%; font-size: 15px; }
 .evening-plan input[type='time'] { width: auto; min-width: 104px; font-variant-numeric: tabular-nums; }
 .evening-plan p { margin: 0; }
-.evening-plan > .button { justify-self: start; }
+.evening-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .evening-remove { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--dim); font-size: 20px; line-height: 1; cursor: pointer; }
 .evening-remove:hover { background: var(--panel-2); color: var(--fg); }
 @media (max-width: 760px) {

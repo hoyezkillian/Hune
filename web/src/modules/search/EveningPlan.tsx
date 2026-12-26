@@ -30,8 +30,10 @@ export function EveningPlan({ job, busy, onChange }: { job: EveningJob; busy: bo
           </li>
         ))}
       </ul>
-      <button type="button" className="button button-sm" onClick={() => setRows((l) => [...l, row(l.at(-1)?.at ?? '20:00', '')])}><IconPlus />Ajouter</button>
-      {ahead && <label className="check small"><input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} /> Me prévenir à chaque étape</label>}
+      <div className="evening-foot">
+        <button type="button" className="button button-sm" onClick={() => setRows((l) => [...l, row(l.at(-1)?.at ?? '20:00', '')])}><IconPlus />Ajouter</button>
+        {ahead && <label className="check small"><input type="checkbox" checked={remind} onChange={(e) => setRemind(e.target.checked)} /> Me prévenir à chaque étape</label>}
+      </div>
       <p className="muted small">Change ce que tu veux. Je le garde dans ton pense-bête, sur la vue d’ensemble.</p>
     </fieldset>
   )

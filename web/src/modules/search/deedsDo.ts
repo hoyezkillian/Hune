@@ -37,6 +37,9 @@ export const inPage: Deed['do'][] = ['go', 'tour', 'edit-menu', 'memo', 'memo-re
 /** Ce que la démo sait montrer, sans rien changer sur le PC */
 export const pretend: Deed['do'][] = ['record', 'replay', 'obs-window', 'transition', 'obs-volume', 'scene-new', 'scene-delete', 'item-show', 'item-new', 'panel-set', 'key']
 
+/** Comment Hune préviendra ; sans réponse, rien : le rappel, lui, est créé. */
+export const reminderWays = () => readNoticeSettings().then((s) => [howText(s, allowed('reminder'))], () => [])
+
 export async function perform(d: Deed): Promise<Outcome> {
   const obsPage = (label: string): Outcome['next'] => ({ label, route: 'stream', anchors: ['obs-scenes'] })
   switch (d.do) {
@@ -203,7 +206,7 @@ export async function perform(d: Deed): Promise<Outcome> {
       const now = new Date()
       if (d.do === 'remind') {
         await addReminder(d.text, d.at, d.repeat)
-        const how = await readNoticeSettings().then((s) => [howText(s, allowed('reminder'))], () => []) // le rappel, lui, est créé
+        const how = await reminderWays()
         return { ...done(`C’est noté. Je te préviens ${d.repeat ? repeatText(d.repeat, d.at) : dayText(d.at, now)}.`, ...(d.repeat ? [`Le premier : ${dayText(d.at, now)}.`] : []), ...how), next }
       }
       if (d.do === 'remind-remove') { await removeReminder(d.id); return done(`Le rappel « ${d.text} » est supprimé.`) }
