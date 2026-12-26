@@ -43,12 +43,15 @@ type Info struct {
 	// Supported = false pour une version de développement (go run) : rien à remplacer.
 	Supported bool   `json:"supported"`
 	NotesURL  string `json:"notesUrl"`
-	Error     string `json:"error"`
+	// News : ce qu'apporte Latest, à lire avant de mettre à jour.
+	News  News   `json:"news"`
+	Error string `json:"error"`
 }
 
 type release struct {
 	TagName string `json:"tag_name"`
 	HTMLURL string `json:"html_url"`
+	Body    string `json:"body"`
 	Assets  []struct {
 		Name   string `json:"name"`
 		URL    string `json:"browser_download_url"`
@@ -129,7 +132,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 func (m *Module) Check(ctx context.Context) Info { return m.check(ctx, false) }
 
 func (m *Module) check(ctx context.Context, fresh bool) Info {
-	info := Info{Current: m.Version, Supported: m.supported()}
+	info := Info{Current: m.Version, Supported: m.supported(), News: parseNews("")}
 	if !info.Supported {
 		return info
 	}
@@ -140,6 +143,7 @@ func (m *Module) check(ctx context.Context, fresh bool) Info {
 	}
 	info.Latest, info.NotesURL = rel.TagName, rel.HTMLURL
 	info.Available = Newer(m.Version, rel.TagName)
+	info.News = parseNews(rel.Body)
 	return info
 }
 

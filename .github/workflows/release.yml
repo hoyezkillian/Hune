@@ -30,6 +30,10 @@ jobs:
         with:
           go-version-file: agent/go.mod
           cache-dependency-path: agent/go.sum
+      - name: Nouveautés de la version (web/src/modules/news/news.json)
+        env:
+          TAG: ${{ inputs.version || github.ref_name }}
+        run: node scripts/release-notes.mjs "$TAG" > notes.md
       - run: cd agent && go test ./...
       - run: scripts/build.sh
         env:
@@ -46,9 +50,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --target "$GITHUB_SHA" \
             --title "Hune $TAG" \
-            --notes "Télécharge le fichier de ton système, puis double-clique dessus : le dashboard s'ouvre dans ton navigateur.
-
-          - **Windows** : Hune.exe
-          - **Linux** (PC, serveur) : hune-linux-amd64
-          - **Raspberry Pi / ARM** : hune-linux-arm64
-          - **Mac (Apple Silicon)** : hune-darwin-arm64"
+            --notes-file notes.md

@@ -84,10 +84,7 @@
   "vérification…": "checking…",
   "vérification impossible": "couldn’t check",
   "à jour": "up to date",
-  "Vérifier s’il existe une nouvelle version": "Check for a new version",
-  "Vérifier les mises à jour": "Check for updates",
   "Installation…": "Installing…",
-  "Mettre à jour ({0})": "Update ({0})",
   "Téléchargement puis redémarrage : la page se recharge toute seule.": "Downloads, then restarts: the page reloads by itself.",
   "Serré": "Tight",
   "Aéré": "Airy",
@@ -401,5 +398,10 @@
   "à l’instant": "just now",
   "Courte coupure de connexion pendant le live, 0,1 % d’images perdues en tout. Si ça revient, passe en câble.": "Short connection drop during the stream, 0.1% of frames dropped overall. If it happens again, use a cable.",
   "Essai": "Trial",
-  "Version d’essai : tes réglages sont une copie, ton Hune habituel ne change pas.": "Trial version: your settings are a copy, your usual Hune does not change."
+  "Version d’essai : tes réglages sont une copie, ton Hune habituel ne change pas.": "Trial version: your settings are a copy, your usual Hune does not change.",
+  "Installer Hune {0}": "Install Hune {0}",
+  "Voir les nouveautés de Hune": "See what’s new in Hune",
+  "Nouveautés": "What’s new",
+  "Mise à jour disponible": "Update available",
+  "Nouveautés à lire": "News to read"
 }
