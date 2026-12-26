@@ -4,7 +4,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"os/exec"
+	"strings"
 	"testing"
 	"time"
 	"unsafe"
@@ -12,10 +15,15 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// La page écrit ses vraies mesures : une mauvaise échelle la rend minuscule ou vide.
+// La page écrit ses vraies mesures : une mauvaise échelle la rend minuscule ou vide. Avec #mute,
+// elle ne dit jamais qu'elle a dessiné quelque chose.
 const measurePage = `<!doctype html><title>x</title><body style="margin:0;background:#2a6"><script>
 const say = (m) => window.chrome.webview.postMessage(m)
-addEventListener('hune-panel', (e) => setTimeout(() => fetch('/seen?s=' + e.detail.state + '&w=' + innerWidth + '&h=' + innerHeight + '&r=' + devicePixelRatio), 300))
+addEventListener('hune-panel', (e) => {
+  if (e.detail.state === 'closed') return
+  if (location.hash !== '#mute') requestAnimationFrame(() => requestAnimationFrame(() => say('drawn:' + e.detail.state)))
+  setTimeout(() => fetch('/seen?' + innerWidth + ' ' + Math.round(innerWidth * devicePixelRatio)), 300)
+})
 say('size:300'); say('ready')
 </script>`
 
@@ -32,56 +40,158 @@ func panelWindow() windows.HWND {
 	return windows.HWND(h)
 }
 
-// Ce que la personne voit : la page est dessinée, à la bonne taille, à chaque ouverture.
-func TestPanelIsDrawn(t *testing.T) {
-	seen := make(chan string, 100)
+// panelFor prépare un panneau relié à la page d'essai, visible dans les captures.
+func panelFor(t *testing.T, hash string) (m *Module, seen chan string) {
+	t.Helper()
+	seen = make(chan string, 100)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/seen" {
-			seen <- r.URL.RawQuery
+			q, _ := url.QueryUnescape(r.URL.RawQuery)
+			seen <- q
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
 		_, _ = w.Write([]byte(measurePage))
 	}))
-	defer srv.Close()
-	dir, err := os.MkdirTemp("", "hune-panel-draw")
+	dir, err := os.MkdirTemp("", "hune-panel-draw") // WebView2 garde ses fichiers un instant : pas de t.TempDir()
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.RemoveAll(dir)
-	m := New(dir+`\panel.json`, srv.URL, dir+`\web`, nil)
+	m = New(dir+`\panel.json`, srv.URL+"/"+hash, dir+`\web`, nil)
 	m.s.Hidden, m.s.Keep = false, false
-	defer func() {
+	t.Cleanup(func() {
+		m.mu.Lock()
+		m.stopped = true
 		if m.proc != nil {
 			m.proc.Stop()
 		}
-	}()
-	for i := range 6 {
-		what := []string{"open", "voice"}[i%2]
-		if _, err := m.send(what); err != nil {
-			t.Fatal(err)
-		}
-		for end := time.Now().Add(20 * time.Second); m.Overview().State != what; time.Sleep(20 * time.Millisecond) {
-			if time.Now().After(end) || m.Overview().Error != "" {
-				t.Fatalf("%d %s : %+v", i, what, m.Overview())
+		m.mu.Unlock()
+		for range 60 {
+			if panelWindow() == 0 {
+				break
 			}
+			time.Sleep(50 * time.Millisecond)
 		}
-		var got string
-		select {
-		case got = <-seen:
-		case <-time.After(5 * time.Second):
-			got = "rien"
+		srv.Close()
+		if b, err := os.ReadFile(dir + `\panel.log`); err == nil {
+			t.Logf("panel.log :\n%s", b)
 		}
-		time.Sleep(300 * time.Millisecond)
-		var r area
-		procGetWindowRect.Call(uintptr(panelWindow()), uintptr(unsafe.Pointer(&r)))
-		c := pixel((r.Left+r.Right)/2, (r.Top+r.Bottom)/2)
-		t.Log(i, what, got, fmt.Sprintf("couleur %06x rect %+v", c, r), m.Overview())
-		_, _ = m.send("close")
-		time.Sleep(400 * time.Millisecond)
-		for len(seen) > 0 {
-			<-seen
+		_ = os.RemoveAll(dir)
+	})
+	return m, seen
+}
+
+func until(t *testing.T, what string, limit time.Duration, ok func() bool) {
+	t.Helper()
+	for end := time.Now().Add(limit); !ok(); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatalf("trop long : %s", what)
 		}
 	}
-	t.Log("fin", m.Overview())
+}
+
+// drawn : la page d'essai, verte, est bien ce qu'on voit au milieu et près des bords de la fenêtre.
+func drawn() bool {
+	h := panelWindow()
+	if h == 0 {
+		return false
+	}
+	var r area
+	procGetWindowRect.Call(uintptr(h), uintptr(unsafe.Pointer(&r)))
+	for _, p := range [][2]int32{{(r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2}, {r.Left + 30, r.Top + 30}, {r.Right - 30, r.Bottom - 30}} {
+		c := pixel(p[0], p[1])
+		if red, green, blue := c&0xff, c>>8&0xff, c>>16&0xff; green < red+60 || green < blue+40 {
+			return false
+		}
+	}
+	return true
+}
+
+// Ce que la personne voit : la page est dessinée, à la bonne taille, à chaque ouverture.
+func TestPanelIsDrawn(t *testing.T) {
+	m, seen := panelFor(t, "")
+	for i := range 8 {
+		what := []string{"open", "voice"}[i%2]
+		if what == "voice" {
+			start := time.Now()
+			if err := m.ShowVoice(); err != nil {
+				t.Fatal(err, m.Overview())
+			}
+			t.Logf("phrase au micro affichée en %v", time.Since(start))
+		} else if _, err := m.send(what); err != nil {
+			t.Fatal(err)
+		}
+		until(t, what, 20*time.Second, func() bool { return m.Overview().State == what })
+		until(t, "dessin", 2*time.Second, drawn)
+		var r area
+		procGetWindowRect.Call(uintptr(panelWindow()), uintptr(unsafe.Pointer(&r)))
+		if got, want := <-seen, fmt.Sprintf("%d %d", width, r.Right-r.Left); got != want {
+			t.Fatalf("largeur de la page, puis en vrais pixels : %s, attendu %s", got, want)
+		}
+		if _, err := m.send("close"); err != nil {
+			t.Fatal(err)
+		}
+		until(t, "fermeture", 3*time.Second, func() bool { return !windows.IsWindowVisible(panelWindow()) })
+	}
+}
+
+// Une page qui ne dessine rien : jamais de carré noir, et une vraie erreur.
+func TestSilentPageStaysInvisible(t *testing.T) {
+	m, _ := panelFor(t, "#mute")
+	seen := false
+	stop, done := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			select {
+			case <-stop:
+				return
+			case <-time.After(20 * time.Millisecond):
+				seen = seen || drawn()
+			}
+		}
+	}()
+	err := m.ShowVoice()
+	close(stop)
+	<-done
+	if err == nil || seen {
+		t.Fatalf("erreur %v, vu à l’écran : %v", err, seen)
+	}
+}
+
+// Les programmes de WebView2 s'arrêtent parfois, surtout celui de la carte graphique quand un jeu
+// démarre. Le panneau reste, revient, ou Hune en ouvre un neuf : jamais une vignette qui disparaît.
+func TestPanelSurvivesCrashes(t *testing.T) {
+	m, _ := panelFor(t, "")
+	// Arrête les programmes de WebView2 dont la commande contient what ("" : le principal).
+	kill := func(what string) {
+		t.Helper()
+		m.mu.Lock()
+		pid := m.proc.(*window).cmd.Process.Pid
+		m.mu.Unlock()
+		script := fmt.Sprintf(`$b = Get-CimInstance Win32_Process -Filter "ParentProcessId=%d AND Name='msedgewebview2.exe'"
+$t = if ('%s') { Get-CimInstance Win32_Process -Filter "ParentProcessId=$($b.ProcessId)" | ? { $_.CommandLine -like '*%s*' } } else { $b }
+$t | %% { Stop-Process -Id $_.ProcessId -Force; $_.ProcessId }`, pid, what, what)
+		out, err := exec.Command("powershell", "-NoProfile", "-Command", script).CombinedOutput()
+		t.Logf("arrêté %q : %s", what, strings.TrimSpace(string(out)))
+		if err != nil || strings.TrimSpace(string(out)) == "" {
+			t.Fatalf("rien arrêté : %v", err)
+		}
+	}
+	if _, err := m.send("open"); err != nil {
+		t.Fatal(err)
+	}
+	until(t, "ouverture", 20*time.Second, func() bool { return m.Overview().State == stateOpen && drawn() })
+	for _, what := range []string{"--type=gpu-process", "--type=renderer", ""} {
+		kill(what)
+		time.Sleep(500 * time.Millisecond)
+		// Le clavier peut être parti ailleurs : la touche doit suffire à la revoir.
+		if _, err := m.send("open"); err != nil {
+			t.Fatal(err)
+		}
+		until(t, "retour après "+what, 20*time.Second, func() bool { return m.Overview().State == stateOpen && drawn() })
+		if ov := m.Overview(); ov.Error != "" {
+			t.Fatalf("%+v", ov)
+		}
+	}
 }

@@ -3,9 +3,11 @@ package panel
 import (
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestPlace(t *testing.T) {
@@ -100,10 +102,39 @@ func TestModule(t *testing.T) {
 	if ov := m.Overview(); ov.State != stateOpen {
 		t.Fatalf("%+v", ov)
 	}
-	say(event{Error: "raté"})
+	// Elle s'arrête juste après l'ouverture : une neuve, une seule fois, avec un autre dossier.
+	say(event{Error: "raté", Note: "raison"})
 	end()
-	if ov := m.Overview(); ov.State != stateClosed || ov.Error != "raté" {
-		t.Fatalf("%+v", ov)
+	if ov := m.Overview(); len(windows) != 3 || ov.Error != "" || !m.spare || windows[2].got[0].Do != "open" {
+		t.Fatalf("%+v %+v", windows, ov)
+	}
+	say(event{Error: "raté", Note: "raison"})
+	end()
+	if ov := m.Overview(); len(windows) != 3 || ov.State != stateClosed || ov.Error != "raté" || ov.Detail != "raison" {
+		t.Fatalf("%+v %+v", windows, ov)
+	}
+	if b, _ := os.ReadFile(strings.TrimSuffix(path, ".json") + ".log"); strings.Count(string(b), "raison") != 2 {
+		t.Fatalf("journal : %s", b)
+	}
+
+	// Refermée par la personne, elle peut s'arrêter sans que rien ne revienne.
+	toggle()
+	say(event{State: stateOpen})
+	say(event{State: stateClosed})
+	end()
+	if len(windows) != 4 {
+		t.Fatalf("%+v", windows)
+	}
+
+	// Une phrase au micro qui ne s'affiche pas : une erreur, et on n'y pense plus.
+	if _, err := m.send("voice"); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.waitShown(50 * time.Millisecond); err == nil {
+		t.Fatal("pas affichée, et pas d’erreur")
+	}
+	if w := windows[4]; w.got[len(w.got)-1].Do != "close" || m.wish != "" {
+		t.Fatalf("%+v", w)
 	}
 }
 

@@ -665,6 +665,7 @@ var en = map[string]string{
 	"scène inconnue":                                   "unknown scene",
 	"description trop longue (500 caractères au plus)": "description too long (500 characters at most)",
 	"impossible d'ouvrir le panneau":                   "could not open the panel",
+	"le panneau ne s'est pas affiché":                  "the panel did not show up",
 	"le panneau s'est fermé : réessaie":                "the panel closed: try again",
 	"Le panneau n'a pas pu s'afficher. Réessaie, ou redémarre ton PC si ça continue":                                                        "The panel could not be shown. Try again, or restart your PC if it goes on",
 	"Il manque « WebView2 » à Windows, l'outil de Microsoft qui dessine le panneau. Installe-le depuis le site de Microsoft, puis réessaie": "Windows is missing “WebView2”, the Microsoft tool that draws the panel. Install it from the Microsoft website, then try again",

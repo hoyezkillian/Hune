@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react'
 export type PanelState = 'open' | 'kept' | 'voice' | 'closed'
 export interface HostState { state: PanelState; minimized: boolean }
 
-type Say = 'ready' | 'close' | 'off' | 'drag' | 'voice-end' | `size:${number}`
+type Say = 'ready' | 'close' | 'off' | 'drag' | 'voice-end' | `size:${number}` | `drawn:${PanelState}`
 interface WebView { postMessage: (message: string) => void }
 
 const webview = (globalThis as unknown as { chrome?: { webview?: WebView } }).chrome?.webview

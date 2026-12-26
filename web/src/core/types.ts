@@ -861,6 +861,8 @@ export interface PanelOverview {
   /** Le jeu s'est réduit en ouvrant le panneau (plein écran exclusif) */
   minimized: boolean
   error: string
+  /** La raison exacte de l'erreur */
+  detail: string
   settings: PanelSettings
 }
 

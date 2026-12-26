@@ -10,12 +10,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"math"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
+	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
 	"github.com/hoyezkillian/hune/agent/internal/mixer"
@@ -63,6 +66,7 @@ type event struct {
 	X         *float64 `json:"x,omitempty"`
 	Y         *float64 `json:"y,omitempty"`
 	Error     string   `json:"error,omitempty"`
+	Note      string   `json:"note,omitempty"` // pour panel.log, sans rien changer à l'écran
 }
 
 // order : ce que Hune demande à la fenêtre.
@@ -89,6 +93,7 @@ type Overview struct {
 	State     string   `json:"state"`
 	Minimized bool     `json:"minimized"`
 	Error     string   `json:"error"`
+	Detail    string   `json:"detail"` // la raison exacte, pour les connaisseurs
 	Settings  Settings `json:"settings"`
 }
 
@@ -110,6 +115,14 @@ type Module struct {
 	state     string
 	minimized bool
 	err       string
+	detail    string
+	// wish : ce qu'on a demandé en dernier. Si la fenêtre s'arrête juste après, Hune en relance une
+	// neuve, une seule fois, avec un autre dossier de navigateur (spare).
+	wish    string
+	asked   time.Time
+	spare   bool
+	tried   bool
+	stopped bool
 }
 
 // New lit panel.json. url est l'adresse de la page du panneau, dataDir le dossier de son navigateur.
@@ -122,7 +135,11 @@ func New(path, url, dataDir string, stats func(context.Context) Stats) *Module {
 		m.s = m.s.clean()
 	}
 	m.start = func(s Settings, events func(event), done func()) (process, error) {
-		return spawn(url, dataDir, s, events, done)
+		dir := dataDir
+		if m.spare {
+			dir += "-secours"
+		}
+		return spawn(url, dir, s, events, done)
 	}
 	return m
 }
@@ -132,6 +149,7 @@ func (m *Module) Run(ctx context.Context) {
 	<-ctx.Done()
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.stopped = true
 	if m.proc != nil {
 		m.proc.Stop()
 	}
@@ -151,9 +169,32 @@ func (m *Module) Toggle() (string, error) {
 
 // ShowVoice montre ce que Hune entend et répond, sans prendre la main. Un panneau déjà affiché
 // reste tel quel ; sinon, la page le referme d'elle-même après la réponse.
+//
+// Elle attend que la phrase soit vraiment à l'écran. Si rien ne vient dans les temps, elle renonce
+// et rend une erreur : l'appelant répond alors autrement.
 func (m *Module) ShowVoice() error {
-	_, err := m.do("voice")
-	return err
+	if _, err := m.do("voice"); err != nil {
+		return err
+	}
+	return m.waitShown(voiceWait)
+}
+
+// voiceWait : la première ouverture lance le moteur d'Edge, ce qui prend une à trois secondes.
+const voiceWait = 5 * time.Second
+
+func (m *Module) waitShown(limit time.Duration) error {
+	for end := time.Now().Add(limit); ; time.Sleep(30 * time.Millisecond) {
+		m.mu.Lock()
+		state, gone := m.state, m.proc == nil
+		m.mu.Unlock()
+		if state != stateClosed {
+			return nil
+		}
+		if gone || time.Now().After(end) {
+			_, _ = m.send("close")
+			return errors.New("le panneau ne s’est pas affiché")
+		}
+	}
 }
 
 func (m *Module) do(what string) (was string, err error) {
@@ -167,6 +208,13 @@ func (m *Module) send(what string) (was string, err error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	was = m.state
+	m.wish, m.asked, m.tried = what, time.Now(), false
+	if what == "toggle" {
+		m.wish = "open"
+	}
+	if what == "close" || what == "toggle" && was == stateOpen {
+		m.wish = ""
+	}
 	for range 2 {
 		if m.proc == nil {
 			if what == "close" {
@@ -181,6 +229,9 @@ func (m *Module) send(what string) (was string, err error) {
 		}
 		m.proc = nil // elle vient de s'arrêter toute seule : en lancer une autre
 		was = stateClosed
+		if what == "toggle" {
+			m.wish = "open"
+		}
 	}
 	return was, err
 }
@@ -188,7 +239,7 @@ func (m *Module) send(what string) (was string, err error) {
 func (m *Module) startLocked() error {
 	m.turn++
 	turn := m.turn
-	m.state, m.minimized, m.err = stateClosed, false, ""
+	m.state, m.minimized, m.err, m.detail = stateClosed, false, "", ""
 	p, err := m.start(m.s, func(e event) { m.heard(turn, e) }, func() { m.ended(turn) })
 	if err != nil {
 		return err
@@ -205,12 +256,18 @@ func (m *Module) heard(turn int, e event) {
 	}
 	if e.State != "" {
 		m.state = e.State
+		if e.State != stateOpen && e.State != stateVoice {
+			m.wish = "" // refermé : c'est ce que la personne voulait
+		}
+	}
+	if e.Note != "" {
+		m.logLocked(e.Note)
 	}
 	if e.Minimized != nil {
 		m.minimized = *e.Minimized
 	}
 	if e.Error != "" {
-		m.err = e.Error
+		m.err, m.detail = e.Error, e.Note
 	}
 	if e.X != nil && e.Y != nil {
 		m.s.X, m.s.Y = fraction(*e.X), fraction(*e.Y)
@@ -223,15 +280,43 @@ func (m *Module) heard(turn int, e event) {
 func (m *Module) ended(turn int) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if turn == m.turn {
-		m.proc, m.state = nil, stateClosed
+	if turn != m.turn {
+		return
 	}
+	m.proc, m.state = nil, stateClosed
+	if m.wish == "" || m.tried || m.stopped || time.Since(m.asked) > 30*time.Second {
+		return
+	}
+	m.tried, m.spare = true, true
+	m.logLocked("window stopped, starting a new one")
+	why, detail := m.err, m.detail
+	if err := m.startLocked(); err != nil {
+		m.err, m.detail = why, detail
+		return
+	}
+	_ = m.proc.Send(order{Do: m.wish})
+}
+
+// logLocked écrit dans panel.log, à côté des réglages : de quoi comprendre une panne sur un PC
+// qu'on ne voit pas. Le fichier repart de zéro quand il devient gros.
+func (m *Module) logLocked(line string) {
+	path := strings.TrimSuffix(m.path, ".json") + ".log"
+	mode := os.O_APPEND
+	if st, err := os.Stat(path); err == nil && st.Size() > 64<<10 {
+		mode = os.O_TRUNC
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|mode, 0o600)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fmt.Fprintf(f, "%s %s\n", time.Now().Format("2006-01-02 15:04:05"), line)
 }
 
 func (m *Module) Overview() Overview {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return Overview{Available: Supported, State: m.state, Minimized: m.minimized, Error: m.err, Settings: m.s}
+	return Overview{Available: Supported, State: m.state, Minimized: m.minimized, Error: m.err, Detail: m.detail, Settings: m.s}
 }
 
 // Change : un champ nil reste comme il est.

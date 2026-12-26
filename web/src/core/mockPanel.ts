@@ -2,7 +2,7 @@
 import type { PanelNow, PanelOverview, PanelSettings } from './types'
 import { demoShortcuts } from './mockShortcuts'
 
-let overview: PanelOverview = { available: true, state: 'closed', minimized: false, error: '', settings: { keep: true, keepChat: true, hidden: true } }
+let overview: PanelOverview = { available: true, state: 'closed', minimized: false, error: '', detail: '', settings: { keep: true, keepChat: true, hidden: true } }
 let now: PanelNow = {
   stats: { cpu: 41, cpuTemp: 62, ram: 58, gpu: 87, gpuTemp: 68, fps: 118, game: 'ELDEN RING', needsAdmin: false },
   sound: {

@@ -1,6 +1,6 @@
 // HUNE Gaming, onglet « En jeu » : activer le panneau, choisir sa touche et ce qui reste à l'écran.
 import { useState } from 'react'
-import { HowTo } from '../../components/Help'
+import { Fold, HowTo } from '../../components/Help'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { isLive, openPanel, savePanel, saveShortcuts, usePanel, useShortcuts } from '../../core/api'
@@ -32,6 +32,7 @@ export function PanelCard() {
       <p>Baisse la musique, change de scène ou lis ton chat sans quitter ta partie. Une touche ouvre le panneau, la même te ramène au jeu.</p>
       {!panel.available && <p className="notice small">Le panneau s’affiche quand Hune est ouvert sur un PC Windows.</p>}
       {panel.error && <p className="notice small" role="alert">{panel.error}</p>}
+      {panel.error && panel.detail && <Fold id="panel-error" title="Détails techniques" hint="La raison exacte, utile pour signaler le problème"><p className="mono small">{panel.detail}</p></Fold>}
       {panel.minimized && <p className="notice small">Ton jeu s’est réduit à l’ouverture du panneau. Dans ses options d’affichage, choisis « fenêtré sans bordure ».</p>}
 
       {panel.available && toggle && (

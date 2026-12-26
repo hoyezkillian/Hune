@@ -30,6 +30,25 @@ export function PanelPage() {
     return () => size.disconnect()
   }, [])
 
+  // La fenêtre reste invisible jusqu'à ce signal : le contenu est là et dessiné, pas un carré vide.
+  useEffect(() => {
+    if (state === 'closed') return
+    let stop = false
+    let frame = 0
+    let timer: ReturnType<typeof setTimeout>
+    const done = () => { if (!stop) { stop = true; tellHost(`drawn:${state}`) } }
+    const look = () => {
+      if (stop) return
+      const el = box.current
+      if (!el?.innerText.trim() || el.offsetHeight < 40) { timer = setTimeout(look, 40); return }
+      tellHost(`size:${Math.ceil(el.getBoundingClientRect().height)}`)
+      frame = requestAnimationFrame(() => { frame = requestAnimationFrame(done) })
+      timer = setTimeout(done, 400) // Windows ne donne pas toujours d'image à une fenêtre invisible
+    }
+    look()
+    return () => { stop = true; clearTimeout(timer); cancelAnimationFrame(frame) }
+  }, [state])
+
   return <div ref={box}>{state !== 'closed' && <Shown state={state} minimized={minimized} />}</div>
 }
 
