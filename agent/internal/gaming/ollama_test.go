@@ -44,6 +44,7 @@ func TestAutomaticAIUsesOllamaWhenItRuns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = m.store.Close() }) // Windows n'efface pas un fichier ouvert
 	if _, _, ok := m.AI(); ok {
 		t.Fatal("Ollama sans modèle : pas d'IA prête")
 	}
@@ -70,6 +71,7 @@ func TestAutomaticAIUsesOllamaWhenItRuns(t *testing.T) {
 func TestAutomaticAIWithoutOllama(t *testing.T) {
 	t.Setenv("HUNE_OLLAMA_URL", "http://127.0.0.1:1") // personne n'écoute
 	m, _ := New(filepath.Join(t.TempDir(), "gaming.json"), filepath.Join(t.TempDir(), "gaming.db"))
+	t.Cleanup(func() { _ = m.store.Close() }) // Windows n'efface pas un fichier ouvert
 	if st := m.ollama.Status(t.Context()); st.Running {
 		t.Fatal("Ollama vu alors qu'il ne tourne pas")
 	}
