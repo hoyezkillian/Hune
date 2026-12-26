@@ -481,6 +481,10 @@ func (h *host) said(msg string) {
 }
 
 func (h *host) isReady() {
+	if h.ready { // la page se répète : elle a peut-être manqué l'état
+		h.tellPage()
+		return
+	}
 	h.stopTimer(timerSlow)
 	h.ready = true
 	want := h.want
@@ -565,7 +569,7 @@ func (h *host) reveal() {
 		h.foreground()
 		h.timer(timerGame, 700*time.Millisecond)
 	}
-	h.report()
+	h.tellHune() // la page, elle, le sait déjà
 }
 
 // collapse referme le panneau : version discrète si on l'a choisie, sinon plus rien.
@@ -646,9 +650,13 @@ func (h *host) foreground() {
 }
 
 func (h *host) report() {
+	h.tellHune()
+	h.tellPage()
+}
+
+func (h *host) tellHune() {
 	min := h.shrun
 	tell(event{State: h.state, Minimized: &min})
-	h.tellPage()
 }
 
 func (h *host) tellPage() {
