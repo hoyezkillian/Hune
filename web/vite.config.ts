@@ -18,6 +18,7 @@ function lastTag(): string {
 export default defineConfig({
   plugins: [i18n(), react()],
   base: './',
+  server: { fs: { allow: ['..'] } }, // le dessin du défi est partagé avec l'agent (agent/internal/challenge/draw.js)
   test: { css: true }, // css.test.ts relit les feuilles de style
   define: { __APP_VERSION__: JSON.stringify(lastTag()) },
 })

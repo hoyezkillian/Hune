@@ -5,6 +5,7 @@ import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { isLive, launchObs, obsSource, send, sendObs, useObs } from '../../core/api'
 import type { ObsChoice, ObsItem, ObsScene, ObsSound, ObsState } from '../../core/types'
+import { ChallengeStudio } from './ChallengeStudio'
 import { AddItem, SceneItems } from './SceneItems'
 import { IconCross, IconMic, IconSpeaker } from './sceneIcons'
 import { sideMode, templates, type SideMode } from './scenes'
@@ -51,6 +52,8 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
     if (scene?.name === name) edit('')
     reload()
   })
+  const canvas = { ratio: obs.width / obs.height || 16 / 9, height: obs.height || 1080 }
+  const chosen = scene?.items.find((i) => i.id === item)
   const fresh = obs.scenes.every((s) => s.items.length === 0) // OBS tout neuf
 
   return (
@@ -89,9 +92,10 @@ function Scenes({ obs, reload }: { obs: ObsState; reload: () => void }) {
                 </div>
               )}
               {video.error && <p className="accent-text-warn small">{video.error}</p>}
+              {chosen?.kind === 'challenge' && <ChallengeStudio item={chosen} canvas={canvas} onPlace={(c) => sendObs('PUT', '/items', { scene: scene.name, id: chosen.id, ...c }).then(reload)} />}
               <AddItem scene={scene.name} kinds={obs.kinds} onAdded={(id) => { setItem(id); reload() }} />
             </div>
-            <SceneItems scene={scene} canvas={{ ratio: obs.width / obs.height || 16 / 9, height: obs.height || 1080 }} streaming={obs.streaming} side={side} onSide={(name, m) => setModes((all) => ({ ...all, [name]: m }))} selected={item} onSelect={setItem} onChange={reload} />
+            <SceneItems scene={scene} cuts={obs.cuts} canvas={canvas} streaming={obs.streaming} side={side} onSide={(name, m) => setModes((all) => ({ ...all, [name]: m }))} selected={item} onSelect={setItem} onChange={reload} />
           </div>
         </section>
       )}

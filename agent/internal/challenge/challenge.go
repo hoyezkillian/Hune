@@ -1,12 +1,13 @@
 // Package challenge : le défi affiché aux viewers (« tous les boss de tous les Souls, sans mourir »).
-// Titre, jeux avec leur avancée, dernier boss, morts, tentative et chrono, gardés dans challenge.json.
+// Le panneau est fait de blocs au choix (blocks.go) : titre, textes, compteurs, jeux, chrono, images…
+// Tout est gardé dans challenge.json, et l'image de fond importée dans challenge-image.json, pour ne
+// pas la réécrire à chaque point compté.
 //
 // HUNE Studio le pose dans une scène OBS comme le chat (live/chat.go) : une page transparente, servie
 // par page.go. Les compteurs se changent dans Hune, par un raccourci clavier ou un Stream Deck.
 package challenge
 
 import (
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"log"
@@ -42,37 +43,42 @@ type Game struct {
 	Total int    `json:"total"` // 0 = inconnu
 }
 
+// Counter : un compteur au nom choisi (morts, victoires, défaites…).
+type Counter struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Value int    `json:"value"`
+	Goal  int    `json:"goal"` // 0 = sans objectif
+	Keep  bool   `json:"keep"` // garde sa valeur à la tentative suivante
+}
+
 type Look struct {
 	Background string `json:"background"` // #rrggbb, vide = transparent
 	Opacity    int    `json:"opacity"`
-	Accent     string `json:"accent"` // jeu en cours, titres
-	Serif      bool   `json:"serif"`  // lettres à empattements, comme dans un jeu de rôle
+	Accent     string `json:"accent"` // jeu en cours, barre, contour
+	Font       string `json:"font"`
 	Border     int    `json:"border"` // en % de la taille du texte
 	Radius     int    `json:"radius"`
+	Free       bool   `json:"free"` // blocs placés à la main ; sinon, Hune les range
 }
 
-// Hideable : ce qu'on peut retirer du panneau.
-var hideable = []string{"attempt", "last", "deaths", "clock", "games"}
-
 type Challenge struct {
-	Title    string   `json:"title"`
-	Subtitle string   `json:"subtitle"`
-	Rule     string   `json:"rule"` // « Sans mourir »
-	Unit     string   `json:"unit"` // ce qu'on compte ; vide = « boss »
-	Games    []Game   `json:"games"`
-	Current  string   `json:"current"` // identifiant du jeu en cours
-	Last     string   `json:"last"`    // dernier boss battu
-	Attempt  int      `json:"attempt"`
-	Deaths   int      `json:"deaths"`
-	Hide     []string `json:"hide"`
-	Look     Look     `json:"look"`
+	Blocks   []Block   `json:"blocks"`
+	Counters []Counter `json:"counters"`
+	Unit     string    `json:"unit"` // ce qu'on bat dans chaque jeu ; vide = « boss »
+	Games    []Game    `json:"games"`
+	Current  string    `json:"current"` // identifiant du jeu en cours
+	Last     string    `json:"last"`    // dernier boss battu
+	Attempt  int       `json:"attempt"`
+	Look     Look      `json:"look"`
+	Picture  Picture   `json:"picture"` // le fond importé (picture.go)
 	// Chrono : temps déjà compté, et depuis quand il tourne (zéro = en pause).
 	ElapsedMs int64     `json:"elapsedMs"`
 	Since     time.Time `json:"since"`
 }
 
 func fresh() Challenge {
-	return Challenge{Games: []Game{}, Attempt: 1, Hide: []string{"clock"}, Look: Look{Background: "#0b0b0a", Opacity: 70, Accent: "#d9b45b", Serif: true, Radius: 40}}
+	return Challenge{Blocks: []Block{{ID: "title", Kind: "title", Size: 100}}, Counters: []Counter{}, Games: []Game{}, Attempt: 1, Look: Look{Background: "#0b0b0a", Opacity: 70, Accent: "#d9b45b", Font: "serif", Radius: 40}}
 }
 
 var (
@@ -80,14 +86,12 @@ var (
 	idRe    = regexp.MustCompile(`^[0-9a-zA-Z-]{1,40}$`)
 )
 
-const jpeg = "data:image/jpeg;base64,"
-
 // clean vérifie ce qui arrive de la page (ou d'un fichier rapporté d'un autre PC).
 func (c *Challenge) clean() error {
 	for _, f := range []struct {
 		text *string
 		max  int
-	}{{&c.Title, 60}, {&c.Subtitle, 80}, {&c.Rule, 40}, {&c.Unit, 20}, {&c.Last, 60}} {
+	}{{&c.Unit, 20}, {&c.Last, 60}} {
 		if *f.text = tidyText(*f.text); utf8.RuneCountInString(*f.text) > f.max {
 			return errors.New("ce texte est trop long")
 		}
@@ -103,11 +107,8 @@ func (c *Challenge) clean() error {
 			return errors.New("donne un nom à chaque jeu")
 		}
 		seen[g.ID] = true
-		if g.Image != "" {
-			b, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(g.Image, jpeg))
-			if len(g.Image) > maxImage || !strings.HasPrefix(g.Image, jpeg) || err != nil || http.DetectContentType(b) != "image/jpeg" {
-				return errors.New("image illisible")
-			}
+		if g.Image != "" && (len(g.Image) > maxImage || !isPicture(g.Image)) {
+			return errors.New("image illisible")
 		}
 		g.Total = bound(g.Total)
 		if g.Done = bound(g.Done); g.Total > 0 {
@@ -119,17 +120,19 @@ func (c *Challenge) clean() error {
 			c.Current = c.Games[0].ID
 		}
 	}
-	c.Attempt, c.Deaths = max(1, bound(c.Attempt)), bound(c.Deaths)
+	c.Attempt = max(1, bound(c.Attempt))
 	c.ElapsedMs = max(0, c.ElapsedMs)
-	c.Hide = slices.DeleteFunc(slices.Compact(slices.Sorted(slices.Values(c.Hide))), func(h string) bool { return !slices.Contains(hideable, h) })
 	if c.Games == nil {
 		c.Games = []Game{}
 	}
-	if c.Hide == nil {
-		c.Hide = []string{}
+	if err := c.cleanCounters(); err != nil {
+		return err
+	}
+	if err := c.cleanBlocks(); err != nil {
+		return err
 	}
 	l := c.Look
-	if l.Background != "" && !colorRe.MatchString(l.Background) || !colorRe.MatchString(l.Accent) || l.Opacity < 0 || l.Opacity > 100 || l.Border < 0 || l.Border > 50 || l.Radius < 0 || l.Radius > 150 {
+	if l.Background != "" && !colorRe.MatchString(l.Background) || !colorRe.MatchString(l.Accent) || l.Opacity < 0 || l.Opacity > 100 || l.Border < 0 || l.Border > 50 || l.Radius < 0 || l.Radius > 150 || !slices.Contains(fontNames, l.Font) {
 		return errors.New("réglage du défi invalide")
 	}
 	return nil
@@ -142,7 +145,7 @@ func tidyText(s string) string {
 }
 
 func (c Challenge) clone() Challenge {
-	c.Games, c.Hide = slices.Clone(c.Games), slices.Clone(c.Hide)
+	c.Games, c.Counters, c.Blocks = slices.Clone(c.Games), slices.Clone(c.Counters), slices.Clone(c.Blocks)
 	return c
 }
 
@@ -150,22 +153,22 @@ type Module struct {
 	path string
 	key  string // de la page donnée à OBS, la même que celle du chat
 	now  func() time.Time
+	// Playing : le jeu lancé en ce moment, quand le défi n'en nomme aucun. nil = inconnu.
+	playing func() string
 
 	mu      sync.Mutex
 	c       Challenge
 	version int64
 	changed chan struct{}
+	image   string         // le fond importé, data:image/…
 	open    map[string]int // pages ouvertes dans OBS
 	done    chan struct{}
 }
 
-func New(path, key string) *Module {
-	m := &Module{path: path, key: key, now: time.Now, c: fresh(), changed: make(chan struct{}), open: map[string]int{}, done: make(chan struct{})}
+func New(path, key string, playing func() string) *Module {
+	m := &Module{path: path, key: key, playing: playing, now: time.Now, c: fresh(), changed: make(chan struct{}), open: map[string]int{}, done: make(chan struct{})}
 	if b, err := os.ReadFile(path); err == nil {
-		c := fresh()
-		if err = json.Unmarshal(b, &c); err == nil {
-			err = c.clean()
-		}
+		c, err := read(b)
 		if err != nil {
 			log.Printf("challenge.json : %v", err)
 		} else {
@@ -174,7 +177,9 @@ func New(path, key string) *Module {
 			m.c = c
 		}
 	}
+	m.loadPicture()
 	go func() {
+		playing := ""
 		t := time.NewTicker(clockNote)
 		defer t.Stop()
 		for {
@@ -183,6 +188,12 @@ func New(path, key string) *Module {
 				return
 			case <-t.C:
 				m.noteClock()
+				if m.playing != nil && playing != m.playing() { // autre jeu lancé : les pages le montrent
+					playing = m.playing()
+					m.mu.Lock()
+					m.tell()
+					m.mu.Unlock()
+				}
 			}
 		}
 	}()
@@ -234,13 +245,6 @@ func (m *Module) Current() Challenge {
 	return m.c.clone()
 }
 
-// Ready : il y a de quoi compter.
-func (m *Module) Ready() bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return len(m.c.Games) > 0
-}
-
 func (m *Module) change(f func(c *Challenge) error) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -263,20 +267,18 @@ func (m *Module) change(f func(c *Challenge) error) error {
 // Patch : ce que la page change (nil = inchangé). Les compteurs passent par Press : un raccourci
 // tapé pendant qu'on écrit un titre n'est jamais perdu.
 type Patch struct {
-	Title    *string   `json:"title"`
-	Subtitle *string   `json:"subtitle"`
-	Rule     *string   `json:"rule"`
-	Unit     *string   `json:"unit"`
-	Games    *[]Game   `json:"games"` // sans « done », gardé
-	Current  *string   `json:"current"`
-	Last     *string   `json:"last"`
-	Hide     *[]string `json:"hide"`
-	Look     *Look     `json:"look"`
+	Blocks   *[]Block   `json:"blocks"`
+	Counters *[]Counter `json:"counters"` // sans « value », gardé
+	Unit     *string    `json:"unit"`
+	Games    *[]Game    `json:"games"` // sans « done », gardé
+	Current  *string    `json:"current"`
+	Last     *string    `json:"last"`
+	Look     *Look      `json:"look"`
 }
 
 func (m *Module) Set(p Patch) error {
 	return m.change(func(c *Challenge) error {
-		for to, from := range map[*string]*string{&c.Title: p.Title, &c.Subtitle: p.Subtitle, &c.Rule: p.Rule, &c.Unit: p.Unit, &c.Current: p.Current, &c.Last: p.Last} {
+		for to, from := range map[*string]*string{&c.Unit: p.Unit, &c.Current: p.Current, &c.Last: p.Last} {
 			if from != nil {
 				*to = *from
 			}
@@ -291,8 +293,18 @@ func (m *Module) Set(p Patch) error {
 				c.Games[i].Done = done[c.Games[i].ID]
 			}
 		}
-		if p.Hide != nil {
-			c.Hide = *p.Hide
+		if p.Counters != nil {
+			value := map[string]int{}
+			for _, x := range c.Counters {
+				value[x.ID] = x.Value
+			}
+			c.Counters = slices.Clone(*p.Counters)
+			for i := range c.Counters {
+				c.Counters[i].Value = value[c.Counters[i].ID]
+			}
+		}
+		if p.Blocks != nil {
+			c.Blocks = slices.Clone(*p.Blocks)
 		}
 		if p.Look != nil {
 			c.Look = *p.Look
@@ -301,7 +313,11 @@ func (m *Module) Set(p Patch) error {
 	})
 }
 
-// Press change un compteur : boss, death, attempt (tout repart à zéro), clock, clock-reset.
+// builtIn : ce que Press comprend en plus des compteurs. Aucun compteur ne peut porter ces noms.
+var builtIn = []string{"boss", "attempt", "attempt-fix", "clock", "clock-reset"}
+
+// Press change un compteur, par son identifiant, ou : boss (le jeu en cours), attempt (tout repart
+// à zéro, sauf les compteurs à garder), attempt-fix (corriger le numéro), clock, clock-reset.
 func (m *Module) Press(what string, by int, game, name string) error {
 	if by == 0 {
 		by = 1
@@ -320,17 +336,22 @@ func (m *Module) Press(what string, by int, game, name string) error {
 			if by > 0 {
 				c.Last = name // sans nom, l'ancien serait faux
 			}
-		case "death":
-			c.Deaths += by
 		case "attempt":
 			c.Attempt += by
-			c.Deaths, c.Last, c.ElapsedMs, c.Since = 0, "", 0, time.Time{}
+			c.Last, c.ElapsedMs, c.Since = "", 0, time.Time{}
 			for i := range c.Games {
 				c.Games[i].Done = 0
+			}
+			for i := range c.Counters {
+				if !c.Counters[i].Keep {
+					c.Counters[i].Value = 0
+				}
 			}
 			if len(c.Games) > 0 {
 				c.Current = c.Games[0].ID
 			}
+		case "attempt-fix":
+			c.Attempt += by
 		case "clock":
 			if c.Since.IsZero() {
 				c.Since = m.wall()
@@ -340,7 +361,11 @@ func (m *Module) Press(what string, by int, game, name string) error {
 		case "clock-reset":
 			c.ElapsedMs, c.Since = 0, time.Time{}
 		default:
-			return errors.New("ce compteur n’existe pas")
+			i := slices.IndexFunc(c.Counters, func(x Counter) bool { return x.ID == what })
+			if i < 0 {
+				return errors.New("ce compteur n’est pas dans ton défi : ajoute-le dans Studio, Scènes OBS")
+			}
+			c.Counters[i].Value += by
 		}
 		return nil
 	})
@@ -361,15 +386,20 @@ func (c Challenge) elapsed(now time.Time) int64 {
 // continue seule, sans dépendre de l'heure du PC.
 type view struct {
 	Challenge
-	ElapsedMs int64 `json:"elapsedMs"`
-	Running   bool  `json:"running"`
+	ElapsedMs int64  `json:"elapsedMs"`
+	Running   bool   `json:"running"`
+	Playing   string `json:"playing"`
 }
 
 func (m *Module) shown() (view, int64, <-chan struct{}) {
+	playing := ""
+	if m.playing != nil {
+		playing = m.playing()
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	c := m.c.clone()
-	return view{Challenge: c, ElapsedMs: c.elapsed(m.wall()), Running: !c.Since.IsZero()}, m.version, m.changed
+	return view{Challenge: c, ElapsedMs: c.elapsed(m.wall()), Running: !c.Since.IsZero(), Playing: playing}, m.version, m.changed
 }
 
 func (m *Module) Routes(add func(string, http.HandlerFunc)) {
@@ -384,8 +414,21 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 	add("GET /api/challenge", func(w http.ResponseWriter, _ *http.Request) { answer(w, nil) })
 	add("PUT /api/challenge", func(w http.ResponseWriter, r *http.Request) {
 		var p Patch
-		if httpx.Decode(w, r, 3<<20, &p) {
+		if httpx.Decode(w, r, 6<<20, &p) {
 			answer(w, m.Set(p))
+		}
+	})
+	add("GET /api/challenge/image", func(w http.ResponseWriter, _ *http.Request) {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		httpx.Raw(w, map[string]string{"image": m.image})
+	})
+	add("PUT /api/challenge/image", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Image string `json:"image"` // vide : plus d'image
+		}
+		if httpx.Decode(w, r, maxPicture+1024, &in) {
+			answer(w, m.setPicture(in.Image))
 		}
 	})
 	add("POST /api/challenge/press", func(w http.ResponseWriter, r *http.Request) {

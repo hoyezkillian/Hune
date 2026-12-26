@@ -11,6 +11,7 @@ const names: Record<string, string> = {
   'shortcuts.json': 'Raccourcis',
   'panel.json': 'Panneau en jeu',
   'challenge.json': 'Défi affiché en live',
+  'challenge-image.json': 'Image de fond du défi',
   'voice.json': 'Micro de l’Assistant',
   'tidy.json': 'Choix de « Tout ranger »',
   'editor.json': 'Dossiers de HUNE Editor',

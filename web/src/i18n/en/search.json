@@ -924,10 +924,7 @@
   "Décorer ma webcam ou mon chat": "Decorate my webcam or my chat",
   "contour bordure cadre bulle bulles rond ronde arrondi coins fondu degrade transparence opacite style couleur webcam camera image chat tchat obs scene": "border outline frame bubble bubbles round rounded corners fade gradient transparency opacity style color colour webcam camera image chat obs scene",
   "Montrer mon défi aux viewers": "Show my challenge to viewers",
-  "defi challenge run no death sans mourir boss battus morts compteur tentative chrono timer souls panneau integration overlay obs scene": "challenge run no death boss bosses beaten deaths counter attempt timer clock souls panel overlay obs scene",
   "Compter « {0} » dans ton défi": "Count “{0}” in your challenge",
-  "Compter un boss de plus dans ton défi": "Count one more boss in your challenge",
-  "Compter une mort dans ton défi": "Count a death in your challenge",
   "Visible par tes viewers si ton défi est dans la scène": "Your viewers see it if your challenge is in the scene",
   "Commencer une nouvelle tentative": "Start a new attempt",
   "Dans ton défi": "In your challenge",
@@ -935,5 +932,15 @@
   "ton défi": "your challenge",
   "C’est reparti : les compteurs sont à zéro.": "Here we go again: every counter is at zero.",
   "C’est compté dans ton défi.": "Counted in your challenge.",
-  "Voir mon défi": "See my challenge"
+  "Voir mon défi": "See my challenge",
+  "Ajouter le compteur « {0} » à ton défi": "Add the “{0}” counter to your challenge",
+  "Il part de zéro": "It starts at zero",
+  "{0} « {1} » dans ton défi": "{0} “{1}” in your challenge",
+  "Les compteurs repartent à zéro, sauf ceux que tu as choisi de garder. Tes jeux et tes textes restent.": "Counters go back to zero, except the ones you chose to keep. Your games and texts stay.",
+  "« {0} » est déjà dans ton défi.": "“{0}” is already in your challenge.",
+  "« {0} » est dans ton défi.": "“{0}” is in your challenge.",
+  "Ce compteur n’est pas dans ton défi. Dis « ajoute un compteur de… » pour le créer.": "This counter is not in your challenge. Say “add a … counter” to create it.",
+  "defi challenge composer personnaliser creer importer mon panneau image modele victoires defaites score objectif barre speedrun run no death sans mourir boss battus morts compteur tentative chrono timer souls panneau integration overlay obs scene": "challenge build customize create import my panel picture template wins losses score goal bar speedrun run no death deathless bosses beaten deaths counter attempt timer souls overlay obs scene",
+  "Mettre une photo derrière moi à la webcam": "Put a photo behind me on my webcam",
+  "fond arriere plan derriere photo image background vert ecran detourer flou webcam camera remplacer changer cacher chambre obs scene": "background behind photo picture image green screen cut out blur webcam camera replace change hide room obs scene"
 }

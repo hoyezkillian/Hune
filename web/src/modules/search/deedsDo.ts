@@ -1,5 +1,6 @@
 // Faire ce que deeds.ts a compris, et le raconter en phrases simples.
-import { addGoal, addReminder, addStreamPlan, captureScreen, captureZone, createBackup, deleteBackup, deleteStreamIdea, deleteStreamPlan, downloadVod, getAlertSettings, isLive, pressChallenge, readNow, refreshDeals, requestElevation, reloadWhenAgentIsBack, runAction, runShortcut, saveAlertSettings, saveMode, savePanel, saveShortcuts, send, sendObs, setAutostart, setGoalDone, setStreamIdeaStatus, showServer, testAlert, testPhone, undoSort, applyUpdate, checkUpdateNow, readNoticeSettings, readObs, readReminders, removeReminder } from '../../core/api'
+import { block, findCounter, freeSpot, namedCounter, readyCounters, readyId, withCounters } from '../stream/challengeBlocks'
+import { addGoal, addReminder, addStreamPlan, captureScreen, captureZone, createBackup, deleteBackup, deleteStreamIdea, deleteStreamPlan, downloadVod, getAlertSettings, isLive, pressChallenge, readChallenge, setChallenge, readNow, refreshDeals, requestElevation, reloadWhenAgentIsBack, runAction, runShortcut, saveAlertSettings, saveMode, savePanel, saveShortcuts, send, sendObs, setAutostart, setGoalDone, setStreamIdeaStatus, showServer, testAlert, testPhone, undoSort, applyUpdate, checkUpdateNow, readNoticeSettings, readObs, readReminders, removeReminder } from '../../core/api'
 import { agree } from '../../core/format'
 import { goTo } from '../../core/goto'
 import { demoShortcuts } from '../../core/mockShortcuts'
@@ -80,7 +81,20 @@ export async function perform(d: Deed): Promise<Outcome> {
       return made.needsChoice ? { ok: true, lines: [`« ${made.name} » est ajouté, mais caché.`, 'Choisis lequel montrer : il apparaîtra ensuite.'], next: obsPage('Choisir') } : { ...done(`« ${made.name} » est dans la scène « ${d.scene} ».`), next: obsPage('Le placer') }
     }
     case 'mini': setMini({ ...(d.video !== undefined && { on: d.video }), ...(d.chat !== undefined && { chat: d.chat }), ...(d.corner && { corner: d.corner }) }); return done(d.video === false || (d.chat === false && d.video === undefined) ? 'La petite fenêtre est fermée.' : 'La petite fenêtre te suit sur toutes les pages, dès qu’il y a quelque chose à montrer.')
-    case 'challenge': await pressChallenge(d.what, { name: d.name }); return { ...done(d.what === 'attempt' ? 'C’est reparti : les compteurs sont à zéro.' : 'C’est compté dans ton défi.'), next: obsPage('Voir mon défi') }
+    case 'challenge-add': {
+      const now = await readChallenge(), known = findCounter(now.counters, d.name)
+      if (known && now.blocks.some((b) => b.kind === 'counter' && b.counter === known.id)) return { ...sorry(`« ${known.name} » est déjà dans ton défi.`), next: obsPage('Voir mon défi') }
+      const made = known ?? readyCounters().find((c) => c.id === readyId(d.name)) ?? namedCounter(d.name.slice(0, 1).toUpperCase() + d.name.slice(1))
+      await setChallenge({ counters: withCounters(now.counters, [made]), blocks: [...now.blocks, block('counter', { counter: made.id, at: now.look.free ? freeSpot(now.blocks) : null })] })
+      return { ...done(`« ${made.name} » est dans ton défi.`), next: obsPage('Voir mon défi') }
+    }
+    case 'challenge':
+      if (d.what !== 'boss' && !d.what.startsWith('attempt')) {
+        const found = findCounter((await readChallenge()).counters, d.what)
+        if (!found) return { ...sorry('Ce compteur n’est pas dans ton défi. Dis « ajoute un compteur de… » pour le créer.'), next: obsPage('Voir mon défi') }
+        await pressChallenge(found.id, { by: d.by })
+      } else await pressChallenge(d.what, { name: d.name, by: d.by })
+      return { ...done(d.what === 'attempt' ? 'C’est reparti : les compteurs sont à zéro.' : 'C’est compté dans ton défi.'), next: obsPage('Voir mon défi') }
     case 'discord-live':
       try {
         await send('PUT', '/api/live/settings', d.which === 'announce' ? { announce: d.on } : { recap: d.on })

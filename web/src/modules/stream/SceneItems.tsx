@@ -3,8 +3,9 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { IconArrowDown, IconArrowUp } from '../../components/icons'
 import { useAction } from '../../components/useAction'
 import { obsSource, sendObs } from '../../core/api'
-import type { ObsChoice, ObsItem, ObsItemChange, ObsKind, ObsRect, ObsScene, ObsSource } from '../../core/types'
+import type { ObsChoice, ObsCut, ObsItem, ObsItemChange, ObsKind, ObsRect, ObsScene, ObsSource } from '../../core/types'
 import { IconCross, IconEye, KindIcon } from './sceneIcons'
+import { BehindForm } from './BehindForm'
 import { ChallengeEditor } from './ChallengeEditor'
 import { DelayedColor } from './LookControls'
 import { ChatLookForm, DecorForm } from './SceneLooks'
@@ -14,8 +15,8 @@ const choiceTitle: Partial<Record<ObsKind, string>> = { screen: 'Quel écran mon
 
 interface Canvas { ratio: number; height: number }
 
-export function SceneItems({ scene, canvas, streaming, side, onSide, selected, onSelect, onChange }: {
-  scene: ObsScene; canvas: Canvas; streaming: boolean; side: (i: ObsItem) => SideMode; onSide: (name: string, m: SideMode) => void; selected: number | null; onSelect: (id: number | null) => void; onChange: () => void
+export function SceneItems({ scene, cuts, canvas, streaming, side, onSide, selected, onSelect, onChange }: {
+  scene: ObsScene; cuts: ObsCut[]; canvas: Canvas; streaming: boolean; side: (i: ObsItem) => SideMode; onSide: (name: string, m: SideMode) => void; selected: number | null; onSelect: (id: number | null) => void; onChange: () => void
 }) {
   const act = useAction(onChange)
   const change = (id: number, c: ObsItemChange) => act.run(() => sendObs('PUT', '/items', { scene: scene.name, id, ...c }))
@@ -40,7 +41,7 @@ export function SceneItems({ scene, canvas, streaming, side, onSide, selected, o
                 <button type="button" className="icon-button" disabled={act.busy} title={it.visible ? 'Cacher' : 'Montrer'} aria-label={`${it.visible ? 'Cacher' : 'Montrer'} ${it.name}`} aria-pressed={it.visible} onClick={() => change(it.id, { visible: !it.visible })}><IconEye off={!it.visible} /></button>
                 <button type="button" className="icon-button" disabled={act.busy} title="Retirer de la scène" aria-label={`Retirer ${it.name} de la scène`} onClick={() => { if (open) onSelect(null); act.run(() => remove(scene.name, it)) }}><IconCross /></button>
               </div>
-              {open && <ItemEditor key={it.name} item={it} canvas={canvas} streaming={streaming} side={side(it)} onSide={(m) => onSide(it.name, m)} busy={act.busy} change={(c) => change(it.id, c)} />}
+              {open && <ItemEditor key={it.name} item={it} cuts={cuts} canvas={canvas} streaming={streaming} side={side(it)} onSide={(m) => onSide(it.name, m)} busy={act.busy} change={(c) => change(it.id, c)} />}
             </li>
           )
         })}
@@ -93,7 +94,7 @@ function useRemoval(onChange: () => void) {
   }
 }
 
-function ItemEditor({ item, canvas, streaming, side, onSide, busy, change }: { item: ObsItem; canvas: Canvas; streaming: boolean; side: SideMode; onSide: (m: SideMode) => void; busy: boolean; change: (c: ObsItemChange) => Promise<boolean> }) {
+function ItemEditor({ item, cuts, canvas, streaming, side, onSide, busy, change }: { item: ObsItem; cuts: ObsCut[]; canvas: Canvas; streaming: boolean; side: SideMode; onSide: (m: SideMode) => void; busy: boolean; change: (c: ObsItemChange) => Promise<boolean> }) {
   const [src, setSrc] = useState<ObsSource | null>(null)
   const [version, setVersion] = useState(0)
   const hasSource = !['scene', 'group', 'chat', 'challenge'].includes(item.kind)
@@ -136,6 +137,7 @@ function ItemEditor({ item, canvas, streaming, side, onSide, busy, change }: { i
       {item.chat && <ChatLookForm look={item.chat} height={canvas.height} streaming={streaming} busy={busy} onChange={(chat) => change({ chat })} />}
       {item.kind === 'challenge' && <ChallengeEditor />}
       {item.decor && <DecorForm item={item} decor={item.decor} canvas={canvas.ratio} busy={busy} change={change} />}
+      {item.kind === 'webcam' && item.decor && cuts.length > 0 && <BehindForm item={item} cuts={cuts} busy={busy} change={change} />}
       {item.kind !== 'audio' && item.kind !== 'color' && (
         <div>
           <p className="stat-label">Place</p>

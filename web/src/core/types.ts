@@ -828,11 +828,16 @@ export interface ObsChatLook {
 }
 /** Contour (en millièmes), coins et fondu (en %) mesurés sur le petit côté de l'image */
 export interface ObsDecor { border: number; color: string; radius: number; fade: number; opacity: number }
+/** Ce qui retire le vrai fond d'une webcam ; none : c'est déjà fait ailleurs */
+export type ObsCut = 'nvidia' | 'ai' | 'green' | 'none'
+/** Une photo derrière la webcam. color et tolerance servent au fond vert. */
+export interface ObsBehind { method: ObsCut; color: 'green' | 'blue'; tolerance: number }
 export interface ObsItem {
   id: number; name: string; kind: ObsKind; visible: boolean; rect: ObsRect | null; ratio: number; shared: string[]
   crop: ObsCrop; stretched: boolean; chat: ObsChatLook | null
   /** null si OBS ne peut pas habiller cet élément */
   decor: ObsDecor | null
+  behind: ObsBehind | null
 }
 /** Une place, avec ce qui va avec : bords coupés, image étirée, taille du texte du chat */
 export interface ObsPlace { rect: ObsRect; crop?: ObsCrop; stretch?: boolean; chat?: ObsChatLook }
@@ -856,28 +861,53 @@ export interface ObsState {
   transition: string
   transitions: string[]
   kinds: ObsKind[]
+  /** Façons de retirer le fond d'une webcam avec cet OBS */
+  cuts: ObsCut[]
   /** Scènes marquées d'une étoile : connues même quand OBS est fermé */
   favorites: string[]
 }
 export interface ObsChoice { value: string | number; label: string; detail: string; current: boolean; screen: ObsRect | null }
 export interface ObsSource { kind: ObsKind | 'mic' | 'desktop' | ''; choices: ObsChoice[]; text: string; color: string; url: string }
 /** Ce qui change sur un élément d'une scène (absent = inchangé) */
-export interface ObsItemChange { visible?: boolean; rect?: ObsRect; move?: 1 | -1; choice?: string | number; text?: string; color?: string; url?: string; crop?: ObsCrop; stretch?: boolean; chat?: ObsChatLook; decor?: ObsDecor }
+export interface ObsItemChange { visible?: boolean; rect?: ObsRect; move?: 1 | -1; choice?: string | number; text?: string; color?: string; url?: string; crop?: ObsCrop; stretch?: boolean; chat?: ObsChatLook; decor?: ObsDecor; behind?: ObsBehind & { image?: string; off?: boolean } }
 
 // ── Défi montré aux viewers (agent/internal/challenge) ──
 
 export interface ChallengeGame { id: string; name: string; appId: number; image: string; done: number; total: number }
-export interface ChallengeLook { background: string; opacity: number; accent: string; serif: boolean; border: number; radius: number }
-export type ChallengePart = 'attempt' | 'last' | 'deaths' | 'clock' | 'games'
-export interface Challenge {
-  title: string; subtitle: string; rule: string
-  /** Ce qu'on compte ; vide = « boss » */
-  unit: string
-  games: ChallengeGame[]; current: string; last: string; attempt: number; deaths: number; hide: ChallengePart[]; look: ChallengeLook
-  elapsedMs: number; running: boolean
+/** goal : 0 = sans objectif ; keep : garde sa valeur à la tentative suivante */
+export interface ChallengeCounter { id: string; name: string; value: number; goal: number; keep: boolean }
+export type ChallengeBlockKind = 'title' | 'text' | 'game' | 'cover' | 'boss' | 'total' | 'done' | 'last' | 'games' | 'bar' | 'attempt' | 'counter' | 'versus' | 'ratio' | 'clock' | 'hour' | 'image'
+export interface ChallengeBlock {
+  id: string; kind: ChallengeBlockKind
+  /** Le texte, ou le nom sous un nombre ; « - » : aucun nom */
+  text: string
+  counter: string; versus: string
+  /** En %, quand Hune range les blocs */
+  size: number
+  /** '' : lisible sur le fond ; accent ; #rrggbb */
+  color: string
+  align: '' | 'left' | 'right'
+  plate: boolean; hidden: boolean; image: string; ratio: number
+  /** Sa place en fractions du panneau, quand on place à la main */
+  at: ObsRect | null
 }
-export type ChallengePatch = Partial<Pick<Challenge, 'title' | 'subtitle' | 'rule' | 'unit' | 'games' | 'current' | 'last' | 'hide' | 'look'>>
-export type ChallengePress = 'boss' | 'death' | 'attempt' | 'clock' | 'clock-reset'
+export type ChallengeFont = 'serif' | 'sans' | 'montserrat' | 'poppins' | 'bebas' | 'anton' | 'bangers' | 'marker' | 'pacifico' | 'mono'
+/** free : blocs placés à la main ; sinon, Hune les range */
+export interface ChallengeLook { background: string; opacity: number; accent: string; font: ChallengeFont; border: number; radius: number; free: boolean }
+export interface Challenge {
+  blocks: ChallengeBlock[]; counters: ChallengeCounter[]
+  /** Ce qu'on bat dans chaque jeu ; vide = « boss » */
+  unit: string
+  games: ChallengeGame[]; current: string; last: string; attempt: number; look: ChallengeLook
+  /** Le fond importé ; id vide = aucun */
+  picture: { id: string; ratio: number }
+  elapsedMs: number; running: boolean
+  /** Le jeu lancé en ce moment, s'il est connu */
+  playing: string
+}
+export type ChallengePatch = Partial<Pick<Challenge, 'blocks' | 'counters' | 'unit' | 'games' | 'current' | 'last' | 'look'>>
+/** boss, attempt, attempt-fix, clock, clock-reset, ou l'identifiant d'un compteur */
+export type ChallengePress = string
 
 // ── Raccourcis clavier et Stream Deck ─────────────────────
 

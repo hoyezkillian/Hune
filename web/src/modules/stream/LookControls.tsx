@@ -27,8 +27,8 @@ export function DelayedColor({ value, onPick }: { value: string; onPick: (c: str
 
 /** Une ligne de couleurs : quelques-unes prêtes, puis toutes les autres */
 export function Colors({ label, value, list, busy, onPick }: { label: string; value: string; list: [value: string, label: string][]; busy: boolean; onPick: (c: string) => void }) {
-  const [custom, setCustom] = useState(value || '#0b0b0a') // gardée quand on enlève la couleur
-  const pick = (c: string) => { if (c) setCustom(c); onPick(c) }
+  const [custom, setCustom] = useState(value.startsWith('#') ? value : '#0b0b0a') // gardée quand on enlève la couleur
+  const pick = (c: string) => { if (c.startsWith('#')) setCustom(c); onPick(c) }
   return (
     <div>
       <p className="stat-label">{label}</p>

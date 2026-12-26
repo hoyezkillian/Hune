@@ -8,6 +8,7 @@
 //  - ce qui supprime, bloque ou envoie quelque chose ailleurs porte un `confirm` ;
 //  - ce qui affaiblirait la protection du PC (couper le pare-feu) n'est jamais proposé.
 import type { Route } from '../../App'
+import { readyId } from '../stream/challengeBlocks'
 import type { BackupInput, ChallengePress, ModeId, ModeItem, ModeProgram, ObsKind, PanelChange, Reminder, ShortcutAction } from '../../core/types'
 import { isIp } from '../actions/actions'
 import { modeInfo } from '../modes/modes'
@@ -31,7 +32,8 @@ export type Deed =
   | { do: 'transition'; name: string } | { do: 'obs-volume'; name: string; volume: number }
   | { do: 'scene-new'; template: string } | { do: 'scene-rename'; from: string; to: string } | { do: 'scene-delete'; name: string }
   | { do: 'item-show'; scene: string; id: number; name: string; visible: boolean } | { do: 'item-new'; scene: string; what: ObsKind; text?: string }
-  | { do: 'challenge'; what: ChallengePress; name?: string }
+  | { do: 'challenge'; what: ChallengePress; name?: string; by?: number }
+  | { do: 'challenge-add'; name: string }
   | { do: 'discord-live'; which: 'announce' | 'recap'; on: boolean }
   | { do: 'plan'; start: Date; minutes: number; title: string; game: string } | { do: 'plan-remove'; id: string; title: string }
   | { do: 'idea-status'; id: string; title: string } | { do: 'idea-remove'; id: string; title: string }
@@ -419,13 +421,22 @@ const obsAsks: Reader = (raw, ctx) => {
 
   // Le défi montré aux viewers : « ajoute une mort », « boss battu : Malenia », « nouvelle tentative »
   const toChallenge = String.raw`(?:\s+(?:à|au|dans|sur|to|in)\s+(?:mon|le|my|the)\s+(?:d[ée]fi|challenge))?`
-  const counted = new RegExp(String.raw`^(?:\+\s?1|ajoute|compte|add|count)\s+(?:une?\s+|a\s+|one\s+)?(mort|death|boss)${toChallenge}\s*[.!]?$`, 'i').exec(raw.trim())
-  const beaten = /^(?:boss battu|j[’']ai battu le boss|boss beaten|i beat the boss)\s*:?\s+(.{1,60}?)\s*[.!]?$/i.exec(raw.trim())
-  if (counted || beaten) {
-    const boss = !!beaten || counted?.[1].toLowerCase() === 'boss', name = beaten?.[1]
-    return twitch('challenge', boss ? (name ? `Compter « ${name} » dans ton défi` : 'Compter un boss de plus dans ton défi') : 'Compter une mort dans ton défi', 'Visible par tes viewers si ton défi est dans la scène', { do: 'challenge', what: boss ? 'boss' : 'death', ...(name && { name }) }, { replaces: ['obs-challenge'] })
+  const inChallenge = /\b(?:d[ée]fi|challenge)\b/i.test(raw)
+  const newCounter = new RegExp(String.raw`^(?:ajoute|cr[ée]e|mets|add|create)\s+(?:(?:un|a)\s+)?(?:compteur\s+(?:de\s+|d[’'])(.{2,24}?)|(.{2,24}?)\s+counter)${toChallenge}\s*[.!]?$`, 'i').exec(raw.trim())
+  if (newCounter) {
+    const name = newCounter[1] ?? newCounter[2]
+    return twitch('challenge', `Ajouter le compteur « ${name} » à ton défi`, 'Il part de zéro', { do: 'challenge-add', name }, { replaces: ['obs-challenge'] })
   }
-  if (new RegExp(String.raw`^(?:nouvelle tentative|new attempt)${toChallenge}\s*[.!]?$`, 'i').test(raw.trim())) return twitch('challenge', 'Commencer une nouvelle tentative', 'Dans ton défi', { do: 'challenge', what: 'attempt' }, { ...sure('Tous les compteurs repartent à zéro. Tes jeux et tes textes restent.', 'Recommencer'), replaces: ['obs-challenge'] })
+  const counted = new RegExp(String.raw`^(?:([+-])\s?(\d{1,3})|(?:(ajoute|compte|add|count)|enl[èe]ve|retire|remove)\s+(?:une?|an?|one|(\d{1,3})))\s+(.{2,24}?)${toChallenge}\s*[.!]?$`, 'i').exec(raw.trim())
+  const beaten = /^(?:boss battu|j[’']ai battu le boss|boss beaten|i beat the boss)\s*:?\s+(.{1,60}?)\s*[.!]?$/i.exec(raw.trim())
+  const word = counted?.[5] ?? '', aboutBoss = !!beaten || /^boss(?:es)?$/i.test(word)
+  if (beaten || (counted && (aboutBoss || readyId(word) || inChallenge))) {
+    const name = beaten?.[1], by = beaten ? 1 : (counted?.[1] === '-' || (!counted?.[1] && !counted?.[3]) ? -1 : 1) * Number(counted?.[2] ?? counted?.[4] ?? 1)
+    const what = aboutBoss ? 'boss' : readyId(word) || word
+    const title = name ? `Compter « ${name} » dans ton défi` : `${by > 0 ? `+${by}` : by} « ${word} » dans ton défi`
+    return twitch('challenge', title, 'Visible par tes viewers si ton défi est dans la scène', { do: 'challenge', what, ...(name && { name }), ...(by !== 1 && { by }) }, { replaces: ['obs-challenge'] })
+  }
+  if (new RegExp(String.raw`^(?:nouvelle tentative|new attempt)${toChallenge}\s*[.!]?$`, 'i').test(raw.trim())) return twitch('challenge', 'Commencer une nouvelle tentative', 'Dans ton défi', { do: 'challenge', what: 'attempt' }, { ...sure('Les compteurs repartent à zéro, sauf ceux que tu as choisi de garder. Tes jeux et tes textes restent.', 'Recommencer'), replaces: ['obs-challenge'] })
 
   // Un élément de la scène affichée : « cache ma webcam », « ajoute le texte « À tout de suite » dans la scène Pause »
   const quote = /[«"“]\s*(.+?)\s*[»"”]/.exec(raw)?.[1]

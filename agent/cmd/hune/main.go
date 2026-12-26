@@ -329,7 +329,12 @@ func main() {
 	go briefMod.Run(ctx)
 
 	// Mode Live : préparation, OBS, annonce Discord, suivi et rapport après chaque live.
-	challengeMod := challenge.New(filepath.Join(dataDir, "challenge.json"), twitchMod.ChatKey()) // le défi montré aux viewers
+	challengeMod := challenge.New(filepath.Join(dataDir, "challenge.json"), twitchMod.ChatKey(), func() string { // le défi montré aux viewers
+		if s := gamingMod.CurrentSession(); s != nil {
+			return s.Name
+		}
+		return ""
+	})
 	liveMod := live.New(filepath.Join(dataDir, "live.json"), liveDeps(collector, sec, homeMod, twitchMod, gamingMod, challengeMod))
 	liveMod.ServeChallenge(localURL(addr) + "/challenge-obs?k=" + twitchMod.ChatKey())
 	liveMod.ServeChat(localURL(addr) + "/chat-obs?k=" + twitchMod.ChatKey())

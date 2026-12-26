@@ -10,7 +10,9 @@ import (
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -21,6 +23,27 @@ import (
 
 //go:embed page.html
 var page string
+
+// draw.js dessine le panneau, ici et dans l'aperçu de HUNE Studio.
+//
+//go:embed draw.js
+var drawJS string
+
+// fontFiles : les polices livrées avec Hune (web/public/fonts), en plus de serif et sans.
+var fontFiles = map[string]string{
+	"montserrat": "Montserrat-ExtraBold", "poppins": "Poppins-Bold", "bebas": "BebasNeue-Regular", "anton": "Anton-Regular",
+	"bangers": "Bangers-Regular", "marker": "PermanentMarker-Regular", "pacifico": "Pacifico-Regular", "mono": "JetBrainsMono-ExtraBold",
+}
+
+var fontNames = append(slices.Collect(maps.Keys(fontFiles)), "serif", "sans")
+
+func fontRules() string {
+	var b strings.Builder
+	for _, id := range slices.Sorted(maps.Keys(fontFiles)) {
+		b.WriteString(`@font-face{font-family:hune-` + id + `;src:url(/fonts/` + fontFiles[id] + `.ttf)}`)
+	}
+	return b.String()
+}
 
 // Open dit si la page `id` est ouverte dans OBS en ce moment.
 func (m *Module) Open(id string) bool {
@@ -50,7 +73,7 @@ func (m *Module) PublicRoutes(add func(string, http.HandlerFunc)) {
 	add("GET /challenge-obs", guard(func(w http.ResponseWriter, _ *http.Request) {
 		words, _ := json.Marshal(map[string]string{
 			"title": i18n.T("Mon défi"), "attempt": i18n.T("Tentative"), "last": i18n.T("Dernier boss battu"), "lastOther": i18n.T("Dernier"), "none": i18n.T("Aucun pour le moment"),
-			"death": i18n.T("mort"), "deaths": i18n.T("morts"), "games": i18n.T("jeux terminés"), "todo": i18n.T("à jouer"), "now": i18n.T("en cours"), "done": i18n.T("terminé"), "total": i18n.T("Total"),
+			"locale": map[string]string{i18n.English: "en-GB", i18n.French: "fr-FR"}[i18n.Lang()], "games": i18n.T("jeux terminés"), "todo": i18n.T("à jouer"), "now": i18n.T("en cours"), "done": i18n.T("terminé"), "total": i18n.T("Total"),
 		})
 		raw := make([]byte, 12)
 		_, _ = rand.Read(raw)
@@ -58,8 +81,21 @@ func (m *Module) PublicRoutes(add func(string, http.HandlerFunc)) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src data: https://cdn.cloudflare.steamstatic.com; style-src 'unsafe-inline'; connect-src 'self' ws:; script-src 'nonce-"+nonce+"'")
-		_, _ = w.Write([]byte(strings.NewReplacer("__NONCE__", nonce, "__WORDS__", string(words)).Replace(page)))
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data: https://cdn.cloudflare.steamstatic.com; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self' ws:; script-src 'nonce-"+nonce+"'")
+		_, _ = w.Write([]byte(strings.NewReplacer("__NONCE__", nonce, "__WORDS__", string(words), "__FONTS__", fontRules(), "__DRAW__", strings.ReplaceAll(drawJS, "\nexport ", "\n")).Replace(page)))
+	}))
+	add("GET /challenge-obs/image", guard(func(w http.ResponseWriter, r *http.Request) {
+		m.mu.Lock()
+		kind, data := decode(m.image)
+		m.mu.Unlock()
+		if data == nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", kind)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "private, max-age=31536000, immutable") // l'adresse change avec l'image
+		_, _ = w.Write(data)
 	}))
 	add("GET /api/challenge/overlay", guard(func(w http.ResponseWriter, r *http.Request) {
 		id := r.URL.Query().Get("id")

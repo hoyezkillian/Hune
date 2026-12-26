@@ -25,7 +25,6 @@ const hints: Record<string, string> = {
   'live:stream': 'Le lance ou l’arrête. Appuie deux fois, pour éviter les accidents.',
   'live:record': 'Le lance ou l’arrête.',
   'challenge:boss': 'Ajoute un boss battu au jeu en cours.',
-  'challenge:death': 'Ajoute une mort.',
   'challenge:clock': 'Lance le chrono, ou le met en pause.',
   'tool:capture': 'Photographie l’écran où se trouve ta souris. Colle ensuite avec Ctrl+V.',
   'tool:snip': 'Tu dessines la zone à garder.',

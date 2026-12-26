@@ -4,130 +4,53 @@
 <meta charset="utf-8">
 <title>Hune</title>
 <style>
+  __FONTS__
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; overflow: hidden; background: transparent; }
-  body { font: 500 16px/1.25 "Segoe UI", Inter, system-ui, sans-serif; color: var(--text); font-variant-numeric: tabular-nums; }
-  body.is-serif { font-family: Georgia, "Times New Roman", serif; }
-  #back { position: fixed; inset: 0; background: var(--bg); opacity: var(--opacity); border-radius: var(--radius); }
-  #edge { position: fixed; inset: 0; border: var(--border) solid var(--accent); border-radius: var(--radius); }
-  body.is-bare main { text-shadow: 0 0 .15em #000, 0 0 .15em #000, 0 .06em .25em #000; }
-  main { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
-  #in { display: grid; justify-items: center; gap: .9em; padding: calc(1em + var(--border)); }
-  header { text-align: center; }
-  h1 { font-size: 2.6em; font-weight: 600; line-height: 1.05; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
-  header p { margin-top: .3em; font-size: .85em; letter-spacing: .16em; text-transform: uppercase; opacity: .85; }
-  .facts { display: flex; align-items: center; justify-content: center; gap: .7em 1.5em; }
-  .fact { min-width: 0; }
-  .fact + .fact { padding-left: 1.5em; border-left: .06em solid color-mix(in srgb, var(--text) 30%, transparent); }
-  .small { font-size: .78em; letter-spacing: .04em; text-transform: uppercase; opacity: .85; }
-  .accent { color: var(--accent); font-weight: 700; opacity: 1; }
-  .rule { font-size: 1.05em; letter-spacing: .06em; text-transform: uppercase; }
-  .strong { font-size: 1.2em; font-weight: 700; }
-  .num { font-size: 2.2em; font-weight: 700; line-height: 1; text-align: center; }
-  .num + .small { margin-top: .25em; text-align: center; }
-  #in { flex: none; width: max-content; }
-  .games { display: flex; gap: .7em; align-items: flex-start; }
-  .game { width: 7.2em; text-align: center; opacity: .85; }
-  .game .small { opacity: 1; }
-  .game.is-now, .game.is-done { opacity: 1; }
-  .cover { position: relative; display: grid; place-items: center; aspect-ratio: 460 / 215; overflow: hidden; border-radius: .2em; background: rgba(128,128,128,.35); font-size: .8em; font-weight: 700; }
-  .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .is-now .cover { outline: .16em solid var(--accent); outline-offset: .1em; }
-  .name { margin-top: .4em; overflow: hidden; font-size: .85em; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-  .is-now .name, .is-now .state { color: var(--accent); }
-  .state { font-size: .68em; letter-spacing: .06em; text-transform: uppercase; }
+  #back { position: fixed; }
+  #in svg { position: fixed; inset: 0; }
+  @keyframes pop { 30% { opacity: .25; } }
+  .is-new { animation: pop .5s ease-out; }
 </style>
 </head>
 <body>
-<div id="back"></div><main><div id="in"></div></main><div id="edge"></div>
-<script nonce="__NONCE__">
-'use strict'
+<img id="back" alt="" hidden><div id="in"></div>
+<script type="module" nonce="__NONCE__">
+__DRAW__
 const words = __WORDS__
-const q = new URLSearchParams(location.search)
-const root = document.documentElement.style, box = document.getElementById('in')
-const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
+const q = new URLSearchParams(location.search), key = encodeURIComponent(q.get('k'))
+const box = document.getElementById('in'), back = document.getElementById('back')
+const pen = document.createElement('canvas').getContext('2d')
+const measure = (t, font, weight) => { pen.font = `${weight} 100px ${font}`; return pen.measureText(t).width }
+const hour = () => new Date().toLocaleTimeString(words.locale, { hour: '2-digit', minute: '2-digit' })
 let view = null, at = 0
-
-function clock() {
-  const s = Math.floor((view.elapsedMs + (view.running ? performance.now() - at : 0)) / 1000)
-  return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':')
-}
+const elapsed = () => view.elapsedMs + (view.running ? performance.now() - at : 0)
 
 function draw() {
-  const c = view, l = c.look, show = (k) => !c.hide.includes(k)
-  const light = l.background && [1, 3, 5].reduce((s, i, n) => s + parseInt(l.background.slice(i, i + 2), 16) * [.299, .587, .114][n], 0) > 150 && l.opacity > 40
-  root.setProperty('--bg', l.background || 'transparent')
-  root.setProperty('--opacity', l.opacity / 100)
-  root.setProperty('--accent', l.accent)
-  root.setProperty('--text', light ? '#141413' : '#fff')
-  document.body.classList.toggle('is-serif', l.serif)
-  document.body.classList.toggle('is-bare', !l.background || l.opacity < 30)
-
-  const now = c.games.find((g) => g.id === c.current)
-  const over = (g) => g.total > 0 && g.done >= g.total
-  const head = el('header', '', el('h1', '', c.title || words.title))
-  head.firstChild.style.fontSize = Math.min(2.6, 52 / head.textContent.length) + 'em' // un long titre ne rapetisse pas le reste
-  if (c.subtitle) head.append(el('p', '', c.subtitle))
-
-  const facts = el('div', 'facts')
-  const first = []
-  if (c.rule) first.push(el('div', 'accent rule', c.rule))
-  if (now) first.push(el('div', 'strong', now.name))
-  if (show('attempt')) first.push(el('div', 'small', `${words.attempt} ${c.attempt}`))
-  if (first.length) facts.append(el('div', 'fact', ...first))
-  if (c.games.length) {
-    const done = c.games.reduce((s, g) => s + g.done, 0), total = c.games.every((g) => g.total > 0) ? c.games.reduce((s, g) => s + g.total, 0) : 0
-    const f = el('div', 'fact')
-    if (show('last')) f.append(el('div', 'small', c.unit ? `${words.lastOther} : ${c.unit}` : words.last), el('div', 'strong', c.last || (done ? '—' : words.none)))
-    f.append(el('div', 'small accent', `${words.total} ${c.unit || 'boss'} : ${done}${total ? ` / ${total}` : ''}`))
-    facts.append(f)
-  }
-  if (show('deaths')) facts.append(el('div', 'fact', el('div', 'num', String(c.deaths)), el('div', 'small', c.deaths > 1 ? words.deaths : words.death)))
-  if (show('clock') || c.games.length > 1) {
-    const f = el('div', 'fact')
-    if (c.games.length > 1) f.append(el('div', 'strong', `${c.games.filter(over).length} / ${c.games.length}`), el('div', 'small', words.games))
-    if (show('clock')) { const t = el('div', 'strong', clock()); t.id = 'clock'; f.append(t) }
-    facts.append(f)
-  }
-
-  const parts = [head, facts]
-  if (show('games') && c.games.length > 1) {
-    parts.push(el('div', 'games', ...c.games.map((g) => {
-      const cover = el('div', 'cover', g.name.split(/\s+/).map((w) => (/^([IVX]+|\d+)$/.test(w) ? w : w[0])).join('').slice(0, 5).toUpperCase())
-      const src = g.image || (g.appId ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appId}/header.jpg` : '')
-      if (src) { const img = el('img'); img.alt = ''; img.onerror = () => img.remove(); img.src = src; cover.append(img) }
-      const state = over(g) ? words.done : g === now ? words.now : words.todo
-      return el('div', `game${g === now ? ' is-now' : ''}${over(g) ? ' is-done' : ''}`, cover, el('div', 'name', g.name), el('div', 'small', g.total ? `${g.done} / ${g.total}` : String(g.done)), el('div', 'state', state))
-    })))
-  }
-  box.replaceChildren(...parts)
-  fit()
-}
-
-/** La plus grande taille de texte qui tient dans le cadre posé dans OBS. */
-function fit() {
   if (!view) return
-  const l = view.look, set = (px) => {
-    document.body.style.fontSize = px + 'px'
-    // Beaucoup de jeux : leur ligne rétrécit seule, le titre et les compteurs restent grands.
-    if (strip) strip.style.fontSize = Math.min(px, (innerWidth - 2 * px * (1 + l.border / 100)) / (n * 7.9)) + 'px'
-    root.setProperty('--border', (px * l.border) / 100 + 'px')
-    root.setProperty('--radius', (px * l.radius) / 100 + 'px')
-  }
-  const strip = box.querySelector('.games'), n = view.games.length
-  let low = 4, high = 200
-  for (let i = 0; i < 12; i++) {
-    const mid = (low + high) / 2
-    set(mid)
-    if (box.offsetWidth <= innerWidth && box.offsetHeight <= innerHeight) low = mid; else high = mid
-  }
-  set(low)
+  const before = new Map([...box.querySelectorAll('[data-id]')].map((g) => [g.dataset.id, g.textContent]))
+  const out = drawPanel({ ...view, elapsedMs: elapsed() }, innerWidth, innerHeight, words, measure, { hour: hour() })
+  // L'image de fond reste en place : une image animée ne repart pas de zéro à chaque point compté.
+  const src = view.picture.id ? `/challenge-obs/image?k=${key}&v=${view.picture.id}` : ''
+  back.hidden = !src
+  if (src && back.getAttribute('src') !== src) back.src = src
+  Object.assign(back.style, { left: `${out.frame.x}px`, top: `${out.frame.y}px`, width: `${out.frame.w}px`, height: `${out.frame.h}px`, borderRadius: `${out.radius}px` })
+  box.innerHTML = out.svg
+  for (const i of box.querySelectorAll('image')) i.onerror = () => i.remove() // les initiales du jeu sont dessous
+  for (const g of box.querySelectorAll('[data-id]')) if (before.has(g.dataset.id) && !g.querySelector('[data-live]') && before.get(g.dataset.id) !== g.textContent) g.classList.add('is-new')
 }
 
-setInterval(() => { const t = document.getElementById('clock'); if (t && view.running) t.textContent = clock() }, 250)
-addEventListener('resize', fit)
+setInterval(() => {
+  if (!view) return
+  for (const t of box.querySelectorAll('[data-live]')) {
+    const next = t.dataset.live === 'clock' ? clockText(elapsed()) : hour()
+    if (t.textContent !== next) t.textContent = next
+  }
+}, 250)
+addEventListener('resize', draw)
+document.fonts.addEventListener('loadingdone', draw)
 function connect() {
-  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/challenge/overlay?k=${encodeURIComponent(q.get('k'))}&id=${encodeURIComponent(q.get('id') || '')}`)
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/challenge/overlay?k=${key}&id=${encodeURIComponent(q.get('id') || '')}`)
   ws.onmessage = (e) => { view = JSON.parse(e.data); at = performance.now(); draw() }
   ws.onclose = () => setTimeout(connect, 2000) // Hune fermé ou relancé : le défi reste affiché
 }

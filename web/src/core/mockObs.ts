@@ -1,6 +1,7 @@
 // Scènes OBS de la démo : de fausses scènes qu'on peut vraiment manipuler (rien n'est enregistré).
+import { drawChallengePanel } from '../modules/stream/panelDraw'
 import { demoChallenge } from './mockChallenge'
-import type { Challenge, ObsChatLook, ObsDecor, ObsChoice, ObsItem, ObsItemChange, ObsKind, ObsRect, ObsSource, ObsState } from './types'
+import type { ObsChatLook, ObsDecor, ObsChoice, ObsItem, ObsItemChange, ObsKind, ObsRect, ObsSource, ObsState } from './types'
 
 const full: ObsRect = { x: 0, y: 0, w: 1, h: 1 }
 const cam: ObsRect = { x: 0.72, y: 0.72, w: 0.26, h: 0.26 }
@@ -10,7 +11,7 @@ const challengePlace: ObsRect = { x: 0.02, y: 0.04, w: 0.4, h: 0.36 }
 const chatPlace: ObsRect = { x: 0.72, y: 0.04, w: 0.26, h: 0.62 }
 const line: ObsRect = { x: 0.15, y: 0.42, w: 0.7, h: 0.16 }
 const item = (id: number, name: string, kind: ObsKind, rect: ObsRect | null = full, shared: string[] = []): ObsItem =>
-  ({ id, name, kind, visible: true, rect, ratio: rect && kind === 'text' ? (rect.w / rect.h) * (16 / 9) : 16 / 9, shared, crop: { l: 0, t: 0, r: 0, b: 0 }, stretched: false, chat: kind === 'chat' ? chatLook : null, decor: ['text', 'color', 'chat', 'challenge'].includes(kind) ? null : noDecor })
+  ({ id, name, kind, visible: true, rect, ratio: rect && kind === 'text' ? (rect.w / rect.h) * (16 / 9) : 16 / 9, shared, crop: { l: 0, t: 0, r: 0, b: 0 }, stretched: false, chat: kind === 'chat' ? chatLook : null, decor: ['text', 'color', 'chat', 'challenge'].includes(kind) ? null : noDecor, behind: null })
 
 // Noms écrits comme des valeurs, jamais comme des clés : une clé ne se traduit pas, et la scène reste vide en anglais.
 const chatLines: [string, string, string][] = [
@@ -19,6 +20,8 @@ const chatLines: [string, string, string][] = [
 const texts: Record<string, string> = Object.fromEntries([['Texte', 'Ça commence bientôt'], ['Texte 2', 'Je reviens tout de suite']])
 const colors: Record<string, string> = {}
 const picked: Record<string, string | number> = Object.fromEntries([['Écran', 'left'], ['Jeu', ''], ['Webcam', 'cam'], ['Micro', 'usb'], ['Son du PC', 'default']])
+
+const behindPhotos: Record<string, string> = {}
 
 const devices = {
   mic: [['default', 'Par défaut', 'celui choisi dans Windows'], ['usb', 'Blue Yeti', ''], ['cam', 'Logitech C920', '']],
@@ -57,7 +60,7 @@ let state: ObsState = {
   ],
   transition: 'Fondu', transitions: ['Coupure', 'Fondu'],
   kinds: ['screen', 'game', 'window', 'webcam', 'chat', 'challenge', 'text', 'image', 'web'],
-  favorites: ['En jeu', 'Pause'],
+  favorites: ['En jeu', 'Pause'], cuts: ['nvidia', 'green'],
 }
 
 const listeners = new Set<() => void>()
@@ -87,6 +90,12 @@ function apply(method: string, path: string, b: Body): unknown {
     case 'PUT /transition': update({ transition: b.name }); return
     case 'PUT /sound': if (b.device !== undefined) picked[b.name] = b.device; update({ sounds: state.sounds.map((s) => (s.name === b.name ? { ...s, muted: b.muted ?? s.muted, volume: b.volume ?? s.volume } : s)) }); return
     case 'PUT /items':
+      if (b.behind) { // comme dans OBS : la photo suit la webcam dans toutes ses scènes
+        const { image, off, ...behind } = b.behind
+        const name = state.scenes.find((s) => s.name === scene)?.items.find((x) => x.id === b.id)?.name ?? ''
+        if (image) behindPhotos[name] = `data:image/jpeg;base64,${image}`
+        update({ scenes: state.scenes.map((s) => ({ ...s, items: s.items.map((x) => (x.name === name ? { ...x, behind: off ? null : behind } : x)) })) })
+      }
       editItems(scene, (items) => {
         const i = items.findIndex((x) => x.id === b.id)
         if (i < 0) return items
@@ -149,25 +158,11 @@ function dress(r: ObsRect, d: ObsDecor, n: number, body: string): string {
     + `<g mask="url(#m${n})" opacity="${d.opacity / 100}">${body}${b ? box(b / 2, `fill="none" stroke="${d.color}" stroke-width="${b}"`) : ''}</g>`
 }
 
-/** Le défi, en plus simple que la page donnée à OBS (agent : challenge/page.html). */
-function drawChallenge(r: ObsRect, c: Challenge): string {
-  const l = c.look, x = r.x * 160, y = r.y * 90, w = r.w * 160, h = r.h * 90, u = Math.min(w / 46, h / 23), cx = x + w / 2
-  const show = (p: Challenge['hide'][number]) => !c.hide.includes(p)
-  const light = parseInt(l.background.slice(1, 3) || '0', 16) > 150 && l.opacity > 40, ink = light ? '#141413' : '#fff'
-  const text = (tx: number, ty: number, size: number, s: string, fill = ink) => `<text x="${tx}" y="${ty}" text-anchor="middle" font-size="${size * u}" font-weight="700" fill="${fill}">${escape(s)}</text>`
-  const now = c.games.find((g) => g.id === c.current), done = c.games.reduce((s, g) => s + g.done, 0), total = c.games.reduce((s, g) => s + g.total, 0)
-  const facts: [string, string][] = [
-    [now?.name ?? '', [c.rule, show('attempt') ? `Tentative ${c.attempt}` : ''].filter(Boolean).join(' · ')],
-    [show('last') ? c.last || 'Aucun pour le moment' : `${done} / ${total}`, `Total ${c.unit || 'boss'} : ${done} / ${total}`],
-    ...(show('deaths') ? [[String(c.deaths), c.deaths > 1 ? 'morts' : 'mort'] as [string, string]] : []),
-  ]
-  const cell = w / facts.length
-  const games = show('games') && c.games.length > 1 ? c.games.map((g, i) => {
-    const gw = (w - 2 * u) / c.games.length, gx = x + u + gw * i, on = g === now
-    return `<g opacity="${on ? 1 : 0.75}"><rect x="${gx + 0.4 * u}" y="${y + 13.2 * u}" width="${gw - 0.8 * u}" height="${3.4 * u}" rx="${0.2 * u}" fill="#808080" fill-opacity=".4"${on ? ` stroke="${l.accent}" stroke-width="${0.2 * u}"` : ''}/>${text(gx + gw / 2, y + 15.4 * u, 1.2, g.name.split(' ').map((v) => v[0]).join('').toUpperCase())}${text(gx + gw / 2, y + 18.2 * u, 0.95, g.name.slice(0, 13), on ? l.accent : ink)}${text(gx + gw / 2, y + 19.8 * u, 1, `${g.done} / ${g.total}`)}</g>`
-  }).join('') : ''
-  return `<g font-family="${l.serif ? 'Georgia, serif' : 'Inter, Segoe UI, sans-serif'}">${l.background ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${(l.radius / 100) * u}" fill="${l.background}" fill-opacity="${l.opacity / 100}"/>` : ''}${l.border ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${(l.radius / 100) * u}" fill="none" stroke="${l.accent}" stroke-width="${(l.border / 100) * u}"/>` : ''}`
-    + `${text(cx, y + 3.8 * u, 3, (c.title || 'Mon défi').toUpperCase())}${text(cx, y + 5.8 * u, 1, c.subtitle.toUpperCase())}${facts.map(([a, b], i) => text(x + cell * (i + 0.5), y + 9.2 * u, 1.5, a) + text(x + cell * (i + 0.5), y + 11.2 * u, 0.95, b.toUpperCase(), l.accent)).join('')}${games}</g>`
+/** Le défi, par le même dessin que la page donnée à OBS. */
+function drawChallenge(r: ObsRect): string {
+  // Une image dans une image ne se charge pas : les jeux gardent leurs initiales.
+  const { svg } = drawChallengePanel(demoChallenge.state, r.w * 1920, r.h * 1080, { picture: demoChallenge.image, cover: (g) => g.image })
+  return `<g transform="translate(${r.x * 160} ${r.y * 90}) scale(${160 / 1920})">${svg}</g>`
 }
 
 /** Le chat tel que la page donnée à OBS le dessine (agent : twitch/overlay.html). */
@@ -213,7 +208,9 @@ function draw(i: ObsItem): string {
     case 'game':
       return '<rect width="160" height="90" fill="#2a3340"/><circle cx="118" cy="26" r="13" fill="#e8c27a"/><path d="M0 62 32 34 58 58 88 28 128 60 160 42V90H0Z" fill="#1b222c"/><path d="M0 76 44 60 92 74 160 62V90H0Z" fill="#10151c"/><path d="M76 74v-12l3-4 3 4v12z" fill="#d6d5cd"/><rect x="6" y="6" width="44" height="3" rx="1" fill="#b9472f"/><rect x="6" y="11" width="32" height="3" rx="1" fill="#5d8a5a"/>'
     case 'webcam':
-      return '<rect width="160" height="90" fill="#4a4d55"/><rect x="104" y="10" width="40" height="34" fill="#5d616b"/><circle cx="80" cy="38" r="16" fill="#d9b99b"/><path d="M62 36a18 18 0 0 1 36 0c-6-8-30-8-36 0Z" fill="#2b2320"/><path d="M44 90c2-24 16-32 36-32s34 8 36 32Z" fill="#23262c"/>'
+      return (i.behind
+        ? `<rect width="160" height="90"/><image href="${behindPhotos[i.name] ?? ''}" width="160" height="90" preserveAspectRatio="xMidYMid slice"/>`
+        : '<rect width="160" height="90" fill="#4a4d55"/><rect x="104" y="10" width="40" height="34" fill="#5d616b"/>') + '<circle cx="80" cy="38" r="16" fill="#d9b99b"/><path d="M62 36a18 18 0 0 1 36 0c-6-8-30-8-36 0Z" fill="#2b2320"/><path d="M44 90c2-24 16-32 36-32s34 8 36 32Z" fill="#23262c"/>'
     case 'screen':
     case 'window':
       return `<rect width="160" height="90" fill="${picked[i.name] === 'main' ? '#26384f' : '#30304a'}"/><rect x="14" y="10" width="92" height="58" rx="2" fill="#f1f0ea"/><rect x="14" y="10" width="92" height="7" fill="#c9c8c0"/><path d="M20 24h50M20 31h72M20 38h64M20 45h70M20 52h40" stroke="#9a9a92" stroke-width="2"/><rect x="92" y="34" width="54" height="40" rx="2" fill="#191918"/><path d="M97 42h24M97 48h36M97 54h18" stroke="#c8c7bf" stroke-width="2"/><rect y="84" width="160" height="6" fill="#16161a"/>`
@@ -232,7 +229,7 @@ export function demoShot(scene: string): string {
       return `<text x="${(r.x + r.w / 2) * 160}" y="${(r.y + r.h / 2) * 90 + size * 0.35}" font-family="Inter, Segoe UI, sans-serif" font-weight="700" font-size="${size}" fill="${colors[i.name] ?? '#fff'}" text-anchor="middle">${escape(t)}</text>`
     }
     if (i.chat) return drawChat(r, i.chat)
-    if (i.kind === 'challenge') return drawChallenge(r, demoChallenge.state)
+    if (i.kind === 'challenge') return drawChallenge(r)
     const c = i.crop
     return dress(r, i.decor ?? noDecor, n, `<svg x="${r.x * 160}" y="${r.y * 90}" width="${r.w * 160}" height="${r.h * 90}" viewBox="${c.l * 160} ${c.t * 90} ${(1 - c.l - c.r) * 160} ${(1 - c.t - c.b) * 90}" preserveAspectRatio="none">${draw(i)}</svg>`)
   }).join('')

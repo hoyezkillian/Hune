@@ -1488,6 +1488,42 @@ summary:not(.fold > *, .care-section > *)::before { content: ""; display: inline
 .challenge-fields .check { display: flex; margin-top: 6px; }
 .challenge-fields > .stat-label { display: grid; gap: 5px; }
 .challenge .chip-row .stat-label { min-width: 88px; margin: 0; }
+.challenge-field { display: grid; gap: 5px; margin: 0; }
+.scene-field + .challenge-field { margin-top: 10px; }
+.challenge-counters { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.challenge-counters li { display: flex; align-items: center; gap: 6px; }
+.challenge-count { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 0 7px; min-width: 0; overflow-wrap: anywhere; }
+.challenge-count b { min-width: 1.5ch; font-size: 17px; font-variant-numeric: tabular-nums; }
+.file-button { position: relative; cursor: pointer; }
+.file-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.file-button:focus-within { outline: 2px solid var(--dim); outline-offset: 2px; }
+.file-button.is-disabled { opacity: .5; cursor: not-allowed; }
+.behind-form { display: grid; gap: 8px; }
+.behind-form p { margin: 0; }
+/* Composer le défi : le panneau en grand, tel que les viewers le verront */
+.panel-studio { display: grid; gap: 14px; margin-bottom: 20px; padding: 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel-2); }
+.panel-studio > * { min-width: 0; margin: 0; }
+.compose-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.scenes-panel .panel-studio h3 { margin: 0; }
+.panel-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 8px; }
+.panel-templates button { display: grid; gap: 2px; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--fg); font: 14px/1.35 var(--sans); text-align: left; cursor: pointer; }
+.panel-templates button:hover { border-color: var(--dim); }
+.panel-templates b { font-weight: 500; }
+.panel-stage { position: relative; justify-self: center; border-radius: 6px; background: linear-gradient(135deg, #3b4450, #59636f 45%, #39424c); user-select: none; }
+.panel-svg svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.panel-frame { position: absolute; }
+.panel-frame .stage-box { border-radius: 3px; }
+.panel-block, .panel-add { display: grid; gap: 12px; }
+.panel-block { padding: 12px; border: 1px solid var(--dim); border-radius: 8px; background: var(--panel); }
+.panel-block .button.is-on, .panel-studio .howto-body .button.is-on { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.panel-block p, .panel-add p { margin: 0 0 6px; }
+.panel-block .check { display: flex; }
+.panel-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+.panel-own-counter { display: flex; flex: 1 1 200px; gap: 6px; max-width: 300px; }
+.panel-own-counter .input { flex: 1; min-width: 0; padding: 4px 8px; }
+.panel-own { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border: 1px dashed var(--rule); border-radius: 8px; }
+.panel-own p { max-width: 52ch; margin: 2px 0 0; }
+.panel-studio .linkbtn { margin-right: 10px; }
 .challenge-beat { display: flex; flex-wrap: wrap; gap: 6px; }
 .challenge-beat p { width: 100%; margin: 0; }
 .challenge-beat .input { flex: 1 1 120px; min-width: 0; }

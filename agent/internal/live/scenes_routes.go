@@ -116,7 +116,7 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 		}
 		here := onThisPC(m.s.OBSAddr)
 		m.mu.Unlock()
-		st := OBSState{Scenes: []Scene{}, Sounds: []Sound{}, Transitions: []string{}, Kinds: []string{}, Favorites: m.favorites()}
+		st := OBSState{Scenes: []Scene{}, Sounds: []Sound{}, Transitions: []string{}, Kinds: []string{}, Cuts: []string{}, Favorites: m.favorites()}
 		if offline != "" { // Run réessaie toutes les 5 s : inutile d'attendre OBS ici
 			st.Error, st.Running = offline, m.running(r.Context())
 			httpx.JSON(w, st)
@@ -386,9 +386,22 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 			ID    int    `json:"id"`
 			ItemChange
 		}
-		if httpx.Decode(w, r, 8192, &in) {
-			done(w, m.obs.Change(r.Context(), in.Scene, in.ID, in.ItemChange))
+		if !httpx.Decode(w, r, 15<<20, &in) {
+			return
 		}
+		if in.Behind != nil && in.Behind.Image != "" {
+			file, err := m.saveImage(in.Behind.Image)
+			if err != nil {
+				httpx.Error(w, http.StatusBadRequest, err.Error())
+				return
+			}
+			in.Behind.file = file
+		}
+		err := m.obs.Change(r.Context(), in.Scene, in.ID, in.ItemChange)
+		if err != nil && in.Behind != nil {
+			m.dropUnused(r.Context(), in.Behind.file)
+		}
+		done(w, err)
 	})
 	add("DELETE /api/live/obs/items", func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.Atoi(r.URL.Query().Get("id"))
@@ -396,7 +409,7 @@ func (m *Module) sceneRoutes(add func(string, http.HandlerFunc)) {
 			httpx.Error(w, http.StatusBadRequest, "élément inconnu")
 			return
 		}
-		done(w, m.obs.Request(r.Context(), "RemoveSceneItem", map[string]any{"sceneName": r.URL.Query().Get("scene"), "sceneItemId": id}, nil))
+		done(w, m.obs.RemoveItem(r.Context(), r.URL.Query().Get("scene"), id))
 	})
 	add("PUT /api/live/obs/sound", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {

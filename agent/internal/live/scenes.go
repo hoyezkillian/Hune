@@ -43,6 +43,7 @@ type SceneItem struct {
 	Stretched bool      `json:"stretched"` // l'image est déformée pour remplir son cadre
 	Chat      *ChatLook `json:"chat"`      // le chat Twitch posé par Hune (chat.go)
 	Decor     *Decor    `json:"decor"`     // contour, coins, fondu (decor.go) ; nil si OBS ne peut pas en poser
+	Behind    *Behind   `json:"behind"`    // la photo derrière une webcam (behind.go)
 }
 
 type Crop struct {
@@ -90,6 +91,8 @@ type OBSState struct {
 	Kinds       []string `json:"kinds"` // ce qu'on peut ajouter avec cet OBS
 	// Favorites : gardées par Hune, donc connues même quand OBS est fermé (plan.go)
 	Favorites []string `json:"favorites"`
+	// Cuts : façons de retirer le fond d'une webcam avec cet OBS (behind.go)
+	Cuts []string `json:"cuts"`
 }
 
 // sourceKind relie un genre simple (« écran ») aux types internes d'OBS, qui changent selon le système.
@@ -422,7 +425,7 @@ func (o *OBS) kinds(ctx context.Context) (map[string]string, error) {
 
 // State lit tout ce que montre la page Scènes.
 func (o *OBS) State(ctx context.Context) (OBSState, error) {
-	st := OBSState{Connected: true, Scenes: []Scene{}, Sounds: []Sound{}, Transitions: []string{}, Kinds: []string{}}
+	st := OBSState{Connected: true, Scenes: []Scene{}, Sounds: []Sound{}, Transitions: []string{}, Kinds: []string{}, Cuts: []string{}}
 	cw, ch, err := o.canvas(ctx)
 	if err != nil {
 		return st, err
@@ -439,6 +442,13 @@ func (o *OBS) State(ctx context.Context) (OBSState, error) {
 	}
 	pages, decors := o.pages(ctx, inputs), map[string]*Decor{}
 	here, usedIn := o.here(), map[string][]string{}
+	photos, photoOf := o.behinds(ctx, inputs), map[string]*behindKept{}
+	for _, k := range photos {
+		photoOf[k.input] = k
+	}
+	if here {
+		st.Cuts = o.cuts(ctx)
+	}
 	for _, name := range names {
 		raw, err := o.sceneItems(ctx, name)
 		if isGone(err) { // scène supprimée entre-temps dans OBS
@@ -447,7 +457,13 @@ func (o *OBS) State(ctx context.Context) (OBSState, error) {
 			return st, err
 		}
 		sc := Scene{Name: name, Items: []SceneItem{}}
+		in := func(source string) bool {
+			return slices.ContainsFunc(raw, func(r rawItem) bool { return r.Name == source })
+		}
 		for _, r := range slices.Backward(raw) {
+			if k := photoOf[r.Name]; k != nil && in(k.Source) { // montrée comme un réglage de sa webcam
+				continue
+			}
 			it := SceneItem{ID: r.ID, Name: r.Name, Visible: r.Enabled, Kind: r.kind(), Shared: []string{}, Crop: r.Transform.crop(), Stretched: r.Transform.stretched()}
 			if p := pages[r.Name]; p != nil {
 				if it.Kind = p.kind; p.kind == "chat" {
@@ -467,6 +483,10 @@ func (o *OBS) State(ctx context.Context) (OBSState, error) {
 					decors[r.Name] = d
 				}
 				it.Decor = d
+			}
+			if k := photos[r.Name]; k != nil {
+				it.Behind = &k.Behind
+				_ = o.followBehind(ctx, name, k) // déplacée dans OBS : la photo la suit
 			}
 			if w, h := r.Transform.size(); w > 0 && h > 0 {
 				it.Ratio = round4(w / h)
@@ -1134,17 +1154,18 @@ func (o *OBS) RemoveScene(ctx context.Context, scene string) error {
 
 // ItemChange : ce qui change sur un élément (nil = inchangé).
 type ItemChange struct {
-	Visible *bool     `json:"visible"`
-	Rect    *Rect     `json:"rect"`
-	Crop    *Crop     `json:"crop"`    // avec Rect
-	Stretch *bool     `json:"stretch"` // avec Rect
-	Move    int       `json:"move"`    // +1 : vers l'avant, -1 : vers le fond
-	Choice  any       `json:"choice"`
-	Text    *string   `json:"text"`
-	Color   *string   `json:"color"` // #rrggbb
-	URL     *string   `json:"url"`
-	Chat    *ChatLook `json:"chat"`
-	Decor   *Decor    `json:"decor"`
+	Visible *bool         `json:"visible"`
+	Rect    *Rect         `json:"rect"`
+	Crop    *Crop         `json:"crop"`    // avec Rect
+	Stretch *bool         `json:"stretch"` // avec Rect
+	Move    int           `json:"move"`    // +1 : vers l'avant, -1 : vers le fond
+	Choice  any           `json:"choice"`
+	Text    *string       `json:"text"`
+	Color   *string       `json:"color"` // #rrggbb
+	URL     *string       `json:"url"`
+	Chat    *ChatLook     `json:"chat"`
+	Decor   *Decor        `json:"decor"`
+	Behind  *BehindChange `json:"behind"` // la photo derrière une webcam
 }
 
 func (o *OBS) Change(ctx context.Context, scene string, id int, c ItemChange) error {
@@ -1230,13 +1251,46 @@ func (o *OBS) Change(ctx context.Context, scene string, id int, c ItemChange) er
 			return err
 		}
 	}
-	if to := i + c.Move; c.Move != 0 && to >= 0 && to < len(items) {
-		if err := o.Request(ctx, "SetSceneItemIndex", ref(map[string]any{"sceneItemIndex": to}), nil); err != nil {
+	if c.Behind != nil {
+		if kind != "webcam" {
+			return errors.New("seule une webcam a un fond à changer")
+		}
+		if err := o.setBehind(ctx, scene, items[i], *c.Behind); err != nil {
 			return err
 		}
 	}
+	var photos map[string]*behindKept
+	if c.Move != 0 || canDecorate(kind) && page == nil {
+		inputs, err := o.inputs(ctx)
+		if err != nil {
+			return err
+		}
+		photos = o.behinds(ctx, inputs)
+	}
+	if c.Move != 0 {
+		if to := neighbour(items, i, c.Move, photos); to != i {
+			if err := o.Request(ctx, "SetSceneItemIndex", ref(map[string]any{"sceneItemIndex": to}), nil); err != nil {
+				return err
+			}
+		}
+	}
 	if c.Visible != nil { // en dernier : on montre l'élément une fois réglé
-		return o.Request(ctx, "SetSceneItemEnabled", ref(map[string]any{"sceneItemEnabled": *c.Visible}), nil)
+		if err := o.Request(ctx, "SetSceneItemEnabled", ref(map[string]any{"sceneItemEnabled": *c.Visible}), nil); err != nil {
+			return err
+		}
+	}
+	if k := photos[source]; k != nil && c.Behind == nil {
+		if c.Rect != nil || c.Decor != nil { // autre forme ou autre habillage : la photo est redessinée
+			if items, err = o.sceneItems(ctx, scene); err != nil {
+				return err
+			}
+			if i := slices.IndexFunc(items, func(r rawItem) bool { return r.ID == id }); i >= 0 {
+				if err := o.drawBehind(ctx, scene, items[i], k); err != nil {
+					return err
+				}
+			}
+		}
+		return o.followBehind(ctx, scene, k)
 	}
 	return nil
 }

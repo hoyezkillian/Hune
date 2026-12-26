@@ -20,7 +20,7 @@ let state: ShortcutsOverview = {
     action('live', 'record', 'Enregistrement'),
     action('live', 'replay', 'Garder le moment', 'F9'),
     action('challenge', 'boss', 'Défi : un de plus'),
-    action('challenge', 'death', 'Défi : une mort'),
+    action('challenge', 'death', 'Défi : Morts'),
     action('mode', 'game', 'Mode Jeu'),
     action('mode', 'work', 'Mode Travail'),
     action('tool', 'capture', 'Capturer tout l’écran'),

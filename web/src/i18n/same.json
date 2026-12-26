@@ -345,10 +345,13 @@
   "Dark Souls II",
   "Dark Souls III",
   "Messages",
-  "Total {0} : {1} / {2}",
   "fill=\"none\" stroke=\"{0}\" stroke-width=\"{1}\"",
   "stroke=\"{0}\" stroke-width=\"{1}\"",
-  "Georgia, serif",
-  "Inter, Segoe UI, sans-serif",
-  "fill=\"{0}\" fill-opacity=\"{1}\""
+  "fill=\"{0}\" fill-opacity=\"{1}\"",
+  "Score",
+  "Bebas",
+  "Speedrun",
+  "Total",
+  "NVIDIA Video Effects",
+  "Background Removal"
 ]

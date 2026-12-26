@@ -595,6 +595,14 @@ export async function setChallenge(patch: ChallengePatch) {
   await send('PUT', '/api/challenge', patch)
   window.dispatchEvent(new Event(CHALLENGE))
 }
+/** Le fond importé (data:image/…), ou '' pour l'enlever */
+export async function setChallengePicture(image: string, ratio: number) {
+  if (!isLive) return demoChallenge.picture(image, ratio)
+  await send('PUT', '/api/challenge/image', { image })
+  window.dispatchEvent(new Event(CHALLENGE))
+}
+export const readChallengePicture = async () => (isLive ? (await fetchJSON<{ image: string }>('/api/challenge/image')).image : demoChallenge.image)
+export const readChallenge = async (): Promise<Challenge> => (isLive ? fetchJSON<Challenge>('/api/challenge') : demoChallenge.state)
 /** Change un compteur : by = -1 pour corriger ; sans jeu, celui en cours */
 export async function pressChallenge(what: ChallengePress, more: { by?: number; game?: string; name?: string } = {}) {
   if (!isLive) return demoChallenge.press(what, more)
