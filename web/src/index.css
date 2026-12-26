@@ -123,6 +123,7 @@ input[type="range"], progress { accent-color: var(--fg); }
 .empty { margin: 0; padding: 10px var(--card-x) 14px; color: var(--fg); font-size: 14px; }
 .empty p { margin: 0; }
 .elevate { display: grid; justify-items: start; gap: 8px; margin-top: 12px; }
+.setting .elevate { max-width: 300px; margin-top: 0; }
 .button:disabled { opacity: .5; cursor: default; }
 .button:active:not(:disabled) { transform: translateY(1px); }
 .card-body:not(.flush) > .empty { padding: 0 0 6px; }

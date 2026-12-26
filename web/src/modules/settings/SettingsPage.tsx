@@ -7,7 +7,7 @@ import { LanguagePicker } from '../../components/LanguagePicker'
 import { Card, PageHero } from '../../components/ui'
 import { iconSizes, menuSpaces } from '../../components/menuChoices'
 import { editMenu } from '../../components/menuEditing'
-import { isLive, setAutostart, useAutostart, useBrief, useEditor, useGaming } from '../../core/api'
+import { isLive, setAutostart, useAutostart, useBrief, useEditor, useGaming, useSecurity } from '../../core/api'
 import { goTo } from '../../core/goto'
 import { defaultPrefs, setPrefs, usePrefs } from '../../core/prefs'
 import { BriefSettingsForm } from '../brief/BriefSettingsForm'
@@ -16,6 +16,7 @@ import { AISettingsCard } from '../gaming/AISettingsCard'
 import { defaultBoard, saveBoard } from '../overview/layout'
 import { PanelCard } from '../panel/PanelCard'
 import { AlertsCard } from '../security/AlertsCard'
+import { ElevateButton } from '../security/ElevateButton'
 import { showGuide } from '../setup/guide'
 import { PhoneCard } from '../phone/PhoneCard'
 import { ReportCard } from '../report/ReportCard'
@@ -57,6 +58,20 @@ function AutostartRow() {
   )
 }
 
+/** Relancer Hune en administrateur : le même bouton que dans HUNE Security. */
+function AdminRow() {
+  const { reports, error } = useSecurity(60_000)
+  const report = Object.values(reports)[0]
+  const label = 'Mode administrateur'
+  if (!isLive || (report && !report.elevated && !report.canElevate)) return <Row label={label} hint="Se règle dans l’application Hune, sur un PC Windows.">{null}</Row>
+  if (!report) return <Row label={label} hint={error ?? 'Lecture du réglage…'}>{null}</Row>
+  return (
+    <Row label={label} hint="Pour voir qui tente de se connecter à ton PC, et les FPS de tes jeux. À refaire à chaque lancement de Hune.">
+      {report.elevated ? <span className="muted">Activé</span> : <ElevateButton />}
+    </Row>
+  )
+}
+
 function General() {
   return (
     <Card anchor="general" title="Langue et démarrage">
@@ -65,6 +80,7 @@ function General() {
           <LanguagePicker />
         </Row>
         <AutostartRow />
+        <AdminRow />
       </ul>
     </Card>
   )

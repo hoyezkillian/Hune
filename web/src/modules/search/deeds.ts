@@ -504,7 +504,7 @@ const settingsAsks: Reader = (raw, ctx) => {
   s = said(raw)
   if (ctx.panel && s.eat(words('admin administrateur administrator')) && /hune/i.test(raw)) {
     s.eat(ON); s.eat(words('relance relancer redemarre redemarrer lance restart relaunch run mode'))
-    if (s.only()) return gear('elevate', 'Relancer Hune en administrateur', 'Pour voir le journal de Windows et les FPS', { do: 'elevate' }, sure('Hune se ferme et se rouvre. Windows te demande ton accord : réponds Oui.', 'Relancer'))
+    if (s.only()) return gear('elevate', 'Relancer Hune en administrateur', 'Pour voir le journal de Windows et les FPS', { do: 'elevate' }, { ...sure('Hune se ferme et se rouvre. Windows te demande ton accord : réponds Oui.', 'Relancer'), replaces: ['admin'] })
   }
 
   // Téléphone et Discord
