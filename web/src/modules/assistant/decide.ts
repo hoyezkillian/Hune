@@ -6,6 +6,7 @@ import { looksAsk } from '../search/looks'
 import { suggestedIds } from '../search/commands'
 import { grasp } from '../search/english'
 import { filler, search, tokenize } from '../search/match'
+import { searchAnywhere } from '../search/web'
 import type { Entry } from '../search/useAbilities'
 import { tellFact, type PcFacts } from './facts'
 
@@ -23,14 +24,14 @@ const asking = language === 'en'
   : /^(comment|pourquoi|quoi|que|qu|qui|quand|ou|quel|quelle|quels|quelles|est|c est quoi|combien|explique|ecris|raconte|donne|conseille|dis|redige|traduis)\b/
 
 export function decide(raw: string, { entries, context, facts, aiReady }: { entries: Entry[]; context: AskContext; facts: PcFacts; aiReady: boolean }): Decision {
-  const say = (text: string, ids: string[] = [], more: Partial<Extract<Decision, { kind: 'say' }>> = {}): Decision =>
-    ({ kind: 'say', text, entries: ids.flatMap((id) => entries.find((e) => e.id === id) ?? []), ...more })
+  const say = (text: string, ids: string[] = [], { more, ...rest }: Partial<Extract<Decision, { kind: 'say' }>> & { more?: Entry } = {}): Decision =>
+    ({ kind: 'say', text, entries: [...ids.flatMap((id) => entries.find((e) => e.id === id) ?? []), ...(more ? [more] : [])], ...rest })
   const tokens = tokenize(raw)
   const text = tokens.join(' ')
 
   if (hello.test(text)) return say('Salut ! Dis-moi ce que tu veux faire.', [], { examples: true })
   if (thanks.test(text)) return say('Avec plaisir.')
-  if (abilities.test(text)) return say('Presque tout ce que Hune sait faire : ouvrir et fermer tes applis, ranger ton PC, préparer ton live, piloter OBS, changer les couleurs, le menu et les réglages, noter quelque chose, et répondre à tes questions. Par exemple :', [], { examples: true })
+  if (abilities.test(text)) return say('Presque tout ce que Hune sait faire : ouvrir et fermer tes applis, ranger ton PC, chercher sur Internet, t’écrire un tuto, faire le planning de ta soirée, préparer ton live, piloter OBS, changer les couleurs et les réglages, et répondre à tes questions. Par exemple :', ['assistant-tour'], { examples: true })
   if (who.test(text)) return say('Je suis Hune. La hune, c’est la plateforme en haut du mât d’un navire, d’où l’on voit tout. Ici, je veille sur ton PC et je fais ce que tu me demandes.')
 
   const { asks, note } = grasp(raw, context)
@@ -53,5 +54,6 @@ export function decide(raw: string, { entries, context, facts, aiReady }: { entr
   if (known && !question && found.length) return say('Voilà où ça se passe :', found.map((e) => e.id), { orAi: aiReady })
   if (aiReady) return { kind: 'ai' }
   if (found.length) return say('Je ne peux pas le faire tout seul, mais ça peut t’aider :', found.map((e) => e.id))
-  return say('Je n’ai pas compris. Essaie avec d’autres mots, ou regarde par là :', suggestedIds.slice(0, 3))
+  const web = searchAnywhere(raw)
+  return say('Je n’ai pas compris. Essaie avec d’autres mots, ou regarde par là :', suggestedIds.slice(0, 2), { more: { id: web.id, title: web.title, sub: web.sub, words: '', icon: web.icon, ask: web } })
 }

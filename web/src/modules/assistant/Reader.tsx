@@ -20,6 +20,7 @@ export function Reader({ text }: { text: string }) {
   const { reports, error } = useSecurity()
   const hardware = useHardware()
   const machine = machines.find((m) => m.online && /windows/i.test(m.os)) ?? machines[0] ?? null
+  const server = machines.find((m) => m.server) ?? null
   const security = (machine && reports[machine.id]) ?? null
 
   const [paused, setPaused] = useState(true)
@@ -39,7 +40,7 @@ export function Reader({ text }: { text: string }) {
     const open = openLive()
     const more = open && moreLive(text, open.job, context)
     if (more) return amend(open.id, more)
-    const d = decide(text, { entries, context, facts: { machine, metrics: (machine && metrics[machine.id]) ?? null, home: home.data, security, now: new Date(), hardware: parts, twitch: context.twitch, games: context.games, goals: context.goals, obs: context.obs }, aiReady: ai.ready })
+    const d = decide(text, { entries, context, facts: { machine, metrics: (machine && metrics[machine.id]) ?? null, home: home.data, security, now: new Date(), hardware: parts, twitch: context.twitch, games: context.games, goals: context.goals, obs: context.obs, server: server && { machine: server, metrics: metrics[server.id] ?? null } }, aiReady: ai.ready })
     if (d.kind === 'do') propose(d.ask)
     else if (d.kind === 'say') say(d.text, d.entries, { examples: d.examples, orAi: d.orAi ? text : undefined })
     else consult(text, ai.to, (picks) => fromPicks(picks, entries, context))

@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import type { ProfileId } from './profiles'
 
-export type Guide = { view: 'ask' } | { view: 'tour'; profile: ProfileId } | null
+export type Guide = { view: 'ask' } | { view: 'assistant' } | { view: 'tour'; profile: ProfileId } | null
 
 let guide: Guide = null
 const listeners = new Set<() => void>()

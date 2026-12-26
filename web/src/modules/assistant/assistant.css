@@ -80,6 +80,9 @@
 .assistant-note { margin: 0; color: var(--dim); font-size: 13px; text-align: center; }
 .assistant-note .linklike { font-size: inherit; }
 
+/* Un tuto écrit par l'IA, à lire dans la discussion */
+.ask-text { margin-top: 10px; margin-bottom: 14px; overflow-wrap: anywhere; }
+
 @media (max-width: 760px) {
   [data-route="assistant"] .app-inner { width: calc(100% - 28px); }
   .assistant { padding: 8px 0 12px; }

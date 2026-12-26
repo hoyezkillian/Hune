@@ -8,6 +8,7 @@ import { selectGame } from '../../core/goto'
 import type { ModuleId } from '../../core/menu'
 import { setPrefs, usePrefs } from '../../core/prefs'
 import { recipient } from '../gaming/aiPrivacy'
+import { openNews } from '../news/news'
 import { showGuide } from '../setup/guide'
 import type { Pick } from './aiAsk'
 import type { Ask, AskContext } from './asks'
@@ -49,6 +50,8 @@ export function useCommandActions(): Record<ActionName, () => void> {
     ascii: () => setPrefs({ ascii: !prefs.ascii }),
     hints: () => setPrefs({ menuHints: !prefs.menuHints }),
     tour: () => showGuide({ view: 'ask' }),
+    'assistant-tour': () => showGuide({ view: 'assistant' }),
+    news: openNews,
   }
 }
 
@@ -96,13 +99,14 @@ export function useAbilities(text: string, appsWanted: boolean) {
     })),
   ]
 
-  const context: AskContext = { modes: modes.data, choices: apps.data, obs: obs.data, live: live.data, backups: jobs, games, now: sound, panel: panel.data?.available ?? false, tidy: tidy.data, twitch: twitch.data, goals: gaming.data?.goals ?? [], reminders: reminders.data, look: readLook() }
   const settings = gaming.data?.settings
+  /** L'IA réglée dans HUNE Gaming. `to` : chez qui partent les phrases, null si elle tourne sur ce PC */
+  const ai = { ready: settings?.aiReady ?? false, to: settings ? recipient(settings.aiKind, settings.aiBaseUrl) : null }
+  const context: AskContext = { modes: modes.data, choices: apps.data, obs: obs.data, live: live.data, backups: jobs, games, now: sound, panel: panel.data?.available ?? false, tidy: tidy.data, twitch: twitch.data, goals: gaming.data?.goals ?? [], reminders: reminders.data, look: readLook(), ai }
   return {
     entries, context, apps,
     /** Chaque module a répondu, ou échoué : la phrase peut être lue */
     settled: [gaming, home, panel, modes, live, obs, tidy, twitch, reminders].every((r) => r.data !== null || r.error !== null) && (!appsWanted || apps.data !== null || apps.failed) && (!speaksOfSound(text) || sound !== null),
-    /** L'IA réglée dans HUNE Gaming. `to` : chez qui partent les phrases, null si elle tourne sur ce PC */
-    ai: { ready: settings?.aiReady ?? false, to: settings ? recipient(settings.aiKind, settings.aiBaseUrl) : null },
+    ai,
   }
 }

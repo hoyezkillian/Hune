@@ -6,6 +6,7 @@ import { isLive, readNotices, removeReminder, snoozeReminder, useReminders, useU
 import { goTo } from '../../core/goto'
 import { usePrefs } from '../../core/prefs'
 import type { Notice, NoticeFeed } from '../../core/types'
+import { openNews } from '../news/news'
 import { dueText } from '../reminders/when'
 import { useGuide } from '../setup/guide'
 import { allowed, closePopup, MAX_SHOWN, popup, staysFor, usePopups, type Popup } from './popups'
@@ -52,7 +53,7 @@ function useNews() {
   useEffect(() => {
     try {
       if (!latest || localStorage.getItem(TOLD) === latest) return
-      if (popup({ id: 'update', kind: 'news', title: `Hune ${latest.replace(/^v/, '')} est disponible`, text: 'Pour l’installer, clique sur « Mettre à jour », en haut de la page.' })) localStorage.setItem(TOLD, latest)
+      if (popup({ id: 'update', kind: 'news', title: `Hune ${latest.replace(/^v/, '')} est disponible`, text: 'Installe-la quand tu veux, d’un clic en haut de la page.', buttons: [{ label: 'Voir les nouveautés', run: openNews }] })) localStorage.setItem(TOLD, latest)
     } catch { /* stockage coupé : on ne le répète pas à chaque page */ }
   }, [latest])
 }

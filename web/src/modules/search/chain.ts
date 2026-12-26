@@ -7,8 +7,10 @@
 //  - un titre sans guillemets va jusqu'au bout de la phrase : on n'y cherche pas d'autre demande.
 import type { Ask, AskContext, Understood } from './asks'
 import { hideQuotes, quoted, readLive } from './liveDetails'
+import { startsEvening } from './evening'
 import { tokenize } from './match'
 import { isReminder, readReminder } from './reminders'
+import { readWeb, startsSearch, startsTuto } from './web'
 
 type Read = (raw: string, ctx: AskContext) => Understood
 
@@ -16,6 +18,7 @@ const verbs = new Set(tokenize(`ouvre ouvrir lance lancer demarre demarrer ferme
   mets mettre passe passer affiche montre change changer prepare preparer range ranger rouvre rouvrir vide vider nettoie nettoyer redemarre redemarrer eteins eteindre note noter
   compresse convertis fusionne sauvegarde remets reactive ajoute retire enleve joue allume verifie
   cache masque agrandis reduis supprime efface annule cree renomme bloque debloque enregistre garde active desactive personnalise teste envoie telecharge prevois planifie deplace capture
+  cherche chercher recherche fais fait search find
   hide show make turn set switch add remove delete create rename block unblock record keep save test send download plan schedule undo put move enable disable rappelle previens remind`))
 /** Ne laissent rien faire après elles. */
 const last = ['restart', 'shutdown', 'live-start', 'live-stop']
@@ -30,6 +33,8 @@ const goesOn = (now: string, next: string) => isReminder(now) && !(/rappel|pr[é
 
 /** Coupe là où une autre demande commence, reconnue à son verbe. */
 export function split(raw: string, toFrench: (s: string) => string = (s) => s): string[] {
+  // « ouvre Brave et cherche des crêpes » : une seule recherche.
+  if (/^\s*\S+/.test(raw) && !startsSearch.test(raw) && readWeb(raw)?.asks.length) return [raw.trim()]
   const masked = hideQuotes(raw)
   const parts: string[] = []
   let start = 0
@@ -38,6 +43,9 @@ export function split(raw: string, toFrench: (s: string) => string = (s) => s): 
     const now = raw.slice(start, m.index)
     const next = masked.slice(at)
     if (!now.trim() || !(verbs.has(tokenize(next)[0]) || verbs.has(tokenize(toFrench(next))[0]))) continue
+    // « cherche comment ouvrir et fermer un volet sur Brave » : la recherche n'est pas finie.
+    if (startsSearch.test(now) && !readWeb(now) && readWeb(raw.slice(start))) continue
+    if (startsTuto(now) || startsEvening(now)) break
     const live = readLive(now, true)
     const open = (text?: string) => !!text && ![...now.matchAll(quoted)].some((q) => q[0].includes(text))
     if (idea.test(hideQuotes(now)) || (isReminder(now) ? goesOn(now, next) : memo.test(now)) || open(live?.details.title) || open(live?.details.description)) break
@@ -56,7 +64,7 @@ export function chain(raw: string, ctx: AskContext, read: Read, toFrench?: (s: s
   const parts = split(raw, toFrench).filter((p, i) => !i || !/^(?:lance|démarre|start|launch)[- ](?:le|la|it)$/i.test(p))
   if (parts.length < 2) return read(parts[0] ?? raw, ctx)
   // Une négation ou une question quelque part : on relit la phrase entière, avec ses garde-fous.
-  if (parts.some((p) => /(?<!\p{L})(?:ne|n['’]|pas|jamais|comment|pourquoi|not|never|how|why|\w+n['’]t)(?!\p{L})/iu.test(hideQuotes(p)) && !readLive(p))) return read(raw, ctx)
+  if (parts.some((p) => /(?<!\p{L})(?:ne|n['’]|pas|jamais|comment|pourquoi|not|never|how|why|\w+n['’]t)(?!\p{L})/iu.test(hideQuotes(p)) && !readLive(p) && !readWeb(p) && !startsTuto(p))) return read(raw, ctx)
 
   const each = parts.map((part) => ({ part, ...read(part, ctx) }))
   const isApps = (e: Understood) => e.asks[0]?.job.kind === 'apps'

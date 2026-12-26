@@ -22,7 +22,7 @@ var (
 
 // Textes que personne ne lit dans Hune : journaux, base de données, consignes à l'IA, mots reconnus.
 var notShown = map[string]bool{
-	"internal/transfer/files.go": true, "internal/launcher/page.go": true, "internal/clips/words.go": true, "internal/i18n": true,
+	"internal/transfer/files.go": true, "internal/update/news.go": true, "internal/launcher/page.go": true, "internal/clips/words.go": true, "internal/i18n": true,
 	"internal/gaming/vdf.go": true, "internal/text/text.go": true, "internal/care/os_other.go": true, "internal/modes/names.go": true, "tools/winres": true,
 }
 

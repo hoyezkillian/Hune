@@ -46,6 +46,7 @@ describe('tout le reste, demandé en une phrase', () => {
     ['sauvegarde C:\\Users\\moi\\Photos dans D:\\Copies tous les jours', { do: 'backup-new', input: { name: 'Photos', source: 'C:\\Users\\moi\\Photos', destination: 'D:\\Copies', everyHours: 24, keep: 7 } }],
     ['supprime la sauvegarde photos', { do: 'backup-remove', name: 'Photos' }], ['annule le rangement des téléchargements', { do: 'undo-sort' }],
     // Réglages
+    ['affiche mon serveur', { do: 'server', on: true }], ['montre mon serveur à côté de mon PC', { do: 'server', on: true }], ['masque mon serveur', { do: 'server', on: false }], ['show my server', { do: 'server', on: true }], ['hide the server', { do: 'server', on: false }],
     ['lance Hune avec Windows', { do: 'autostart', on: true }], ['ne lance plus Hune avec Windows', { do: 'autostart', on: false }], ['start Hune with Windows', { do: 'autostart', on: true }], ['installe la mise à jour de Hune', { do: 'update' }], ['relance Hune en administrateur', { do: 'elevate' }],
     ['teste mon téléphone', { do: 'phone-test' }], ['coupe les notifications du téléphone', { do: 'phone-off' }], ['active les notifications du chat sur mon téléphone', { do: 'phone-kind', kind: 'chat', on: true }], ['teste discord', { do: 'discord-test' }],
     ['envoie seulement les alertes graves', { do: 'severity', critical: true }], ['cache le panneau dans mon live', { do: 'panel-set', patch: { hidden: true } }],

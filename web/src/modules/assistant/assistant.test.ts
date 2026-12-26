@@ -14,7 +14,7 @@ import { decide } from './decide'
 import { asksFact, tellFact, type PcFacts } from './facts'
 
 const context: AskContext = { modes: modesOverview, choices: modeChoices, obs: demoObs.state, live: liveOverview, backups: homeOverview.backups, games: gamingOverview.library, now: null, panel: true, tidy: demoTidy.state }
-const facts: PcFacts = { machine: machines[1], metrics: tickMetrics()['pc-gaming'], home: homeOverview, security: securityReports['pc-gaming'], now: new Date(2026, 11, 25, 18, 5), hardware: hardware['pc-gaming'], twitch: twitchOverview, games: gamingOverview.library, goals: gamingOverview.goals, obs: demoObs.state }
+const facts: PcFacts = { machine: machines[1], metrics: tickMetrics()['pc-gaming'], home: homeOverview, security: securityReports['pc-gaming'], now: new Date(2026, 11, 25, 18, 5), hardware: hardware['pc-gaming'], twitch: twitchOverview, games: gamingOverview.library, goals: gamingOverview.goals, obs: demoObs.state, server: { machine: machines[0], metrics: tickMetrics()['srv-home'] } }
 const answer = (text: string, aiReady = true) => decide(text, { entries: staticCommands, context, facts, aiReady })
 
 describe('decide', () => {
@@ -43,6 +43,7 @@ describe('decide', () => {
 describe('facts', () => {
   it.each([
     ['Il me reste combien de place ?', 'How much space do I have left?'],
+    ['Comment va mon serveur ?', 'How is my server doing?'], ['Il reste combien de place sur mon serveur ?', 'How much space is left on my server?'],
     ['Mon PC va bien ?', 'How is my PC doing?'],
     ['Qu’est-ce qui prend toute la mémoire ?', 'What is using my memory?'],
     ['Depuis quand mon PC est allumé ?', 'How long has my PC been on?'],
@@ -58,11 +59,11 @@ describe('facts', () => {
     expect(said).toBeTruthy()
     expect(tellFact(en, facts, 'en')?.text).toBe(said)
   })
-  it.each(['fais de la place', 'ouvre Chrome', 'c’est quoi les fps ?', 'sauvegarde mes photos', 'à quoi je joue mal ?', 'c’est quoi une arnaque ?'])('ne se mêle pas de : %s', (q) => expect(asksFact(q, 'fr')).toBe(false))
-  it.each(['make some space', 'open Chrome', 'what is a frame rate?', 'back up my photos'])('ni de : %s', (q) => expect(asksFact(q, 'en')).toBe(false))
+  it.each(['fais de la place', 'quel serveur Minecraft choisir ?', 'comment installer un serveur ?', 'ouvre Chrome', 'c’est quoi les fps ?', 'sauvegarde mes photos', 'à quoi je joue mal ?', 'c’est quoi une arnaque ?'])('ne se mêle pas de : %s', (q) => expect(asksFact(q, 'fr')).toBe(false))
+  it.each(['make some space', 'what is a server?', 'open Chrome', 'what is a frame rate?', 'back up my photos'])('ni de : %s', (q) => expect(asksFact(q, 'en')).toBe(false))
   it('ne devine pas ce qui n’a pas été lu', () => expect(tellFact('Il me reste combien de place ?', { ...facts, metrics: null }, 'fr')).toBeNull())
   it('renvoie vers des endroits qui existent', () => {
-    for (const q of ['Il me reste combien de place ?', 'Mon PC va bien ?', 'Est-ce que je suis protégé ?', 'Quand est ma dernière sauvegarde ?', 'Qu’est-ce qui prend toute la mémoire ?'])
+    for (const q of ['Mon serveur va bien ?', 'Il me reste combien de place ?', 'Mon PC va bien ?', 'Est-ce que je suis protégé ?', 'Quand est ma dernière sauvegarde ?', 'Qu’est-ce qui prend toute la mémoire ?'])
       for (const id of tellFact(q, facts, 'fr')!.see) expect(staticCommands.map((c) => c.id)).toContain(id)
   })
 })

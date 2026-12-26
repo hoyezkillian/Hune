@@ -13,6 +13,7 @@ import { defaultPrefs, setPrefs, usePrefs } from '../../core/prefs'
 import { BriefSettingsForm } from '../brief/BriefSettingsForm'
 import { Folders } from '../editor/Folders'
 import { AISettingsCard } from '../gaming/AISettingsCard'
+import { openNews } from '../news/news'
 import { defaultBoard, saveBoard } from '../overview/layout'
 import { PanelCard } from '../panel/PanelCard'
 import { AlertsCard } from '../security/AlertsCard'
@@ -198,6 +199,12 @@ function HelpSection() {
         <ul className="settings-list">
           <Row label="Visite guidée" hint="Redis ce que tu fais avec ton PC, et revois les boutons utiles un par un.">
             <button type="button" className="button button-sm" onClick={() => showGuide({ view: 'ask' })}>Refaire la visite</button>
+          </Row>
+          <Row label="L’Assistant" hint="Tout ce que tu peux lui demander, exemple par exemple.">
+            <button type="button" className="button button-sm" onClick={() => showGuide({ view: 'assistant' })}>Voir la visite</button>
+          </Row>
+          <Row label="Nouveautés" hint="Ce que les dernières versions ont apporté, et les mises à jour.">
+            <button type="button" className="button button-sm" onClick={openNews}>Voir</button>
           </Row>
           <Row label="Premier lancement" hint="Brancher ou changer tes services, étape par étape.">
             <a className="button button-sm" href="#/setup">Ouvrir</a>

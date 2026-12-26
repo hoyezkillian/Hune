@@ -27,6 +27,8 @@ describe('search', () => {
     ['tiktok', 'publish'],
     ['connecter twitch', 'twitch-setup'],
     ['réglages', 'settings'],
+    ['quoi de neuf', 'news'],
+    ['nouveautés de la mise à jour', 'news'],
     ['masquer un module', 'edit-menu'],
     ['renommer un module du menu', 'edit-menu'],
     ['menu trop serré', 'edit-menu'],

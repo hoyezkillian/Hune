@@ -42,6 +42,7 @@ var notCopied = []string{
 	"toolbox.json",   // « Annuler » du dernier rangement : il appartient au vrai Hune
 	"backups.json",   // sinon l'essai lancerait aussi les sauvegardes, et effacerait les plus vieilles
 	"publish.json",   // TikTok change sa clé à chaque usage : le vrai Hune serait déconnecté
+	"server.json",    // « Retirer » dans l'essai effacerait la clé du vrai Hune sur le serveur
 	"reminders.json", // sinon chaque rappel sonnerait deux fois : dans l'essai, puis dans le vrai Hune
 	"restore.json",
 }

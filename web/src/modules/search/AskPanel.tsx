@@ -1,8 +1,10 @@
 // Ce que Hune va faire après une demande dans Ctrl+K : l'accord d'abord s'il en faut un, puis le bilan.
 import { useEffect, useRef, useState } from 'react'
 import { goTo } from '../../core/goto'
+import { Markdown } from '../../components/Markdown'
 import { LivePlan } from '../stream/LivePlan'
 import type { Ask, Job } from './asks'
+import { EveningPlan } from './EveningPlan'
 import { runAsk, type Outcome } from './runAsk'
 
 export type Doable = Exclude<Job, { kind: 'show' }>
@@ -20,12 +22,13 @@ function AskForm({ ask, busy, inside = false, onChange }: { ask: Ask; busy: bool
 
   useEffect(() => {
     if (job.kind === 'apps') onChange({ ...job, close: closing }, job.open.length > 0 || closing.length > 0)
-    else if (job.kind !== 'show' && job.kind !== 'prepare-live') onChange(job, true)
+    else if (job.kind !== 'show' && job.kind !== 'prepare-live' && job.kind !== 'evening') onChange(job, true)
   })
 
   return (
     <>
       {job.kind === 'prepare-live' && <LivePlan job={job} busy={busy} onChange={report} />}
+      {job.kind === 'evening' && <EveningPlan job={job} busy={busy} onChange={onChange} />}
       {steps.length > 0 && <ul className="ask-steps">{steps.map((s) => <li key={s}>{s}</li>)}</ul>}
       {close.length > (inside && job.kind === 'apps' ? 1 : 0) && (
         <fieldset disabled={busy} className="ask-close">
@@ -120,6 +123,7 @@ export function AskPanel({ ask: asked, back, again, close }: { ask: Ask; back: (
       {out ? (
         <>
           <div role="status">{out.lines.map((l) => <p key={l}>{l}</p>)}</div>
+          {out.text && <div className="ask-text"><Markdown text={out.text} /></div>}
           <div className="row-buttons">
             <button type="button" className="button button-sm" onClick={again}>Autre demande</button>
             {out.next

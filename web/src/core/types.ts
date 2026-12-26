@@ -22,6 +22,19 @@ export interface Machine {
   ip: string
   online: boolean
   uptimeSeconds: number
+  /** Ton serveur, lu à distance ; absent pour ce PC */
+  server?: { failed: string[]; reboot: boolean }
+}
+
+/** Le serveur relié (GET /api/server) */
+export interface ServerState {
+  linked: boolean
+  enabled: boolean
+  address: string
+  user: string
+  name: string
+  status: 'off' | 'connecting' | 'online' | 'offline'
+  error: string
 }
 
 export interface Metrics {
@@ -231,6 +244,8 @@ export interface UpdateInfo {
   /** false pour une version de développement : rien à mettre à jour */
   supported: boolean
   notesUrl: string
+  /** Ce qu'apporte `latest`, dans les deux langues */
+  news: { fr: string[]; en: string[] }
   error: string
 }
 
