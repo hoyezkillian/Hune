@@ -76,17 +76,23 @@ func (c *Client) appToken(ctx context.Context) (string, error) {
 // get appelle GET {APIURL}/{path}?{q} et décode le champ "data" dans out.
 // Renvoie (false, nil) si Twitch répond 404 (ex. aucun planning publié).
 func (c *Client) get(ctx context.Context, path string, q url.Values, out any) (bool, error) {
+	_, ok, err := c.getPage(ctx, path, q, out)
+	return ok, err
+}
+
+// getPage donne aussi la marque de la page suivante (vide à la dernière).
+func (c *Client) getPage(ctx context.Context, path string, q url.Values, out any) (string, bool, error) {
 	for attempt := 0; attempt < 2; attempt++ {
 		tok, err := c.appToken(ctx)
 		if err != nil {
-			return false, err
+			return "", false, err
 		}
 		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, c.APIURL+path+"?"+q.Encode(), nil)
 		req.Header.Set("Client-Id", c.ClientID)
 		req.Header.Set("Authorization", "Bearer "+tok)
 		res, err := c.HTTP.Do(req)
 		if err != nil {
-			return false, errors.New("Twitch injoignable (connexion Internet ?)")
+			return "", false, errors.New("Twitch injoignable (connexion Internet ?)")
 		}
 		switch {
 		case res.StatusCode == 401 && attempt == 0: // jeton expiré : on en redemande un
@@ -97,22 +103,25 @@ func (c *Client) get(ctx context.Context, path string, q url.Values, out any) (b
 			continue
 		case res.StatusCode == 404:
 			res.Body.Close()
-			return false, nil
+			return "", false, nil
 		case res.StatusCode != 200:
 			res.Body.Close()
-			return false, fmt.Errorf("Twitch a répondu %d sur %s", res.StatusCode, path)
+			return "", false, fmt.Errorf("Twitch a répondu %d sur %s", res.StatusCode, path)
 		}
 		var env struct {
-			Data json.RawMessage `json:"data"`
+			Data       json.RawMessage `json:"data"`
+			Pagination struct {
+				Cursor string `json:"cursor"`
+			} `json:"pagination"`
 		}
 		err = json.NewDecoder(res.Body).Decode(&env)
 		res.Body.Close()
 		if err != nil {
-			return false, err
+			return "", false, err
 		}
-		return true, json.Unmarshal(env.Data, out)
+		return env.Pagination.Cursor, true, json.Unmarshal(env.Data, out)
 	}
-	return false, ErrBadCredentials
+	return "", false, ErrBadCredentials
 }
 
 // ── Formes renvoyées par Helix (seulement les champs utiles) ──

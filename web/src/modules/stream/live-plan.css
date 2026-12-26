@@ -4,7 +4,8 @@
 .live-plan label:not(.check) { display: grid; gap: 5px; color: var(--dim); font-size: 13px; }
 .live-plan .input { width: 100%; font-size: 15px; }
 .live-plan textarea.input { height: auto; margin: 5px 0 6px; padding-block: 8px; resize: vertical; }
-.live-plan-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+.live-plan-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: start; gap: 14px; }
+.live-plan-info p { margin-top: 7px; }
 .live-plan-add { justify-self: start; color: var(--dim); }
 .live-plan-found { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
 .ask-panel .live-plan fieldset { margin: 0; }

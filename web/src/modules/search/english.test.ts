@@ -53,7 +53,7 @@ describe('demandes en anglais', () => {
     expect(title('mute discord')).toBe('Couper le son de Discord')
     expect(understandEnglish('unmute chrome', ctx).asks[0]?.job).toMatchObject({ id: 'chrome', muted: false })
     expect(ids('end my stream', onAir)).toEqual(['ask-live-stop'])
-    expect(understandEnglish('change my stream title to Not without you', ctx).asks[0].job).toEqual({ kind: 'title', title: 'Not without you' })
+    expect(understandEnglish('change my stream title to Not without you', ctx).asks[0].job).toMatchObject({ only: true, details: { title: 'Not without you' } })
   })
 
   // Le plus important : ne jamais proposer d'agir à contresens.

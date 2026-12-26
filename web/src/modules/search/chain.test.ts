@@ -73,6 +73,17 @@ describe('préparer un live en une phrase', () => {
     expect(moreLive('et commence sur Discussion', job, ctx)?.job).toMatchObject({ details: { scene: 'Discussion' } })
     expect(moreLive('il me reste combien de place ?', job, ctx)).toBeNull()
   })
+  it('garde de quoi deviner le jeu', () => {
+    expect(understand('change le titre du live en live warthunder', ctx).asks[0].job).toMatchObject({ kind: 'prepare-live', only: true, details: { title: 'live warthunder' } })
+    expect(plan('prépare mon live warthunder')?.details.hint).toContain('warthunder')
+    expect(plan('prépare mon live avec le titre live warthunder')?.details).toEqual({ title: 'live warthunder' })
+  })
+  it('prend « la description » seule pour le titre', () => {
+    const job = plan('prépare mon live avec la description Live warthunder')!
+    expect(job.details).toMatchObject({ title: 'Live warthunder' })
+    expect(job.details.description).toBeUndefined()
+    expect(moreLive('description : Salut', job, ctx)?.job).toMatchObject({ details: { title: 'Live warthunder', description: 'Salut' } })
+  })
   it('range une scène dans les favorites', () => {
     expect(understand('ajoute la scène Discussion à mes favorites', ctx).asks[0].job).toEqual({ kind: 'favorite', name: 'Discussion', on: true })
     expect(understandEnglish('remove the Pause scene from my favorites', ctx).asks[0].job).toEqual({ kind: 'favorite', name: 'Pause', on: false })

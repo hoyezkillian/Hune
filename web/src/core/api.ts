@@ -615,6 +615,23 @@ export const openHune = () => send('POST', '/api/launch?mode=app')
 export const searchCategories = (q: string) =>
   isLive ? fetchJSON<TwitchCategory[]>(`/api/twitch/categories?q=${encodeURIComponent(q)}`) : Promise.resolve(demoCategories.filter((c) => c.name.toLowerCase().includes(q.toLowerCase())))
 
+let top: { at: number; list: Promise<{ top: TwitchCategory[]; mine: string[] }> } | null = null
+/** Les catégories les plus regardées de Twitch et les noms de tes jeux Steam, pour reconnaître un jeu dans un titre. Gardés 10 min. */
+export function topCategories() {
+  if (!isLive) return Promise.resolve({ top: demoCategories, mine: [] as string[] })
+  if (!top || Date.now() - top.at > 600_000) {
+    const list = Promise.all([
+      fetchJSON<TwitchCategory[]>('/api/twitch/categories/top').catch(() => []),
+      fetchJSON<GamingOverview>('/api/gaming').then((g) => (g.library ?? []).map((x) => x.name), () => []),
+    ]).then(([most, mine]) => {
+      if (!most.length) top = null // Twitch n'a pas répondu : on redemandera
+      return { top: most, mine }
+    })
+    top = { at: Date.now(), list }
+  }
+  return top.list
+}
+
 export const useBrief = () => usePolled<BriefOverview>('/api/brief', briefOverview, 300_000)
 
 export const getAIStatus = () => fetchJSON<GamingSettings>('/api/gaming/ai')

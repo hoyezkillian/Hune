@@ -115,7 +115,7 @@ describe('understand', () => {
   ])('« %s » ne propose rien', (q) => expect(ids(q)).toEqual([]))
 
   it('demande un accord avant de fermer, supprimer, redémarrer ou passer en direct', () => {
-    const risky = ['mode', 'prepare-live', 'live-start', 'live-stop', 'empty-bin', 'restart', 'shutdown', 'title', 'obs-quit', 'tidy']
+    const risky = ['mode', 'prepare-live', 'live-start', 'live-stop', 'empty-bin', 'restart', 'shutdown', 'obs-quit', 'tidy']
     const asks = ['mode jeu', 'prépare mon live', 'lance mon live', 'vide la corbeille', 'redémarre mon pc', 'éteins mon pc', 'range tout', 'ferme chrome', 'ferme chrome et ouvre spotify', 'ferme obs', 'change le titre en Test'].flatMap((q) => understand(q, ctx).asks)
       .concat(understand('arrête le live', onAir).asks)
     expect(asks.length).toBeGreaterThanOrEqual(10)

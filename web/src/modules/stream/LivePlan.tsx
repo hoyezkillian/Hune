@@ -7,9 +7,10 @@ import { goTo } from '../../core/goto'
 import { isLive, launchObs, obsShot, sendObs, useLive, useObs } from '../../core/api'
 import type { TwitchCategory } from '../../core/types'
 import type { LiveJob } from '../search/asks'
-import { bestCategory, firstScene, missingScenes } from './planChoices'
+import { firstScene, missingScenes } from './planChoices'
 import './live-plan.css'
 import { useCategories } from './useCategories'
+import { useGuess, type Clue } from './useGuess'
 
 export function LivePlan({ job, busy, onChange }: { job: LiveJob; busy: boolean; /** ready : la carte peut être acceptée */ onChange: (job: LiveJob, ready: boolean) => void }) {
   const { details, only } = job
@@ -21,7 +22,8 @@ export function LivePlan({ job, busy, onChange }: { job: LiveJob; busy: boolean;
 
   // null : pas touché, on montre ce qui est déjà sur Twitch.
   const [title, setTitle] = useState<string | null>(details.title ?? null)
-  const [query, setQuery] = useState(details.category ?? '')
+  // null : pas touchée. Hune suit le jeu nommé dans la phrase, sinon il le devine d'après le titre.
+  const [query, setQuery] = useState<string | null>(details.category === '' ? '' : null)
   const [picked, setPicked] = useState<TwitchCategory | null>(null)
   const [description, setDescription] = useState<string | null>(details.description ?? null)
   const [scene, setScene] = useState<string | null>(details.scene ?? null)
@@ -30,9 +32,17 @@ export function LivePlan({ job, busy, onChange }: { job: LiveJob; busy: boolean;
   const open = useAction(obs.reload)
   const star = useAction(obs.reload)
 
-  const found = useCategories(picked ? '' : query, query === details.category ? 0 : 300)
-  // Le jeu dit dans la phrase est choisi tout seul ; un nom tapé ici se choisit dans la liste.
-  const category = picked ?? (query && query === details.category ? bestCategory(query, found ?? []) : null)
+  const clue: Clue | null = !connected || query !== null || picked ? null
+    : details.category ? { text: details.category, from: 'name' }
+      : title?.trim() ? { text: title, from: 'title' } : details.hint ? { text: details.hint, from: 'sentence' } : null
+  const guess = useGuess(clue)
+  const unsure = clue?.from === 'name' && guess === null
+  // Un nom tapé ici, ou introuvable, se choisit dans la liste.
+  const typed = picked ? '' : (query ?? (unsure ? details.category! : ''))
+  const found = useCategories(typed, query === null ? 0 : 300)
+  const category = picked ?? guess ?? null
+  const guessed = !!guess && clue?.from !== 'name'
+  const current = live.data?.twitch.game ?? ''
 
   const names = obs.data?.scenes.map((s) => s.name) ?? []
   const here = obs.data?.connected ?? false
@@ -48,21 +58,21 @@ export function LivePlan({ job, busy, onChange }: { job: LiveJob; busy: boolean;
   const text = (description ?? live.data?.description ?? '').trim()
   const plan = {
     title: connected && title !== null && title.trim() !== now ? title.trim() : '',
-    category: connected && category ? { id: category.id, name: category.name } : null,
+    category: connected && category && category.name !== current ? { id: category.id, name: category.name } : null,
     description: description === null ? '' : text,
     scene: only || start === obs.data?.current ? '' : start,
     create: missing.filter((t) => !skipped.includes(t.id)).map((t) => t.id as string),
   }
-  const ready = !(query && !picked && found === null) && (!only || !!(plan.title || plan.category || plan.description))
+  const ready = guess !== undefined && !(typed && found === null) && (!only || !!(plan.title || plan.category || plan.description))
   // Après chaque affichage : la carte qui contient celle-ci garde toujours les derniers choix.
   useEffect(() => {
     onChange({
       ...job, plan, launchObs: job.launchObs && !here,
-      details: { ...details, title: title ?? undefined, category: (category?.name ?? query) || undefined, description: description ?? undefined, scene: scene ?? undefined },
+      details: { ...details, title: title ?? undefined, category: picked?.name ?? query ?? details.category, description: description ?? undefined, scene: scene ?? undefined },
     }, ready)
   })
 
-  const writing = description !== null || !!live.data?.description
+  const writing = description !== null
   const announced = live.data?.settings.announce ?? false
   return (
     <div className="live-plan">
@@ -73,16 +83,18 @@ export function LivePlan({ job, busy, onChange }: { job: LiveJob; busy: boolean;
         <div className="live-plan-info">
           <label>Titre<input className="input" value={title ?? now} maxLength={140} disabled={busy} onChange={(e) => setTitle(e.target.value)} /></label>
           <div>
-            <label>Catégorie<input className="input" value={category?.name ?? query} disabled={busy} placeholder={live.data?.twitch.game ? `${live.data.twitch.game} (actuelle)` : 'Chercher un jeu…'}
+            <label>Catégorie<input className="input" value={category?.name ?? (typed || (query ?? ''))} disabled={busy} placeholder={current ? `${current} (actuelle)` : 'Chercher un jeu…'}
               onChange={(e) => { setPicked(null); setQuery(e.target.value) }} /></label>
-            {!category && query.trim().length >= 2 && (found === null ? <p className="muted small">Je cherche sur Twitch…</p>
+            {guess === undefined && <p className="muted small">Je cherche le jeu…</p>}
+            {guessed && <p className="muted small">{clue?.from === 'title' ? 'Devinée d’après ton titre.' : 'Devinée d’après ta phrase.'} <button type="button" className="linkbtn" disabled={busy} onClick={() => setQuery('')}>{current && current !== category?.name ? `Garder ${current}` : 'Ne rien changer'}</button></p>}
+            {!category && typed.trim().length >= 2 && (found === null ? <p className="muted small">Je cherche sur Twitch…</p>
               : found.length === 0 ? <p className="accent-text-warn small">Rien trouvé sur Twitch. La catégorie ne changera pas.</p>
                 : <ul className="live-plan-found" aria-label="Catégories trouvées">{found.slice(0, 5).map((c) => <li key={c.id}><button type="button" className="button button-sm" disabled={busy} onClick={() => setPicked(c)}>{c.name}</button></li>)}</ul>)}
           </div>
         </div>
       )}
 
-      {!writing ? <button type="button" className="linkbtn small live-plan-add" disabled={busy} onClick={() => setDescription('')}>Ajouter une description</button> : <div>
+      {writing && <div>
         <label htmlFor={id}>Description</label>
         <textarea id={id} className="input" rows={1} maxLength={500} disabled={busy} value={description ?? live.data?.description ?? ''} placeholder="Facultatif" onChange={(e) => setDescription(e.target.value)} />
         <p className="muted small">{announced ? 'Twitch n’a pas de description pour un live. Elle partira avec ton annonce Discord.' : 'Twitch n’a pas de description pour un live. Hune peut l’ajouter à ton annonce Discord, si tu en actives une.'}

@@ -54,5 +54,5 @@ export const liveOverview: LiveOverview = {
 }
 
 /** Quelques catégories de Twitch, pour essayer la recherche */
-export const demoCategories: TwitchCategory[] = ['ELDEN RING', 'Minecraft', 'VALORANT', 'League of Legends', 'Grand Theft Auto V', 'Fortnite', 'Hades II', 'Just Chatting']
+export const demoCategories: TwitchCategory[] = ['ELDEN RING', 'Minecraft', 'VALORANT', 'League of Legends', 'Grand Theft Auto V', 'Fortnite', 'Hades II', 'War Thunder', 'Just Chatting']
   .map((name, i) => ({ id: String(i + 1), name, boxArtUrl: '' }))

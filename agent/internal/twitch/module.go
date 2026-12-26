@@ -128,6 +128,8 @@ type Module struct {
 	lastErr string
 	pending map[string]pendingAuth // connexions Twitch en cours (oauth.go)
 	authErr string
+	top     []Category // catégories les plus regardées (top.go)
+	topAt   time.Time
 }
 
 // New charge twitch.json et ouvre twitch.db.

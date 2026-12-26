@@ -10,7 +10,10 @@ import { tokenize } from './match'
 export interface LiveDetails {
   title?: string
   description?: string
+  /** Vide : garder celle d'aujourd'hui, sans deviner */
   category?: string
+  /** Ce que disait la phrase, sans titre : « prépare mon live warthunder » */
+  hint?: string
   /** Nom de scène cité, à chercher parmi celles d'OBS */
   scene?: string
   /** Commencer par ses scènes favorites */
@@ -45,7 +48,8 @@ export const quoted = /«[^»]*»|“[^”]*”|"[^"]*"/g
 /** Même longueur, sans ce qui est entre guillemets : on y cherche des mots sans se tromper. */
 export const hideQuotes = (s: string) => s.replace(quoted, (q) => q[0] + '·'.repeat(q.length - 2) + q[q.length - 1])
 
-const link = /^\s*(?:(?:(?:de|du|pour|à|of|for|on)\s+)?(?:(?:mon|le|my|the)\s+)?(?:live|stream)(?:\s+twitch)?(?=\s))?\s*(?:(?:est|sera|soit|c['’]est|is|will be|should be|comme|as)(?=[\s«"“])|[:=])?\s*/iu
+// « le titre de mon live est… », mais « le titre live warthunder » garde son « live ».
+const link = /^\s*(?:(?:(?:de|du|pour|à|of|for|on)\s+(?:(?:mon|le|my|the)\s+)?|(?:mon|le|my|the)\s+)(?:live|stream)(?:\s+twitch)?(?=\s)|(?:live|stream)(?=\s*[:=]))?\s*(?:(?:est|sera|soit|c['’]est|is|will be|should be|comme|as)(?=[\s«"“])|[:=])?\s*/iu
 const tail = /(?:\s+(?:stp|svp|s['’]il te pla[iî]t|please|merci|thanks)|\s+(?:à|a|pour|sur|de|dans|for|on|to) (?:mon|le|my|the) (?:live|stream)(?: twitch)?|[\s,;:]+|\s+(?:et|avec|puis|and|with|then))$/iu
 const clean = (s: string) => {
   let out = s.trim()

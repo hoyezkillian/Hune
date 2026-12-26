@@ -27,7 +27,6 @@ export type Job =
   | { kind: 'sound'; name: string; muted: boolean }
   | { kind: 'volume'; id: string; name: string; volume?: number; muted: boolean }
   | { kind: 'panel'; open: boolean }
-  | { kind: 'title'; title: string }
   | { kind: 'idea'; title: string }
   | { kind: 'tidy'; request: TidyRequest } | { kind: 'tidy-back'; id: string }
   | { kind: 'empty-bin' } | { kind: 'open-bin' } | { kind: 'restart' } | { kind: 'shutdown' }
@@ -172,21 +171,28 @@ function sceneIn(text: string, { obs }: AskContext): string {
 export function livePlan(raw: string, ctx: AskContext): Understood | null {
   const request = readLive(raw)
   if (!request) return null
-  const { details, prepare, change } = request
+  const { prepare, change } = request
+  const details = asTitle(request.details)
   const { title, description, category, favorites, suggest } = details
   const scene = details.scene && sceneIn(details.scene, ctx)
   // « change le titre en X », « mets la scène Pause » : des demandes plus simples, avec leurs propres règles.
-  if (!prepare && (!change || !(description || category || (title && !/(titre|title).*(\s(en|pour|par|to)\s|[:=«"“])/i.test(raw))))) return null
+  if (!prepare && (!change || !(request.details.description || category || (title && !/(titre|title).*(\s(en|pour|par|to)\s|[:=«"“])/i.test(raw))))) return null
   if (prepare && ctx.obs?.streaming) return { asks: [], note: 'Tu es déjà en live. Demande-moi plutôt de changer le titre ou la scène.' }
-  return { asks: [prepareLive(ctx, { title, description, category, favorites, suggest, ...(details.scene && { scene: scene || details.scene }) }, !prepare)] }
+  return { asks: [prepareLive(ctx, {
+    title, description, category, favorites, suggest, ...(details.scene && { scene: scene || details.scene }), ...(prepare && !title && !category && { hint: request.rest }),
+  }, !prepare)] }
 }
+
+/** « La description » de mon live, sans titre : sur Twitch, c'est le titre qui décrit un live. */
+const asTitle = ({ description, ...details }: LiveDetails, title = details.title): LiveDetails =>
+  title || !description ? { ...details, description } : { ...details, title: description.slice(0, 140) }
 
 /** « titre : X », « commence sur Pause », pendant que la carte attend un oui : complète la même préparation. */
 export function moreLive(raw: string, job: LiveJob, ctx: AskContext): Ask | null {
   const request = readLive(raw, true)
   if (!request || !Object.keys(request.details).length) return null
-  const { scene, ...rest } = request.details
-  return prepareLive(ctx, { ...job.details, ...rest, ...(scene && { scene: sceneIn(scene, ctx) || scene }) }, job.only)
+  const { scene, description, ...rest } = asTitle(request.details, request.details.title ?? job.details.title)
+  return prepareLive(ctx, { ...job.details, ...rest, ...(description && { description }), ...(scene && { scene: sceneIn(scene, ctx) || scene }) }, job.only)
 }
 
 function prepareLive({ live, obs, modes, choices }: AskContext, details: LiveDetails = {}, only = false): Ask {
@@ -195,7 +201,7 @@ function prepareLive({ live, obs, modes, choices }: AskContext, details: LiveDet
   const launchObs = !only && !obs?.connected && !obs?.running
   const close = heavy.map((h) => ({ program: heavyProgram(h.name, choices), checked: h.checked }))
   return {
-    id: 'ask-prepare-live', title: only ? 'Changer les infos de ton live' : 'Préparer ton live', sub: only ? 'Titre, catégorie et description' : launchObs ? 'Ouvre OBS et fait de la place sur ton PC' : 'Fait de la place, puis t’emmène au bouton « Lancer »',
+    id: 'ask-prepare-live', title: only ? 'Changer les infos de ton live' : 'Préparer ton live', sub: only ? 'Titre et catégorie' : launchObs ? 'Ouvre OBS et fait de la place sur ton PC' : 'Fait de la place, puis t’emmène au bouton « Lancer »',
     icon: 'twitch', job: { kind: 'prepare-live', only, launchObs, close: close.filter((c) => c.checked).map((c) => c.program), details },
     confirm: {
       steps: only ? [] : [...(launchObs ? ['OBS s’ouvre, caché près de l’horloge.'] : []), 'Tu ne passes pas en direct : tu lances ton live quand tu veux.'],
@@ -210,10 +216,8 @@ function liveAsks(t: string[], raw: string, ctx: AskContext): Ask[] {
   const title = /\btitre\b.*?(?:\s(?:en|pour|par)\s+|\s*[:=]\s*|\s*[«"“]\s*)(.+)$/i.exec(raw)?.[1].replace(/^[«"“\s]+|[»"”\s]+$/g, '')
   if (title && has(t, CHANGE)) {
     if (live?.twitch.connected) {
-      out.push({
-        id: 'ask-title', title: 'Changer le titre de ton live', sub: `« ${title.slice(0, 140)} »`, icon: 'twitch', job: { kind: 'title', title: title.slice(0, 140) }, replaces: ['live-title'],
-        confirm: { steps: [`Nouveau titre : « ${title.slice(0, 140)} »`, 'Il s’affiche tout de suite sur Twitch.'], close: [], button: 'Changer le titre' },
-      })
+      // La même carte qu'une préparation : la catégorie s'y devine d'après le titre.
+      out.push({ ...prepareLive(ctx, { title: title.slice(0, 140) }, true), id: 'ask-title', title: 'Changer le titre de ton live', sub: `« ${title.slice(0, 140)} »`, replaces: ['live-title'] })
     }
     return out
   }
@@ -567,7 +571,7 @@ export function understand(raw: string, ctx: AskContext): Understood {
 
   // Un titre ou une idée peut contenir n'importe quel mot : on n'y cherche rien d'autre.
   const live = liveAsks(t, text, ctx)
-  if (live.some((a) => a.job.kind === 'title' || a.job.kind === 'idea') || (t.includes('titre') && has(t, CHANGE))) return { asks: live }
+  if (live.some((a) => a.id === 'ask-title' || a.job.kind === 'idea') || (t.includes('titre') && has(t, CHANGE))) return { asks: live }
   const panel = panelAsks(t, ctx)
   if (panel.length) return { asks: panel }
   // « coupe le son de Spotify » parle de Spotify, pas du son envoyé dans OBS.

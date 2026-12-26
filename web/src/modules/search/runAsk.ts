@@ -106,7 +106,6 @@ async function perform(job: Exclude<Job, { kind: 'show' | 'chain' }>): Promise<O
       return done(job.volume !== undefined ? `Le son${of} est à ${job.volume} %.` : `Le son${of} est ${job.muted ? 'coupé' : 'remis'}.`)
     }
     case 'panel': await (job.open ? openPanel() : closePanel()); return done(job.open ? 'Le panneau est ouvert.' : 'Le panneau est fermé.')
-    case 'title': await send('POST', '/api/live/channel', { title: job.title, gameId: '' }); return done('Le titre est changé sur Twitch.')
     case 'idea': await addStreamIdea({ title: job.title, notes: '', tags: [] }); return done('Idée notée dans HUNE Studio.')
     case 'tidy': return tidySummary(await tidyUp(job.request))
     case 'tidy-back': return reopenSummary(await reopenStash(job.id))

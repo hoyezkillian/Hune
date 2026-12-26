@@ -318,5 +318,11 @@
   "Tu as déjà toutes les scènes utiles : attente, jeu, discussion, pause et fin.": "You already have every useful scene: waiting, game, chat, break and ending.",
   "Ajouter « {0} » à tes scènes favorites": "Add “{0}” to your favorite scenes",
   "Retirer « {0} » de tes scènes favorites": "Remove “{0}” from your favorite scenes",
-  "Ajouter une description": "Add a description"
+  "D’après ton titre :": "From your title:",
+  "Mettre": "Use",
+  "Je cherche le jeu…": "Looking for the game…",
+  "Devinée d’après ton titre.": "Guessed from your title.",
+  "Devinée d’après ta phrase.": "Guessed from what you said.",
+  "Garder {0}": "Keep {0}",
+  "Ne rien changer": "Leave it as is"
 }

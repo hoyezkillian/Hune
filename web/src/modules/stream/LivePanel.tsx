@@ -9,6 +9,7 @@ import type { LiveOverview, LiveReport, LiveSettings, TwitchCategory } from '../
 import { ChatCard } from './Chat'
 import { twitchRedirect } from './twitchRedirect'
 import { useCategories } from './useCategories'
+import { useGuess } from './useGuess'
 
 const duration = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`)
 const since = (iso: string) => duration(Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000)))
@@ -50,6 +51,8 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
   const go = useAction(onChange)
   const save = useAction()
   const [savedTitle, setSavedTitle] = useState(live.twitch.title)
+  // Un nouveau titre qui parle d'un autre jeu : la catégorie est proposée, jamais changée toute seule ici.
+  const guess = useGuess(live.twitch.connected && !category && !query && title.trim() !== savedTitle.trim() ? { text: title, from: 'title' } : null)
   const login = useAction()
   const obs = useAction(onChange)
   const [obsText, setObsText] = useState('')
@@ -145,6 +148,7 @@ function Prepare({ live, onChange }: { live: LiveOverview; onChange: () => void 
             <label>Catégorie
               <input className="input" value={category ? category.name : query} onChange={(e) => { setCategory(null); setQuery(e.target.value) }} placeholder={live.twitch.game ? `${live.twitch.game} (actuelle) : tape pour changer` : 'Chercher un jeu…'} />
             </label>
+            {guess && guess.name !== live.twitch.game && <p className="muted small">D’après ton titre : <button type="button" className="button button-sm" onClick={() => setCategory(guess)}>Mettre {guess.name}</button></p>}
             {!category && query.trim().length >= 2 && found.length > 0 && (
               <ul className="cat-list">
                 {found.map((c) => (
