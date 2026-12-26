@@ -1,6 +1,7 @@
 package gaming
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -88,5 +89,21 @@ func TestOnThisPC(t *testing.T) {
 	}
 	if (AISettings{Kind: "anthropic", BaseURL: "http://localhost"}).OnThisPC() {
 		t.Error("Claude is never local")
+	}
+}
+
+// Une page fermée pendant la vérification ne fait pas passer Ollama pour éteint.
+func TestOllamaStatusSurvivesClosedPage(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"models":[{"name":"qwen2.5:7b"}]}`))
+	}))
+	defer srv.Close()
+	t.Setenv("HUNE_OLLAMA_URL", srv.URL)
+	o := newOllama()
+	closed, cancel := context.WithCancel(t.Context())
+	cancel()
+	o.Status(closed)
+	if st := o.Status(t.Context()); !st.Running || st.Model != "qwen2.5:7b" {
+		t.Fatalf("Ollama tourne, mais Hune le croit éteint : %+v", st)
 	}
 }
