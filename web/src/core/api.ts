@@ -8,6 +8,7 @@
 //
 // Les écritures (relance admin, réglages des alertes) passent aussi par ici.
 
+import { forget, keeper, recall } from './recall'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { actionsState, hardware as mockHardware, homeOverview, machines as mockMachines, securityEvents, securityReports, serverState, tickMetrics } from './mock'
 import { demoDeals, demoSearch, demoTutorial, gamingOverview } from './mockGaming'
@@ -353,11 +354,13 @@ export const getPhoneLink = () => fetchJSON<{ topic: string }>('/api/settings/al
  */
 export async function send<T = void>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   if (!isLive) throw new Error('Disponible dans l’application (.exe) : ici, ce sont des données de démo.')
+  forget()
   const res = await fetch(`${API_URL}${path}`, {
     method,
     headers: { ...auth(), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
+  forget() // une lecture partie pendant l'écriture ne doit pas être gardée non plus
   if (!res.ok) {
     const err = (await res.json().catch(() => ({}))) as { error?: string }
     throw new Error(err.error ?? `Hune a répondu une erreur (${res.status})`)
@@ -395,9 +398,10 @@ export const askLocalAi = (text: string) => send<{ available: boolean; suspiciou
 /**
  * Hook générique : lit `path` toutes les `intervalMs` (0 = une seule fois).
  * En démo, renvoie `demo`. reload() relit tout de suite (après une modification).
+ * Une page déjà vue s'ouvre avec sa dernière réponse (core/recall.ts), relue aussitôt.
  */
 export function usePolled<T>(path: string, demo: T, intervalMs = 0): { data: T | null; error: string | null; reload: () => void } {
-  const [data, setData] = useState<T | null>(isLive ? null : demo)
+  const [data, setData] = useState<T | null>(() => (isLive ? recall<T>(path) : demo))
   const [error, setError] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
 
@@ -406,7 +410,9 @@ export function usePolled<T>(path: string, demo: T, intervalMs = 0): { data: T |
     let cancelled = false
     async function refresh() {
       try {
+        const keep = keeper(path)
         const d = await fetchJSON<T>(path)
+        keep(d)
         if (!cancelled) {
           setData(d)
           setError(null)
@@ -680,7 +686,17 @@ export const askAi = async (text: string, choices: string[]) => (await send<{ pi
 export const chatAi = (turns: ChatTurn[], choices: string[]) =>
   isLive ? send<{ text: string; picks: number[] }>('POST', '/api/ask/chat', { turns, choices }) : demoChat(turns)
 
-export const useGaming = (intervalMs = 60_000) => usePolled<GamingOverview>('/api/gaming', gamingOverview, intervalMs)
+export function useGaming(intervalMs = 60_000) {
+  const gm = usePolled<GamingOverview>('/api/gaming', gamingOverview, intervalMs)
+  // Hune vient de s'ouvrir et lit encore Steam : relire vite, sans attendre une minute.
+  const { data, reload } = gm
+  useEffect(() => {
+    if (!isLive || !data || data.updatedAt) return
+    const id = setTimeout(reload, 2000)
+    return () => clearTimeout(id)
+  }, [data]) // eslint-disable-line react-hooks/exhaustive-deps
+  return gm
+}
 
 /** Promos de la liste de souhaits Steam */
 export const useDeals = () => usePolled<Deals>('/api/gaming/deals', demoDeals, 60_000)

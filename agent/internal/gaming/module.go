@@ -120,6 +120,8 @@ func New(settingsPath, dbPath string) (*Module, error) {
 func (m *Module) Run(ctx context.Context) {
 	t := time.NewTicker(10 * time.Minute)
 	defer t.Stop()
+	m.ollama.Last() // demandé dès maintenant, pour que la page sache déjà
+	m.claudeCode.Last()
 	for {
 		m.refresh(ctx)
 		m.refreshDeals(ctx, false)
@@ -170,6 +172,8 @@ func (m *Module) refresh(ctx context.Context) {
 			errs = append(errs, "l'API Steam renvoie une bibliothèque vide : passe « Détails des jeux » en public dans la confidentialité de ton profil")
 		}
 	}
+
+	m.showEarly(ctx, info, games)
 
 	// Noms manquants (jeux joués mais désinstallés, sans clé API) : boutique Steam, gardés en cache.
 	// 6 demandes en parallèle au plus, pour rester poli avec la boutique.
@@ -229,6 +233,35 @@ func (m *Module) refresh(ctx context.Context) {
 	m.steam, m.library, m.lastErr, m.updated = info, lib, strings.Join(errs, " · "), &now
 }
 
+// showEarly montre tout de suite les jeux déjà nommés, au lancement : la suite passe par Internet et
+// peut durer. updated reste vide, la page sait que la lecture continue.
+func (m *Module) showEarly(ctx context.Context, info SteamInfo, games map[int]*Game) {
+	m.mu.Lock()
+	first := m.updated == nil
+	m.mu.Unlock()
+	if !first {
+		return
+	}
+	names := map[int]string{}
+	if m.store != nil {
+		names = m.store.Names(ctx)
+	}
+	lib := []Game{}
+	for id, g := range games {
+		c := *g
+		if c.Name == "" {
+			c.Name = names[id]
+		}
+		if c.Name != "" && id > 0 && id != 480 {
+			lib = append(lib, c)
+		}
+	}
+	SortLibrary(lib)
+	m.mu.Lock()
+	m.steam, m.library = info, lib
+	m.mu.Unlock()
+}
+
 // SortLibrary : derniers joués d'abord, puis par temps de jeu, puis par nom.
 func SortLibrary(lib []Game) {
 	sort.SliceStable(lib, func(i, j int) bool {
@@ -272,19 +305,30 @@ func (m *Module) public() PublicSettings {
 }
 
 // fillAI ajoute l'état de l'IA automatique (Ollama) et le modèle réellement utilisé.
-func (m *Module) fillAI(ctx context.Context, p *PublicSettings) {
-	p.Ollama = m.ollama.Status(ctx)
-	eff := m.effectiveAI(ctx)
+// wait : attendre la réponse d'Ollama, ou prendre la dernière connue (page qui s'ouvre).
+func (m *Module) fillAI(ctx context.Context, p *PublicSettings, wait bool) {
+	m.mu.Lock()
+	eff := m.s.AI
+	m.mu.Unlock()
+	if wait {
+		p.Ollama = m.ollama.Status(ctx)
+		p.ClaudeCode = m.claudeCode.Status(ctx)
+	} else {
+		p.Ollama = m.ollama.Last()
+		p.ClaudeCode = m.claudeCode.Last()
+	}
+	if eff.Kind == "" {
+		eff = m.autoAI(eff, p.Ollama)
+	}
 	p.AIReady = eff.Ready()
 	p.AIModelUsed = eff.UsedModel()
-	p.ClaudeCode = m.claudeCode.Status(ctx)
 }
 
 func (m *Module) Overview(ctx context.Context) Overview {
 	m.mu.Lock()
 	ov := Overview{Steam: m.steam, Settings: m.public(), Library: m.library, Error: m.lastErr, UpdatedAt: m.updated, Current: m.current}
 	m.mu.Unlock()
-	m.fillAI(ctx, &ov.Settings)
+	m.fillAI(ctx, &ov.Settings, false)
 	if ov.Library == nil {
 		ov.Library = []Game{}
 	}
@@ -476,7 +520,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		m.mu.Lock()
 		p := m.public()
 		m.mu.Unlock()
-		m.fillAI(r.Context(), &p)
+		m.fillAI(r.Context(), &p, true)
 		httpx.JSON(w, p)
 	})
 	// Essaie l'IA réglée avec une toute petite demande, pour dire tout de suite si la clé marche.

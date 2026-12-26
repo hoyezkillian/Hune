@@ -299,6 +299,12 @@ func ScoreRisk(r Report) Risk {
 	return Risk{Score: score, Level: level, Factors: f}
 }
 
+// windowsOwn : port que Windows ouvre et referme tout seul. 2869/TCP sert à recevoir les nouvelles
+// des appareils de la maison (box, télé, enceintes : UPnP, « SSDP event notification » dans la liste
+// de Microsoft) ; il apparaît à chaque découverte. Seul le système lui-même est cru, à son numéro de
+// processus (4, toujours le noyau) et non à son nom : un autre programme sur ce port reste signalé.
+func windowsOwn(l Listener) bool { return l.Port == 2869 && l.PID == 4 }
+
 // portWatch retient les ports exposés vus au premier relevé ; ceux qui apparaissent ensuite sont « nouveaux ».
 type portWatch struct {
 	baseline map[uint32]bool
@@ -310,7 +316,7 @@ func (w *portWatch) update(listening []Listener, now time.Time) []NewPort {
 	for _, l := range listening {
 		// Les ports au-delà de 49152 sont attribués au hasard par le système
 		// (Spotify, Discord…) : trop de bruit pour les suivre.
-		if l.Exposed && l.Port < 49152 {
+		if l.Exposed && l.Port < 49152 && !windowsOwn(l) {
 			open[l.Port] = l
 		}
 	}

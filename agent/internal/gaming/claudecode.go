@@ -64,6 +64,29 @@ type claudeCode struct {
 	mu      sync.Mutex
 	st      ClaudeCodeStatus
 	checked time.Time
+
+	lastMu sync.Mutex // à part : mu reste pris pendant que Claude Code répond
+	last   ClaudeCodeStatus
+	asking bool
+}
+
+// Last : le dernier état connu, sans attendre (Claude Code met une seconde ou deux à répondre).
+func (c *claudeCode) Last() ClaudeCodeStatus {
+	if !claudeCodeAllowed() {
+		return ClaudeCodeStatus{}
+	}
+	c.lastMu.Lock()
+	defer c.lastMu.Unlock()
+	if !c.asking {
+		c.asking = true
+		go func() {
+			st := c.Status(context.Background())
+			c.lastMu.Lock()
+			c.last, c.asking = st, false
+			c.lastMu.Unlock()
+		}()
+	}
+	return c.last
 }
 
 // Status demande à Claude Code s'il est connecté, au plus une fois par minute.

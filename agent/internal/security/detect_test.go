@@ -87,6 +87,26 @@ func TestPortWatch(t *testing.T) {
 	}
 }
 
+// Windows ouvre 2869 pour découvrir les appareils de la maison ; un autre programme, lui, est signalé.
+func TestPortWatchKnowsWindowsDiscovery(t *testing.T) {
+	var w portWatch
+	now := time.Now()
+	w.update(nil, now)
+	if got := w.update([]Listener{{Port: 2869, Exposed: true, Process: "System", PID: 4}}, now); len(got) != 0 {
+		t.Fatalf("port de Windows signalé : %+v", got)
+	}
+	for _, l := range []Listener{
+		{Port: 2869, Exposed: true, Process: "System", PID: 1234}, // un nom se copie, pas le numéro 4
+		{Port: 2869, Exposed: true, Process: "outil.exe", PID: 77},
+		{Port: 8080, Exposed: true, Process: "System", PID: 4},
+	} {
+		if got := w.update([]Listener{l}, now); len(got) != 1 {
+			t.Errorf("%+v doit être signalé : %+v", l, got)
+		}
+		w.update(nil, now)
+	}
+}
+
 // Une adresse bloquée depuis Hune ne fait plus monter le score, sauf si elle était déjà entrée.
 func TestBlockedAttackerLeavesScore(t *testing.T) {
 	a := Attacker{Source: "185.220.101.47", Failures: 14, BruteForce: true}
