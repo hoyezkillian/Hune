@@ -110,15 +110,15 @@ function StepContent({ step, status, twitch, gaming }: {
       return (
         <Card title="Ce que fait Hune">
           <ul className="setup-list">
-            <li><b>Assistant</b> : fait ce que tu lui demandes, avec tes mots.</li>
+            <li><b>Assistant</b> : fait ce que tu lui demandes, à l’écrit ou au micro, et te rappelle tout à l’heure dite.</li>
             <li><b>Tout ranger</b> : ferme ce qui traîne, et le rouvre quand tu veux.</li>
             <li><b>Mon PC</b> : trouve ce qui le ralentit et fait de la place.</li>
             <li><b>HUNE Security</b> : repère les arnaques et les risques sur ton PC.</li>
-            <li><b>HUNE Network</b> : montre ce qui le fatigue et met tes dossiers à l’abri.</li>
+            <li><b>HUNE Network</b> : montre ce qui le fatigue, à côté de ton serveur si tu en as un, et met tes dossiers à l’abri.</li>
             <li><b>Modes</b> : prépare ton PC en un clic, pour jouer ou travailler.</li>
             <li><b>Outils</b> : allège, convertit et assemble tes fichiers.</li>
-            <li><b>HUNE Gaming</b> : trouve le bon jeu pour ce soir et t’aide quand tu bloques.</li>
-            <li><b>HUNE Studio</b> : toute ta régie Twitch sur un seul écran.</li>
+            <li><b>HUNE Gaming</b> : trouve le bon jeu pour ce soir, t’aide quand tu bloques et s’affiche par-dessus ta partie.</li>
+            <li><b>HUNE Studio</b> : toute ta régie Twitch sur un seul écran, scènes OBS et chat compris.</li>
             <li><b>HUNE Editor</b> : transforme tes lives en vidéos pour YouTube et TikTok.</li>
           </ul>
           <p><button type="button" className="button button-sm" onClick={() => showGuide({ view: 'ask' })}>Faire la visite guidée</button></p>

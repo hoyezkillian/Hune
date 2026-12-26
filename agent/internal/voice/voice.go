@@ -106,6 +106,8 @@ type Module struct {
 	write     func(samples []int16, hot string) (string, error)
 	installed func() bool
 	install   func(ctx context.Context, progress func(float64)) error
+	// Au-delà, l'écoute est abandonnée.
+	maxSession time.Duration
 
 	mu      sync.Mutex
 	s       Settings
@@ -126,7 +128,7 @@ type page struct {
 
 func New(path string, d Deps) *Module {
 	m := &Module{path: path, deps: d, open: openMic, changed: make(chan struct{}), pages: map[string]*page{},
-		s: Settings{Sound: true}, st: State{V: time.Now().UnixMilli(), Phase: idle}}
+		s: Settings{Sound: true}, st: State{V: time.Now().UnixMilli(), Phase: idle}, maxSession: 2 * time.Minute}
 	m.eng = newEngine(func() string { return d.Dir })
 	m.write = m.eng.write
 	m.installed = func() bool { return Installed(d.Dir) }
@@ -239,8 +241,8 @@ func (m *Module) Cancel() {
 }
 
 // session : une écoute, du premier mot à la phrase écrite.
-func (m *Module) session(ctx context.Context, id int64, stop <-chan struct{}, s Settings, fromKey bool) {
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+func (m *Module) session(cancelled context.Context, id int64, stop <-chan struct{}, s Settings, fromKey bool) {
+	ctx, cancel := context.WithTimeout(cancelled, m.maxSession)
 	defer cancel()
 	beep := func(on bool) {
 		if fromKey && s.Sound {
@@ -251,16 +253,20 @@ func (m *Module) session(ctx context.Context, id int64, stop <-chan struct{}, s 
 	hot := sync.OnceValue(func() string { return m.hotWords(ctx) })
 	go hot()
 	h, err := m.listen(ctx, id, stop, s.Device, hot, func() { beep(true) })
-	if ctx.Err() != nil {
-		return // annulé
+	if cancelled.Err() != nil {
+		return
 	}
 	beep(false)
 	if err == nil && !h.written {
 		m.set(id, func() { m.st.Phase, m.st.Level = writing, 0 })
 		h.text, err = m.transcribe(h.samples, hot(), h.short)
-		if ctx.Err() != nil {
+		if cancelled.Err() != nil {
 			return
 		}
+	}
+	// Un PC très lent : le dire, sinon l'écoute resterait sur « Hune écrit ta phrase ».
+	if h.text == "" && ctx.Err() != nil {
+		err = errors.New("Hune n’a pas réussi à écrire ta phrase. Réessaie.")
 	}
 	if err == nil && h.text == "" {
 		err = errors.New("Je n’ai pas compris. Réessaie, un peu plus près du micro.")

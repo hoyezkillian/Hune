@@ -4,6 +4,8 @@ import { tokenize } from './match'
 const DAYS = [['dimanche', 'sunday'], ['lundi', 'monday'], ['mardi', 'tuesday'], ['mercredi', 'wednesday'], ['jeudi', 'thursday'], ['vendredi', 'friday'], ['samedi', 'saturday']]
 const MONTHS = [['janvier', 'january'], ['fevrier', 'february'], ['mars', 'march'], ['avril', 'april'], ['mai', 'may'], ['juin', 'june'], ['juillet', 'july'], ['aout', 'august'], ['septembre', 'september'], ['octobre', 'october'], ['novembre', 'november'], ['decembre', 'december']]
 const month = MONTHS.flat().join('|')
+/** Les mêmes, avec leurs accents, pour lire la phrase d'origine */
+export const monthNames = String.raw`${month}|f[ée]vrier|ao[uû]t|d[ée]cembre`
 
 export interface When {
   /** null : le jour est dit, pas l'heure */
@@ -38,11 +40,14 @@ export function readWhen(raw: string, now: Date): When | null {
   const date = new RegExp(`\\b(\\d{1,2})(?:er|st|nd|rd|th)? (${month})\\b|\\b(${month}) (\\d{1,2})(?:st|nd|rd|th)?\\b`).exec(text)
   const slash = /(?<!\d)(\d{1,2})\/(\d{1,2})(?!\d)/.exec(raw)
   const weekday = DAYS.findIndex((names) => names.some((n) => new RegExp(`\\b${n}\\b`).test(text)))
+  // « le 31 à 20 h », sans le mois
+  const alone = /\b(?:le|di|dimanche|the) (\d{1,2})(?:er|st|nd|rd|th)?\b(?! ?(?:h|heures?|min\w*|am|pm|janv|fev)\b)/.exec(text.replace(/\b(?:lun|mar|mercre|jeu|vendre|same)di\b/g, 'di').replace(/\b(\d{1,2}) ?h(?:\d{2})?\b/g, '$1 h'))
   if (/\bapres demain\b|\bday after tomorrow\b/.test(text)) day = at(2)
   else if (/\bdemain\b|\btomorrow\b/.test(text)) day = at(1)
   else if (/\b(?:ce soir|aujourd hui|cet apres midi|tonight|today|this evening|this afternoon)\b/.test(text)) day = at(0)
   else if (date) day = nextDate(Number(date[1] ?? date[4]), MONTHS.findIndex((m) => m.includes(date[2] ?? date[3])), now)
   else if (slash) day = nextDate(Number(slash[1]), Number(slash[2]) - 1, now)
+  else if (alone && nextNumber(Number(alone[1]), now)) day = nextNumber(Number(alone[1]), now)
   else if (weekday >= 0) day = at((weekday - now.getDay() + 7) % 7 || 7) // « vendredi », dit un vendredi : le prochain
   if (!day && !time) return null
   if (!day) {
@@ -61,6 +66,15 @@ function nextDate(day: number, monthIndex: number, now: Date): Date | null {
     if (d >= new Date(now.getFullYear(), now.getMonth(), now.getDate())) return d
   }
   return null
+}
+
+/** Le prochain « 31 » : ce mois-ci, ou le premier mois qui en a un */
+function nextNumber(day: number, now: Date): Date | null {
+  if (day < 1 || day > 31) return null
+  for (let i = 0; ; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, day)
+    if (d.getDate() === day && d >= new Date(now.getFullYear(), now.getMonth(), now.getDate())) return d
+  }
 }
 
 /** « pendant 3 h », « for 90 minutes », en minutes ; null si rien n'est dit */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultPrefs, menuWidth, parsePrefs } from './prefs'
+import { defaultLook, defaultPrefs, menuWidth, parsePrefs } from './prefs'
 
 describe('parsePrefs', () => {
   it('falls back to the defaults when nothing or garbage is saved', () => {
@@ -30,5 +30,10 @@ describe('parsePrefs', () => {
     expect(parsePrefs(JSON.stringify({ menuSpace: 'airy', menuWidth: 9000, iconFrames: false, footHidden: ['theme', 'settings'] })))
       .toEqual({ ...defaultPrefs, menuSpace: 'airy', menuWidth: menuWidth.max, iconFrames: false, footHidden: ['theme'] })
     expect(parsePrefs(JSON.stringify({ menuSpace: 'huge', menuWidth: '300', footHidden: 'theme' }))).toEqual(defaultPrefs)
+  })
+
+  it('« Remettre l’affichage par défaut » ne touche ni au menu rangé ni aux notifications', () => {
+    const mine = { popups: true, popupPlace: 'tr' as const, popupsOff: ['reminder' as const], names: { care: 'Mon ordi' } }
+    expect(defaultLook({ ...defaultPrefs, ...mine, text: 'large', palette: 'ocean' as never })).toEqual({ ...defaultPrefs, ...mine })
   })
 })

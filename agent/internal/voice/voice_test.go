@@ -231,6 +231,28 @@ func TestStopAndCancel(t *testing.T) {
 	}
 }
 
+// Un moteur qui ne répond pas à temps : une erreur, et le micro se rallume.
+func TestSlowEngine(t *testing.T) {
+	m, _ := module(t, join(hum(1000, 0.1), hum(3000, 0.002)))
+	_ = m.Activate()
+	until(t, m, "installation", func(s State) bool { return s.On })
+	m.maxSession = 300 * time.Millisecond
+	m.write = func([]int16, string) (string, error) {
+		time.Sleep(400 * time.Millisecond)
+		return "", errors.New("trop lent")
+	}
+	if _, err := m.Toggle("p1"); err != nil {
+		t.Fatal(err)
+	}
+	if st := until(t, m, "fin", func(s State) bool { return s.Phase == idle }); st.Error == "" || st.Ready {
+		t.Fatalf("%+v", st)
+	}
+	if _, err := m.Toggle("p1"); err != nil {
+		t.Fatalf("micro resté bloqué : %v", err)
+	}
+	m.Cancel()
+}
+
 // La page Assistant que l'on regarde reçoit la phrase ; cachée ou fermée, c'est le panneau.
 func TestTarget(t *testing.T) {
 	m, _ := module(t, hum(1e6, 0.1))

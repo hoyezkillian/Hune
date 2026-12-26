@@ -1,13 +1,11 @@
 {
   "Un SMS louche ? Une connexion suspecte ? Hune te le dit clairement, et te montre quoi faire.": "A shady text message? A suspicious login? Hune tells you plainly, and shows you what to do.",
-  "Repère ce qui épuise ton PC. Et mets tes dossiers à l’abri, sans y penser.": "Spot what’s wearing your PC out. And keep your folders safe, without thinking about it.",
   "Ton PC rame ? Découvre pourquoi, avec un bouton pour agir. Et récupère de la place en quelques clics.": "PC running slow? Find out why, with a button to fix it. And get space back in a few clicks.",
   "grand public": "for everyone",
   "Quarante onglets, dix applis ouvertes ? Un clic, et ton écran respire. Tout se rouvre quand tu veux.": "Forty tabs, ten apps open? One click, and your screen can breathe. Everything opens again whenever you want.",
   "Jeu, Travail ou Soirée : un clic, et ton PC est prêt. Les bonnes applis s’ouvrent, les autres se ferment.": "Game, Work or Evening: one click, and your PC is ready. The right apps open, the others close.",
   "un clic": "one click",
   "Vidéo trop lourde pour Discord ? Photo d’iPhone illisible ? PDF à assembler ? Dépose ton fichier, c’est réglé. Sans site plein de pubs.": "Video too big for Discord? iPhone photo that won’t open? PDFs to merge? Drop your file, sorted. No ad-filled website.",
-  "Tes scènes, ton chat et ta chaîne Twitch sur un seul écran. Fini de jongler entre les fenêtres.": "Your scenes, your chat and your Twitch channel on a single screen. No more juggling between windows.",
   "Mode Live": "Live Mode",
   "Lance ton live et préviens ta communauté en un clic. À la fin, un rapport te dit comment ça s’est passé.": "Start your stream and let your community know in one click. At the end, a report tells you how it went.",
   "Trop de jeux, pas d’idée ? Hune choisit avec toi selon ton temps libre, et t’aide quand tu bloques.": "Too many games, no idea? Hune picks with you based on your free time, and helps when you’re stuck.",
@@ -119,5 +117,14 @@
   "Hune est un dashboard tout-en-un pour Windows": "Hune is an all-in-one dashboard for Windows",
   ": une application gratuite et open source qui réunit l’entretien de ton PC, sa sécurité, tes jeux, tes lives Twitch et ton montage vidéo.": ": a free, open source app that brings together PC care, security, your games, your Twitch streams and your video editing.",
   "Elle t’aide à nettoyer ton PC, à comprendre pourquoi il rame, à reconnaître un SMS d’arnaque, à piloter OBS et à découper tes rediffusions. Elle tourne sur ton ordinateur, sans compte à créer.": "It helps you clean up your PC, find out why it is slow, spot a scam text, control OBS and cut your past streams. It runs on your own computer, with no account to create.",
-  "Son nom vient de la marine : la hune est la plateforme en haut du mât, d’où l’on voit tout arriver.": "The name comes from sailing: “hune” is French for the top, the platform high on the mast where you see everything coming."
+  "Son nom vient de la marine : la hune est la plateforme en haut du mât, d’où l’on voit tout arriver.": "The name comes from sailing: “hune” is French for the top, the platform high on the mast where you see everything coming.",
+  "Parle à Hune": "Talk to Hune",
+  "Les mains prises ? Dis-le au micro, même en pleine partie. Ta voix est comprise sur ton PC et n’en sort jamais.": "Hands full? Say it into your mic, even in the middle of a game. Your voice is understood on your PC and never leaves it.",
+  "en jeu": "in game",
+  "« Rappelle-moi de lancer le live à 20 h » : Hune te prévient à l’heure, même quand tu joues.": "“Remind me to start the stream at 8pm”: Hune tells you on time, even while you play.",
+  "Son, chat, caméra et FPS dans une vignette à ton goût, devant ta partie. Tes spectateurs ne la voient pas.": "Sound, chat, camera and FPS in an overlay you style yourself, on top of your game. Your viewers don’t see it.",
+  "Parle, il s’en occupe": "Say it, it’s done",
+  "Micro, rappels, PC et serveur côte à côte, vignette en jeu à ton goût, chat dans tes scènes OBS et page Réglages réunie.": "Mic, reminders, PC and server side by side, an in-game overlay to style, chat in your OBS scenes and one single Settings page.",
+  "Repère ce qui épuise ton PC, et mets tes dossiers à l’abri, sans y penser. Tu as un serveur Linux ? Vois-le juste à côté.": "Spot what wears your PC out, and keep your folders safe without thinking about it. Got a Linux server? See it right next to it.",
+  "Tes scènes, ton chat et ta chaîne Twitch sur un seul écran. Place ta caméra et ton chat à la souris, tes viewers les voient aussitôt.": "Your scenes, your chat and your Twitch channel on one screen. Place your camera and your chat with the mouse, and your viewers see them right away."
 }

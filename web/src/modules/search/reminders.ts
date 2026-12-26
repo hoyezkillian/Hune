@@ -23,9 +23,9 @@ export type RemindAsk =
 const please = String.raw`(?:(?:(?:ok|hey|dis|eh)\s+)?hune\s*[,:]?\s+)?(?:(?:peux[- ]tu|tu peux|pourrais[- ]tu|tu pourrais|est[- ]ce que tu peux|(?:can|could|will) you|please|stp|il faut|je veux que tu|j['’]aimerais que tu)\s+)*`
 /** Sans heure, « rappelle-moi de… » devient une note (deeds.ts). */
 const softly = String.raw`(?:rappel(?:le|er)[- ]moi|rappelez[- ]moi|me\s+rappel(?:er|les?)|remind\s+me)`
-const tell = String.raw`(?:pr[ée]v(?:iens|enez)[- ]moi|avertis(?:sez)?[- ]moi|notifie[- ]moi|me\s+(?:pr[ée]venir|pr[ée]viennes|notifier)|m['’]avertir|fais[- ]moi\s+penser|me\s+faire\s+penser|(?:alert|notify|ping|warn)\s+me)`
+const tell = String.raw`(?:pr[ée]v(?:iens|enez)[- ]moi|avertis(?:sez)?[- ]moi|notifie[- ]moi|me\s+(?:pr[ée]venir|pr[ée]viennes|notifier)|m['’]avertir|r[ée]veille[- ]moi|me\s+r[ée]veiller|wake\s+me(?:\s+up)?|fais[- ]moi\s+penser|me\s+faire\s+penser|(?:alert|notify|ping|warn)\s+me)`
 const set = String.raw`(?:mets|mettre|met|ajoute[rz]?|cr[ée]e[rz]?|programme[rz]?|fais|lance|add|set|create|make|start)(?:[- ]moi|\s+me)?\s+(?:(?:un|une|a|an)\s+)?(?:nouve(?:au|lle)\s+|new\s+)?(?:rappel|alarme|minuteur|minuterie|r[ée]veil|reminder|alarm|timer)(?!\p{L})`
-const bare = String.raw`(?:rappel|minuteur|reminder|timer)(?=\s*:|\s+(?:de|dans|à|a|pour|in|at|to|for)\s)`
+const bare = String.raw`(?:rappel|minuteur|reminder|timer)(?=\s*:|\s+(?:de|dans|à|a|pour|in|at|to|for)\s|\s+\d)`
 const start = new RegExp(String.raw`^\s*${please}(?:(${softly})|(${tell})|(${set}|${bare}))(?!\p{L})\s*[,:]?\s*`, 'iu')
 
 /** La phrase est dictée jusqu'au bout : « rappelle-moi de fermer Chrome et lancer OBS » */
@@ -39,9 +39,11 @@ const value = (s: string) => digits[s.toLowerCase()] ?? Number(s)
 
 const weekday = String.raw`(?:(?:lun|mar|mercre|jeu|vendre|same)di|dimanche|(?:mon|tues|wednes|thurs|fri|satur|sun)day)`
 const month = String.raw`(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre|january|february|march|april|may|june|july|august|september|october|november|december)`
+/** « le 31 », sans le mois : jamais « le 20 h » */
+const number = String.raw`(?:[12]\d|3[01]|0?[1-9])(?:er)?(?!\s*(?:h|heures?|:|\d|am|pm|min\w*|\/)(?!\p{L}))`
 const part = String.raw`(?:du\s+|au\s+|ce\s+|cet\s+|in\s+the\s+|de\s+l['’]\s*)?(?:matin|soir|apr[èe]s[- ]midi|morning|evening|afternoon|night)`
 
-const units: [RegExp, number][] = [[/^s/i, 1 / 60], [/^m/i, 1], [/^h/i, 60], [/^[jd]/i, 1440], [/./, 10_080]]
+const units: [RegExp, number][] = [[/^sec/i, 1 / 60], [/^m/i, 1], [/^h/i, 60], [/^[jd]/i, 1440], [/./, 10_080]]
 const unit = String.raw`(?:secondes?|seconds?|sec|minutes?|mins?|mn|heures?|hours?|hrs?|h|jours?|days?|semaines?|weeks?)`
 const delays: [string, (m: RegExpExecArray) => number][] = [
   [String.raw`trois\s+quarts\s+d['’]\s*heures?`, () => 45],
@@ -56,7 +58,7 @@ const delays: [string, (m: RegExpExecArray) => number][] = [
 
 const clock = String.raw`(?:${num}\s*(?:heures?|h)(?:\s*\d{2})?|\d{1,2}\s*:\s*\d{2}|\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.?|p\.m\.?)|midi|minuit|noon|midnight)(?:\s+et\s+(?:demie?|quart)|\s+moins\s+(?:le\s+)?quart)?(?:\s+(?:pile|sharp|o['’]?clock))?`
 const hour = String.raw`(?:(?:à|a|vers|pour|d[èe]s|ce|at|by|around|for)\s+)?${clock}|(?:à|at)\s+\d{1,2}(?:\s+o['’]?clock)?`
-const day = String.raw`(?:(?:pour|d[èe]s|for|by)\s+)?(?:apr[èe]s[- ]demain|(?:the\s+)?day\s+after\s+tomorrow|demain|tomorrow|aujourd['’]\s*hui|today|ce\s+soir|cet\s+apr[èe]s[- ]midi|ce\s+matin|cette\s+nuit|tonight|this\s+(?:morning|evening|afternoon)|(?:(?:le|ce|on|this|next)\s+)?${weekday}(?:\s+(?:prochain|next))?|(?:le\s+|on\s+)?(?:the\s+)?\d{1,2}(?:er|st|nd|rd|th)?\s+(?:of\s+)?${month}|(?:on\s+)?${month}\s+\d{1,2}(?:st|nd|rd|th)?|(?:le|on)\s+\d{1,2}\/\d{1,2})(?:\s+${part})?|${part}`
+const day = String.raw`(?:(?:pour|d[èe]s|for|by)\s+)?(?:apr[èe]s[- ]demain|(?:the\s+)?day\s+after\s+tomorrow|demain|tomorrow|aujourd['’]\s*hui|today|ce\s+soir|cet\s+apr[èe]s[- ]midi|ce\s+matin|cette\s+nuit|tonight|this\s+(?:morning|evening|afternoon)|(?:(?:le|ce|on|this|next)\s+)?${weekday}(?:\s+(?:prochain|next)|\s+${number})?|(?:le\s+|on\s+)?(?:the\s+)?\d{1,2}(?:er|st|nd|rd|th)?\s+(?:of\s+)?${month}|(?:on\s+)?${month}\s+\d{1,2}(?:st|nd|rd|th)?|(?:le|on)\s+\d{1,2}\/\d{1,2}|le\s+${number}|(?:on\s+)?the\s+\d{1,2}(?:st|nd|rd|th))(?:\s+${part})?|${part}`
 const often = String.raw`tous\s+les\s+(?:jours|matins|soirs)|chaque\s+(?:jour|matin|soir|semaine)|toutes\s+les\s+semaines|every\s*(?:day|morning|evening|night|week)|each\s+(?:day|morning|evening|night|week)|daily|weekly|tous\s+les\s+${weekday}s|chaque\s+${weekday}|(?:every|each)\s+${weekday}|on\s+${weekday}s`
 /** Répétitions que Hune ne sait pas faire : le dire, plutôt que de prévenir une seule fois. */
 const tooOften = /(?<!\p{L})(?:every\s+weekday|weekdays|en\s+semaine|jours\s+de\s+la\s+semaine|(?:tous\s+les|chaque)\s+(?:mois|ans?|heures?|\d+)|toutes\s+les\s+(?:heures|minutes|\d+|deux|trois|dix)|every\s+(?:month|year|hour|minute|other|\d+|two|three|ten)|(?:tous|toutes)\s+les\s+week[- ]?ends?|every\s+weekend)(?!\p{L})/iu
@@ -157,7 +159,7 @@ function add(raw: string, now: Date): RemindAsk | null {
   let rest = raw.slice(head.length)
   if (/^(?:quand|si|d[èe]s que|lorsque|when|if|once|whenever|as soon as)(?!\p{L})/iu.test(rest)) return null
   // « un minuteur de 10 minutes »
-  if (/minut|timer/i.test(head)) rest = rest.replace(new RegExp(String.raw`^(?:de|d['’]|pour|for|of)\s*(?=${num}\s*${unit})`, 'iu'), String.raw`dans `)
+  if (/minut|timer/i.test(head)) rest = rest.replace(new RegExp(String.raw`^(?:(?:de|d['’]|pour|for|of)\s*)?(?=${num}\s*${unit})`, 'iu'), String.raw`dans `)
   // Une citation reste telle quelle
   let { text, found } = peel(rest)
   if (tooOften.test(text)) return { kind: 'often' }

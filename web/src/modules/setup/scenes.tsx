@@ -287,9 +287,9 @@ export const scenes: Record<StopId, Scene> = {
               <Box x={0} y={0} w={84} h={92} r={9} c={on ? 's-on' : 's-box'} />
               <g style={{ color: on ? 'var(--panel)' : 'var(--fg)' }}>
                 <path className="s-line" style={{ stroke: 'currentColor' }}
-                  d={i === 0 ? 'M42 54A17 17 0 1 1 42 20A17 17 0 0 1 42 54M42 20V54M42 26H55M42 34H58M42 42H58' : i === 1 ? 'M24 24H60M24 37H60M24 50H46' : 'M33 18H51A3 3 0 0 1 54 21V53A3 3 0 0 1 51 56H33A3 3 0 0 1 30 53V21A3 3 0 0 1 33 18M39 50H45'} />
+                  d={i === 0 ? 'M42 54A17 17 0 1 1 42 20A17 17 0 0 1 42 54M42 20V54M42 26H55M42 34H58M42 42H58' : i === 1 ? 'M28 47H56C52 43 52 39 52 34A10 10 0 0 0 32 34C32 39 32 43 28 47M38 52A4 4 0 0 0 46 52M42 20V24' : 'M33 18H51A3 3 0 0 1 54 21V53A3 3 0 0 1 51 56H33A3 3 0 0 1 30 53V21A3 3 0 0 1 33 18M39 50H45'} />
               </g>
-              <text className={`s-mid ${on ? 's-on-text' : ''}`} x={42} y={78}>{i === 0 ? 'Couleurs' : i === 1 ? 'Menu' : 'Téléphone'}</text>
+              <text className={`s-mid ${on ? 's-on-text' : ''}`} x={42} y={78}>{i === 0 ? 'Couleurs' : i === 1 ? 'Rappels' : 'Téléphone'}</text>
             </g>
           )
         })}

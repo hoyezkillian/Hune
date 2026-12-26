@@ -7,7 +7,7 @@
 //  - rien n'est supprimé pour de bon : le dernier changement s'annule (« remets comme avant »).
 import { addFamily, FAMILIES_MAX, NAME_MAX, placeFamily, placeModule, removeFamily, rowKey, toRows, type Family, type FootId, type MenuIconId, type ModuleId } from '../../core/menu'
 import { paletteIds, palettes, type Glow, type PaletteId } from '../../core/palettes'
-import { clampWidth, defaultMenu, defaultPrefs, menuWidth, type IconSize, type Prefs } from '../../core/prefs'
+import { clampWidth, defaultLook, defaultMenu, defaultPrefs, menuWidth, type IconSize, type Prefs } from '../../core/prefs'
 import { catalog, defaultBoard, placeWidget, resizeWidget, toggleWidget, type Board, type WidgetId } from '../overview/layout'
 import { countChoices, TITLE_MAX, type Tint as BlockTint } from '../overview/blockOptions'
 import type { Theme } from '../../components/theme'
@@ -454,7 +454,7 @@ function resetAsk(raw: string): Ask | null {
   if (!s.eat(DEFAULT)) return null
   s.eat(ON)
   if (!s.eat(words('affichage apparence display appearance look'))) return null
-  return s.only() ? ask('reset', 'Remettre l’affichage de départ', prefs((p) => ({ ...defaultPrefs, families: p.families, names: p.names, moduleIcons: p.moduleIcons, hidden: p.hidden, footHidden: p.footHidden })), 'L’affichage est comme au départ. Ton menu garde son rangement.', 'gear') : null
+  return s.only() ? ask('reset', 'Remettre l’affichage de départ', prefs(defaultLook), 'L’affichage est comme au départ. Ton menu garde son rangement.', 'gear') : null
 }
 
 const same = (a: Look, b: Look) => JSON.stringify(a) === JSON.stringify(b)

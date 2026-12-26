@@ -46,7 +46,7 @@ const stops = {
   },
   panel: {
     id: 'panel', route: 'gaming', area: anchor('panel'), button: '[data-tour="panel"]',
-    title: 'Hune par-dessus ton jeu', text: 'Règle le son de chaque appli et surveille ton PC, sans quitter ta partie.',
+    title: 'Hune par-dessus ton jeu', text: 'Son de chaque appli, chat, caméra, état de ton PC : tout sous les yeux, sans quitter ta partie. Tu choisis ce qu’il montre et où.',
     say: 'Ouvre le panneau',
   },
   live: {
@@ -57,7 +57,7 @@ const stops = {
   },
   scenes: {
     id: 'scenes', route: 'stream', area: anchor('obs-scenes'), button: '.scene-shot',
-    title: 'Change de scène à la souris', text: 'Clique sur une image pour la montrer à tes viewers. OBS suit tout seul.',
+    title: 'Change de scène à la souris', text: 'Clique sur une image pour la montrer à tes viewers. Juste en dessous, place ta caméra et ton chat à la souris.',
     say: 'Mets la scène Pause',
     setup: { area: anchor('obs-scenes'), button: '.button-primary', text: 'Lance OBS d’ici. Tes scènes s’affichent ensuite, et un clic suffit pour en changer.' },
   },
@@ -93,7 +93,7 @@ const stops = {
   },
   settings: {
     id: 'settings', route: 'overview', area: '.topbar a[href="#/settings"]', button: '.topbar a[href="#/settings"]',
-    title: 'À toi de jouer !', text: 'Couleurs, menu, téléphone, IA : tout se règle ici. Tu peux aussi y refaire cette visite.',
+    title: 'À toi de jouer !', text: 'Couleurs, rappels, micro, téléphone… Tout se règle ici. Dans « Aide », tu retrouves cette visite et les nouveautés.',
     say: 'Mets un fond bleu et violet',
   },
 } as const satisfies Record<string, Stop>

@@ -9,7 +9,7 @@ import { iconSizes, menuSpaces } from '../../components/menuChoices'
 import { editMenu } from '../../components/menuEditing'
 import { isLive, setAutostart, useAutostart, useBrief, useEditor, useGaming, useSecurity } from '../../core/api'
 import { goTo } from '../../core/goto'
-import { defaultPrefs, setPrefs, usePrefs } from '../../core/prefs'
+import { defaultLook, setPrefs, usePrefs } from '../../core/prefs'
 import { BriefSettingsForm } from '../brief/BriefSettingsForm'
 import { Folders } from '../editor/Folders'
 import { AISettingsCard } from '../gaming/AISettingsCard'
@@ -110,7 +110,7 @@ function Look() {
       </Card>
       {/* Le rangement du menu est gardé : il a son propre « Tout remettre par défaut » */}
       <p className="settings-reset">
-        <button type="button" className="linklike" onClick={() => setPrefs({ ...defaultPrefs, families: prefs.families, names: prefs.names, moduleIcons: prefs.moduleIcons, hidden: prefs.hidden, footHidden: prefs.footHidden })}>Remettre l’affichage par défaut</button>
+        <button type="button" className="linklike" onClick={() => setPrefs(defaultLook(prefs))}>Remettre l’affichage par défaut</button>
       </p>
     </>
   )

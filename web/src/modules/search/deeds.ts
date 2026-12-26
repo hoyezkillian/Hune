@@ -19,7 +19,7 @@ import type { IconName } from './commands'
 import { readLive } from './liveDetails'
 import { tokenize } from './match'
 import { readReminder } from './reminders'
-import { readLength, readTime, readWhen } from './when'
+import { monthNames, readLength, readTime, readWhen } from './when'
 import { any, BIGGER, forbids, level, list, named, OFF, ON, said, sceneIn, sites, SMALLER, words } from './words'
 
 type Page = Exclude<Route, 'landing'>
@@ -161,8 +161,10 @@ const planning: Reader = (raw, ctx) => {
   start.setHours(when.time.hours, when.time.minutes)
   if (start <= now) return note('Cette heure est déjà passée. Redis-moi le jour et l’heure.')
   const length = readLength(raw) ?? 180
+  // « le 28 décembre », « le 28/12 », « le 31 », « on january 3rd »
+  const monthDay = new RegExp(String.raw`\s(?:(?:pour|for|le|on|the)\s+)*(?:\d{1,2}(?:er|st|nd|rd|th)?\s+(?:of\s+)?(?:${monthNames})(?!\p{L})|(?:${monthNames})\s+\d{1,2}(?:st|nd|rd|th)?(?!\d)|\d{1,2}\/\d{1,2}(?!\d))|\s(?:le|on the)\s+\d{1,2}(?:er|st|nd|rd|th)?(?=\s+(?:à|a|at|sur|on|dans)\s|\s*$)`, 'giu')
   // Le jour et l'heure ne sont ni dans le titre ni dans le nom du jeu.
-  const without = raw.replace(/\s(?:dans|sur|in|on|to)\s+(?:mon |le |my |the )?(?:planning|calendrier|agenda|schedule|calendar)\b/gi, ' ').replace(/(?:\s|^)(?:pour|for|le|on|ce|this|next)?\s*(?:apr[èe]s[- ]demain|demain|tomorrow|ce soir|soir|tonight|aujourd['’]hui|today|(?:lun|mar|mercre|jeu|vendre|same)di|dimanche|\w+day)(?:\s+(?:prochain|next|soir|matin|evening|night))?/gi, ' ').replace(/\s(?:à|a|at|vers|around)\s+\d{1,2}\s*(?:h(?:eures?)?|:|am|pm)?\s*\d{0,2}\s*(?:am|pm)?(?![\p{L}\d])/giu, ' ').replace(/\s(?:pendant|durant|for)\s+\d+\s*(?:h(?:eures?|ours?)?|min\w*)\s*\d{0,2}/gi, ' ')
+  const without = raw.replace(/\s(?:dans|sur|in|on|to)\s+(?:mon |le |my |the )?(?:planning|calendrier|agenda|schedule|calendar)\b/gi, ' ').replace(/(?:\s|^)(?:pour|for|le|on|ce|this|next)?\s*(?:apr[èe]s[- ]demain|demain|tomorrow|ce soir|soir|tonight|aujourd['’]hui|today|(?:lun|mar|mercre|jeu|vendre|same)di|dimanche|\w+day)(?:\s+(?:prochain|next|soir|matin|evening|night))?(?:\s+\d{1,2}(?!\s*(?:h|:|am|pm|\d)))?/gi, ' ').replace(monthDay, ' ').replace(/\s(?:à|a|at|vers|around)\s+\d{1,2}\s*(?:h(?:eures?)?|:|am|pm)?\s*\d{0,2}\s*(?:am|pm)?(?![\p{L}\d])/giu, ' ').replace(/\s(?:pendant|durant|for)\s+\d+\s*(?:h(?:eures?|ours?)?|min\w*)\s*\d{0,2}/gi, ' ')
   const details = readLive(without.replace(/^\s*\S+/, 'mets').replace(/\s+/g, ' '), true)?.details ?? {}
   // « prévois un live warthunder demain » : ce qui suit « live »
   const after = /(?:live|stream)s?\s+(?:de |d['’]|sur |on )?(.+?)\s*$/i.exec(without.replace(/\s+/g, ' ').replace(/(?:\s(?:à|a|at|le|on|pour|for|de|du|soir|matin|twitch|stp|svp|please))+\s*$/i, ''))?.[1]

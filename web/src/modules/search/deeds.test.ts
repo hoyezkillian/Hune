@@ -34,6 +34,8 @@ describe('tout le reste, demandé en une phrase', () => {
     ['ajoute ma webcam dans la scène Pause', { do: 'item-new', scene: 'Pause', what: 'webcam' }], ['ajoute le chat dans la scène Pause', { do: 'item-new', scene: 'Pause', what: 'chat' }], ['ajoute le texte « Je ne suis pas là » dans la scène Pause', { do: 'item-new', scene: 'Pause', what: 'text', text: 'Je ne suis pas là' }],
     ['coupe l’annonce discord', { do: 'discord-live', which: 'announce', on: false }], ['active le récap discord', { do: 'discord-live', which: 'recap', on: true }],
     ['garde mon live en petit', { do: 'mini', video: true }], ['mets le chat en petit en haut à gauche', { do: 'mini', chat: true, corner: 'tl' }],
+    ['prévois un live le 28 décembre à 21h', { do: 'plan', start: new Date(2026, 11, 28, 21), title: 'Live', game: '' }], ['prévois un live le 28/12 à 21h', { do: 'plan', start: new Date(2026, 11, 28, 21), title: 'Live' }],
+    ['prévois un live le 31 à 21h sur Elden Ring', { do: 'plan', start: new Date(2026, 11, 31, 21), title: 'Live ELDEN RING', game: 'ELDEN RING' }], ['prévois un live lundi 4 à 21h', { do: 'plan', start: new Date(2027, 0, 4, 21), title: 'Live' }],
     ['prévois un live demain à 21h sur Elden Ring', { do: 'plan', start: new Date(2026, 11, 27, 21), title: 'Live ELDEN RING', game: 'ELDEN RING', minutes: 180 }],
     ['plan a stream tomorrow at 9pm for 2 hours', { do: 'plan', start: new Date(2026, 11, 27, 21), minutes: 120 }],
     ['annule mon live du 28 décembre', { do: 'plan-remove', id: 'p1' }], ['annule mon prochain live', { do: 'plan-remove', id: 'p1' }], ['supprime l’idée tier list', { do: 'idea-remove', id: 'i3' }],

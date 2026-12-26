@@ -68,6 +68,12 @@ export const defaultMenu = {
 
 export const defaultPrefs: Prefs = { ...defaultMenu, palette: 'hune', tint: defaultTint, glow: 'normal', text: 'normal', motion: true, ascii: true, menu: true, popups: false, popupPlace: 'br', popupsOff: [] }
 
+/** « Remettre l'affichage par défaut » : le rangement du menu et les choix de notifications restent. */
+export const defaultLook = (p: Prefs): Prefs => ({
+  ...defaultPrefs, families: p.families, names: p.names, moduleIcons: p.moduleIcons, hidden: p.hidden, footHidden: p.footHidden,
+  popups: p.popups, popupPlace: p.popupPlace, popupsOff: p.popupsOff,
+})
+
 const KEY = 'hune-prefs'
 
 /** Relit les réglages enregistrés ; une valeur inconnue reprend sa valeur par défaut. */
