@@ -474,6 +474,9 @@ func main() {
 			Modules:        []api.Module{i18n.Module{Dir: dataDir}, noticesMod, remindersMod, homeMod, serverMod, actionsMod, twitchMod, gamingMod, briefMod, liveMod, modesMod, panelMod, voiceMod, tidyMod, shortcutsMod, editorMod, clipsMod, careMod, toolboxMod, savingsMod, updateMod, transferMod, autostart.New(startupVersion), scam.New(localAI(gamingMod)), ask.New(askAI(gamingMod))},
 			Watch:          savingsMod.Watch(savingsRules(func() bool { return twitchMod.LiveNow() != nil })),
 			Launch: func(mode string) error {
+				if mode == "show" {
+					return launcher.Show("http://" + addr)
+				}
 				return launcher.Open(launcher.Mode(mode), "http://"+addr)
 			},
 			OpenURL:      openURL,
@@ -529,7 +532,7 @@ func main() {
 			OnOpen: func() {
 				if passwordMode {
 					_ = launcher.OpenBrowser(url)
-				} else {
+				} else if !launcher.ShowOpen() { // déjà ouvert : le remettre devant
 					startUI(url)
 				}
 			},

@@ -41,7 +41,7 @@ func panelWindow() windows.HWND {
 }
 
 // panelFor prépare un panneau relié à la page d'essai, visible dans les captures.
-func panelFor(t *testing.T, hash string) (m *Module, seen chan string) {
+func panelFor(t *testing.T, hash string, page ...string) (m *Module, seen chan string) {
 	t.Helper()
 	seen = make(chan string, 100)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -51,7 +51,11 @@ func panelFor(t *testing.T, hash string) (m *Module, seen chan string) {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
-		_, _ = w.Write([]byte(measurePage))
+		html := measurePage
+		if len(page) > 0 {
+			html = page[0]
+		}
+		_, _ = w.Write([]byte(html))
 	}))
 	dir, err := os.MkdirTemp("", "hune-panel-draw") // WebView2 garde ses fichiers un instant : pas de t.TempDir()
 	if err != nil {
@@ -62,8 +66,10 @@ func panelFor(t *testing.T, hash string) (m *Module, seen chan string) {
 	t.Cleanup(func() {
 		m.mu.Lock()
 		m.stopped = true
-		if m.proc != nil {
-			m.proc.Stop()
+		for _, p := range []*pane{&m.pane, &m.side} {
+			if p.proc != nil {
+				p.proc.Stop()
+			}
 		}
 		m.mu.Unlock()
 		for range 60 {
@@ -194,4 +200,110 @@ $t | %% { Stop-Process -Id $_.ProcessId -Force; $_.ProcessId }`, pid, what, what
 			t.Fatalf("%+v", ov)
 		}
 	}
+}
+
+// La page d'essai : on tire ses coins, on la glisse ailleurs ; une hauteur choisie, elle la remplit.
+const pullPage = `<!doctype html><title>x</title><body style="margin:0;background:#2a6"><script>
+const say = (m) => window.chrome.webview.postMessage(m)
+addEventListener('hune-panel', (e) => {
+  if (e.detail.state === 'closed') return
+  say(e.detail.sized ? 'fill' : 'size:300')
+  requestAnimationFrame(() => requestAnimationFrame(() => say('drawn:' + e.detail.state)))
+})
+addEventListener('pointerdown', (e) => say(e.clientX < 20 && e.clientY > innerHeight - 20 ? 'edge:sw' : 'drag'))
+say('ready')
+</script>`
+
+func mouse(x, y int32) { user32.NewProc("SetCursorPos").Call(uintptr(x), uintptr(y)) }
+func button(flag uintptr) {
+	user32.NewProc("mouse_event").Call(flag, 0, 0, 0, 0)
+	time.Sleep(300 * time.Millisecond)
+}
+
+// pull appuie en (x, y), va jusqu'à (x+dx, y+dy) par petits pas, et relâche.
+func pull(x, y, dx, dy int32) {
+	mouse(x, y)
+	time.Sleep(200 * time.Millisecond)
+	button(2)
+	for i := int32(1); i <= 20; i++ {
+		mouse(x+dx*i/20, y+dy*i/20)
+		user32.NewProc("mouse_event").Call(1, 0, 0, 0, 0)
+		time.Sleep(20 * time.Millisecond)
+	}
+	time.Sleep(200 * time.Millisecond)
+	button(4)
+}
+
+func rectOf(h windows.HWND) (r area) {
+	procGetWindowRect.Call(uintptr(h), uintptr(unsafe.Pointer(&r)))
+	return r
+}
+
+// À la souris, sur un vrai Windows : agrandir la vignette par un coin, la glisser, la retrouver en
+// jeu à la même place ; puis séparer le chat, qui a sa propre fenêtre.
+func TestArrange(t *testing.T) {
+	m, _ := panelFor(t, "", pullPage)
+	if err := m.Arrange(); err != nil {
+		t.Fatal(err)
+	}
+	state := func(want string) func() bool { return func() bool { return m.Overview().State == want } }
+	until(t, "arrange", 20*time.Second, state(stateArrange))
+	time.Sleep(300 * time.Millisecond)
+	h := panelWindow()
+	before := rectOf(h)
+	if w, ht := before.Right-before.Left, before.Bottom-before.Top; w != width || ht != 300 {
+		t.Fatalf("taille au départ : %d × %d", w, ht)
+	}
+	pull(before.Left+6, before.Bottom-6, -100, 80)
+	time.Sleep(300 * time.Millisecond)
+	big := rectOf(h)
+	near := func(got, want int32) bool { return got-want < 8 && want-got < 8 }
+	if !near(big.Right-big.Left, width+100) || !near(big.Bottom-big.Top, 380) || !near(big.Right, before.Right) || !near(big.Top, before.Top) || !drawn() {
+		t.Fatalf("agrandie : %+v puis %+v, dessinée %v, %+v", before, big, drawn(), m.Overview().Settings)
+	}
+	pull(big.Left+100, big.Top+100, -200, 60)
+	time.Sleep(300 * time.Millisecond)
+	moved := rectOf(h)
+	if !near(moved.Left, big.Left-200) || !near(moved.Top, big.Top+60) || !near(moved.Right-moved.Left, big.Right-big.Left) {
+		t.Fatalf("glissée : %+v puis %+v", big, moved)
+	}
+	if _, err := m.send("keep"); err != nil {
+		t.Fatal(err)
+	}
+	until(t, "kept", 5*time.Second, state(stateKept))
+	time.Sleep(300 * time.Millisecond)
+	if r := rectOf(h); !near(r.Left, moved.Left) || !near(r.Bottom, moved.Bottom) {
+		t.Fatalf("en jeu : %+v, attendu %+v", r, moved)
+	}
+	if s := New(m.path, "", "", nil).s; !near(int32(s.KeptW), width+100) || !near(int32(s.KeptH), 380) || s.OpenW != width || s.OpenH != 0 {
+		t.Fatalf("retenue : %+v", s)
+	}
+
+	alpha := func() (a byte) {
+		var flags uint32
+		user32.NewProc("GetLayeredWindowAttributes").Call(uintptr(h), 0, uintptr(unsafe.Pointer(&a)), uintptr(unsafe.Pointer(&flags)))
+		return a
+	}
+	half, yes, split := 50, true, "split"
+	if err := m.Update(Change{Opacity: &half, Cam: &yes, Layout: &split}); err != nil {
+		t.Fatal(err)
+	}
+	until(t, "opacité", 3*time.Second, func() bool { return alpha() == 127 })
+	chat := func() windows.HWND {
+		name, _ := windows.UTF16PtrFromString("HunePanelChat")
+		w, _, _ := user32.NewProc("FindWindowW").Call(uintptr(unsafe.Pointer(name)), 0)
+		return windows.HWND(w)
+	}
+	until(t, "chat à part", 20*time.Second, func() bool { m.mu.Lock(); defer m.mu.Unlock(); return m.side.state == stateKept })
+	if !windows.IsWindowVisible(chat()) || !windows.IsWindowVisible(h) {
+		t.Fatal("les deux vignettes doivent se voir")
+	}
+	if err := m.Update(Change{Reset: true}); err != nil {
+		t.Fatal(err)
+	}
+	until(t, "taille d’origine", 5*time.Second, func() bool { r := rectOf(h); return r.Right-r.Left == width && r.Bottom-r.Top == 300 })
+	if _, err := m.send("close"); err != nil {
+		t.Fatal(err)
+	}
+	until(t, "tout fermer", 5*time.Second, func() bool { return !windows.IsWindowVisible(chat()) && !windows.IsWindowVisible(h) })
 }

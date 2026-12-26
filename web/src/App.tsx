@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Sidebar } from './components/Sidebar'
 import { hasSession, isLive, needsLogin } from './core/api'
+import { PanelColors } from './modules/panel/PanelColors'
 import { PanelPage } from './modules/panel/PanelPage'
 import { PhonePage } from './modules/phone/PhonePage'
 import { topicFromHash } from './modules/phone/link'
@@ -49,7 +50,7 @@ export default function App() {
   if (topic) return <PhonePage topic={topic} />
   if (session === 'checking') return null
   if (session === 'out') return <LoginPage onDone={() => setSession('in')} />
-  if (window.location.hash === '#/panel') return <PanelPage /> // dans la fenêtre par-dessus le jeu
+  if (window.location.hash.startsWith('#/panel')) return <PanelPage chatOnly={window.location.hash === '#/panel/chat'} /> // dans la fenêtre par-dessus le jeu
   return <Dashboard />
 }
 
@@ -111,6 +112,7 @@ function Dashboard() {
       <Popups route={route} />
       <SearchDialog />
       <FirstRun route={route} />
+      <PanelColors />
     </div>
   )
 }

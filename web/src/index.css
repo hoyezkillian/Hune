@@ -3,7 +3,7 @@
 /* Police des dessins en caractères, livrée avec Hune : avec celles du PC, un trait ou un pavé pris
    dans une autre police n'a pas la même largeur, et les cadres se décalent. */
 @font-face { font-family: "Hune ASCII"; src: url("./fonts/hune-ascii.woff2") format("woff2"); font-display: block; }
-:root {
+:root, [data-look="dark"] {
   color-scheme: dark;
   --bg: #0b0b0a;
   --panel: #161615;
@@ -25,7 +25,7 @@
   --ascii: "Hune ASCII", "JetBrains Mono", Consolas, monospace;
   --w: 1160px;
 }
-:root[data-theme="light"] {
+:root[data-theme="light"], [data-look="light"] {
   color-scheme: light;
   --bg: #f4f3ee;
   --panel: #fbfaf6;
@@ -1649,10 +1649,11 @@ summary:not(.fold > *, .care-section > *)::before { content: ""; display: inline
 @media (max-width: 760px) { .tools-pair { grid-template-columns: minmax(0, 1fr); } }
 /* Panneau par-dessus le jeu : la fenêtre Windows a la taille de ce contenu (380 px de large) */
 :root[data-page="panel"], :root[data-page="panel"] body { overflow: hidden; background: var(--bg); }
-.panel { width: 100%; max-width: 380px; border: 1px solid var(--rule); background: var(--bg); color: var(--fg); font-size: 14px; user-select: none; }
+.panel { position: relative; width: 100%; border: 1px solid var(--rule); background: var(--bg); color: var(--fg); font-size: 14px; user-select: none; }
 .panel-head { display: flex; align-items: center; gap: 9px; padding: 7px 7px 7px 14px; border-bottom: 1px solid var(--rule); cursor: grab; }
 .panel-head:active { cursor: grabbing; }
-.panel-head .icon-button { margin-left: auto; }
+.panel-head .button { min-height: 30px; margin-left: auto; font-weight: 500; }
+.panel-head b + .icon-button { margin-left: auto; }
 .panel section { padding: 10px 14px 12px; border-top: 1px solid var(--rule); }
 .panel h2 { margin: 0 0 6px; color: var(--dim); font: 500 13px var(--sans); letter-spacing: 0; }
 .panel p { margin: 8px 0 0; }
@@ -1679,14 +1680,12 @@ summary:not(.fold > *, .care-section > *)::before { content: ""; display: inline
 .panel-action.is-sound[aria-pressed="true"] { border-color: color-mix(in srgb, var(--warn) 50%, var(--rule)); background: var(--panel-2); color: var(--warn); }
 .panel-action.is-live[aria-pressed="true"] { background: var(--panel-2); color: var(--fg); }
 .panel-action .status-dot { margin: 0 2px; }
-.panel .panel-chat { height: 190px; user-select: text; }
 .panel .chat li { min-height: 0; border: 0; display: list-item; font-size: 13.5px; }
 .panel-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--rule); }
 .panel-foot .button { padding: 0 11px; font-size: 13.5px; }
 .panel-foot .check input { width: 15px; height: 15px; }
 .panel-foot .check { margin-left: auto; gap: 6px; cursor: pointer; }
 .panel-stats + section, .panel-note + section { border-top: 1px solid var(--rule); }
-.panel.is-kept .panel-chat { height: 170px; }
 .panel.is-kept .chat-scroll { scrollbar-width: none; }
 
 .panel-card .card-body > * + * { margin-top: 14px; }

@@ -50,6 +50,9 @@ describe('tout le reste, demandé en une phrase', () => {
     ['lance Hune avec Windows', { do: 'autostart', on: true }], ['ne lance plus Hune avec Windows', { do: 'autostart', on: false }], ['start Hune with Windows', { do: 'autostart', on: true }], ['installe la mise à jour de Hune', { do: 'update' }], ['relance Hune en administrateur', { do: 'elevate' }],
     ['teste mon téléphone', { do: 'phone-test' }], ['coupe les notifications du téléphone', { do: 'phone-off' }], ['active les notifications du chat sur mon téléphone', { do: 'phone-kind', kind: 'chat', on: true }], ['teste discord', { do: 'discord-test' }],
     ['envoie seulement les alertes graves', { do: 'severity', critical: true }], ['cache le panneau dans mon live', { do: 'panel-set', patch: { hidden: true } }],
+    ['mets le panneau en blanc', { do: 'panel-set', patch: { look: 'light' } }], ['mets l’opacité du panneau à 60 %', { do: 'panel-set', patch: { opacity: 60 } }], ['ajoute ma caméra dans le panneau', { do: 'panel-set', patch: { cam: true } }],
+    ['enlève la caméra du panneau', { do: 'panel-set', patch: { cam: false } }], ['sépare le chat et la caméra du panneau', { do: 'panel-set', patch: { cam: true, keepChat: true, layout: 'split' } }], ['set the panel to white', { do: 'panel-set', patch: { look: 'light' } }],
+    ['mets le panneau aux couleurs de hune', { do: 'panel-set', patch: { look: 'hune' } }], ['remets la taille d’origine du panneau', { do: 'panel-set', patch: { reset: true } }],
     ['mets le raccourci ctrl + maj + h pour le panneau', { do: 'key', keys: 'Ctrl+Shift+H', what: 'panneau' }], ['enlève le raccourci du micro', { do: 'key', keys: '', what: 'micro' }],
     ['ajoute Spotify au mode travail', { do: 'mode-edit', mode: 'work', open: { add: [{ kind: 'app', name: 'Spotify' }] } }], ['retire Discord du mode jeu', { do: 'mode-edit', mode: 'game' }], ['add Spotify to work mode', { do: 'mode-edit', mode: 'work' }],
     ['montre-moi ce que tu sais faire', { do: 'tour', assistant: true }], ['show me what you can do', { do: 'tour', assistant: true }], ['Show me what you can do!', { do: 'tour', assistant: true }],
@@ -69,7 +72,7 @@ describe('tout le reste, demandé en une phrase', () => {
     '« %s » attend un accord', (q) => expect(first(q)?.confirm).toBeTruthy())
 
   it.each([
-    'show me what you can do on Twitch', 'don’t show me what you can do', 'quoi de neuf sur Twitch ?', 'what’s new on YouTube?', 'ne montre pas les nouveautés', 'n’enregistre pas ma partie', 'comment enregistrer ma partie ?', 'ne bloque pas 1.2.3.4', 'comment couper mon pare-feu', 'ne note rien', 'pourquoi mon brief est vide', 'est-ce que mon téléphone reçoit les alertes ?', 'comment prévoir un live demain à 21h',
+    'show me what you can do on Twitch', 'le panneau est noir', 'mets le panneau à 300 %', 'ne mets pas le panneau en blanc', 'mets une caméra dans la scène du panneau', 'don’t show me what you can do', 'quoi de neuf sur Twitch ?', 'what’s new on YouTube?', 'ne montre pas les nouveautés', 'n’enregistre pas ma partie', 'comment enregistrer ma partie ?', 'ne bloque pas 1.2.3.4', 'comment couper mon pare-feu', 'ne note rien', 'pourquoi mon brief est vide', 'est-ce que mon téléphone reçoit les alertes ?', 'comment prévoir un live demain à 21h',
     'supprime toutes mes sauvegardes', 'supprime mon jeu', 'supprime mes photos', 'téléphone', 'discord', 'don’t record my game', 'how do I hide my webcam?', 'bloque ma sœur', 'garde', 'mon live', 'raccourci', 'ouvre la page 3 de mon pdf', 'supprime toutes les scènes', 'enregistre',
   ])('« %s » ne fait rien', (q) => { expect(deed(q)).toBeNull() })
 

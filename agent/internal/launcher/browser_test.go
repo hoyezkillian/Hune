@@ -49,6 +49,26 @@ func TestIsHuneWindow(t *testing.T) {
 	}
 }
 
+func TestShowRank(t *testing.T) {
+	for _, c := range []struct {
+		class, title string
+		want         int
+	}{
+		{"Chrome_WidgetWin_1", "Gaming · Hune", 2},
+		{"Chrome_WidgetWin_1", "Hune - Gaming · Hune", 2}, // installée depuis le navigateur
+		{"Chrome_WidgetWin_1", "Gaming · Hune - Google Chrome", 1},
+		{"Chrome_WidgetWin_1", "Gaming · Hune et 3 autres pages - Personnel - Microsoft\u200b Edge", 1},
+		{"MozillaWindowClass", "Gaming · Hune — Mozilla Firefox", 1},
+		{"Chrome_WidgetWin_1", "Lancement · Hune", 0},
+		{"Chrome_WidgetWin_1", "hoyezkillian/hune - Google Chrome", 0},
+		{"HunePanel", "Panneau Hune", 0},
+	} {
+		if got := showRank(c.class, c.title); got != c.want {
+			t.Errorf("showRank(%q, %q) = %d", c.class, c.title, got)
+		}
+	}
+}
+
 func TestCenterIn(t *testing.T) {
 	if x, y := centerIn(0, 0, 1920, 1040, 980, 640); x != 470 || y != 200 {
 		t.Errorf("centerIn = %d,%d, attendu 470,200", x, y)

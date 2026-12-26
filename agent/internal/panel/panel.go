@@ -13,9 +13,9 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"math"
 	"net/http"
 	"os"
+	"reflect"
 	"strings"
 	"sync"
 	"time"
@@ -25,54 +25,39 @@ import (
 	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
-// Settings : gardés dans panel.json.
-type Settings struct {
-	// Keep : en refermant le panneau, une version discrète reste affichée pendant qu'on joue.
-	Keep bool `json:"keep"`
-	// KeepChat : cette version montre aussi le chat Twitch.
-	KeepChat bool `json:"keepChat"`
-	// Hidden : invisible dans les captures d'écran, donc pour les spectateurs d'un live.
-	Hidden bool `json:"hidden"`
-	// X, Y : place sur l'écran, de 0 (gauche, haut) à 1 (droite, bas).
-	X float64 `json:"x"`
-	Y float64 `json:"y"`
-}
-
-func (s Settings) clean() Settings {
-	s.X, s.Y = fraction(s.X), fraction(s.Y)
-	return s
-}
-
-func fraction(v float64) float64 {
-	if math.IsNaN(v) {
-		return 0
-	}
-	return min(1, max(0, v))
-}
-
 // États de la fenêtre.
 const (
 	stateClosed = "closed"
 	stateOpen   = "open"  // on clique dedans
 	stateKept   = "kept"  // posée par-dessus le jeu, les clics passent au travers
 	stateVoice  = "voice" // pareil, le temps d'une phrase dite au micro (package voice)
+	// stateArrange : la version discrète, telle qu'en jeu, mais on la déplace et on l'agrandit.
+	stateArrange = "arrange"
 )
 
 // event : ce que la fenêtre raconte à Hune.
 type event struct {
 	State string `json:"state,omitempty"`
 	// Minimized : le jeu s'est réduit en ouvrant le panneau (plein écran exclusif).
-	Minimized *bool    `json:"minimized,omitempty"`
-	X         *float64 `json:"x,omitempty"`
-	Y         *float64 `json:"y,omitempty"`
-	Error     string   `json:"error,omitempty"`
-	Note      string   `json:"note,omitempty"` // pour panel.log, sans rien changer à l'écran
+	Minimized *bool  `json:"minimized,omitempty"`
+	Place     *spot  `json:"place,omitempty"` // glissée ou agrandie à la souris
+	Error     string `json:"error,omitempty"`
+	Note      string `json:"note,omitempty"` // pour panel.log, sans rien changer à l'écran
+}
+
+// spot : où est la fenêtre, et sa taille.
+type spot struct {
+	Open bool `json:"open"` // le panneau ouvert ; sinon la version discrète
+	Box
 }
 
 // order : ce que Hune demande à la fenêtre.
 type order struct {
-	Do       string    `json:"do,omitempty"` // toggle, open, close, voice
+	Do       string    `json:"do,omitempty"` // toggle, open, arrange, keep, close, voice
 	Settings *Settings `json:"settings,omitempty"`
+	// Boxes : prendre aussi les places et les tailles de Settings. Sinon, la fenêtre garde les
+	// siennes : elle sait mieux où on vient de la poser.
+	Boxes bool `json:"boxes,omitempty"`
 }
 
 // Stats : les performances du PC et du jeu en cours. Un champ nil est inconnu.
@@ -105,11 +90,18 @@ type process interface {
 type Module struct {
 	path  string
 	stats func(context.Context) Stats
-	// start lance la fenêtre ; events reçoit ce qu'elle raconte, done dit qu'elle s'est arrêtée.
-	start func(s Settings, events func(event), done func()) (process, error)
+	// start lance une fenêtre ; events reçoit ce qu'elle raconte, done dit qu'elle s'est arrêtée.
+	start func(p *pane, s Settings, events func(event), done func()) (process, error)
 
-	mu        sync.Mutex
-	s         Settings
+	mu      sync.Mutex
+	s       Settings
+	stopped bool
+	pane         // le panneau
+	side    pane // le chat dans sa propre fenêtre, quand on l'a séparé de la caméra
+}
+
+// pane : une fenêtre, dans son programme à part. Tout est protégé par Module.mu.
+type pane struct {
 	proc      process
 	turn      int // numéro de la fenêtre en cours : une ancienne ne parle plus pour la nouvelle
 	state     string
@@ -118,30 +110,40 @@ type Module struct {
 	detail    string
 	// wish : ce qu'on a demandé en dernier. Si la fenêtre s'arrête juste après, Hune en relance une
 	// neuve, une seule fois, avec un autre dossier de navigateur (spare).
-	wish    string
-	asked   time.Time
-	spare   bool
-	tried   bool
-	stopped bool
+	wish  string
+	asked time.Time
+	spare bool
+	tried bool
 }
 
 // New lit panel.json. url est l'adresse de la page du panneau, dataDir le dossier de son navigateur.
 func New(path, url, dataDir string, stats func(context.Context) Stats) *Module {
-	m := &Module{path: path, stats: stats, state: stateClosed, s: Settings{Keep: true, KeepChat: true, Hidden: true, X: 1, Y: 0}}
+	m := &Module{path: path, stats: stats, s: defaults(), pane: pane{state: stateClosed}, side: pane{state: stateClosed}}
 	if b, err := os.ReadFile(path); err == nil {
 		if err := json.Unmarshal(b, &m.s); err != nil {
 			log.Printf("panel.json : %v", err)
 		}
-		m.s = m.s.clean()
 	}
-	m.start = func(s Settings, events func(event), done func()) (process, error) {
-		dir := dataDir
-		if m.spare {
-			dir += "-secours"
+	m.s = m.s.clean()
+	m.start = func(p *pane, s Settings, events func(event), done func()) (process, error) {
+		cfg := setup{URL: url, DataDir: dataDir, Settings: s}
+		if p == &m.side {
+			cfg.URL, cfg.Side = url+"/chat", true
 		}
-		return spawn(url, dir, s, events, done)
+		if p.spare {
+			cfg.DataDir += "-secours"
+		}
+		return spawn(cfg, events, done)
 	}
 	return m
+}
+
+// setup : ce que la fenêtre lit en premier sur son entrée.
+type setup struct {
+	URL      string   `json:"url"`
+	DataDir  string   `json:"dataDir"`
+	Side     bool     `json:"side"` // la fenêtre du chat seul
+	Settings Settings `json:"settings"`
 }
 
 // Run ferme la fenêtre avec Hune.
@@ -150,8 +152,10 @@ func (m *Module) Run(ctx context.Context) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.stopped = true
-	if m.proc != nil {
-		m.proc.Stop()
+	for _, p := range []*pane{&m.pane, &m.side} {
+		if p.proc != nil {
+			p.proc.Stop()
+		}
 	}
 }
 
@@ -161,7 +165,7 @@ func (m *Module) Toggle() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if was == stateOpen {
+	if was == stateOpen || was == stateArrange {
 		return "refermé", nil
 	}
 	return "ouvert", nil
@@ -207,94 +211,126 @@ func (m *Module) do(what string) (was string, err error) {
 func (m *Module) send(what string) (was string, err error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	was = m.state
-	m.wish, m.asked, m.tried = what, time.Now(), false
+	return m.sendLocked(&m.pane, what)
+}
+
+func (m *Module) sendLocked(p *pane, what string) (was string, err error) {
+	was = p.state
+	p.wish, p.asked, p.tried = what, time.Now(), false
 	if what == "toggle" {
-		m.wish = "open"
+		p.wish = "open"
 	}
-	if what == "close" || what == "toggle" && was == stateOpen {
-		m.wish = ""
+	if what == "close" || what == "toggle" && (was == stateOpen || was == stateArrange) {
+		p.wish = ""
 	}
 	for range 2 {
-		if m.proc == nil {
+		if p.proc == nil {
 			if what == "close" {
 				return was, nil
 			}
-			if err = m.startLocked(); err != nil {
+			if err = m.startLocked(p); err != nil {
 				return was, err
 			}
 		}
-		if err = m.proc.Send(order{Do: what}); err == nil {
+		if err = p.proc.Send(order{Do: what}); err == nil {
 			return was, nil
 		}
-		m.proc = nil // elle vient de s'arrêter toute seule : en lancer une autre
+		p.proc = nil // elle vient de s'arrêter toute seule : en lancer une autre
 		was = stateClosed
 		if what == "toggle" {
-			m.wish = "open"
+			p.wish = "open"
 		}
 	}
 	return was, err
 }
 
-func (m *Module) startLocked() error {
-	m.turn++
-	turn := m.turn
-	m.state, m.minimized, m.err, m.detail = stateClosed, false, "", ""
-	p, err := m.start(m.s, func(e event) { m.heard(turn, e) }, func() { m.ended(turn) })
+func (m *Module) startLocked(p *pane) error {
+	p.turn++
+	turn := p.turn
+	p.state, p.minimized, p.err, p.detail = stateClosed, false, "", ""
+	proc, err := m.start(p, m.s, func(e event) { m.heard(p, turn, e) }, func() { m.ended(p, turn) })
 	if err != nil {
 		return err
 	}
-	m.proc = p
+	p.proc = proc
 	return nil
 }
 
-func (m *Module) heard(turn int, e event) {
+func (m *Module) heard(p *pane, turn int, e event) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if turn != m.turn {
+	if turn != p.turn {
 		return
 	}
 	if e.State != "" {
-		m.state = e.State
-		if e.State != stateOpen && e.State != stateVoice {
-			m.wish = "" // refermé : c'est ce que la personne voulait
+		p.state = e.State
+		if e.State == stateClosed || e.State == stateKept && p.wish != "keep" {
+			p.wish = "" // refermé : c'est ce que la personne voulait
+		}
+		if p == &m.pane {
+			m.followLocked()
 		}
 	}
 	if e.Note != "" {
 		m.logLocked(e.Note)
 	}
 	if e.Minimized != nil {
-		m.minimized = *e.Minimized
+		p.minimized = *e.Minimized
 	}
 	if e.Error != "" {
-		m.err, m.detail = e.Error, e.Note
+		p.err, p.detail = e.Error, e.Note
 	}
-	if e.X != nil && e.Y != nil {
-		m.s.X, m.s.Y = fraction(*e.X), fraction(*e.Y)
+	if e.Place != nil {
+		m.s.put(p == &m.side, *e.Place)
+		m.s = m.s.clean()
 		if err := m.saveLocked(); err != nil {
 			log.Printf("panel.json : %v", err)
 		}
 	}
 }
 
-func (m *Module) ended(turn int) {
+// followLocked : la fenêtre du chat suit le panneau. Elle se range et s'agrandit en même temps que
+// lui, et disparaît avec lui.
+func (m *Module) followLocked() {
+	want := "close"
+	if m.s.split() {
+		switch m.state {
+		case stateOpen, stateKept:
+			want = "keep"
+		case stateArrange:
+			want = "arrange"
+		}
+	}
+	if want == "close" && m.side.state == stateClosed && m.side.wish == "" ||
+		want == "keep" && m.side.state == stateKept || want == "arrange" && m.side.state == stateArrange {
+		return
+	}
+	if _, err := m.sendLocked(&m.side, want); err != nil {
+		log.Printf("chat séparé : %v", err)
+	}
+}
+
+func (m *Module) ended(p *pane, turn int) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if turn != m.turn {
+	if turn != p.turn {
 		return
 	}
-	m.proc, m.state = nil, stateClosed
-	if m.wish == "" || m.tried || m.stopped || time.Since(m.asked) > 30*time.Second {
+	p.proc, p.state = nil, stateClosed
+	if p.wish == "" || p.tried || m.stopped || time.Since(p.asked) > 30*time.Second {
+		if p == &m.pane {
+			m.followLocked()
+		}
 		return
 	}
-	m.tried, m.spare = true, true
+	p.tried, p.spare = true, true
 	m.logLocked("window stopped, starting a new one")
-	why, detail := m.err, m.detail
-	if err := m.startLocked(); err != nil {
-		m.err, m.detail = why, detail
+	why, detail := p.err, p.detail
+	if err := m.startLocked(p); err != nil {
+		p.err, p.detail = why, detail
 		return
 	}
-	_ = m.proc.Send(order{Do: m.wish})
+	_ = p.proc.Send(order{Do: p.wish})
 }
 
 // logLocked écrit dans panel.log, à côté des réglages : de quoi comprendre une panne sur un PC
@@ -316,37 +352,45 @@ func (m *Module) logLocked(line string) {
 func (m *Module) Overview() Overview {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return Overview{Available: Supported, State: m.state, Minimized: m.minimized, Error: m.err, Detail: m.detail, Settings: m.s}
+	ov := Overview{Available: Supported, State: m.state, Minimized: m.minimized, Error: m.err, Detail: m.detail, Settings: m.s}
+	if ov.Error == "" {
+		ov.Error, ov.Detail = m.side.err, m.side.detail
+	}
+	return ov
 }
 
-// Change : un champ nil reste comme il est.
-type Change struct {
-	Keep     *bool `json:"keep"`
-	KeepChat *bool `json:"keepChat"`
-	Hidden   *bool `json:"hidden"`
-}
-
+// Update applique un changement, l'enregistre et le montre tout de suite.
 func (m *Module) Update(c Change) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	old := m.s
-	for _, f := range []struct {
-		to   *bool
-		from *bool
-	}{{&m.s.Keep, c.Keep}, {&m.s.KeepChat, c.KeepChat}, {&m.s.Hidden, c.Hidden}} {
-		if f.from != nil {
-			*f.to = *f.from
-		}
+	boxes := m.s.apply(c)
+	if reflect.DeepEqual(old, m.s) {
+		return nil
 	}
 	if err := m.saveLocked(); err != nil {
 		m.s = old
 		return errors.New("impossible d’enregistrer")
 	}
-	if m.proc != nil {
-		s := m.s
-		return m.proc.Send(order{Settings: &s})
+	s := m.s
+	var err error
+	for _, p := range []*pane{&m.pane, &m.side} {
+		if p.proc != nil {
+			err = errors.Join(err, p.proc.Send(order{Settings: &s, Boxes: boxes}))
+		}
 	}
-	return nil
+	m.followLocked()
+	return err
+}
+
+// Arrange montre la version discrète telle qu'en jeu, à déplacer et à agrandir à la souris.
+func (m *Module) Arrange() error {
+	yes := true
+	if err := m.Update(Change{Keep: &yes}); err != nil {
+		return err
+	}
+	_, err := m.do("arrange")
+	return err
 }
 
 func (m *Module) saveLocked() error {
@@ -364,7 +408,7 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 	add("GET /api/panel", func(w http.ResponseWriter, _ *http.Request) { httpx.JSON(w, m.Overview()) })
 	add("PUT /api/panel", func(w http.ResponseWriter, r *http.Request) {
 		var c Change
-		if !httpx.Decode(w, r, 1024, &c) {
+		if !httpx.Decode(w, r, 4096, &c) {
 			return
 		}
 		if err := m.Update(c); err != nil {
@@ -374,6 +418,14 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		httpx.JSON(w, m.Overview())
 	})
 	add("POST /api/panel/open", func(w http.ResponseWriter, _ *http.Request) { m.reply(w, "open") })
+	add("POST /api/panel/keep", func(w http.ResponseWriter, _ *http.Request) { m.reply(w, "keep") })
+	add("POST /api/panel/arrange", func(w http.ResponseWriter, _ *http.Request) {
+		if err := m.Arrange(); err != nil {
+			httpx.Error(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	add("POST /api/panel/close", func(w http.ResponseWriter, _ *http.Request) { m.reply(w, "close") })
 	add("GET /api/panel/now", func(w http.ResponseWriter, r *http.Request) {
 		now := Now{Stats: m.stats(r.Context())}

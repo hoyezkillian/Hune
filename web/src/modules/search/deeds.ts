@@ -8,7 +8,7 @@
 //  - ce qui supprime, bloque ou envoie quelque chose ailleurs porte un `confirm` ;
 //  - ce qui affaiblirait la protection du PC (couper le pare-feu) n'est jamais proposé.
 import type { Route } from '../../App'
-import type { BackupInput, ModeId, ModeItem, ModeProgram, ObsKind, PanelSettings, Reminder, ShortcutAction } from '../../core/types'
+import type { BackupInput, ModeId, ModeItem, ModeProgram, ObsKind, PanelChange, Reminder, ShortcutAction } from '../../core/types'
 import { isIp } from '../actions/actions'
 import { modeInfo } from '../modes/modes'
 import { siteAddress, siteName } from '../overview/siteLinks'
@@ -45,7 +45,7 @@ export type Deed =
   | { do: 'autostart'; on: boolean } | { do: 'server'; on: boolean } | { do: 'update' } | { do: 'elevate' }
   | { do: 'phone-test' } | { do: 'phone-off' } | { do: 'phone-kind'; kind: PhoneKind; on: boolean }
   | { do: 'discord-test' } | { do: 'severity'; critical: boolean }
-  | { do: 'panel-set'; patch: Partial<PanelSettings> }
+  | { do: 'panel-set'; patch: PanelChange }
   | { do: 'key'; what: string; keys: string }
   | { do: 'mode-edit'; mode: ModeId; open: { add: ModeItem[]; remove: ModeItem[] }; close: { add: ModeProgram[]; remove: ModeProgram[] } }
   | { do: 'tour'; assistant?: boolean } | { do: 'news' } | { do: 'edit-menu' }
@@ -588,7 +588,31 @@ const settingsAsks: Reader = (raw, ctx) => {
     if (s.only() && /seulement|only|\bque\b|toutes|all/i.test(raw)) return gear('severity', all ? 'Recevoir toutes les alertes' : 'Recevoir seulement les alertes graves', 'Sur ton téléphone et sur Discord', { do: 'severity', critical: !all }, { replaces: ['phone-alerts'] })
   }
 
-  // Panneau par-dessus le jeu
+  // Panneau par-dessus le jeu : son allure (« panneau blanc », « panneau à 60 % », « caméra dans le panneau »)
+  s = said(raw)
+  if (ctx.panel && !/(?<!\p{L})(?:est|is)(?!\p{L})/iu.test(raw) && s.eat(words('panneau overlay panel vignette'))) {
+    const set = (title: string, patch: PanelChange) => gear('panel-look', title, NOW, { do: 'panel-set', patch }, { replaces: ['panel', 'panel-look'] })
+    const percent = s.take(/\b(\d{1,3})\s*(?:%|pour ?cents?|percent)?/)
+    const about = !!s.eat(words('opacite opacity transparence transparency'))
+    const look = s.eat(words('noir noire sombre black dark')) ? 'dark' : s.eat(words('blanc blanche clair claire white light')) ? 'light' : s.eat(words('theme couleur couleurs colors colours colour color')) ? 'hune' : null
+    const cam = !!s.eat(words('camera cam webcam facecam'))
+    const split = !!s.eat(words('separe separer separes part split separate'))
+    const chat = !!s.eat(words('chat tchat'))
+    const reset = !!s.eat(words('origine original reset'))
+    const off = !!s.eat(HIDE) || !!s.eat(OFF)
+    s.eat(SHOW); s.eat(ON); s.eat(words('fond background taille size ma mon mes my hune ajoute ajouter add retour garde avec with en in passe remets'))
+    if (s.only()) {
+      const only = [!!percent, !!look, cam && !split, split, reset].filter(Boolean).length === 1
+      const v = percent ? Number(percent[1]) : 0
+      if (only && percent && !chat && !off && v >= 30 && v <= 100) return set(`Opacité du panneau : ${v} %`, { opacity: v })
+      if (only && look && !chat && !off && !about) return set(look === 'dark' ? 'Panneau sur fond noir' : look === 'light' ? 'Panneau sur fond blanc' : 'Panneau aux couleurs de Hune', { look })
+      if (only && split && chat && !off) return set('Séparer le chat et la caméra', { cam: true, keepChat: true, layout: 'split' })
+      if (only && cam && !chat && !about) return set(off ? 'Enlever ta caméra du panneau' : 'Montrer ta caméra dans le panneau', { cam: !off })
+      if (only && reset && !off && !chat) return set('Remettre la taille d’origine du panneau', { reset: true })
+    }
+  }
+
+  // Panneau par-dessus le jeu : ce qui reste à l'écran
   s = said(raw)
   if (ctx.panel && s.eat(words('panneau overlay panel'))) {
     const chat = !!s.eat(words('chat tchat')), stream = !!s.eat(words('live stream captures capture spectateurs viewers'))

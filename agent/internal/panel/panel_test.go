@@ -50,7 +50,7 @@ func TestModule(t *testing.T) {
 	var windows []*fakeWindow
 	var say func(event)
 	var end func()
-	m.start = func(_ Settings, events func(event), done func()) (process, error) {
+	m.start = func(_ *pane, _ Settings, events func(event), done func()) (process, error) {
 		w := &fakeWindow{}
 		windows = append(windows, w)
 		say, end = events, done
@@ -79,13 +79,12 @@ func TestModule(t *testing.T) {
 		t.Fatalf("%+v", windows)
 	}
 
-	x, y := 0.25, 7.0
-	say(event{X: &x, Y: &y})
+	say(event{Place: &spot{Open: true, Box: Box{X: 0.25, Y: 7, W: 500, H: 700}}})
 	no := false
 	if err := m.Update(Change{Hidden: &no}); err != nil {
 		t.Fatal(err)
 	}
-	if s := New(path, "", "", nil).s; s.X != 0.25 || s.Y != 1 || s.Hidden || !s.Keep {
+	if s := New(path, "", "", nil).s; s.X != 0.25 || s.Y != 1 || s.OpenW != 500 || s.OpenH != 700 || s.KeptW != width || s.KeptH != 0 || s.Hidden || !s.Keep {
 		t.Fatalf("%+v", s)
 	}
 
@@ -135,6 +134,78 @@ func TestModule(t *testing.T) {
 	}
 	if w := windows[4]; w.got[len(w.got)-1].Do != "close" || m.wish != "" {
 		t.Fatalf("%+v", w)
+	}
+}
+
+// Le chat séparé suit le panneau, dans sa propre fenêtre.
+func TestSplitChat(t *testing.T) {
+	m := New(filepath.Join(t.TempDir(), "panel.json"), "", "", nil)
+	type pair struct {
+		w   *fakeWindow
+		say func(event)
+	}
+	got := map[bool]*pair{}
+	m.start = func(p *pane, _ Settings, events func(event), _ func()) (process, error) {
+		w := &fakeWindow{}
+		got[p == &m.side] = &pair{w, events}
+		return w, nil
+	}
+	last := func(side bool) string {
+		for i := len(got[side].w.got) - 1; i >= 0; i-- {
+			if o := got[side].w.got[i]; o.Do != "" {
+				return o.Do
+			}
+		}
+		return ""
+	}
+	if _, err := m.send("open"); err != nil {
+		t.Fatal(err)
+	}
+	got[false].say(event{State: stateOpen})
+	if got[true] != nil {
+		t.Fatal("une seule fenêtre tant qu’on ne sépare pas")
+	}
+	yes, split := true, "split"
+	if err := m.Update(Change{Cam: &yes, Layout: &split}); err != nil || last(true) != "keep" {
+		t.Fatal(err, got)
+	}
+	got[true].say(event{State: stateKept})
+	if _, err := m.send("arrange"); err != nil {
+		t.Fatal(err)
+	}
+	got[false].say(event{State: stateArrange})
+	if last(true) != "arrange" {
+		t.Fatalf("%+v", got[true].w.got)
+	}
+	got[true].say(event{State: stateArrange})
+	got[true].say(event{Place: &spot{Box: Box{X: 0, Y: 1, W: 300, H: 500}}})
+	if m.s.Chat != (Box{X: 0, Y: 1, W: 300, H: 500}) || m.s.X != 1 {
+		t.Fatalf("%+v", m.s)
+	}
+	got[false].say(event{State: stateKept})
+	got[true].say(event{State: stateKept})
+	no := false
+	if err := m.Update(Change{Cam: &no}); err != nil || last(true) != "close" {
+		t.Fatal(err, got[true].w.got)
+	}
+}
+
+func TestSettings(t *testing.T) {
+	s := defaults()
+	yes, side, low := true, "right", 5
+	if boxes := s.apply(Change{Cam: &yes, Layout: &side}); !boxes || s.OpenW != sideWidth || s.KeptW != sideWidth {
+		t.Fatalf("côte à côte : %+v", s)
+	}
+	if boxes := s.apply(Change{Opacity: &low, Stats: &[]string{"ram", "x", "fps", "fps"}}); boxes || s.Opacity != minOpacity || len(s.Stats) != 2 || s.Stats[0] != "fps" {
+		t.Fatalf("%+v", s)
+	}
+	s.X, s.KeptW, s.KeptH = 0.5, 900, 300
+	if boxes := s.apply(Change{Reset: true}); !boxes || s.X != 1 || s.KeptW != sideWidth || s.KeptH != 0 || !s.Cam {
+		t.Fatalf("remise à zéro : %+v", s)
+	}
+	bad := Settings{Look: "x", Opacity: 0, Layout: "x", Share: 9, OpenW: -4, KeptH: 3, Theme: Theme{Palette: "a;b", Tint: [2]string{"url(x)", ""}}}.clean()
+	if bad.Look != "dark" || bad.Layout != "below" || bad.Share != 0.8 || bad.OpenW != minOpenW || bad.KeptH != minH || bad.Theme.Palette != "hune" || bad.Theme.Tint[0] != "#4da3ff" {
+		t.Fatalf("%+v", bad)
 	}
 }
 

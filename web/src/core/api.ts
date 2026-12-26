@@ -21,7 +21,7 @@ import type { ObsSource, ObsState } from './types'
 import { demoShortcuts } from './mockShortcuts'
 import type { ShortcutsOverview } from './types'
 import { demoPanel } from './mockPanel'
-import type { PanelNow, PanelOverview, PanelSettings, VoiceOverview, VoiceSettings, VoiceState } from './types'
+import type { PanelChange, PanelNow, PanelOverview, VoiceOverview, VoiceSettings, VoiceState } from './types'
 import { demoVoice } from './mockVoice'
 import { modeChoices, modesOverview } from './mockModes'
 import { demoReminders } from './mockReminders'
@@ -546,8 +546,8 @@ export const deleteStreamIdea = (id: string) => send('DELETE', `/api/twitch/idea
 export const useLive = () => usePolled<LiveOverview>('/api/live', liveOverview, 5_000)
 
 /** Scènes OBS. En démo, les boutons agissent sur de fausses scènes (demoObs). */
-export function useObs() {
-  const live = usePolled<ObsState>('/api/live/obs', demoObs.state, 2_000)
+export function useObs(every = 2_000) {
+  const live = usePolled<ObsState>('/api/live/obs', demoObs.state, every)
   const demo = useSyncExternalStore(demoObs.subscribe, () => demoObs.state)
   return isLive ? live : { ...live, data: demo }
 }
@@ -650,13 +650,16 @@ export function useSoundWhen(on: boolean): PanelNow | null {
   }, [on])
   return isLive ? live : demo
 }
-export const savePanel = async (s: Partial<PanelSettings>) => { if (isLive) await send('PUT', '/api/panel', s); else demoPanel.save(s) }
+export const savePanel = async (s: PanelChange) => { if (isLive) await send('PUT', '/api/panel', s); else demoPanel.save(s) }
 export const openPanel = () => send('POST', '/api/panel/open')
+/** Montre la version discrète telle qu'en jeu, à déplacer et à agrandir à la souris ; keepPanel : c'est fini */
+export const arrangePanel = () => send('POST', '/api/panel/arrange')
+export const keepPanel = () => send('POST', '/api/panel/keep')
 export const closePanel = () => send('POST', '/api/panel/close')
 /** id : '' pour tout le PC */
 export const setSound = async (c: { id: string; volume?: number; muted?: boolean }) => { if (isLive) await send('PUT', '/api/panel/sound', c); else demoPanel.sound(c) }
-/** Ouvre Hune en grand sur ce PC */
-export const openHune = () => send('POST', '/api/launch?mode=app')
+/** Montre Hune en grand sur ce PC : sa fenêtre déjà ouverte, sinon une nouvelle */
+export const openHune = () => send('POST', '/api/launch?mode=show')
 
 export const searchCategories = (q: string) =>
   isLive ? fetchJSON<TwitchCategory[]>(`/api/twitch/categories?q=${encodeURIComponent(q)}`) : Promise.resolve(demoCategories.filter((c) => c.name.toLowerCase().includes(q.toLowerCase())))

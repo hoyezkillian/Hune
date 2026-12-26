@@ -906,5 +906,15 @@
   "nouveaute nouveau quoi de neuf nouvelle version maj mise a jour changement changements notes numero historique ajoute": "news new whats changed changes changelog release notes version update updates number history added",
   "Me prévenir à chaque étape": "Remind me at each step",
   "Je te préviens à chaque étape.": "I’ll remind you at each step.",
-  "Je n’ai pas pu créer tous les rappels. {0}": "I couldn’t create all the reminders. {0}"
+  "Je n’ai pas pu créer tous les rappels. {0}": "I couldn’t create all the reminders. {0}",
+  "Personnaliser la vignette par-dessus mon jeu": "Customize the overlay on top of my game",
+  "overlay panneau fond noir blanc theme couleur opacite transparent transparence taille agrandir camera webcam retour chat stats processeur memoire masquer": "overlay panel background black white theme color opacity transparent transparency size resize camera webcam preview chat stats processor memory hide",
+  "Opacité du panneau : {0} %": "Panel opacity: {0}%",
+  "Panneau sur fond noir": "Panel with a black background",
+  "Panneau sur fond blanc": "Panel with a white background",
+  "Panneau aux couleurs de Hune": "Panel in Hune’s colors",
+  "Séparer le chat et la caméra": "Separate the chat and the camera",
+  "Enlever ta caméra du panneau": "Remove your camera from the panel",
+  "Montrer ta caméra dans le panneau": "Show your camera in the panel",
+  "Remettre la taille d’origine du panneau": "Set the panel back to its original size"
 }

@@ -1,8 +1,11 @@
 // Panneau de la démo : les curseurs et les scènes bougent, mais ne règlent rien.
-import type { PanelNow, PanelOverview, PanelSettings } from './types'
+import type { PanelChange, PanelNow, PanelOverview } from './types'
 import { demoShortcuts } from './mockShortcuts'
 
-let overview: PanelOverview = { available: true, state: 'closed', minimized: false, error: '', detail: '', settings: { keep: true, keepChat: true, hidden: true } }
+let overview: PanelOverview = { available: true, state: 'closed', minimized: false, error: '', detail: '', settings: {
+  keep: true, keepChat: true, hidden: true, look: 'dark', theme: { mode: 'dark', palette: 'hune', glow: 'normal', tint: ['#4da3ff', '#a970ff'] }, opacity: 90,
+  stats: ['fps', 'cpu', 'gpu', 'ram'], cam: false, camName: '', layout: 'below', share: 0.5,
+} }
 let now: PanelNow = {
   stats: { cpu: 41, cpuTemp: 62, ram: 58, gpu: 87, gpuTemp: 68, fps: 118, game: 'ELDEN RING', needsAdmin: false },
   sound: {
@@ -23,7 +26,8 @@ export const demoPanel = {
   get overview() { return overview },
   get now() { return now },
   subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } },
-  save(settings: Partial<PanelSettings>) {
+  save({ reset, ...settings }: PanelChange) {
+    if (reset) return // dans la démo, la vignette a déjà sa taille d'origine
     overview = { ...overview, settings: { ...overview.settings, ...settings } }
     changed()
   },

@@ -4,17 +4,18 @@ import { Fold, HowTo } from '../../components/Help'
 import { Card } from '../../components/ui'
 import { useAction } from '../../components/useAction'
 import { isLive, openPanel, savePanel, saveShortcuts, usePanel, useShortcuts } from '../../core/api'
-import type { PanelSettings } from '../../core/types'
+import { Choice } from '../settings/fields'
 import { showKeys } from '../stream/keys'
 import { ActionRow } from '../stream/ShortcutsPanel'
-import { Panel } from './Panel'
+import { LookForm } from './LookForm'
+import { ChatPanel, Panel } from './Panel'
+import { useHuneTheme } from './useHuneTheme'
 
 const TOGGLE = 'panel:toggle'
 const DEFAULT_KEYS = 'Ctrl+Shift+H'
 
-const options: { id: keyof PanelSettings; label: string; hint: string; needs?: keyof PanelSettings }[] = [
-  { id: 'keep', label: 'Garder les performances à l’écran en jouant', hint: 'En refermant le panneau, une version discrète reste affichée. Tes clics passent au travers.' },
-  { id: 'keepChat', label: 'Garder aussi le chat Twitch', hint: 'Sous les performances, si ta chaîne est branchée.', needs: 'keep' },
+const options: { id: 'keep' | 'hidden'; label: string; hint: string }[] = [
+  { id: 'keep', label: 'Garder une vignette à l’écran en jouant', hint: 'En refermant le panneau, une version discrète reste affichée. Tes clics passent au travers.' },
   { id: 'hidden', label: 'Invisible pour tes spectateurs', hint: 'OBS et les captures d’écran ne montrent pas le panneau.' },
 ]
 
@@ -22,8 +23,11 @@ export function PanelCard() {
   const { data: panel, reload } = usePanel()
   const { data: keys, reload: reloadKeys } = useShortcuts()
   const [choosing, setChoosing] = useState(false)
+  const [view, setView] = useState<'open' | 'kept'>('open') // démo
   const save = useAction(() => { reload(); reloadKeys() })
+  const theme = useHuneTheme()
   if (!panel) return null
+  const settings = { ...panel.settings, theme }
   const toggle = keys?.actions.find((a) => a.id === TOGGLE)
   const setKeys = (k: string) => save.run(() => saveShortcuts({ [TOGGLE]: k }))
 
@@ -55,17 +59,22 @@ export function PanelCard() {
           <div className="panel-options">
             {options.map((o) => (
               <label key={o.id} className="check">
-                <input type="checkbox" checked={panel.settings[o.id]} disabled={save.busy || (o.needs && !panel.settings[o.needs])} onChange={() => save.run(() => savePanel({ [o.id]: !panel.settings[o.id] }))} />
+                <input type="checkbox" checked={panel.settings[o.id]} disabled={save.busy} onChange={() => save.run(() => savePanel({ [o.id]: !panel.settings[o.id] }))} />
                 <span><b>{o.label}</b><span className="muted small">{o.hint}</span></span>
               </label>
             ))}
           </div>
+          <Fold id="panel-look" title="Personnaliser la vignette" hint="Le fond, l’opacité, ta caméra, le chat et leur place"><LookForm settings={settings} onSettings={reload} /></Fold>
         </>
       )}
 
       {!isLive && (
         <figure className="panel-demo">
-          <Panel state="open" minimized={false} settings={panel.settings} onSettings={reload} tell={() => {}} />
+          <Choice label="Ce que tu vois" value={view} options={[{ value: 'open', text: 'Panneau ouvert' }, { value: 'kept', text: 'Pendant le jeu' }]} onChange={setView} />
+          <div style={{ opacity: settings.opacity / 100 }}>
+            <Panel state={view} minimized={false} settings={settings} onSettings={reload} tell={() => {}} />
+            {settings.layout === 'split' && settings.cam && settings.keepChat && <ChatPanel state="kept" minimized={false} settings={settings} onSettings={reload} tell={() => {}} />}
+          </div>
           <figcaption className="muted small">Essaie-le : ici, les données sont fausses et rien ne bouge sur ton PC.</figcaption>
         </figure>
       )}

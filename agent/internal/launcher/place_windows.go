@@ -24,15 +24,21 @@ var (
 	procMonitorFromWindow   = user32.NewProc("MonitorFromWindow")
 	procGetMonitorInfo      = user32.NewProc("GetMonitorInfoW")
 	procSystemParametersInf = user32.NewProc("SystemParametersInfoW")
+	procIsIconic            = user32.NewProc("IsIconic")
+	procSetForeground       = user32.NewProc("SetForegroundWindow")
+	procSendInput           = user32.NewProc("SendInput")
 	procSetThreadDpiContext = user32.NewProc("SetThreadDpiAwarenessContext")
 
 	enumCallback = windows.NewCallback(enumWindow) // créé une seule fois (nombre de callbacks limité)
 	enumResult   map[uintptr]bool                  // rempli par enumWindow, protégé par enumLock
+	enumBest     int                               // pareil : la fenêtre à remettre devant (showRank)
+	enumShow     uintptr
 	enumLock     = make(chan struct{}, 1)
 )
 
 const (
 	swMaximize              = 3
+	swRestore               = 9
 	swpNoSize               = 0x0001
 	swpNoZOrder             = 0x0004
 	swpNoActivate           = 0x0010
@@ -60,8 +66,12 @@ func enumWindow(hwnd uintptr, _ uintptr) uintptr {
 	}
 	var title [256]uint16
 	procGetWindowText.Call(hwnd, uintptr(unsafe.Pointer(&title[0])), uintptr(len(title)))
-	if isHuneWindow(windows.UTF16ToString(class[:]), windows.UTF16ToString(title[:])) {
+	c, name := windows.UTF16ToString(class[:]), windows.UTF16ToString(title[:])
+	if isHuneWindow(c, name) {
 		enumResult[hwnd] = true
+	}
+	if rank := showRank(c, name); rank > enumBest { // de la plus haute à la plus basse : la première gagne
+		enumBest, enumShow = rank, hwnd
 	}
 	return 1 // continuer l'énumération
 }
@@ -73,6 +83,30 @@ func huneWindows() map[uintptr]bool {
 	enumResult = map[uintptr]bool{}
 	_ = windows.EnumWindows(enumCallback, nil)
 	return enumResult
+}
+
+// ShowOpen remet devant la fenêtre où Hune est déjà ouvert. false : il n'y en a pas.
+func ShowOpen() bool {
+	enumLock <- struct{}{}
+	enumResult, enumBest, enumShow = map[uintptr]bool{}, 0, 0
+	_ = windows.EnumWindows(enumCallback, nil)
+	h := enumShow
+	<-enumLock
+	if h == 0 {
+		return false
+	}
+	if min, _, _ := procIsIconic.Call(h); min != 0 {
+		procShowWindow.Call(h, swRestore)
+	}
+	procSetForeground.Call(h)
+	if windows.GetForegroundWindow() != windows.HWND(h) {
+		// Windows ne laisse passer devant que le programme qui vient de recevoir une touche ou un
+		// clic. Un mouvement de souris vide, envoyé par nous, suffit pour l'être.
+		var input [40]byte
+		procSendInput.Call(1, uintptr(unsafe.Pointer(&input[0])), unsafe.Sizeof(input))
+		procSetForeground.Call(h)
+	}
+	return true
 }
 
 // arrange attend (15 s au plus) qu'une nouvelle fenêtre Hune apparaisse, puis la place.

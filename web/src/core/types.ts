@@ -847,17 +847,37 @@ export interface ObsItemChange { visible?: boolean; rect?: ObsRect; move?: 1 | -
 
 // ── Panneau par-dessus le jeu (agent/internal/panel et mixer) ──
 
+export type PanelLook = 'dark' | 'light' | 'hune'
+export type PanelStat = 'fps' | 'cpu' | 'gpu' | 'ram'
+/** Place du chat autour de la caméra ; split : chacun sa fenêtre */
+export type PanelLayout = 'below' | 'above' | 'right' | 'left' | 'split'
+/** Couleurs de Hune, données au panneau : il a son propre navigateur, qui ne voit pas hune-prefs */
+export interface PanelTheme { mode: 'dark' | 'light'; palette: string; glow: string; tint: [string, string] }
+
 export interface PanelSettings {
   /** Une version discrète reste affichée quand on referme le panneau */
   keep: boolean
   keepChat: boolean
   /** Absent des captures d'écran, donc du live */
   hidden: boolean
+  look: PanelLook
+  theme: PanelTheme
+  /** En %, pour toute la fenêtre */
+  opacity: number
+  stats: PanelStat[]
+  /** Montrer la caméra d'OBS ; camName : '' la première, LIVE_SCENE ce que voient les spectateurs */
+  cam: boolean
+  camName: string
+  layout: PanelLayout
+  /** Part du chat à côté de la caméra, de 0,2 à 0,8 */
+  share: number
 }
+/** Ce qu'on envoie pour changer un réglage ; reset : places et tailles d'origine */
+export type PanelChange = Partial<PanelSettings> & { reset?: boolean }
 
 export interface PanelOverview {
   available: boolean
-  state: 'open' | 'kept' | 'closed'
+  state: 'open' | 'kept' | 'arrange' | 'voice' | 'closed'
   /** Le jeu s'est réduit en ouvrant le panneau (plein écran exclusif) */
   minimized: boolean
   error: string

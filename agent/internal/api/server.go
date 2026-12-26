@@ -63,7 +63,8 @@ type Config struct {
 	UI             http.Handler   // interface embarquée, servie sur "/" (optionnel)
 	Launcher       http.Handler   // fenêtre de choix, servie sur "/launcher" (optionnel)
 	Security       SecuritySource // module HUNE Security (optionnel)
-	// Launch ouvre le dashboard en mode "app" ou "web" (optionnel, appelé par la fenêtre de choix)
+	// Launch ouvre le dashboard en mode "app" ou "web" (optionnel, appelé par la fenêtre de choix),
+	// ou "show" : la fenêtre déjà ouverte s'il y en a une
 	Launch func(mode string) error
 	// OpenURL ouvre un lien externe dans le navigateur par défaut du PC (POST /api/open).
 	// Optionnel : absent en mode mot de passe, où la page peut être sur un autre appareil.
@@ -267,8 +268,8 @@ func NewHandler(src Source, cfg Config) http.Handler {
 	if cfg.Launch != nil {
 		mux.Handle("POST /api/launch", guard(func(w http.ResponseWriter, r *http.Request) {
 			mode := r.URL.Query().Get("mode")
-			if mode != "app" && mode != "web" {
-				http.Error(w, `{"error":"mode must be app or web"}`, http.StatusBadRequest)
+			if mode != "app" && mode != "web" && mode != "show" {
+				http.Error(w, `{"error":"mode must be app, web or show"}`, http.StatusBadRequest)
 				return
 			}
 			if err := cfg.Launch(mode); err != nil {

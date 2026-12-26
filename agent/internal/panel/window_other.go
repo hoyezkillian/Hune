@@ -6,7 +6,7 @@ import "errors"
 
 const Supported = false
 
-func spawn(string, string, Settings, func(event), func()) (process, error) {
+func spawn(setup, func(event), func()) (process, error) {
 	return nil, errors.New("le panneau s’affiche sur un PC Windows")
 }
 

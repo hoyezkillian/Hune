@@ -36,17 +36,10 @@ type window struct {
 	mu  sync.Mutex
 }
 
-// setup : ce que la fenêtre lit en premier sur son entrée.
-type setup struct {
-	URL      string   `json:"url"`
-	DataDir  string   `json:"dataDir"`
-	Settings Settings `json:"settings"`
-}
-
 // windowArgs : comment ce programme lance sa copie. Les tests le remplacent.
 var windowArgs = []string{"-panel"}
 
-func spawn(url, dataDir string, s Settings, events func(event), done func()) (process, error) {
+func spawn(cfg setup, events func(event), done func()) (process, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return nil, err
@@ -73,7 +66,7 @@ func spawn(url, dataDir string, s Settings, events func(event), done func()) (pr
 		}
 		done()
 	}()
-	return w, w.write(setup{URL: url, DataDir: dataDir, Settings: s})
+	return w, w.write(cfg)
 }
 
 func (w *window) Send(o order) error {
