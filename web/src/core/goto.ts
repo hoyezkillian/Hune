@@ -12,7 +12,8 @@ const STEP_MS = 60
 const MAX_MS = 6000 // l'agent peut mettre un moment à répondre
 let timer: ReturnType<typeof setTimeout> | undefined
 
-const find = (attr: string, id: string) => document.querySelector<HTMLElement>(`#contenu [data-${attr}="${id}"]`)
+// `~=` : un bouton peut faire apparaître plusieurs endroits (data-opens="phone alerts", menu des Réglages).
+const find = (attr: string, id: string) => document.querySelector<HTMLElement>(`#contenu [data-${attr}~="${id}"]`)
 
 function show(el: HTMLElement, press?: string) {
   // Carte dans un autre onglet : l'ouvrir, puis attendre que React l'ait affiché.

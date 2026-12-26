@@ -401,6 +401,7 @@ table.compact th, table.compact td { padding: 7px 10px 7px 0; }
 .backup-form label { display: grid; gap: 4px; color: var(--dim); font-size: 13px; }
 .backup-form .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .backup-form button { justify-self: start; }
+.backup-form label.check { display: flex; align-items: center; gap: 8px; }
 select.input { font-family: var(--sans); }
 .pad { margin: 0; padding: 10px var(--card-x) 14px; }
 .pad-x { margin: 0; padding: 4px var(--card-x) 14px; }
@@ -924,7 +925,23 @@ select.input { font-family: var(--sans); }
 .setting:first-child { border-top: 0; padding-top: 4px; }
 .setting > div:first-child { display: grid; gap: 2px; min-width: 0; flex: 1 1 200px; }
 .settings .row-buttons { flex-wrap: wrap; }
-.settings-reset { margin: 16px 0 0; text-align: right; font-size: 13.5px; }
+.settings-reset { margin: 0; text-align: right; font-size: 13.5px; }
+/* Menu des Réglages : les sections à gauche, une seule affichée. La largeur compte, pas l'écran. */
+.settings-page { container: settings / inline-size; }
+.settings-layout { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 28px; align-items: start; }
+.settings-nav { position: sticky; top: calc(16px + var(--bar-page)); display: grid; gap: 4px; }
+.settings-nav button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--dim); font: 500 15px var(--sans); text-align: left; cursor: pointer; }
+.settings-nav button:hover { background: var(--panel-2); color: var(--fg); }
+.settings-nav button[aria-selected="true"] { border-color: var(--rule); background: var(--panel-2); color: var(--fg); font-weight: 600; }
+.settings-nav svg { flex: none; width: 18px; height: 18px; }
+.settings-panel:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.settings-panel > .mt { margin-top: 0; }
+.settings-panel .card-body > :is(.backup-form, .editor-folders) { margin: 0; padding: 0; border: 0; }
+@container settings (max-width: 760px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .settings-nav { position: static; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); }
+  .settings-nav button { border-color: var(--rule); font-size: 14px; }
+}
 
 /* Carte « Mes réglages me suivent » (modules/transfer) */
 .transfer-card { grid-column: 1 / -1; }

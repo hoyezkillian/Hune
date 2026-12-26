@@ -90,7 +90,7 @@ const stops = {
   },
   settings: {
     id: 'settings', route: 'overview', area: '.topbar a[href="#/settings"]', button: '.topbar a[href="#/settings"]',
-    title: 'À toi de jouer !', text: 'Couleurs, menu, téléphone : tout se règle ici. Tu peux aussi y refaire cette visite.',
+    title: 'À toi de jouer !', text: 'Couleurs, menu, téléphone, IA : tout se règle ici. Tu peux aussi y refaire cette visite.',
     say: 'Mets un fond bleu et violet',
   },
 } as const satisfies Record<string, Stop>

@@ -186,7 +186,6 @@
   "Enregistre les dernières secondes dans une vidéo.": "Saves the last few seconds in a video.",
   "Garde les mains sur ton jeu : une touche change de scène ou coupe ton micro. Clique sur « Choisir », puis appuie sur les touches que tu veux.": "Keep your hands on your game: one key switches scenes or mutes your mic. Click “Choose”, then press the keys you want.",
   "Les raccourcis clavier marchent quand Hune est ouvert sur un PC Windows.": "Keyboard shortcuts work when Hune is open on a Windows PC.",
-  "Ouvre OBS et branche-le dans l’onglet « Scènes OBS » : tes scènes et ton micro apparaîtront ici.": "Open OBS and connect it in the “OBS scenes” tab: your scenes and your mic will show up here.",
   "Choisir des touches pour moi": "Choose keys for me",
   "Introuvable : OBS est fermé, ou elle a été supprimée.": "Not found: OBS is closed, or it was deleted.",
   "Changer les touches de {0} : {1}": "Change the keys for {0}: {1}",
@@ -324,5 +323,6 @@
   "Devinée d’après ton titre.": "Guessed from your title.",
   "Devinée d’après ta phrase.": "Guessed from what you said.",
   "Garder {0}": "Keep {0}",
-  "Ne rien changer": "Leave it as is"
+  "Ne rien changer": "Leave it as is",
+  "Ouvre OBS et branche-le dans Studio, onglet « Scènes OBS » : tes scènes et ton micro apparaîtront ici.": "Open OBS and connect it in Studio, “OBS scenes” tab: your scenes and your mic will show up here."
 }

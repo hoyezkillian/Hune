@@ -100,7 +100,7 @@ export function AssistantPage() {
         {!started && <Examples submit={submit} />}
         {settings && (
           <p className="assistant-note">
-            {!settings.aiReady ? <>Je m’occupe de ton PC. Pour discuter de tout, <button type="button" className="linklike" onClick={() => goTo('gaming', ['gaming-setup'])}>branche une IA gratuite</button>.</>
+            {!settings.aiReady ? <>Je m’occupe de ton PC. Pour discuter de tout, <button type="button" className="linklike" onClick={() => goTo('settings', ['ai'])}>branche une IA gratuite</button>.</>
               : to ? <>Ce que je ne sais pas faire seul est demandé à {to}, jamais ce qu’il y a sur ton PC.</>
                 : 'Ce que je ne sais pas faire seul est demandé à l’IA de ton PC. Rien ne part sur Internet.'}
           </p>

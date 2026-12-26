@@ -5,6 +5,7 @@ import { Card, PageHero } from '../../components/ui'
 import { getAlertSettings, isLive, useGaming, useSecurity, useSystem, useTwitch } from '../../core/api'
 import { mark } from '../../core/format'
 import { goTo } from '../../core/goto'
+import { AISettingsCard } from '../gaming/AISettingsCard'
 import { GamingSettingsCard } from '../gaming/GamingSettingsCard'
 import { PhoneCard } from '../phone/PhoneCard'
 import { AlertsCard } from '../security/AlertsCard'
@@ -145,7 +146,7 @@ function StepContent({ step, status, twitch, gaming }: {
         <>
           <Explain>Un message sur ton téléphone si ton PC a un problème : connexion suspecte, disque plein, sauvegarde ratée.</Explain>
           <PhoneCard />
-          <AlertsCard />
+          <AlertsCard discordOnly />
         </>
       )
     case 'twitch':
@@ -161,6 +162,7 @@ function StepContent({ step, status, twitch, gaming }: {
               : <>Steam est introuvable sur ce PC. Tu peux relier ton compte ci-dessous.</>}{' '}
             Le reste est un bonus. L’IA, elle, écrit tes tutos. <Help term="localAi" />
           </Explain>
+          <AISettingsCard s={gaming.data.settings} onSaved={gaming.reload} />
           <GamingSettingsCard s={gaming.data.settings} onSaved={gaming.reload} />
         </>
       )

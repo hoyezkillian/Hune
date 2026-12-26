@@ -19,7 +19,6 @@
 :root:not([data-palette="hune"]) .page-intro { text-shadow: none; }
 
 /* ---------- Carte « Couleurs » des Réglages ---------- */
-.settings > .theme-card { grid-column: 1 / -1; }
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; margin: 4px 0 16px; }
 .theme-tile { display: grid; gap: 8px; padding: 6px 6px 9px; border: 1px solid var(--rule); border-radius: 12px; background: none; color: var(--fg); font: 500 14px var(--sans); text-align: left; cursor: pointer; transition: border-color .15s; }
 .theme-tile:hover { border-color: var(--dim); }
