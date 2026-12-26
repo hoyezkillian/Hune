@@ -13,7 +13,9 @@ import { defaultPrefs } from '../../core/prefs'
 import { asksFact } from '../assistant/facts'
 import { applyProfileLayout, defaultBoard, defaultLayout, STORAGE_KEY } from '../overview/layout'
 import { understand, type AskContext } from '../search/asks'
-import { understandEnglish } from '../search/english'
+import { chain } from '../search/chain'
+import { toFrench, understandEnglish } from '../search/english'
+import { assistantSteps } from './assistantTour'
 import { placeBubble, visible } from './place'
 import { hiddenFor, layoutFor, profileOf, profileIds, profiles, savedProfile, saveProfile } from './profiles'
 import { scenes } from './scenes'
@@ -85,12 +87,17 @@ describe('visite guidée', () => {
     }
   })
 
+  it('montre à l’Assistant une demande par étape, sans dépasser 9 étapes', () => {
+    expect(assistantSteps.length).toBeLessThanOrEqual(9)
+    for (const s of assistantSteps) expect(Boolean(s.say) !== Boolean(s.says), s.id).toBe(true)
+  })
+
   it('ne souffle à la personne que des phrases que l’Assistant comprend, dans les deux langues', () => {
     const en: Record<string, string> = Object.assign({}, ...Object.values(import.meta.glob('../../i18n/en/*.json', { import: 'default', eager: true })))
-    for (const say of new Set(profileIds.flatMap((p) => stepsFor(p).flatMap((s) => s.say ?? [])))) {
-      expect(understand(say, context).asks.length === 1 || asksFact(say, 'fr'), say).toBe(true)
+    for (const say of new Set([...profileIds.flatMap((p) => stepsFor(p)), ...assistantSteps].flatMap((s) => [...(s.say ? [s.say] : []), ...(s.says ?? [])]))) {
+      expect(chain(say, context, understand).asks.length === 1 || asksFact(say, 'fr'), say).toBe(true)
       expect(en[say], say).toBeTruthy()
-      expect(understandEnglish(en[say], context).asks.length === 1 || asksFact(en[say], 'en'), en[say]).toBe(true)
+      expect(chain(en[say], context, understandEnglish, toFrench).asks.length === 1 || asksFact(en[say], 'en'), en[say]).toBe(true)
     }
   })
 

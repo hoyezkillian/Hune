@@ -8,11 +8,13 @@ import { goTo } from '../../core/goto'
 import { recipient } from '../gaming/aiPrivacy'
 import { AskConfirm } from '../search/AskPanel'
 import { fromPicks, icons, useAbilities, useCommandActions, type Entry } from '../search/useAbilities'
+import { showGuide } from '../setup/guide'
 import { setVideoLink } from '../tools/link'
 import './assistant.css'
 import { cancel, consent, consult, follow, draft as keepDraft, isBusy, perform, propose, say, startOver, tell, useConversation, type Item } from './conversation'
 import { Lookout, type Mood } from './Lookout'
 import { Reader } from './Reader'
+import { onTry } from './try'
 
 const examples = ['Prépare mon live avec mes scènes favorites', 'Il me reste combien de place ?', 'Mets un fond bleu et violet', 'Range tout', 'Mon PC va bien ?', 'C’est quoi, les FPS ?']
 
@@ -59,6 +61,12 @@ export function AssistantPage() {
     el.style.height = `${el.scrollHeight}px`
   }, [draft])
 
+  // Une phrase à relire avant de l'envoyer (visite de l'Assistant)
+  useEffect(() => onTry((phrase) => {
+    setDraft(phrase)
+    field.current?.focus({ preventScroll: true })
+  }), [])
+
   function submit(text = draft) {
     if (busy || !text.trim()) return
     tell(text)
@@ -98,6 +106,7 @@ export function AssistantPage() {
           <button type="button" className="assistant-send" aria-label="Envoyer" title="Envoyer" disabled={busy || !draft.trim()} onClick={() => submit()}><IconSend /></button>
         </div>
         {!started && <Examples submit={submit} />}
+        {!started && <p className="assistant-note"><button type="button" className="linklike" onClick={() => showGuide({ view: 'assistant' })}>Voir tout ce que je sais faire</button></p>}
         {settings && (
           <p className="assistant-note">
             {!settings.aiReady ? <>Je m’occupe de ton PC. Pour discuter de tout, <button type="button" className="linklike" onClick={() => goTo('settings', ['ai'])}>branche une IA gratuite</button>.</>
@@ -152,7 +161,7 @@ function AskLine({ item }: { item: Extract<Item, { kind: 'ask' }> }) {
     <div className="assistant-hune assistant-card ask-panel" role={state === 'done' ? 'status' : undefined}>
       <h2>{ask.title}</h2>
       {state === 'cancelled' ? <p className="muted">Annulé. Rien n’a bougé.</p>
-        : outcome ? outcome.lines.map((l) => <p key={l}>{l}</p>)
+        : outcome ? <>{outcome.lines.map((l) => <p key={l}>{l}</p>)}{outcome.text && <div className="ask-text"><Markdown text={outcome.text} /></div>}</>
           : ask.confirm && job.kind !== 'show' ? <AskConfirm ask={ask} busy={state === 'busy'} onDraft={(j) => keepDraft(item.id, j)} onCancel={() => cancel(item.id)} onAccept={(j) => void perform(item.id, j)} />
             : <p className="muted">Un instant…</p>}
       {next && <div className="row-buttons"><button type="button" className={`button button-sm ${'job' in next ? '' : 'button-primary'}`} onClick={() => ('job' in next ? follow(item.id, { id: 'ask-next', title: next.label, sub: '', icon: ask.icon, job: next.job }) : goTo(next.route, next.anchors))}>{next.label}</button></div>}

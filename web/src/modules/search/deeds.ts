@@ -46,7 +46,7 @@ export type Deed =
   | { do: 'panel-set'; patch: Partial<PanelSettings> }
   | { do: 'key'; what: string; keys: string }
   | { do: 'mode-edit'; mode: ModeId; open: { add: ModeItem[]; remove: ModeItem[] }; close: { add: ModeProgram[]; remove: ModeProgram[] } }
-  | { do: 'tour' } | { do: 'edit-menu' }
+  | { do: 'tour'; assistant?: boolean } | { do: 'edit-menu' }
   // Jeux, vidéos, notes
   | { do: 'deals' } | { do: 'goal'; appId: number; game: string; title: string; hours: number }
   | { do: 'goal-done'; id: string; title: string }
@@ -101,7 +101,7 @@ const scenes: Reader = (raw, ctx) => {
 }
 
 /** Un jeu de sa bibliothèque. « Hades 2 » s'écrit « Hades II » sur Steam. */
-function gameIn(text: string, { games }: AskContext) {
+export function gameIn(text: string, { games }: AskContext) {
   const typed = tokenize(text)
   const roman = typed.map((w) => ({ 2: 'ii', 3: 'iii', 4: 'iv', 5: 'v' })[w] ?? w)
   return named(typed, games, (g) => g.name) ?? named(roman, games, (g) => g.name)
@@ -562,6 +562,12 @@ const settingsAsks: Reader = (raw, ctx) => {
     if (s.only() && small) return gear('panel-keep', off ? 'Fermer complètement le panneau' : 'Garder une version discrète du panneau', 'Quand tu refermes le panneau', { do: 'panel-set', patch: { keep: !off } }, { replaces: ['panel'] })
   }
 
+  s = said(raw)
+  // « montre-moi ce que tu sais faire », « visite de l'assistant »
+  if (s.take(/\b(?:(?:tout )?ce que (?:tu|l assistant) (?:sais|sait|peux|peut) faire|(?:everything |all )?(?:what )?(?:you|the assistant) can do|de quoi (?:tu es|t es) capable|(?:visite(?: guidee)?|tour|tuto(?:riel)?|presentation) (?:de |of |du |pour )?(?:l |the )?assistant|assistant (?:guided )?tour)\b/)) {
+    s.eat(ON); s.eat(words('montre montrer explique expliquer refais refaire lance relance revoir show take start redo tell what'))
+    if (s.only()) return gear('assistant-tour', 'Faire la visite de l’Assistant', 'Ce que tu peux me demander, exemple par exemple', { do: 'tour', assistant: true }, { replaces: ['assistant-tour'] })
+  }
   s = said(raw)
   if (s.take(/\b(?:visite guidee|visite|guided tour|tour|tutoriel de hune|premiere question)\b/)) {
     s.eat(ON); s.eat(words('take refais refaire lance relance relancer recommence recommencer start redo restart again revoir'))

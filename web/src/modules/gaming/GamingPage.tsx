@@ -16,6 +16,7 @@ import { DealsCard } from './DealsCard'
 import { GamePanel } from './GamePanel'
 import { AISettingsCard } from './AISettingsCard'
 import { GamingSettingsCard } from './GamingSettingsCard'
+import { useResearchCount } from './research'
 import { ResearchPanel } from './ResearchPanel'
 import { SessionsCard } from './SessionsCard'
 import { TonightCard } from './TonightCard'
@@ -23,6 +24,7 @@ import { TonightCard } from './TonightCard'
 export function GamingPage() {
   const { data: gm, error, reload } = useGaming()
   const selectedId = useSelectedGame() // partagé avec la recherche (Ctrl+K)
+  const asked = useResearchCount()
   const [filter, setFilter] = useState('')
   const [showAll, setShowAll] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
@@ -138,9 +140,9 @@ export function GamingPage() {
                 )}
               </div>
 
-              {game && <div className="mt"><ResearchPanel key={game.appId} game={game} goals={gm.goals.filter((g) => g.appId === game.appId)} notes={gm.notes.filter((n) => n.appId === game.appId).length} aiReady={gm.settings.aiReady} onTutorial={onTutorial} /></div>}
+              {game && <div className="mt"><ResearchPanel key={`${game.appId}-${asked}`} game={game} goals={gm.goals.filter((g) => g.appId === game.appId)} notes={gm.notes.filter((n) => n.appId === game.appId).length} aiReady={gm.settings.aiReady} onTutorial={onTutorial} /></div>}
 
-              <Card title="Tes tutos" className="mt" flush action={<span className="muted small">{gm.settings.aiReady ? 'IA prête' : 'aucune IA branchée'}</span>}>
+              <Card anchor="tutorials" title="Tes tutos" className="mt" flush action={<span className="muted small">{gm.settings.aiReady ? 'IA prête' : 'aucune IA branchée'}</span>}>
                 {tutorials.length === 0 ? <p className="empty muted">Bloqué dans un jeu ? Demande un tuto, il sera gardé ici.</p> : (
                   <ul className="items">
                     {tutorials.map((t) => {

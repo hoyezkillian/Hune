@@ -17,6 +17,8 @@ import { filler, tokenize } from './match'
 import { dictatedDeed, namesApps, plainDeed, type Deed } from './deeds'
 import { looksAsk, type Look, type LookChange } from './looks'
 import { any, forbids, has, level, list, named, noMore, same, sceneIn, sites, tooMuch, words } from './words'
+import { readEvening, type Step } from './evening'
+import { readTuto, readWeb, type Browser } from './web'
 
 export type Job =
   | { kind: 'show'; route: Exclude<Route, 'landing'>; anchors: string[]; press?: string; link?: string }
@@ -39,8 +41,16 @@ export type Job =
   | { kind: 'game'; appId: number; name: string }
   /** L'allure de Hune (looks.ts) ; `done` : la phrase du bilan */
   | { kind: 'look'; change: LookChange; done: string } | { kind: 'look-undo'; group?: number } | { kind: 'language'; to: Language }
+  /** Une recherche sur Internet (web.ts) */
+  | { kind: 'web'; url: string; name: string; query: string; browser?: Browser }
+  /** Chercher de quoi réussir dans un jeu ; `write` : l'IA écrit le tuto (web.ts) */
+  | { kind: 'tuto'; appId: number; game: string; question: string; write: boolean }
+  | EveningJob
   /** Tout le reste (deeds.ts) */
   | { kind: 'deed'; deed: Deed }
+
+/** Le planning d'un soir (evening.ts) ; la carte rend `steps` corrigées. */
+export interface EveningJob { kind: 'evening'; date: string; steps: Step[] }
 
 /** Un live à préparer. La carte (stream/LivePlan.tsx) montre `details`, à corriger, et rend `plan`. */
 export interface LiveJob {
@@ -103,6 +113,8 @@ export interface AskContext {
   goals?: Goal[]
   /** Couleurs, menu et vue d'ensemble en ce moment */
   look?: Look
+  /** L'IA réglée dans Hune ; `to` : chez qui partent les textes, null si elle tourne sur ce PC */
+  ai?: { ready: boolean; to: string | null }
   /** L'heure qu'il est, pour les essais */
   today?: Date
 }
@@ -522,6 +534,9 @@ function appAsks(raw: string, ctx: AskContext): Understood {
   return { asks, note: !asks.length && closed.length ? `${list(closed)} ${closed.length > 1 ? 'ne sont pas ouverts' : 'n’est pas ouvert'} en ce moment.` : undefined }
 }
 
+/** Ce qui se prend mot pour mot, sur la phrase d'origine : recherche, tuto, planning de la soirée, note, titre… */
+export const asWritten = (raw: string, ctx: AskContext): Understood | null => readWeb(raw) ?? readTuto(raw, ctx) ?? readEvening(raw, ctx) ?? dictatedDeed(raw, ctx) ?? livePlan(raw, ctx)
+
 /** L'allure de Hune et tout ce que deeds.ts sait faire. Lu dans les deux langues, sur la phrase d'origine. */
 export const directly = (said: string, ctx: AskContext): Understood | null => {
   const raw = tooMuch(noMore(said))
@@ -538,7 +553,7 @@ export function understand(raw: string, ctx: AskContext): Understood {
   const link = videoLinkIn(text)
   if (link && !has(tokenize(text.split(/https?:/i)[0]), OPEN)) return { asks: [toolAsk('video-link', 'Récupérer cette vidéo en MP4', 'Si c’est la tienne, ou si tu en as le droit', 'video-link', ['video-link'], { link })] }
   // Avant les mots interdits : un titre a le droit de contenir « pas » ou « jamais ».
-  const planned = dictatedDeed(text, ctx) ?? livePlan(text, ctx) ?? directly(text, ctx)
+  const planned = asWritten(text, ctx) ?? directly(text, ctx)
   if (planned) return planned
   const question = ['comment', 'pourquoi', 'est', 'quand', 'quel', 'quels', 'quelle', 'quelles'].includes(t[0])
   const negated = t.includes('pas') || t.includes('jamais') || t.includes('plus') && t.some((w) => w === 'ne' || w === 'n')

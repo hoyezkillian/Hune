@@ -195,6 +195,9 @@ function HelpSection() {
           <Row label="Visite guidée" hint="Redis ce que tu fais avec ton PC, et revois les boutons utiles un par un.">
             <button type="button" className="button button-sm" onClick={() => showGuide({ view: 'ask' })}>Refaire la visite</button>
           </Row>
+          <Row label="L’Assistant" hint="Tout ce que tu peux lui demander, exemple par exemple.">
+            <button type="button" className="button button-sm" onClick={() => showGuide({ view: 'assistant' })}>Voir la visite</button>
+          </Row>
           <Row label="Premier lancement" hint="Brancher ou changer tes services, étape par étape.">
             <a className="button button-sm" href="#/setup">Ouvrir</a>
           </Row>

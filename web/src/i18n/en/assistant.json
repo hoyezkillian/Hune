@@ -56,7 +56,6 @@
   "le disque {0} est presque plein": "drive {0} is almost full",
   "Prépare mon live avec mes scènes favorites": "Prepare my stream with my favorite scenes",
   "Mets un fond bleu et violet": "Set a blue and purple background",
-  "Presque tout ce que Hune sait faire : ouvrir et fermer tes applis, ranger ton PC, préparer ton live, piloter OBS, changer les couleurs, le menu et les réglages, noter quelque chose, et répondre à tes questions. Par exemple :": "Almost everything Hune can do: open and close your apps, tidy your PC, get your stream ready, control OBS, change the colors, the menu and the settings, write something down, and answer your questions. For example:",
   "Ta carte graphique : {0}.": "Your graphics card: {0}.",
   "{0} ({1} Go)": "{0} ({1} GB)",
   "Ta carte mère : {0} {1}.": "Your motherboard: {0} {1}.",
@@ -79,5 +78,7 @@
   "Tu n’as pas joué sur Steam ces deux dernières semaines.": "You haven’t played on Steam in the last two weeks.",
   "Ces deux dernières semaines, tu as joué {0} : {1}.": "In the last two weeks, you played for {0}: {1}.",
   "Dis combien de temps tu as juste ici, et je choisis dans tes jeux.": "Tell me how much time you have right here, and I’ll pick from your games.",
-  "Colle le message juste ici, avant de cliquer sur quoi que ce soit. Je te montre ce qui cloche.": "Paste the message right here, before you click anything. I’ll show you what looks wrong."
+  "Colle le message juste ici, avant de cliquer sur quoi que ce soit. Je te montre ce qui cloche.": "Paste the message right here, before you click anything. I’ll show you what looks wrong.",
+  "Voir tout ce que je sais faire": "See everything I can do",
+  "Presque tout ce que Hune sait faire : ouvrir et fermer tes applis, ranger ton PC, chercher sur Internet, t’écrire un tuto, faire le planning de ta soirée, préparer ton live, piloter OBS, changer les couleurs et les réglages, et répondre à tes questions. Par exemple :": "Almost everything Hune can do: open and close your apps, tidy your PC, search the Internet, write you a tutorial, plan your evening, get your stream ready, control OBS, change colors and settings, and answer your questions. For example:"
 }
