@@ -7,7 +7,7 @@ import type { Route } from '../../App'
 import type { Prefs } from '../../core/prefs'
 
 export type IconName = 'grid' | 'shield' | 'server' | 'broom' | 'twitch' | 'gamepad' | 'scissors' | 'gear' | 'sliders' | 'theme' | 'archive' | 'bolt' | 'wrench' | 'help' | 'lookout'
-export type ActionName = 'theme' | 'text' | 'text-small' | 'menu' | 'motion' | 'ascii' | 'hints' | 'edit-menu' | 'tour' | 'assistant-tour'
+export type ActionName = 'theme' | 'text' | 'text-small' | 'menu' | 'motion' | 'ascii' | 'hints' | 'edit-menu' | 'tour' | 'assistant-tour' | 'news'
 
 export interface Command {
   id: string
@@ -140,6 +140,7 @@ export function actionCommands(s: { dark: boolean; text: Prefs['text']; menu: bo
   return [
     { id: 'assistant-tour', title: 'Voir tout ce que l’Assistant sait faire', sub: 'Visite en quelques exemples', words: 'visite guidee assistant tuto tutoriel capable exemples demander phrases apprendre decouvrir comment marche', icon: 'lookout', action: 'assistant-tour' },
     { id: 'do-tour', title: 'Refaire la visite guidée de Hune', sub: 'Tout de suite', words: 'tuto tutoriel aide debuter debutant apprendre decouvrir presentation bienvenue comment marche expliquer perdu profil', icon: 'help', action: 'tour' },
+    { id: 'news', title: 'Voir les nouveautés de Hune', sub: 'Tout de suite', words: 'nouveaute nouveau quoi de neuf nouvelle version maj mise a jour changement changements notes numero historique ajoute', icon: 'help', action: 'news' },
     { id: 'do-theme', title: s.dark ? 'Passer en thème clair' : 'Passer en thème sombre', sub: 'Tout de suite', words: 'theme couleur couleurs sombre clair noir blanc nuit jour mode fond', icon: 'theme', action: 'theme' },
     { id: 'do-text', title: s.text === 'large' ? 'Remettre le texte en taille normale' : 'Agrandir le texte', sub: 'Tout de suite', words: 'taille police gros grand lire lisible zoom ecriture agrandir', icon: 'gear', action: 'text' },
     { id: 'do-text-small', title: s.text === 'small' ? 'Remettre le texte en taille normale' : 'Réduire le texte', sub: 'Tout de suite', words: 'taille police petit petite zoom ecriture diminuer', icon: 'gear', action: 'text-small' },

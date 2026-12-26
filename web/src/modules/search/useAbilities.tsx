@@ -8,6 +8,7 @@ import { selectGame } from '../../core/goto'
 import type { ModuleId } from '../../core/menu'
 import { setPrefs, usePrefs } from '../../core/prefs'
 import { recipient } from '../gaming/aiPrivacy'
+import { openNews } from '../news/news'
 import { showGuide } from '../setup/guide'
 import type { Pick } from './aiAsk'
 import type { Ask, AskContext } from './asks'
@@ -50,6 +51,7 @@ export function useCommandActions(): Record<ActionName, () => void> {
     hints: () => setPrefs({ menuHints: !prefs.menuHints }),
     tour: () => showGuide({ view: 'ask' }),
     'assistant-tour': () => showGuide({ view: 'assistant' }),
+    news: openNews,
   }
 }
 

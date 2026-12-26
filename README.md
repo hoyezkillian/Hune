@@ -93,7 +93,7 @@ Les autres modules :
 
 HUNE Network fait de vraies sauvegardes : un dossier copié en `.zip`, à la main ou toutes les N heures, en gardant les dernières copies.
 
-**Mises à jour** : quand une nouvelle version sort, un bouton « Mettre à jour » apparaît dans la barre du haut. Hune la télécharge depuis la page Releases, vérifie son empreinte SHA-256, remplace le `.exe` et redémarre tout seul, même lancé en administrateur. Sur le téléphone, le dashboard s'installe comme une appli (menu du navigateur › « Ajouter à l'écran d'accueil »).
+**Mises à jour** : quand une nouvelle version sort, un bouton « Mettre à jour » apparaît dans la barre du haut. Clique sur le numéro de version, juste à côté, pour lire ce qu'elle apporte et revoir les nouveautés des versions précédentes. Hune la télécharge depuis la page Releases, vérifie son empreinte SHA-256, remplace le `.exe` et redémarre tout seul, même lancé en administrateur. Sur le téléphone, le dashboard s'installe comme une appli (menu du navigateur › « Ajouter à l'écran d'accueil »).
 
 ## Tu utilisais Dash-safety ?
 
@@ -122,4 +122,4 @@ Pour l'ouvrir depuis ton téléphone, en HTTPS et avec un mot de passe (Tailscal
 | [`agent/`](agent/) | L'agent Go : mesure la machine, expose l'API et sert l'interface. Voir [agent/README.md](agent/README.md). |
 | `scripts/build.sh` | Construit l'interface, l'embarque dans l'agent et produit les binaires dans `dist/`. |
 
-Publier une nouvelle version : sur GitHub, *Actions > Release > Run workflow* avec le numéro (ex. `v0.2.0`), ou `git tag v0.2.0 && git push origin v0.2.0`. La CI construit et publie les binaires.
+Publier une nouvelle version : ajouter ses nouveautés en haut de `web/src/modules/news/news.json`, puis sur GitHub, *Actions > Release > Run workflow* avec le numéro (ex. `v0.2.0`), ou `git tag v0.2.0 && git push origin v0.2.0`. La CI construit et publie les binaires.

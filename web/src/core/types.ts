@@ -219,6 +219,8 @@ export interface UpdateInfo {
   /** false pour une version de développement : rien à mettre à jour */
   supported: boolean
   notesUrl: string
+  /** Ce qu'apporte `latest`, dans les deux langues */
+  news: { fr: string[]; en: string[] }
   error: string
 }
 
