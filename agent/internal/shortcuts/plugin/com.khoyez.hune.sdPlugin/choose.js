@@ -3,13 +3,13 @@ const texts = {
   fr: {
     key: 'Cette touche', choose: 'Choisis une action', missing: 'introuvable',
     closed: 'Hune est fermé : ouvre-le pour choisir.', obs: 'Ouvre OBS pour voir tes scènes ici.',
-    groups: { scene: 'Montrer une scène', sound: 'Couper ou remettre un son', live: 'Live', mode: 'Modes', panel: 'Par-dessus le jeu', tool: 'Outils' },
+    groups: { scene: 'Montrer une scène', sound: 'Couper ou remettre un son', live: 'Live', challenge: 'Défi', mode: 'Modes', panel: 'Par-dessus le jeu', tool: 'Outils' },
     names: { 'panel:toggle': 'Ouvrir ou refermer le panneau Hune', 'live:stream': 'Lancer ou arrêter le live (deux appuis)', 'live:record': 'Lancer ou arrêter l’enregistrement', 'live:replay': 'Garder les dernières secondes' },
   },
   en: {
     key: 'This key', choose: 'Choose an action', missing: 'not found',
     closed: 'Hune is closed: open it to choose.', obs: 'Open OBS to see your scenes here.',
-    groups: { scene: 'Show a scene', sound: 'Mute or unmute a sound', live: 'Stream', mode: 'Modes', panel: 'Over the game', tool: 'Tools' },
+    groups: { scene: 'Show a scene', sound: 'Mute or unmute a sound', live: 'Stream', challenge: 'Challenge', mode: 'Modes', panel: 'Over the game', tool: 'Tools' },
     names: { 'panel:toggle': 'Open or close the Hune panel', 'live:stream': 'Start or end the stream (press twice)', 'live:record': 'Start or stop recording', 'live:replay': 'Save the last few seconds' },
   },
 }

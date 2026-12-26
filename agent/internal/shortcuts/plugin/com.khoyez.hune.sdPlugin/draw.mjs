@@ -8,6 +8,7 @@ const icons = {
   'live:replay': '<path d="M50 48a22 22 0 1 0 8-17M58 18v14h14M72 36v13l9 6"/>',
   mode: '<path d="M78 18 52 52h20l-6 26 26-34H72z"/>',
   panel: '<rect x="40" y="24" width="64" height="46" rx="6"/><rect x="78" y="32" width="18" height="30" rx="3" fill="currentColor"/>',
+  challenge: '<path d="M56 22h32v18a16 16 0 0 1-32 0zM56 28H44c0 12 4 18 14 19M88 28h12c0 12-4 18-14 19M72 56v14M58 74h28"/>',
   off: '<path d="M54 30l36 36M90 30 54 66"/>',
 }
 

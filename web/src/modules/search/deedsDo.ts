@@ -1,5 +1,5 @@
 // Faire ce que deeds.ts a compris, et le raconter en phrases simples.
-import { addGoal, addReminder, addStreamPlan, captureScreen, captureZone, createBackup, deleteBackup, deleteStreamIdea, deleteStreamPlan, downloadVod, getAlertSettings, isLive, readNow, refreshDeals, requestElevation, reloadWhenAgentIsBack, runAction, runShortcut, saveAlertSettings, saveMode, savePanel, saveShortcuts, send, sendObs, setAutostart, setGoalDone, setStreamIdeaStatus, showServer, testAlert, testPhone, undoSort, applyUpdate, checkUpdateNow, readNoticeSettings, readObs, readReminders, removeReminder } from '../../core/api'
+import { addGoal, addReminder, addStreamPlan, captureScreen, captureZone, createBackup, deleteBackup, deleteStreamIdea, deleteStreamPlan, downloadVod, getAlertSettings, isLive, pressChallenge, readNow, refreshDeals, requestElevation, reloadWhenAgentIsBack, runAction, runShortcut, saveAlertSettings, saveMode, savePanel, saveShortcuts, send, sendObs, setAutostart, setGoalDone, setStreamIdeaStatus, showServer, testAlert, testPhone, undoSort, applyUpdate, checkUpdateNow, readNoticeSettings, readObs, readReminders, removeReminder } from '../../core/api'
 import { agree } from '../../core/format'
 import { goTo } from '../../core/goto'
 import { demoShortcuts } from '../../core/mockShortcuts'
@@ -80,6 +80,7 @@ export async function perform(d: Deed): Promise<Outcome> {
       return made.needsChoice ? { ok: true, lines: [`« ${made.name} » est ajouté, mais caché.`, 'Choisis lequel montrer : il apparaîtra ensuite.'], next: obsPage('Choisir') } : { ...done(`« ${made.name} » est dans la scène « ${d.scene} ».`), next: obsPage('Le placer') }
     }
     case 'mini': setMini({ ...(d.video !== undefined && { on: d.video }), ...(d.chat !== undefined && { chat: d.chat }), ...(d.corner && { corner: d.corner }) }); return done(d.video === false || (d.chat === false && d.video === undefined) ? 'La petite fenêtre est fermée.' : 'La petite fenêtre te suit sur toutes les pages, dès qu’il y a quelque chose à montrer.')
+    case 'challenge': await pressChallenge(d.what, { name: d.name }); return { ...done(d.what === 'attempt' ? 'C’est reparti : les compteurs sont à zéro.' : 'C’est compté dans ton défi.'), next: obsPage('Voir mon défi') }
     case 'discord-live':
       try {
         await send('PUT', '/api/live/settings', d.which === 'announce' ? { announce: d.on } : { recap: d.on })

@@ -15,6 +15,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -75,8 +76,8 @@ type Deps struct {
 	Twitch  Twitch
 	// LiveSince : début du live d'après Twitch, zéro sans live. Optionnel.
 	LiveSince func() time.Time
-	// ChatOpen : la page de chat qui porte cet identifiant est-elle ouverte dans OBS ?
-	ChatOpen func(id string) bool
+	// PageOpen : la page de Hune (chat, défi) qui porte cet identifiant est-elle ouverte dans OBS ?
+	PageOpen func(id string) bool
 }
 
 type current struct {
@@ -105,7 +106,7 @@ type Module struct {
 	obsErr     string
 	obsRun     bool // OBS ouvert, lu à obsRunAt
 	obsRunAt   time.Time
-	chatsAt    time.Time // dernière vérification des chats posés dans OBS (chat.go)
+	pagesAt    time.Time // dernière vérification des chats posés dans OBS (chat.go)
 	busyUntil  time.Time // OBS saute des images en plein live : l'aperçu ralentit jusque-là
 	discordErr string
 	reports    []Report
@@ -137,6 +138,7 @@ func New(path string, deps Deps) *Module {
 		}
 	}
 	m.obs, m.view = NewOBS(m.s.OBSAddr, m.s.OBSPassword), NewOBS(m.s.OBSAddr, m.s.OBSPassword)
+	m.obs.decorDir = filepath.Join(filepath.Dir(path), "obs-images")
 	return m
 }
 
@@ -178,7 +180,7 @@ func (m *Module) Run(ctx context.Context) {
 		}
 		tick++
 		m.step(ctx, tick)
-		m.keepChats(ctx)
+		m.keepPages(ctx)
 		m.checkVideo(ctx)
 	}
 }

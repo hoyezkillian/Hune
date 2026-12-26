@@ -5,6 +5,7 @@ import (
 	"net"
 	"strings"
 
+	"github.com/hoyezkillian/hune/agent/internal/challenge"
 	"github.com/hoyezkillian/hune/agent/internal/live"
 	"github.com/hoyezkillian/hune/agent/internal/modes"
 	"github.com/hoyezkillian/hune/agent/internal/panel"
@@ -45,6 +46,28 @@ func (p panelShortcuts) Run(_ context.Context, id string) (string, bool, error) 
 	}
 	msg, err := p.Module.Toggle()
 	return msg, true, err
+}
+
+// challengeShortcuts : compter un boss ou une mort sans quitter le jeu. Repartir de zéro reste dans Hune.
+type challengeShortcuts struct{ *challenge.Module }
+
+func (c challengeShortcuts) Actions(context.Context) []shortcuts.Action {
+	if !c.Module.Ready() {
+		return nil
+	}
+	return []shortcuts.Action{
+		{ID: "challenge:boss", Group: "challenge", Label: "Défi : un de plus"},
+		{ID: "challenge:death", Group: "challenge", Label: "Défi : une mort"},
+		{ID: "challenge:clock", Group: "challenge", Label: "Défi : chrono", On: !c.Module.Current().Since.IsZero()},
+	}
+}
+
+func (c challengeShortcuts) Run(_ context.Context, id string) (string, bool, error) {
+	what, ok := strings.CutPrefix(id, "challenge:")
+	if !ok || what != "boss" && what != "death" && what != "clock" {
+		return "", false, nil
+	}
+	return "fait", true, c.Module.Press(what, 1, "", "")
 }
 
 // modeShortcuts : les modes déjà réglés (Jeu, Travail, Soirée).

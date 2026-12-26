@@ -42,6 +42,7 @@ type SceneItem struct {
 	Crop      Crop      `json:"crop"`
 	Stretched bool      `json:"stretched"` // l'image est déformée pour remplir son cadre
 	Chat      *ChatLook `json:"chat"`      // le chat Twitch posé par Hune (chat.go)
+	Decor     *Decor    `json:"decor"`     // contour, coins, fondu (decor.go) ; nil si OBS ne peut pas en poser
 }
 
 type Crop struct {
@@ -436,8 +437,8 @@ func (o *OBS) State(ctx context.Context) (OBSState, error) {
 	if err != nil {
 		return st, err
 	}
-	chats := o.chats(ctx, inputs)
-	usedIn := map[string][]string{}
+	pages, decors := o.pages(ctx, inputs), map[string]*Decor{}
+	here, usedIn := o.here(), map[string][]string{}
 	for _, name := range names {
 		raw, err := o.sceneItems(ctx, name)
 		if isGone(err) { // scène supprimée entre-temps dans OBS
@@ -448,8 +449,24 @@ func (o *OBS) State(ctx context.Context) (OBSState, error) {
 		sc := Scene{Name: name, Items: []SceneItem{}}
 		for _, r := range slices.Backward(raw) {
 			it := SceneItem{ID: r.ID, Name: r.Name, Visible: r.Enabled, Kind: r.kind(), Shared: []string{}, Crop: r.Transform.crop(), Stretched: r.Transform.stretched()}
-			if look, ok := chats[r.Name]; ok {
-				it.Kind, it.Chat = "chat", &look
+			if p := pages[r.Name]; p != nil {
+				if it.Kind = p.kind; p.kind == "chat" {
+					it.Chat = &p.chat
+				}
+			}
+			if canDecorate(it.Kind) && here {
+				d, seen := decors[r.Name]
+				if !seen {
+					kept, files, found := o.decorOf(ctx, r.Name)
+					if !found {
+						kept.Decor = noDecor
+					} else if !allExist(files) { // images effacées : redessinées
+						_ = o.decorate(ctx, r.Name, kept.Decor, r.Transform)
+					}
+					d = &kept.Decor
+					decors[r.Name] = d
+				}
+				it.Decor = d
 			}
 			if w, h := r.Transform.size(); w > 0 && h > 0 {
 				it.Ratio = round4(w / h)
@@ -514,8 +531,10 @@ func (o *OBS) State(ctx context.Context) (OBSState, error) {
 		if kinds[k] != "" {
 			st.Kinds = append(st.Kinds, k)
 		}
-		if k == "webcam" && kinds["web"] != "" && o.canChat() {
-			st.Kinds = append(st.Kinds, "chat")
+		for _, served := range []string{"chat", "challenge"} {
+			if k == "webcam" && kinds["web"] != "" && o.canServe(served) {
+				st.Kinds = append(st.Kinds, served)
+			}
 		}
 	}
 	var stream struct {
@@ -794,11 +813,13 @@ var (
 	corner    = Rect{0.72, 0.7, 0.26, 0.27} // webcam, en bas à droite
 	textPlace = Rect{0.1, 0.38, 0.8, 0.24}
 	chatPlace = Rect{0.72, 0.04, 0.26, 0.62} // à droite, au-dessus de la webcam
+
+	challengePlace = Rect{0.02, 0.04, 0.4, 0.36}
 )
 
 var baseNames = map[string]string{
 	"screen": "Écran", "game": "Jeu", "window": "Fenêtre", "webcam": "Webcam",
-	"text": "Texte", "image": "Image", "web": "Page web", "chat": "Chat", "color": "Fond",
+	"text": "Texte", "image": "Image", "web": "Page web", "chat": "Chat", "challenge": "Défi", "color": "Fond",
 }
 
 // NewItem : ce qu'on ajoute à une scène.
@@ -831,9 +852,9 @@ func (o *OBS) Add(ctx context.Context, scene string, n NewItem) (Added, error) {
 		return Added{}, err
 	}
 	want := n.Kind
-	if want == "chat" { // une page web, servie par Hune
-		if want = "web"; !o.canChat() {
-			return Added{}, errors.New("le chat se pose seulement dans un OBS ouvert sur ce PC")
+	if want == "chat" || want == "challenge" { // une page web, servie par Hune
+		if want = "web"; !o.canServe(n.Kind) {
+			return Added{}, errors.New("cet élément se pose seulement dans un OBS ouvert sur ce PC")
 		}
 	}
 	kind := kinds[want]
@@ -859,6 +880,8 @@ func (o *OBS) Add(ctx context.Context, scene string, n NewItem) (Added, error) {
 		at = textPlace
 	case n.Kind == "chat":
 		at = chatPlace
+	case n.Kind == "challenge":
+		at = challengePlace
 	case n.Kind == "webcam" && slices.ContainsFunc(items, func(r rawItem) bool { return r.kind() != "audio" }):
 		at = corner
 	}
@@ -893,6 +916,9 @@ func (o *OBS) Add(ctx context.Context, scene string, n NewItem) (Added, error) {
 		settings = map[string]any{"url": n.URL, "width": int(cw), "height": int(ch)}
 	case "chat":
 		settings = o.chatSettings(n.Chat, at, cw, ch)
+	case "challenge":
+		w, h := pageSize(at, cw, ch)
+		settings = map[string]any{"url": o.address(&servedPage{kind: "challenge", id: newID()}), "width": w, "height": h, "css": "", "reroute_audio": false}
 	case "color":
 		settings = map[string]any{"color": 0xFF0A0B0B, "width": int(cw), "height": int(ch)} // noir de Hune, en ABGR
 	case "game":
@@ -1118,6 +1144,7 @@ type ItemChange struct {
 	Color   *string   `json:"color"` // #rrggbb
 	URL     *string   `json:"url"`
 	Chat    *ChatLook `json:"chat"`
+	Decor   *Decor    `json:"decor"`
 }
 
 func (o *OBS) Change(ctx context.Context, scene string, id int, c ItemChange) error {
@@ -1155,21 +1182,23 @@ func (o *OBS) Change(ctx context.Context, scene string, id int, c ItemChange) er
 			return err
 		}
 	}
-	isChat := false
-	if kind == "web" && (c.Rect != nil || c.Chat != nil || c.URL != nil) {
-		old, ok := o.chatLook(ctx, source)
-		isChat = ok
-		if c.Chat != nil && ok {
-			if err := o.setChatLook(ctx, source, old, *c.Chat); err != nil {
-				return err
-			}
+	var page *servedPage // une page de Hune : chat ou défi
+	if kind == "web" && (c.Rect != nil || c.Chat != nil || c.URL != nil || c.Decor != nil) {
+		page = o.servedPage(ctx, source)
+	}
+	if c.Chat != nil {
+		if page == nil || page.kind != "chat" {
+			return errors.New("cet élément n’est pas un chat")
+		}
+		if err := o.setChatLook(ctx, source, page.chat, *c.Chat); err != nil {
+			return err
 		}
 	}
-	if c.Chat != nil && !isChat {
-		return errors.New("cet élément n’est pas un chat")
+	if c.Decor != nil && (page != nil || !canDecorate(kind)) {
+		return errors.New("cet élément n’a pas de contour à régler")
 	}
 	if c.URL != nil {
-		if kind != "web" || isChat || !validPage(*c.URL) {
+		if kind != "web" || page != nil || !validPage(*c.URL) {
 			return errors.New("adresse invalide : elle doit commencer par https://")
 		}
 		if err := o.set(ctx, source, map[string]any{"url": *c.URL}); err != nil {
@@ -1185,7 +1214,7 @@ func (o *OBS) Change(ctx context.Context, scene string, id int, c ItemChange) er
 			return err
 		}
 		to := items[i].Transform.place(*c.Rect, c.Crop, c.Stretch, cw, ch)
-		if isChat { // la page prend la taille du cadre : le texte se remet en lignes, rien n'est déformé
+		if page != nil { // la page prend la taille du cadre : le texte se remet en lignes, rien n'est déformé
 			w, h := pageSize(*c.Rect, cw, ch)
 			if err := o.set(ctx, source, map[string]any{"width": w, "height": h}); err != nil {
 				return err
@@ -1193,6 +1222,11 @@ func (o *OBS) Change(ctx context.Context, scene string, id int, c ItemChange) er
 			to["boundsType"], to["cropLeft"], to["cropRight"], to["cropTop"], to["cropBottom"] = "OBS_BOUNDS_SCALE_INNER", 0, 0, 0, 0
 		}
 		if err := o.Request(ctx, "SetSceneItemTransform", ref(map[string]any{"sceneItemTransform": to}), nil); err != nil {
+			return err
+		}
+	}
+	if canDecorate(kind) && page == nil && (c.Decor != nil || c.Rect != nil) {
+		if err := o.redecorate(ctx, scene, id, source, c.Decor); err != nil {
 			return err
 		}
 	}

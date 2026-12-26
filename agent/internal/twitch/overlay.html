@@ -6,32 +6,48 @@
 <style>
   html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; }
   body { font: 600 var(--size) / 1.35 "Segoe UI", Inter, system-ui, sans-serif; color: var(--text); }
-  #back { position: fixed; inset: 0; background: var(--bg); opacity: var(--opacity); transition: opacity .6s; border-radius: calc(var(--size) * .5); }
-  body.is-empty #back { opacity: 0; } /* personne ne parle : pas de cadre vide à l'antenne */
+  #back { position: fixed; inset: 0; background: var(--bg); opacity: var(--opacity); transition: opacity .6s; border-radius: var(--radius); }
+  #edge { position: fixed; inset: 0; box-sizing: border-box; border: var(--border) solid var(--line); border-radius: var(--radius); transition: opacity .6s; }
+  body.is-empty #back, body.is-empty #edge { opacity: 0; } /* personne ne parle : pas de cadre vide à l'antenne */
   body.is-bare { text-shadow: 0 0 .12em #000, 0 0 .12em #000, 0 .06em .2em #000; }
-  ul { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: .45em .6em; list-style: none; }
+  #view { position: fixed; inset: var(--border); overflow: hidden; border-radius: max(0px, var(--radius) - var(--border)); }
+  body.is-top #view { mask-image: linear-gradient(transparent, #000 35%); }
+  ul { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: .45em max(.6em, var(--radius) * .35); list-style: none; }
   li { padding: .16em 0; overflow-wrap: anywhere; transition: opacity .6s; animation: in .25s ease-out; }
   li.is-gone { opacity: 0; }
   li.is-cut { visibility: hidden; }
   @keyframes in { from { opacity: 0; transform: translateY(.5em); } }
   b { font-weight: 800; }
   .badge { display: inline-block; margin-right: .35em; padding: 0 .4em; border-radius: .3em; background: var(--badge); font-size: .68em; line-height: 1.6; vertical-align: .12em; }
+  /* une bulle par message : l'étiquette du pseudo mord sur le haut de la bulle */
+  body.is-bubbles #back, body.is-bubbles #edge { display: none; }
+  body.is-bubbles #view { inset: 0; border-radius: 0; }
+  body.is-bubbles ul { padding: 0; }
+  body.is-bubbles li { padding: .22em 0; }
+  .bubble { position: relative; box-sizing: border-box; width: fit-content; max-width: 100%; padding: .42em .8em; border: var(--border) solid var(--line); border-radius: var(--radius); }
+  .bubble::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: max(0px, var(--radius) - var(--border)); background: var(--bg); opacity: var(--opacity); }
+  .bubble { z-index: 0; }
+  .tag { position: relative; z-index: 1; box-sizing: border-box; width: fit-content; max-width: 100%; padding: .12em .7em; border-radius: var(--radius); background: var(--names); color: var(--on-names); text-shadow: none; }
+  .tag + .bubble { margin: -.45em 0 0 .45em; max-width: calc(100% - .45em); padding-top: .62em; }
   .action { font-style: italic; }
   img { height: 1.6em; margin: -.3em .05em; vertical-align: middle; }
 </style>
 </head>
 <body class="is-empty">
 <div id="back"></div>
-<ul></ul>
+<div id="view"><ul></ul></div>
+<div id="edge"></div>
 <script nonce="__NONCE__">
 'use strict'
 const badges = __BADGES__
 const q = new URLSearchParams(location.search)
 const num = (k, d) => (q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : d)
-const bg = /^[0-9a-f]{6}$/i.test(q.get('bg') || '') ? q.get('bg') : ''
+const hex = (k) => (/^[0-9a-f]{6}$/i.test(q.get(k) || '') ? q.get(k) : '')
+const bg = hex('bg'), names = hex('names'), bubbles = q.get('bub') === '1'
 const fade = num('fade', 0) * 1000, commands = q.get('cmd') === '1'
 const rgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))
-const light = bg && rgb(bg).reduce((s, v, i) => s + v * [.299, .587, .114][i], 0) > 150
+const isLight = (h) => rgb(h).reduce((s, v, i) => s + v * [.299, .587, .114][i], 0) > 150
+const light = bg && isLight(bg)
 const text = light ? [20, 20, 19] : [255, 255, 255]
 const root = document.documentElement.style
 root.setProperty('--size', num('size', 28) + 'px')
@@ -39,23 +55,32 @@ root.setProperty('--bg', bg ? '#' + bg : 'transparent')
 root.setProperty('--opacity', num('op', 70) / 100)
 root.setProperty('--text', `rgb(${text})`)
 root.setProperty('--badge', light ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.22)')
+root.setProperty('--border', `calc(var(--size) * ${num('bw', 0) / 100})`)
+root.setProperty('--line', '#' + (hex('bc') || 'ffffff'))
+root.setProperty('--radius', `calc(var(--size) * ${num('rad', 50) / 100})`)
+root.setProperty('--names', '#' + names)
+root.setProperty('--on-names', names && isLight(names) ? '#141413' : '#fff')
 document.body.classList.toggle('is-bare', !bg)
+document.body.classList.toggle('is-bubbles', bubbles)
+document.body.classList.toggle('is-top', q.get('top') === '1')
 
 const list = document.querySelector('ul')
 const shown = new Map()
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e }
 
 function line(m) {
-  const li = el('li')
-  for (const b of m.badges) if (badges[b]) li.append(el('span', 'badge', badges[b]))
+  const li = el('li'), tag = bubbles && names ? el('div', 'tag') : null, bubble = bubbles ? el('div', 'bubble') : li
+  const who = tag || bubble
+  for (const b of m.badges) if (badges[b]) who.append(el('span', 'badge', badges[b]))
   const name = el('b', '', m.name)
   // Un pseudo bleu nuit reste lisible : sa couleur est rapprochée de celle du texte.
-  if (m.color) name.style.color = `rgb(${rgb(m.color.slice(1)).map((v, i) => Math.round(v * .6 + text[i] * .4))})`
-  li.append(name)
-  if (m.notice) li.append(' ' + m.notice)
-  if (m.bits > 0) li.append(' ', el('span', 'badge', m.bits + ' bits'))
+  if (m.color && !tag) name.style.color = `rgb(${rgb(m.color.slice(1)).map((v, i) => Math.round(v * .6 + text[i] * .4))})`
+  who.append(name)
+  if (m.notice) bubble.append((tag ? '' : ' ') + m.notice)
+  if (m.bits > 0) bubble.append(' ', el('span', 'badge', m.bits + ' bits'))
   if (m.parts.length) {
-    li.append(m.action || m.notice ? ' ' : ' : ')
+    const lead = m.action || m.notice ? ' ' : ' : '
+    if (!tag || m.notice || m.bits > 0) bubble.append(lead)
     const said = el('span', m.action ? 'action' : '')
     for (const p of m.parts) {
       if (!p.emote) { said.append(p.text); continue }
@@ -65,8 +90,10 @@ function line(m) {
       img.onload = trim
       said.append(img)
     }
-    li.append(said)
+    bubble.append(said)
   }
+  if (tag) li.append(tag)
+  if (bubbles) li.append(bubble)
   return li
 }
 

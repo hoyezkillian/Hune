@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ObsItem } from '../../core/types'
-import { cropSide, dragSide, moveRect, noCrop, resizeRect, screenMap, wholeImage } from './scenes'
+import { cropSide, dragSide, moveRect, noCrop, resizeRect, screenMap, squarePlace, wholeImage } from './scenes'
 
 const cam = { x: 0.7, y: 0.7, w: 0.2, h: 0.2 }
 
@@ -25,6 +25,16 @@ describe('scènes OBS', () => {
     expect(dragSide(cam, 'n', 0.3)).toEqual({ ...cam, y: 0.3, h: 0.6 })
     expect(dragSide(cam, 'w', 2)).toMatchObject({ x: 0.87, w: 0.03 })
     expect(dragSide(cam, 's', 0.995)).toMatchObject({ y: 0.7, h: 0.3 })
+  })
+  it('taille un carré au milieu, pour une webcam ronde', () => {
+    const wide = { rect: { x: 0.2, y: 0.2, w: 0.4, h: 0.4 }, crop: noCrop, ratio: 16 / 9 } as ObsItem
+    const at = squarePlace(wide, 16 / 9)!
+    expect(at.rect).toEqual({ x: 0.2875, y: 0.2, w: 0.225, h: 0.4 })
+    expect(at.crop!.l).toBeCloseTo(0.2188, 3)
+    expect(at.crop!.t).toBe(0)
+    // Un deuxième clic ne change plus rien.
+    expect(squarePlace({ ...wide, rect: at.rect, crop: at.crop!, ratio: 1 }, 16 / 9)).toEqual(at)
+    expect(squarePlace({ ...wide, rect: null } as unknown as ObsItem, 16 / 9)).toBeNull()
   })
   it('coupe vers l’intérieur, puis rend ce qui était coupé', () => {
     const cut = cropSide(cam, noCrop, 'w', 0.75)

@@ -920,5 +920,20 @@
   "Montrer mon chat Twitch aux viewers": "Show my Twitch chat to viewers",
   "chat tchat afficher incruster spectateurs viewers overlay messages scene obs live": "chat show embed viewers audience overlay messages scene obs live stream",
   "Changer la taille d’un élément de ma scène": "Resize an item in my scene",
-  "taille largeur hauteur couper rogner etirer recadrer agrandir webcam camera image cote obs scene": "size width height cut crop stretch resize bigger webcam camera image side obs scene"
+  "taille largeur hauteur couper rogner etirer recadrer agrandir webcam camera image cote obs scene": "size width height cut crop stretch resize bigger webcam camera image side obs scene",
+  "Décorer ma webcam ou mon chat": "Decorate my webcam or my chat",
+  "contour bordure cadre bulle bulles rond ronde arrondi coins fondu degrade transparence opacite style couleur webcam camera image chat tchat obs scene": "border outline frame bubble bubbles round rounded corners fade gradient transparency opacity style color colour webcam camera image chat obs scene",
+  "Montrer mon défi aux viewers": "Show my challenge to viewers",
+  "defi challenge run no death sans mourir boss battus morts compteur tentative chrono timer souls panneau integration overlay obs scene": "challenge run no death boss bosses beaten deaths counter attempt timer clock souls panel overlay obs scene",
+  "Compter « {0} » dans ton défi": "Count “{0}” in your challenge",
+  "Compter un boss de plus dans ton défi": "Count one more boss in your challenge",
+  "Compter une mort dans ton défi": "Count a death in your challenge",
+  "Visible par tes viewers si ton défi est dans la scène": "Your viewers see it if your challenge is in the scene",
+  "Commencer une nouvelle tentative": "Start a new attempt",
+  "Dans ton défi": "In your challenge",
+  "Recommencer": "Start over",
+  "ton défi": "your challenge",
+  "C’est reparti : les compteurs sont à zéro.": "Here we go again: every counter is at zero.",
+  "C’est compté dans ton défi.": "Counted in your challenge.",
+  "Voir mon défi": "See my challenge"
 }

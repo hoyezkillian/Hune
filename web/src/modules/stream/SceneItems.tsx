@@ -2,10 +2,13 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { IconArrowDown, IconArrowUp } from '../../components/icons'
 import { useAction } from '../../components/useAction'
-import { obsSource, sampleObsChat, sendObs, useTwitch } from '../../core/api'
-import type { ObsChatLook, ObsChoice, ObsItem, ObsItemChange, ObsKind, ObsRect, ObsScene, ObsSource } from '../../core/types'
+import { obsSource, sendObs } from '../../core/api'
+import type { ObsChoice, ObsItem, ObsItemChange, ObsKind, ObsRect, ObsScene, ObsSource } from '../../core/types'
 import { IconCross, IconEye, KindIcon } from './sceneIcons'
-import { addHelp, chatPlaces, isCut, kindLabels, textColors, places, screenMap, wholeImage, type SideMode } from './scenes'
+import { ChallengeEditor } from './ChallengeEditor'
+import { DelayedColor } from './LookControls'
+import { ChatLookForm, DecorForm } from './SceneLooks'
+import { addHelp, challengePlaces, chatPlaces, isCut, isPage, kindLabels, textColors, places, screenMap, wholeImage, type SideMode } from './scenes'
 
 const choiceTitle: Partial<Record<ObsKind, string>> = { screen: 'Quel écran montrer ?', game: 'Quel jeu ?', window: 'Quelle fenêtre ?', webcam: 'Quelle caméra ?' }
 
@@ -93,8 +96,8 @@ function useRemoval(onChange: () => void) {
 function ItemEditor({ item, canvas, streaming, side, onSide, busy, change }: { item: ObsItem; canvas: Canvas; streaming: boolean; side: SideMode; onSide: (m: SideMode) => void; busy: boolean; change: (c: ObsItemChange) => Promise<boolean> }) {
   const [src, setSrc] = useState<ObsSource | null>(null)
   const [version, setVersion] = useState(0)
-  const hasSource = !['scene', 'group', 'chat'].includes(item.kind)
-  const whole = !item.chat && (item.stretched || isCut(item.crop)) ? wholeImage(item, canvas.ratio) : null
+  const hasSource = !['scene', 'group', 'chat', 'challenge'].includes(item.kind)
+  const whole = !isPage(item) && (item.stretched || isCut(item.crop)) ? wholeImage(item, canvas.ratio) : null
 
   useEffect(() => {
     if (!hasSource) return
@@ -131,11 +134,13 @@ function ItemEditor({ item, canvas, streaming, side, onSide, busy, change }: { i
       {src && item.kind === 'text' && <ColorPicker value={src.color} busy={busy} onPick={async (color) => { if (await change({ color })) setVersion((v) => v + 1) }} />}
       {src && item.kind === 'web' && <FieldForm key={`u${src.url}`} label="Adresse de la page" value={src.url} busy={busy} onSave={async (url) => { if (await change({ url })) setVersion((v) => v + 1) }} />}
       {item.chat && <ChatLookForm look={item.chat} height={canvas.height} streaming={streaming} busy={busy} onChange={(chat) => change({ chat })} />}
+      {item.kind === 'challenge' && <ChallengeEditor />}
+      {item.decor && <DecorForm item={item} decor={item.decor} canvas={canvas.ratio} busy={busy} change={change} />}
       {item.kind !== 'audio' && item.kind !== 'color' && (
         <div>
           <p className="stat-label">Place</p>
           <div className="place-grid">
-            {(item.chat ? chatPlaces : places).map((p) => (
+            {(item.chat ? chatPlaces : item.kind === 'challenge' ? challengePlaces : places).map((p) => (
               <button key={p.id} type="button" className={near(p.rect) ? 'is-on' : ''} title={p.label} aria-label={p.label} disabled={busy} onClick={() => change({ rect: p.rect, stretch: false })}>
                 <i style={{ left: `${p.rect.x * 100}%`, top: `${p.rect.y * 100}%`, width: `${p.rect.w * 100}%`, height: `${p.rect.h * 100}%` }} />
               </button>
@@ -144,7 +149,7 @@ function ItemEditor({ item, canvas, streaming, side, onSide, busy, change }: { i
           {item.rect === null && <p className="muted small">Cet élément est tourné dans OBS : choisir une place le remet droit.</p>}
         </div>
       )}
-      {!item.chat && item.rect && item.kind !== 'color' && (
+      {!isPage(item) && item.rect && item.kind !== 'color' && (
         <div>
           <p className="stat-label">Quand tu tires un côté</p>
           <div className="chip-row">
@@ -156,78 +161,6 @@ function ItemEditor({ item, canvas, streaming, side, onSide, busy, change }: { i
       )}
     </div>
   )
-}
-
-/** L'apparence du chat pour les viewers. Un curseur n'est envoyé à OBS qu'une fois lâché : la page du chat se recharge. */
-function ChatLookForm({ look, height, streaming, busy, onChange }: { look: ObsChatLook; height: number; streaming: boolean; busy: boolean; onChange: (l: ObsChatLook) => Promise<boolean> }) {
-  const sample = useAction()
-  const { data } = useTwitch(0)
-  const [color, setColor] = useState(look.background || '#0b0b0a') // gardée quand on enlève le fond
-  const set = (part: Partial<ObsChatLook>) => { if (part.background) setColor(part.background); void onChange({ ...look, ...part }) }
-  const theme = () => { // le fond des cartes de Hune, avec le thème choisi
-    const c = document.createElement('canvas').getContext('2d')
-    if (!c) return
-    const probe = document.body.appendChild(document.createElement('i'))
-    probe.style.color = 'var(--panel)'
-    c.fillStyle = getComputedStyle(probe).color
-    probe.remove()
-    c.fillRect(0, 0, 1, 1)
-    set({ background: `#${[...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v.toString(16).padStart(2, '0')).join('')}` })
-  }
-  const bare = look.background === ''
-  return (
-    <>
-      {data && !data.channel && <p className="accent-text-warn small">Branche d’abord ta chaîne Twitch dans HUNE Studio : sans elle, ce chat reste vide.</p>}
-      <div>
-        <p className="stat-label">Fond du chat</p>
-        <div className="chip-row">
-          <button type="button" className={`button button-sm${bare ? ' is-on' : ''}`} aria-pressed={bare} disabled={busy} onClick={() => set({ background: '' })}>Aucun</button>
-          {([['#0b0b0a', 'Noir'], ['#ffffff', 'Blanc']]).map(([value, label]) => <button key={value} type="button" className={`button button-sm${look.background === value ? ' is-on' : ''}`} aria-pressed={look.background === value} disabled={busy} onClick={() => set({ background: value })}>{label}</button>)}
-          <button type="button" className="button button-sm" disabled={busy} onClick={theme}>Couleur de Hune</button>
-          <DelayedColor value={color} onPick={(background) => set({ background })} />
-        </div>
-      </div>
-      {!bare && <Slider label="Opacité du fond" value={look.opacity} min={0} max={100} step={5} show={(v) => `${v} %`} onSet={(opacity) => set({ opacity })} />}
-      <Slider label="Taille du texte" value={look.size} min={Math.round(height * 0.015)} max={Math.round(height * 0.07)} step={1} show={(v) => `${v}`} onSet={(size) => set({ size })} />
-      <label className="stat-label chat-fade">Effacer les messages
-        <select className="input" value={look.fade} disabled={busy} onChange={(e) => set({ fade: Number(e.target.value) })}>
-          <option value={0}>Jamais</option>
-          {[...new Set([15, 30, 60, 300, look.fade])].filter((s) => s > 0).sort((a, b) => a - b).map((s) => <option key={s} value={s}>{s < 60 ? `Après ${s} secondes` : `Après ${Math.round(s / 60)} min`}</option>)}
-        </select>
-      </label>
-      <label className="check small"><input type="checkbox" checked={look.commands} disabled={busy} onChange={(e) => set({ commands: e.target.checked })} /> Montrer aussi les commandes, comme « !discord »</label>
-      <div>
-        <button type="button" className="button button-sm" disabled={sample.busy || streaming} title={streaming ? 'Tes viewers verraient les faux messages' : undefined} onClick={() => sample.run(sampleObsChat)}>Voir un exemple</button>
-        {sample.msg && !sample.msg.ok
-          ? <p className="accent-text-warn small">{sample.msg.text}</p>
-          : <p className="muted small">Tant que personne n’écrit, tes viewers ne voient rien. L’exemple reste 20 secondes.</p>}
-      </div>
-    </>
-  )
-}
-
-function Slider({ label, value, min, max, step, show, onSet }: { label: string; value: number; min: number; max: number; step: number; show: (v: number) => string; onSet: (v: number) => void }) {
-  const [draft, setDraft] = useState<number | null>(null)
-  const v = draft ?? value
-  const done = () => { if (draft !== null && draft !== value) onSet(draft); setDraft(null) }
-  return (
-    <label className="stat-label chat-slider"><span>{label} <b>{show(v)}</b></span>
-      <input type="range" min={Math.min(min, value)} max={Math.max(max, value)} step={step} value={v} onChange={(e) => setDraft(Number(e.target.value))} onPointerUp={done} onKeyUp={done} onBlur={done} />
-    </label>
-  )
-}
-
-/** La palette du système envoie une valeur à chaque mouvement : seule la dernière compte. */
-function DelayedColor({ value, onPick }: { value: string; onPick: (c: string) => void }) {
-  const [draft, setDraft] = useState<string | null>(null)
-  const latest = useRef(onPick)
-  useEffect(() => { latest.current = onPick })
-  useEffect(() => {
-    if (draft === null) return
-    const id = setTimeout(() => { latest.current(draft); setDraft(null) }, 300)
-    return () => clearTimeout(id)
-  }, [draft])
-  return <label className="color-more small"><input type="color" value={draft ?? value} onChange={(e) => setDraft(e.target.value)} />Autre</label>
 }
 
 /** Les écrans dessinés à leur vraie place sur le bureau */
