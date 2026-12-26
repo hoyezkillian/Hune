@@ -45,6 +45,11 @@ const list = [
     say: 'Mets un fond bleu et violet',
   },
   {
+    ...page, id: 'ask-voice', button: '.assistant-mic', title: 'Parle au lieu d’écrire',
+    text: 'Clique sur le micro et parle. Il est coupé au départ : le premier clic te propose de l’activer. En jeu, un raccourci à choisir fait pareil. Ta voix reste sur ton PC.',
+    setup: { area: page.area, button: page.button, text: 'Sur ton PC Windows, un petit micro s’affiche ici. Il est coupé au départ : tu l’actives en un clic. Ta voix reste sur ton PC.' },
+  },
+  {
     ...page, id: 'ask-more', title: 'Et bien plus encore',
     text: 'Plusieurs demandes dans une phrase, ça marche aussi. Choisis un exemple :',
     says: ['Range tout', 'Baisse Spotify', 'Note d’appeler Léa', 'Mon PC rame'],

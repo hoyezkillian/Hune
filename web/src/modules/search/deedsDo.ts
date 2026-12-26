@@ -32,8 +32,6 @@ export function showBlock(id: WidgetId): string[] {
   return [`J’ai ajouté le bloc « ${catalog.find((c) => c.id === id)!.name} » à la vue d’ensemble.`]
 }
 
-/** Ce qui se fait dans la page elle-même : pareil en démo que dans l'appli. */
-export const inPage: Deed['do'][] = ['go', 'tour', 'edit-menu', 'memo', 'memo-read', 'memo-clear', 'link-add', 'link-remove', 'mini', 'remind', 'remind-list', 'remind-remove', 'remind-clear']
 /** Ce que la démo sait montrer, sans rien changer sur le PC */
 export const pretend: Deed['do'][] = ['record', 'replay', 'obs-window', 'transition', 'obs-volume', 'scene-new', 'scene-delete', 'item-show', 'item-new', 'panel-set', 'key']
 

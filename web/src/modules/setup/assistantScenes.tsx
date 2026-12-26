@@ -1,7 +1,7 @@
 // Les petites scènes de la visite de l'Assistant : à gauche la hune, en haut la demande, dessous ce
 // qu'elle fait. Mêmes règles que `scenes.tsx` (SVG 300 × 116, une image par instant).
 import type { AssistantStopId } from './assistantTour'
-import { Asked, Bell, Box, Check, Glass, Hune, Pad, Play, Win } from './sceneParts'
+import { Asked, Bell, Box, Check, Cursor, Glass, Hune, Mic, Pad, Play, Win } from './sceneParts'
 import type { Scene } from './scenes'
 import { at, seen } from './sceneStyle'
 
@@ -113,6 +113,24 @@ export const assistantScenes: Record<AssistantStopId, Scene> = {
           <Box x={10} y={10} w={34} h={44} r={5} c="s-soft" />
           {[0, 1, 2].map((i) => <Box key={i} x={54 + i * 46} y={10} w={38} h={44} r={5} />)}
         </g>
+      </>
+    ),
+  },
+  'ask-voice': {
+    steps: 5,
+    draw: (s) => (
+      <>
+        <g style={at(14, 26, .95)}><Hune happy={s >= 4} /></g>
+        <path className="s-dash" d="M8 95H80" />
+        <Box x={92} y={40} w={196} h={36} r={11} />
+        <Box x={256} y={45} w={26} h={26} r={8} c={s === 2 ? 's-on' : 's-soft'} />
+        <g style={{ ...at(262, 50), ...seen(s !== 2) }}><Mic /></g>
+        <g style={{ ...at(262, 50), ...seen(s === 2) }}><Mic off /></g>
+        {[10, 18, 26, 14, 22, 12, 20, 9].map((h, i) => (
+          <g key={i} style={{ ...seen(s === 2), transitionDelay: s === 2 ? `${i * .08}s` : '0s' }}><Box x={108 + i * 11} y={58 - h / 2} w={5} h={h} r={2.5} c="s-on" /></g>
+        ))}
+        <g style={seen(s >= 3)}><text x={106} y={62}>Range tout</text></g>
+        <g style={seen(s < 3)}><Cursor x={s >= 1 ? 270 : 214} y={s >= 1 ? 62 : 90} click={s === 2 && 1} /></g>
       </>
     ),
   },

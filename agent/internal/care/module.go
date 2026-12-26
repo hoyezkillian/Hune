@@ -96,8 +96,9 @@ func (m *Module) startScan() error {
 // settingsPages : les seules pages des Paramètres de Windows que Hune ouvre. La page web
 // envoie un nom de cette liste, jamais une adresse.
 var settingsPages = map[string]string{
-	"update":   "ms-settings:windowsupdate",
-	"printers": "ms-settings:printers",
+	"update":     "ms-settings:windowsupdate",
+	"printers":   "ms-settings:printers",
+	"microphone": "ms-settings:privacy-microphone",
 }
 
 func (m *Module) Routes(add func(string, http.HandlerFunc)) {

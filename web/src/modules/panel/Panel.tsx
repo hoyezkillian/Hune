@@ -1,29 +1,37 @@
 // Le panneau lui-même : performances, son par appli, scènes et chat. Ouvert, on clique dedans ;
 // discret, il ne montre que l'essentiel pendant qu'on joue. Une partie sans rien à montrer
 // (pas d'OBS, pas de chaîne Twitch) ne prend pas de place.
-import { useState, type PointerEvent } from 'react'
+import { useCallback, useState, type PointerEvent, type ReactNode } from 'react'
 import { logoUrl } from '../../components/logo'
-import { openHune, runShortcut, savePanel, usePanelNow, useShortcuts } from '../../core/api'
+import { isLive, openHune, runShortcut, savePanel, usePanelNow, useShortcuts } from '../../core/api'
 import type { PanelSettings, PanelStats, ShortcutAction } from '../../core/types'
 import { ChatLog } from '../stream/Chat'
 import { IconCross, IconMic, IconSpeaker } from '../stream/sceneIcons'
 import { useChat } from '../stream/useChat'
+import { PanelVoice } from '../voice/PanelVoice'
+import type { PanelState } from './host'
 import { Mixer } from './Mixer'
 
 interface Props {
-  state: 'open' | 'kept'
+  state: Exclude<PanelState, 'closed'>
   /** Le jeu s'est réduit en ouvrant le panneau */
   minimized: boolean
   settings: PanelSettings | null
   onSettings: () => void
-  tell: (message: 'close' | 'off' | 'drag') => void
+  tell: (message: 'close' | 'off' | 'drag' | 'voice-end') => void
 }
 
 export function Panel(props: Props) {
-  return props.state === 'open' ? <Open {...props} /> : <Kept chat={props.settings?.keepChat ?? false} />
+  const { state, tell } = props
+  const end = useCallback(() => tell('voice-end'), [tell])
+  // En démo, le micro se montre dans l'Assistant : ici, il n'y a pas de jeu.
+  const voice = isLive && <PanelVoice state={state} onEnd={end} />
+  if (state === 'open') return <Open {...props} voice={voice} />
+  if (state === 'kept') return <Kept chat={props.settings?.keepChat ?? false} voice={voice} />
+  return <div className="panel is-kept">{voice}</div>
 }
 
-function Open({ minimized, settings, onSettings, tell }: Props) {
+function Open({ minimized, settings, onSettings, tell, voice }: Props & { voice: ReactNode }) {
   const { data: now, error, reload } = usePanelNow(true)
   function drag(e: PointerEvent) {
     if (e.button === 0 && !(e.target as HTMLElement).closest('button')) tell('drag')
@@ -35,6 +43,7 @@ function Open({ minimized, settings, onSettings, tell }: Props) {
         <b>Hune</b>
         <button type="button" className="icon-button" title="Fermer complètement" aria-label="Fermer complètement le panneau" onClick={() => tell('off')}><IconCross /></button>
       </header>
+      {voice}
       {error && <p className="panel-note accent-text-warn" role="alert">{error}</p>}
       {minimized && <p className="panel-note" role="status">Ton jeu s’est réduit : il bloque les fenêtres par-dessus. Dans ses options d’affichage, choisis « fenêtré sans bordure ».</p>}
       {now && <Stats s={now.stats} />}
@@ -56,10 +65,11 @@ function Open({ minimized, settings, onSettings, tell }: Props) {
 }
 
 /** Pendant qu'on joue : une ligne de chiffres, et le chat en dessous. */
-function Kept({ chat }: { chat: boolean }) {
+function Kept({ chat, voice }: { chat: boolean; voice: ReactNode }) {
   const { data: now } = usePanelNow(false)
   return (
     <div className="panel is-kept">
+      {voice}
       {now ? <Stats s={now.stats} /> : <p className="panel-note muted">Hune</p>}
       {chat && <PanelChat className="panel-chat" />}
     </div>

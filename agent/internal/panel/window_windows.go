@@ -344,6 +344,8 @@ func (h *host) obey() {
 			}
 		case "open":
 			h.open()
+		case "voice":
+			h.voice()
 		case "close":
 			h.want = ""
 			h.close()
@@ -363,6 +365,10 @@ func (h *host) said(msg string) {
 		back := h.focused()
 		h.close()
 		h.giveBack(back)
+	case "voice-end": // la réponse a été lue : ne pas rester devant le jeu
+		if h.state == stateVoice {
+			h.close()
+		}
 	case "drag":
 		// Comme si on tenait la barre de titre : Windows déplace la fenêtre lui-même.
 		procReleaseCapture.Call()
@@ -387,6 +393,9 @@ func (h *host) isReady() {
 	if h.want == "open" {
 		h.want = ""
 		h.open()
+	} else if h.want == "voice" {
+		h.want = ""
+		h.voice()
 	} else if h.state == stateClosed {
 		h.close()
 	}
@@ -419,6 +428,32 @@ func (h *host) open() {
 	procShowWindow.Call(uintptr(h.hwnd), swShowNA)
 	h.foreground()
 	h.timer(timerGame, 700*time.Millisecond)
+	h.timer(timerTop, 2*time.Second)
+}
+
+// voice affiche le panneau sans prendre la main : la personne parle en jouant.
+func (h *host) voice() {
+	if h.state != stateClosed {
+		return
+	}
+	if !h.ready {
+		if h.want == "" {
+			h.want = "voice"
+		}
+		return
+	}
+	h.stopTimer(timerIdle)
+	at := windows.GetForegroundWindow()
+	if at == 0 {
+		at = h.hwnd
+	}
+	mon, _, _ := procMonitorFromWindow.Call(uintptr(at), 2) // l'écran du jeu
+	h.screen = windows.HWND(mon)
+	h.look(true)
+	_ = h.view.Show()
+	h.set(stateVoice)
+	h.layout()
+	procShowWindow.Call(uintptr(h.hwnd), swShowNA)
 	h.timer(timerTop, 2*time.Second)
 }
 

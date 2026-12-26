@@ -89,7 +89,8 @@ describe('visite guidée', () => {
 
   it('montre à l’Assistant une demande par étape, sans dépasser 9 étapes', () => {
     expect(assistantSteps.length).toBeLessThanOrEqual(9)
-    for (const s of assistantSteps) expect(Boolean(s.say) !== Boolean(s.says), s.id).toBe(true)
+    // Le micro n'a pas de phrase : son étape montre le bouton
+    for (const s of assistantSteps.filter((x) => x.id !== 'ask-voice')) expect(Boolean(s.say) !== Boolean(s.says), s.id).toBe(true)
   })
 
   it('ne souffle à la personne que des phrases que l’Assistant comprend, dans les deux langues', () => {

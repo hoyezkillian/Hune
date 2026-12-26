@@ -47,6 +47,10 @@ function AskForm({ ask, busy, inside = false, onChange }: { ask: Ask; busy: bool
 }
 
 /** Ce qui va se passer, ce qu'on peut décocher, et les deux boutons. Rend l'action telle que la personne l'a acceptée. */
+/** Ce qu'un « oui » dit au micro ne suffit pas à lancer : tout ce qui ne se rattrape pas. Passer en
+ *  direct ou arrêter son live reste possible, car c'est en jouant qu'on le demande. */
+const byHand = (parts: Ask[]) => parts.some((p) => p.confirm?.danger && p.job.kind !== 'live-start' && p.job.kind !== 'live-stop')
+
 export function AskConfirm({ ask, busy, focus = false, onCancel, onAccept, onDraft }: {
   ask: Ask; busy: boolean; /** prendre le clavier : jamais dans une page où l'on est en train d'écrire */ focus?: boolean
   onCancel: () => void; onAccept: (job: Doable) => void; /** l'action telle qu'elle est réglée en ce moment */ onDraft?: (job: Doable) => void
@@ -88,8 +92,8 @@ export function AskConfirm({ ask, busy, focus = false, onCancel, onAccept, onDra
       )}
       {missed.length > 0 && <div className="notice small">{missed.map((m) => <p key={m}>{m}</p>)}</div>}
       <div ref={row} className="row-buttons ask-accept">
-        <button type="button" className="button button-sm" disabled={busy} onClick={onCancel}>Annuler</button>
-        <button type="button" className="button button-primary button-sm" disabled={busy || !usable.some(Boolean)} onClick={accept}>{busy ? 'En cours…' : confirm.button}</button>
+        <button type="button" className="button button-sm" data-answer="no" disabled={busy} onClick={onCancel}>Annuler</button>
+        <button type="button" className="button button-primary button-sm" data-answer="yes" data-by-hand={byHand(parts) ? '' : undefined} disabled={busy || !usable.some(Boolean)} onClick={accept}>{busy ? 'En cours…' : confirm.button}</button>
       </div>
     </>
   )

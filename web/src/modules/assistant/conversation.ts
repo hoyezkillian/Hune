@@ -8,6 +8,7 @@ import { attempt, type Doable } from '../search/AskPanel'
 import type { Ask, LiveJob } from '../search/asks'
 import type { Outcome } from '../search/runAsk'
 import type { Entry } from '../search/useAbilities'
+import { fromHere } from '../voice/place'
 
 export type Item = { id: number } & (
   | { kind: 'me'; text: string }
@@ -64,6 +65,8 @@ function feel(mood: 'happy' | 'sorry') {
   calm = setTimeout(() => set({ mood: null }), 2400)
 }
 
+export const now = () => state
+
 export const isBusy = (s: State) => s.reading !== null || s.thinking || s.items.some((i) => i.kind === 'ask' && i.state === 'busy')
 
 /** Une nouvelle phrase. La page la lit (Reader), puis répond avec les fonctions ci-dessous. */
@@ -72,6 +75,9 @@ export function tell(text: string) {
   add({ kind: 'me', text: text.trim() })
   set({ reading: text.trim(), mood: null })
 }
+
+/** Montre ce qui a été dit, sans le lire comme une demande. */
+export const quote = (text: string) => { add({ kind: 'me', text: text.trim() }) }
 
 /** Hune a fini de lire. Faux si quelqu'un a déjà répondu (React peut rejouer un effet). */
 export function doneReading(): boolean {
@@ -83,7 +89,9 @@ export function doneReading(): boolean {
 export const say = (text: string, entries: Entry[] = [], more: { examples?: boolean; orAi?: string } = {}) => { add({ kind: 'say', text, entries, ...more }) }
 
 /** Faire ce qui est demandé : tout de suite si rien ne se ferme ni ne s'efface, sinon après un oui. */
-export function propose(ask: Ask) {
+export function propose(asked: Ask) {
+  const ask = fromHere(asked)
+  if (!ask) return void say('Ça, je le fais depuis la page Assistant de Hune. Ici, je m’occupe de tes applis, du son et de ton live.')
   const id = add({ kind: 'ask', ask, state: ask.job.kind === 'show' ? 'offer' : 'ready' })
   if (ask.job.kind !== 'show' && !ask.confirm) void perform(id, ask.job)
 }

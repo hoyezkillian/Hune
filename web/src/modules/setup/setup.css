@@ -51,6 +51,8 @@
 .tour-foot { display: flex; align-items: center; gap: 10px; }
 .tour-dots { display: flex; gap: 5px; margin-right: auto; }
 .tour-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--rule); transition: background .2s, width .2s; }
+.tour-dots:has(i:nth-child(9)) { gap: 3px; }
+.tour-dots:has(i:nth-child(9)) i:not(.is-on) { width: 5px; height: 5px; margin-block: auto; }
 .tour-dots i.is-on { width: 16px; border-radius: 3px; background: var(--fg); }
 @keyframes tour-ring-in { from { opacity: 0; transform: scale(1.12); } }
 @keyframes tour-pulse { from { opacity: .9; } to { opacity: 0; transform: scale(1.08); } }

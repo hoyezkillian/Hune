@@ -163,5 +163,8 @@
   "Note d’appeler Léa": "Note to call Lea",
   "Rappelle-moi à 20 h": "Remind me at 8pm",
   "N’oublie plus rien": "Never forget again",
-  "Dis quoi et quand. Hune te prévient à l’heure, même en plein jeu. Laisse-le juste ouvert près de l’horloge.": "Say what and when. Hune reminds you on time, even in a game. Just leave it running near the clock."
+  "Dis quoi et quand. Hune te prévient à l’heure, même en plein jeu. Laisse-le juste ouvert près de l’horloge.": "Say what and when. Hune reminds you on time, even in a game. Just leave it running near the clock.",
+  "Parle au lieu d’écrire": "Talk instead of typing",
+  "Clique sur le micro et parle. Il est coupé au départ : le premier clic te propose de l’activer. En jeu, un raccourci à choisir fait pareil. Ta voix reste sur ton PC.": "Click the mic and talk. It’s off at first: the first click offers to turn it on. In a game, a shortcut you choose does the same. Your voice stays on your PC.",
+  "Sur ton PC Windows, un petit micro s’affiche ici. Il est coupé au départ : tu l’actives en un clic. Ta voix reste sur ton PC.": "On your Windows PC, a small mic shows up here. It’s off at first: turn it on in one click. Your voice stays on your PC."
 }

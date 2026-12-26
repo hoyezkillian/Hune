@@ -40,6 +40,7 @@ export const Button = ({ x, y, w, children, pressed }: { x: number; y: number; w
   </g>
 )
 export const Bell = () => <path className="s-line" style={{ stroke: 'var(--panel-2)' }} d="M1 12H14C12 10 12 8 12 6C12 -1 3 -1 3 6C3 8 3 10 1 12ZM6 15H9" />
+export const Mic = ({ off }: { off?: boolean }) => <path className="s-line" style={off ? { stroke: 'var(--panel-2)' } : undefined} d="M4 3A3 3 0 0 1 10 3V7A3 3 0 0 1 4 7ZM1 7A6 6 0 0 0 13 7M7 13V16" />
 /** La hune de l'Assistant, avec ses yeux ; elle sourit une fois la demande faite */
 export const Hune = ({ happy }: { happy: boolean }) => (
   <>

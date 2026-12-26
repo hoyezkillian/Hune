@@ -10,6 +10,9 @@ import { AskConfirm } from '../search/AskPanel'
 import { fromPicks, icons, useAbilities, useCommandActions, type Entry } from '../search/useAbilities'
 import { showGuide } from '../setup/guide'
 import { setVideoLink } from '../tools/link'
+import { hear } from '../voice/hear'
+import { Hearing, MicButton, MicError, MicSetup } from '../voice/MicButton'
+import { thisPage, useHeard } from '../voice/voice'
 import './assistant.css'
 import { cancel, consent, consult, follow, draft as keepDraft, isBusy, perform, propose, say, startOver, tell, useConversation, type Item } from './conversation'
 import { Lookout, type Mood } from './Lookout'
@@ -33,7 +36,11 @@ export function AssistantPage() {
   const settings = useGaming(0).data?.settings
   const busy = isBusy(talk)
   const started = talk.items.length > 0
-  const mood: Mood = busy ? 'think' : talk.mood ?? (draft.trim() ? 'listen' : 'idle')
+  const [setup, setSetup] = useState(false)
+  const voice = useHeard(thisPage, (text) => void hear(text))
+  const mine = voice?.target === thisPage
+  const hearing = mine && (voice.phase === 'listening' || voice.phase === 'writing')
+  const mood: Mood = busy || (hearing && voice.phase === 'writing') ? 'think' : talk.mood ?? (draft.trim() || hearing ? 'listen' : 'idle')
 
   // La page remplit l'écran sous ce qui la précède (barre du haut, menu du téléphone).
   useLayoutEffect(() => {
@@ -92,7 +99,7 @@ export function AssistantPage() {
       </div>
 
       {started && (
-        <div className="assistant-talk" role="log" aria-label="Ta discussion avec Hune" tabIndex={0}>
+        <div className="assistant-talk" role="log" data-voice-answers aria-label="Ta discussion avec Hune" tabIndex={0}>
           {talk.items.map((i) => <Line key={i.id} item={i} busy={busy} submit={submit} />)}
           {(talk.reading !== null || talk.thinking) && <p className="assistant-wait">{talk.thinking ? 'L’IA réfléchit' : 'Je regarde'}<i /><i /><i /></p>}
           <div ref={end} />
@@ -100,12 +107,16 @@ export function AssistantPage() {
       )}
 
       <div className="assistant-ask">
+        {setup && voice && !voice.on && <MicSetup onClose={() => setSetup(false)} />}
         <div className="assistant-field">
-          <textarea ref={field} rows={1} aria-label="Ta demande" placeholder="Demande-moi quelque chose…" maxLength={1000} autoFocus={matchMedia('(hover: hover)').matches}
+          {hearing && <Hearing voice={voice} />}
+          <textarea hidden={hearing} ref={field} rows={1} aria-label="Ta demande" placeholder="Demande-moi quelque chose…" maxLength={1000} autoFocus={matchMedia('(hover: hover)').matches}
             value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKeyDown} />
+          {voice?.available && <MicButton voice={voice} setup={setup} onSetup={() => setSetup((s) => !s)} />}
           <button type="button" className="assistant-send" aria-label="Envoyer" title="Envoyer" disabled={busy || !draft.trim()} onClick={() => submit()}><IconSend /></button>
         </div>
-        {!started && <Examples submit={submit} />}
+        {mine && voice.phase === 'idle' && voice.error && <MicError text={voice.error} />}
+        {!started && !(setup && !voice?.on) && <Examples submit={submit} />}
         {!started && <p className="assistant-note"><button type="button" className="linklike" onClick={() => showGuide({ view: 'assistant' })}>Voir tout ce que je sais faire</button></p>}
         {settings && (
           <p className="assistant-note">
@@ -135,8 +146,8 @@ function Line({ item, busy, submit }: { item: Item; busy: boolean; submit: (text
         <p>Je ne sais pas répondre seul. Ta question part chez {item.to}, avec la liste de ce que Hune sait faire. Rien d’autre : ni tes fichiers, ni l’état de ton PC.</p>
         <p className="muted small">Je ne te le redemanderai pas pour tes prochaines questions.</p>
         <div className="row-buttons">
-          <button type="button" className="button button-sm" onClick={() => consent(item.id, false)}>Non merci</button>
-          <button type="button" className="button button-primary button-sm" onClick={() => consent(item.id, true)}>Envoyer</button>
+          <button type="button" className="button button-sm" data-answer="no" onClick={() => consent(item.id, false)}>Non merci</button>
+          <button type="button" className="button button-primary button-sm" data-answer="yes" onClick={() => consent(item.id, true)}>Envoyer</button>
         </div>
       </div>
     )
