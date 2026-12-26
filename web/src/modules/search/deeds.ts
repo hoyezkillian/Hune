@@ -48,7 +48,7 @@ export type Deed =
   | { do: 'panel-set'; patch: Partial<PanelSettings> }
   | { do: 'key'; what: string; keys: string }
   | { do: 'mode-edit'; mode: ModeId; open: { add: ModeItem[]; remove: ModeItem[] }; close: { add: ModeProgram[]; remove: ModeProgram[] } }
-  | { do: 'tour'; assistant?: boolean } | { do: 'edit-menu' }
+  | { do: 'tour'; assistant?: boolean } | { do: 'news' } | { do: 'edit-menu' }
   // Jeux, vidéos, notes
   | { do: 'deals' } | { do: 'goal'; appId: number; game: string; title: string; hours: number }
   | { do: 'goal-done'; id: string; title: string }
@@ -63,7 +63,7 @@ const NOW = 'Tout de suite'
 const make = (id: string, title: string, sub: string, icon: IconName, deed: Deed, more: Pick<Ask, 'confirm' | 'replaces'> = {}): Ask =>
   ({ id: `ask-${id}`, title, sub, icon, job: { kind: 'deed', deed }, ...more })
 /** Gardé par la page elle-même : le panneau par-dessus le jeu, qui a la sienne, ne peut pas le faire. */
-export const ownPage: Deed['do'][] = ['go', 'tour', 'edit-menu', 'memo', 'memo-read', 'memo-clear', 'link-add', 'link-remove', 'mini']
+export const ownPage: Deed['do'][] = ['go', 'tour', 'news', 'edit-menu', 'memo', 'memo-read', 'memo-clear', 'link-add', 'link-remove', 'mini']
 /** Ce qui se fait en démo comme dans l'appli */
 export const inPage: Deed['do'][] = [...ownPage, 'remind', 'remind-list', 'remind-remove', 'remind-clear']
 const sure = (step: string, button: string, more: { danger?: boolean; warning?: string } = {}): Pick<Ask, 'confirm'> => ({ confirm: { steps: [step], close: [], button, ...more } })
@@ -693,6 +693,17 @@ const run = (readers: Reader[], raw: string, ctx: AskContext): Understood | null
 
 /** Une demande qui contient un texte à garder tel quel. */
 export const dictatedDeed = (raw: string, ctx: AskContext) => run(dictated, raw, ctx)
+/** « quoi de neuf ? », « what’s new? » : une question, mais dont toute la phrase est connue. Lue avant les mots interdits. */
+export function newsAsk(raw: string): Understood | null {
+  if (/\b(?:ne|pas|jamais|not|never|don['’]?t)\b/i.test(raw)) return null
+  const s = said(raw)
+  if (s.take(/\b(?:quoi de neuf|what s new|(?:dernieres? )?nouveautes?|(?:new features?|release notes|changelog)|qu est ce qui (?:a change|est nouveau)|what (?:has )?changed)\b/)) {
+    s.eat(SHOW); s.eat(words('hune dans in les la des the of version derniere last latest maj mise jour a update voir see regarder'))
+    if (s.only()) return one(make('news', 'Voir les nouveautés de Hune', NOW, 'help', { do: 'news' }, { replaces: ['news'] }))
+  }
+  return null
+}
+
 /** Toutes les autres : jamais avec une négation, une question ou un « sauf ». */
 export const plainDeed = (raw: string, ctx: AskContext) => (forbids(raw) || /https?:/i.test(raw) && !links(raw, ctx) ? null : run(plain, raw, ctx))
 /** Faut-il lire la liste des applis ? « ajoute Spotify au mode travail » */

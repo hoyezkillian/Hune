@@ -14,7 +14,7 @@ import type { IconName } from './commands'
 import type { Route } from '../../App'
 import { readLive, type LiveDetails } from './liveDetails'
 import { filler, tokenize } from './match'
-import { dictatedDeed, namesApps, plainDeed, type Deed } from './deeds'
+import { dictatedDeed, namesApps, newsAsk, plainDeed, type Deed } from './deeds'
 import { looksAsk, type Look, type LookChange } from './looks'
 import { any, forbids, has, level, list, named, noMore, same, sceneIn, sites, tooMuch, words } from './words'
 import { readEvening, type Step } from './evening'
@@ -541,7 +541,7 @@ export const asWritten = (raw: string, ctx: AskContext): Understood | null => re
 /** L'allure de Hune et tout ce que deeds.ts sait faire. Lu dans les deux langues, sur la phrase d'origine. */
 export const directly = (said: string, ctx: AskContext): Understood | null => {
   const raw = tooMuch(noMore(said))
-  return forbids(raw) ? null : (ctx.look ? looksAsk(raw, ctx.look) : null) ?? plainDeed(raw, ctx)
+  return newsAsk(said) ?? (forbids(raw) ? null : (ctx.look ? looksAsk(raw, ctx.look) : null) ?? plainDeed(raw, ctx))
 }
 
 /** Ce que Hune propose de faire pour cette phrase, le plus probable d'abord. */
