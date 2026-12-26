@@ -57,7 +57,7 @@ const stops = {
   },
   scenes: {
     id: 'scenes', route: 'stream', area: anchor('obs-scenes'), button: '.scene-shot',
-    title: 'Change de scène à la souris', text: 'Clique sur une image pour la montrer à tes viewers. Juste en dessous, place ta caméra et ton chat à la souris.',
+    title: 'Change de scène à la souris', text: 'Clique sur une image pour la montrer à tes viewers. Juste en dessous, place et décore ta caméra, ton chat et ton défi.',
     say: 'Mets la scène Pause',
     setup: { area: anchor('obs-scenes'), button: '.button-primary', text: 'Lance OBS d’ici. Tes scènes s’affichent ensuite, et un clic suffit pour en changer.' },
   },

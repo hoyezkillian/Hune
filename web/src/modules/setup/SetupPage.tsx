@@ -118,7 +118,7 @@ function StepContent({ step, status, twitch, gaming }: {
             <li><b>Modes</b> : prépare ton PC en un clic, pour jouer ou travailler.</li>
             <li><b>Outils</b> : allège, convertit et assemble tes fichiers.</li>
             <li><b>HUNE Gaming</b> : trouve le bon jeu pour ce soir, t’aide quand tu bloques et s’affiche par-dessus ta partie.</li>
-            <li><b>HUNE Studio</b> : toute ta régie Twitch sur un seul écran, scènes OBS et chat compris.</li>
+            <li><b>HUNE Studio</b> : toute ta régie Twitch sur un seul écran : scènes OBS, chat en bulles, contour de ta caméra, compteur de boss et de morts.</li>
             <li><b>HUNE Editor</b> : transforme tes lives en vidéos pour YouTube et TikTok.</li>
           </ul>
           <p><button type="button" className="button button-sm" onClick={() => showGuide({ view: 'ask' })}>Faire la visite guidée</button></p>

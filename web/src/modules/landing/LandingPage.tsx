@@ -16,7 +16,7 @@ const features: { title: string; text: string; tags: string[]; soon?: boolean }[
   { title: 'Tout ranger', text: 'Quarante onglets, dix applis ouvertes ? Un clic, et ton écran respire. Tout se rouvre quand tu veux.', tags: ['applis', 'onglets', 'windows'] },
   { title: 'Modes', text: 'Jeu, Travail ou Soirée : un clic, et ton PC est prêt. Les bonnes applis s’ouvrent, les autres se ferment.', tags: ['applis', 'un clic', 'windows'] },
   { title: 'Outils', text: 'Vidéo trop lourde pour Discord ? Photo d’iPhone illisible ? PDF à assembler ? Dépose ton fichier, c’est réglé. Sans site plein de pubs.', tags: ['discord', 'conversion', 'pdf'] },
-  { title: 'HUNE Studio', text: 'Tes scènes, ton chat et ta chaîne Twitch sur un seul écran. Place ta caméra et ton chat à la souris, tes viewers les voient aussitôt.', tags: ['twitch', 'obs', 'stream deck'] },
+  { title: 'HUNE Studio', text: 'Tes scènes, ton chat et ta chaîne Twitch sur un seul écran. Place et décore ta caméra et ton chat à la souris, affiche tes boss battus et tes morts : tes viewers les voient aussitôt.', tags: ['twitch', 'obs', 'stream deck'] },
   { title: 'Mode Live', text: 'Lance ton live et préviens ta communauté en un clic. À la fin, un rapport te dit comment ça s’est passé.', tags: ['obs', 'discord', 'rapport'] },
   { title: 'HUNE Gaming', text: 'Trop de jeux, pas d’idée ? Hune choisit avec toi selon ton temps libre, et t’aide quand tu bloques.', tags: ['steam', 'fps', 'ia'] },
   { title: 'Hune par-dessus ton jeu', text: 'Son, chat, caméra et FPS dans une vignette à ton goût, devant ta partie. Tes spectateurs ne la voient pas.', tags: ['overlay', 'fps', 'chat'] },
@@ -59,7 +59,7 @@ const roadmap: { when: string; title: string; text: string; done?: boolean }[] =
   { when: 'v0.9.35', title: 'Pendant et après le live', text: 'Aperçu OBS fluide, chat Twitch, clips proposés, démarrage avec Windows et alertes sur le téléphone.', done: true },
   { when: 'v0.9.38', title: 'Hune à ton image', text: 'Thèmes de couleur, menu à personnaliser, visite guidée, français ou anglais. Et Tout ranger, Outils et un panneau par-dessus le jeu.', done: true },
   { when: 'v1.0', title: 'La première grande version', text: 'Assistant à qui tout demander, barre du haut, vue d’ensemble réglable bloc par bloc, et chaque page revue une par une.', done: true },
-  { when: 'v1.0.1', title: 'Parle, il s’en occupe', text: 'Micro, rappels, PC et serveur côte à côte, vignette en jeu à ton goût, chat dans tes scènes OBS et page Réglages réunie.', done: true },
+  { when: 'v1.0.1', title: 'Parle, il s’en occupe', text: 'Micro, rappels, PC et serveur côte à côte, vignette en jeu à ton goût, scènes OBS à décorer (chat, contours, défi) et page Réglages réunie.', done: true },
 ]
 
 function Roadmap({ items }: { items: typeof roadmap }) {
