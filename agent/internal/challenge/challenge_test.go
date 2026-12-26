@@ -102,3 +102,52 @@ func TestPageNeedsItsKey(t *testing.T) {
 		t.Fatalf("%+v %v", v, err)
 	}
 }
+
+// Hune arrêté net ou PC en veille : seul le temps vraiment joué compte.
+func TestClockSurvivesACrashAndASleep(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "challenge.json")
+	now := time.Date(2026, 12, 26, 20, 0, 0, 0, time.UTC)
+	open := func() *Module {
+		m := New(file, "cle")
+		m.now = func() time.Time { return now }
+		return m
+	}
+	m := open()
+	defer m.Close()
+	check := func(m *Module, what string, ms int64, running bool) {
+		t.Helper()
+		if v, _, _ := m.shown(); v.ElapsedMs != ms || v.Running != running {
+			t.Errorf("%s : %d ms, en marche %v", what, v.ElapsedMs, v.Running)
+		}
+	}
+	if err := m.Press("clock", 1, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	for range 10 {
+		now = now.Add(clockNote)
+		m.noteClock()
+	}
+	check(m, "cinq minutes", 300_000, true)
+	_, before, _ := m.shown()
+	now = now.Add(8 * time.Hour) // veille
+	check(m, "au réveil", 300_000, true)
+	m.noteClock()
+	if _, after, _ := m.shown(); after == before {
+		t.Error("la page d'OBS garde le temps de la veille")
+	}
+	now = now.Add(clockNote)
+	m.noteClock()
+	now = now.Add(10 * time.Second)
+	check(m, "après la veille", 340_000, true)
+
+	// Sans Close : coupure de courant, dix secondes après la dernière note.
+	now = now.Add(time.Hour)
+	again := open()
+	defer again.Close()
+	check(again, "après la coupure", 330_000, false)
+	if err := again.Press("clock", 1, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(time.Second)
+	check(again, "reparti", 331_000, true)
+}

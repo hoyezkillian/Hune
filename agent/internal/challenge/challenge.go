@@ -28,6 +28,9 @@ const (
 	maxGames = 12
 	maxImage = 150_000 // l'image d'un jeu, déjà réduite par la page
 	maxCount = 9999
+
+	clockNote = 30 * time.Second // le chrono qui tourne est noté à ce rythme
+	clockGap  = 2 * time.Minute  // plus long sans note : le PC était en veille
 )
 
 type Game struct {
@@ -166,10 +169,54 @@ func New(path, key string) *Module {
 		if err != nil {
 			log.Printf("challenge.json : %v", err)
 		} else {
+			// Hune arrêté net (coupure, plantage) : le chrono reprend en pause, au dernier temps noté.
+			c.Since = time.Time{}
 			m.c = c
 		}
 	}
+	go func() {
+		t := time.NewTicker(clockNote)
+		defer t.Stop()
+		for {
+			select {
+			case <-m.done:
+				return
+			case <-t.C:
+				m.noteClock()
+			}
+		}
+	}()
 	return m
+}
+
+// noteClock écrit le temps compté jusqu'ici. Les pages comptent seules : elles ne sont prévenues
+// qu'après une veille, dont le temps est retiré.
+func (m *Module) noteClock() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.c.Since.IsZero() {
+		return
+	}
+	now := m.wall()
+	slept := now.Sub(m.c.Since) > clockGap
+	m.c.ElapsedMs, m.c.Since = m.c.elapsed(now), now
+	b, _ := json.MarshalIndent(m.c, "", "  ")
+	if err := safefile.Write(m.path, b, 0o600); err != nil {
+		log.Printf("challenge.json : %v", err)
+	}
+	if slept {
+		m.tell()
+	}
+}
+
+// wall : l'heure de l'horloge, qui avance aussi pendant une veille.
+func (m *Module) wall() time.Time { return m.now().UTC().Round(0) }
+
+// tell prévient les pages ouvertes ; m.mu est tenu.
+func (m *Module) tell() {
+	m.version++
+	close(m.changed)
+	m.changed = make(chan struct{})
 }
 
 // Close libère les pages ouvertes, pour que Hune se ferme sans attendre, et met le chrono en pause :
@@ -209,9 +256,7 @@ func (m *Module) change(f func(c *Challenge) error) error {
 		return errors.New("impossible d’enregistrer le défi")
 	}
 	m.c = next
-	m.version++
-	close(m.changed)
-	m.changed = make(chan struct{})
+	m.tell()
 	return nil
 }
 
@@ -288,9 +333,9 @@ func (m *Module) Press(what string, by int, game, name string) error {
 			}
 		case "clock":
 			if c.Since.IsZero() {
-				c.Since = m.now().UTC()
+				c.Since = m.wall()
 			} else {
-				c.ElapsedMs, c.Since = c.elapsed(m.now()), time.Time{}
+				c.ElapsedMs, c.Since = c.elapsed(m.wall()), time.Time{}
 			}
 		case "clock-reset":
 			c.ElapsedMs, c.Since = 0, time.Time{}
@@ -305,7 +350,11 @@ func (c Challenge) elapsed(now time.Time) int64 {
 	if c.Since.IsZero() {
 		return c.ElapsedMs
 	}
-	return c.ElapsedMs + max(0, now.Sub(c.Since).Milliseconds())
+	run := now.Sub(c.Since)
+	if run < 0 || run > clockGap { // heure du PC changée, ou veille
+		run = 0
+	}
+	return c.ElapsedMs + run.Milliseconds()
 }
 
 // view : ce que lisent Hune et la page d'OBS. Le chrono est donné déjà compté : chaque page
@@ -320,7 +369,7 @@ func (m *Module) shown() (view, int64, <-chan struct{}) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	c := m.c.clone()
-	return view{Challenge: c, ElapsedMs: c.elapsed(m.now()), Running: !c.Since.IsZero()}, m.version, m.changed
+	return view{Challenge: c, ElapsedMs: c.elapsed(m.wall()), Running: !c.Since.IsZero()}, m.version, m.changed
 }
 
 func (m *Module) Routes(add func(string, http.HandlerFunc)) {
