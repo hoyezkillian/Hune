@@ -11,6 +11,7 @@ import { BriefCard } from '../brief/BriefCard'
 import { modeInfo } from '../modes/modes'
 import { ModesWidget } from '../modes/ModesWidget'
 import { TidyWidget } from '../tidy/TidyWidget'
+import { RemindersCard } from '../reminders/RemindersCard'
 import { SavingsCard } from '../savings/SavingsCard'
 import { ScamCard } from '../security/ScamCard'
 import { findIssues } from '../security/issues'
@@ -99,6 +100,7 @@ export function OverviewPage() {
     clock: () => <ClockWidget />,
     note: () => <NoteWidget />,
     links: () => <LinksWidget />,
+    reminders: () => <RemindersCard />,
   }
   /** Un bloc avec ses réglages (nom, ce qu'il montre) */
   const block = (w: Placed) => {

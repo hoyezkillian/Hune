@@ -63,6 +63,7 @@ export const blockRules: Record<WidgetId, BlockRules> = {
   shortcuts: { title: true, pick: 'Raccourcis à montrer' },
   clock: { title: true, parts: [{ id: 'date', label: 'La date', on: true }, { id: 'seconds', label: 'Les secondes', on: false }] },
   note: { title: true },
+  reminders: { title: true, count: true },
   links: { title: true, parts: [{ id: 'address', label: 'L’adresse sous le nom', on: true }] },
 }
 

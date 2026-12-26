@@ -16,6 +16,7 @@ import { SecurityPage } from './modules/security/SecurityPage'
 import { GamingPage } from './modules/gaming/GamingPage'
 import { StreamPage } from './modules/stream/StreamPage'
 import { EditorPage } from './modules/editor/EditorPage'
+import { Popups } from './modules/notices/Popups'
 import { MiniLive } from './modules/stream/MiniLive'
 import { ModesPage } from './modules/modes/ModesPage'
 import { ToolsPage } from './modules/tools/ToolsPage'
@@ -107,6 +108,7 @@ function Dashboard() {
         </div>
       </main>
       <MiniLive />
+      <Popups route={route} />
       <SearchDialog />
       <FirstRun route={route} />
     </div>

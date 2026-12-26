@@ -5,7 +5,7 @@ export const sections = [
   { id: 'general', label: 'Général', opens: ['general'] },
   { id: 'look', label: 'Apparence', opens: ['colors', 'comfort'] },
   { id: 'menu', label: 'Menu et accueil', opens: ['menu-modules', 'home-page'] },
-  { id: 'alerts', label: 'Notifications', opens: ['phone', 'alerts', 'brief-setup'] },
+  { id: 'alerts', label: 'Notifications', opens: ['reminders', 'popups', 'phone', 'alerts', 'brief-setup'] },
   { id: 'ai', label: 'Intelligence artificielle', opens: ['ai'] },
   { id: 'accounts', label: 'Comptes et services', opens: ['accounts'] },
   { id: 'keys', label: 'Raccourcis et jeu', opens: ['shortcuts', 'stream-deck', 'panel'] },

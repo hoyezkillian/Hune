@@ -386,7 +386,6 @@
   "Noter quelque chose": "Write something down",
   "Ouvrir mes sites préférés": "Open my favourite sites",
   "personnaliser widgets cartes blocs deplacer glisser ranger ordre masquer ajouter agrandir reduire taille couleur renommer colonnes espace horloge heure": "customize personalize widgets cards blocks move drag arrange order hide add resize bigger smaller size color rename columns spacing clock time",
-  "note pense bete memo liste courses rappel": "note sticky memo list shopping reminder",
   "liens favoris sites raccourcis internet adresse ajouter": "links favorites bookmarks sites web address add",
   "Tu es déjà en live. Demande-moi plutôt de changer le titre ou la scène.": "You’re already live. Ask me to change the title or the scene instead.",
   "Changer les infos de ton live": "Change your stream info",
@@ -822,5 +821,10 @@
   "dossier emplacement enregistrements obs musiques exports montages changer ranger disque": "folder location recordings obs music exports edits change move disk",
   "Relier Steam": "Link Steam",
   "reglages connecter brancher cle api compte youtube regler": "settings connect api key account youtube set up",
-  "admin administrateur mode droits relancer redemarrer windows autorisation fps": "admin administrator mode rights restart relaunch windows permission fps"
+  "admin administrateur mode droits relancer redemarrer windows autorisation fps": "admin administrator mode rights restart relaunch windows permission fps",
+  "note pense bete memo liste courses": "note sticky memo list shopping",
+  "Voir ou ajouter un rappel": "See or add a reminder",
+  "rappel rappels rappeler prevenir heure alarme minuteur reveil notification windows jeu oublier": "reminder reminders remind alert time alarm timer notification windows game forget",
+  "Régler les petites notifications de Hune": "Set up Hune’s small notifications",
+  "pop up popup popups notification notifications coin activer desactiver couper bulle message": "pop up popup popups notification notifications corner enable disable turn off bubble message"
 }

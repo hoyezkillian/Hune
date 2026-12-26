@@ -163,11 +163,14 @@ func (m *Module) change(windows, game, sound *bool) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	next := m.s
-	for from, to := range map[*bool]*bool{windows: &next.Windows, game: &next.Game, sound: &next.Sound} {
+	set := func(to, from *bool) {
 		if from != nil {
 			*to = *from
 		}
 	}
+	set(&next.Windows, windows)
+	set(&next.Game, game)
+	set(&next.Sound, sound)
 	b, _ := json.MarshalIndent(next, "", "  ")
 	if err := safefile.Write(m.path, b, 0o600); err != nil {
 		return err

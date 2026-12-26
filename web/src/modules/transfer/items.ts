@@ -13,6 +13,8 @@ const names: Record<string, string> = {
   'tidy.json': 'Choix de « Tout ranger »',
   'editor.json': 'Dossiers de HUNE Editor',
   'publish.json': 'Comptes YouTube et TikTok',
+  'notices.json': 'Notifications Windows',
+  'reminders.json': 'Rappels',
   'backups.json': 'Sauvegardes de dossiers',
   'twitch.db/plans': 'Planning des lives',
   'twitch.db/ideas': 'Idées de live',

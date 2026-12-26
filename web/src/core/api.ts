@@ -22,6 +22,8 @@ import type { ShortcutsOverview } from './types'
 import { demoPanel } from './mockPanel'
 import type { PanelNow, PanelOverview, PanelSettings } from './types'
 import { modeChoices, modesOverview } from './mockModes'
+import { demoReminders } from './mockReminders'
+import type { NoticeFeed, NoticeSettings, Reminder, Reminders } from './types'
 import { demoTidy } from './mockTidy'
 import type { TidyOverview, TidyReopened, TidyReport, TidyRequest } from './types'
 import { savingsOverview } from './mockSavings'
@@ -692,6 +694,38 @@ export const reopenStash = (id: string) => (isLive ? send<TidyReopened>('POST', 
 export const forgetStash = (id: string) => (isLive ? send('DELETE', `/api/tidy/stashes/${encodeURIComponent(id)}`) : demoTidy.forget(id))
 /** Prépare le dossier de l'extension et l'ouvre sur le PC */
 export const prepareExtension = () => send<{ folder: string }>('POST', '/api/tidy/extension')
+
+// ── Rappels et petites notifications ─────────────────────
+
+const REMINDERS = 'hune:reminders'
+/** En démo, les rappels sonnent pour de vrai, dans la page. */
+export function useReminders(intervalMs = 5_000) {
+  const live = usePolled<Reminders>('/api/reminders', demoReminders.state, intervalMs)
+  const demo = useSyncExternalStore(demoReminders.subscribe, () => demoReminders.state)
+  // Ajouté par l'Assistant, terminé depuis une notification : toutes les listes affichées se relisent.
+  const { reload } = live
+  useEffect(() => {
+    window.addEventListener(REMINDERS, reload)
+    return () => window.removeEventListener(REMINDERS, reload)
+  })
+  return isLive ? live : { ...live, data: demo }
+}
+async function changeReminders(method: 'POST' | 'DELETE', path: string, body?: unknown) {
+  await send(method, `/api/reminders${path}`, body)
+  window.dispatchEvent(new Event(REMINDERS))
+}
+/** Crée un rappel : Hune prévient à l'heure, même page fermée. */
+export const addReminder = async (text: string, at: Date, repeat: Reminder['repeat'] = '') => (isLive ? changeReminders('POST', '', { text, at: at.toISOString(), repeat }) : demoReminders.add(text, at, repeat))
+/** Supprime un rappel à venir, ou range celui qui a sonné (« C'est fait ») */
+export const removeReminder = async (id: string) => (isLive ? changeReminders('DELETE', `/${encodeURIComponent(id)}`) : demoReminders.remove(id))
+export const snoozeReminder = async (id: string, minutes: number) => (isLive ? changeReminders('POST', `/${encodeURIComponent(id)}/snooze`, { minutes }) : demoReminders.snooze(id, minutes))
+/** Montre un essai : par-dessus un jeu, ou la notification de Windows */
+export const tryReminder = (game: boolean) => send('POST', '/api/reminders/try', { game })
+
+/** after = 0 : rien d'ancien, seulement les rappels qui attendent une réponse */
+export const readNotices = (after: number) => readNow<NoticeFeed>(`/api/notices?after=${after}`)
+export const useNoticeSettings = () => usePolled<{ available: boolean; settings: NoticeSettings }>('/api/notices/settings', { available: false, settings: { windows: true, game: true, sound: true } })
+export const saveNoticeSettings = (patch: Partial<NoticeSettings>) => send('PUT', '/api/notices/settings', patch)
 
 /** Applis et onglets évités grâce à Hune */
 export const useSavings = () => usePolled<Savings>('/api/savings', savingsOverview, 30_000)
