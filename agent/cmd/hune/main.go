@@ -112,7 +112,11 @@ func main() {
 	do := flag.String("do", "", "interne : faire une action (package actions), puis quitter")
 	target := flag.String("target", "", "interne : cible de -do")
 	panelWindow := flag.Bool("panel", false, "interne : fenêtre du panneau (package panel)")
+	ear := flag.Bool("ear", false, "interne : écrire ce qui est dit au micro (package voice)")
 	flag.Parse()
+	if *ear {
+		os.Exit(voice.RunEar())
+	}
 	if *panelWindow {
 		os.Exit(panel.RunWindow())
 	}
@@ -360,8 +364,8 @@ func main() {
 	countTool := countToolbox(savingsMod)
 	toolboxMod.OnDone = func(kind string) { countTool(kind); toolDone(kind) }
 
-	// Parler à l'Assistant : Whisper, déjà utilisé par les sous-titres de l'éditeur, écrit la phrase sur ce PC.
-	voiceMod := voice.New(filepath.Join(dataDir, "voice.json"), voiceDeps(!passwordMode, editorMod, panelMod, liveMod, modesMod))
+	// Parler à l'Assistant : un petit programme à part (hune -ear) écrit la phrase sur ce PC.
+	voiceMod := voice.New(filepath.Join(dataDir, "voice.json"), voiceDeps(!passwordMode, filepath.Join(dataDir, "tools", "voice"), panelMod, liveMod, modesMod, noticesMod))
 
 	// Raccourcis clavier et Stream Deck : les actions viennent du Mode Live, des modes et des outils.
 	shortcutsMod := shortcuts.New(filepath.Join(dataDir, "shortcuts.json"), filepath.Join(dataDir, "deck.json"), localURL(addr),

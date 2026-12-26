@@ -4,22 +4,19 @@ import (
 	"context"
 	"log"
 
-	"github.com/hoyezkillian/hune/agent/internal/editor"
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 	"github.com/hoyezkillian/hune/agent/internal/live"
 	"github.com/hoyezkillian/hune/agent/internal/modes"
+	"github.com/hoyezkillian/hune/agent/internal/notices"
 	"github.com/hoyezkillian/hune/agent/internal/panel"
 	"github.com/hoyezkillian/hune/agent/internal/shortcuts"
 	"github.com/hoyezkillian/hune/agent/internal/voice"
 )
 
-func voiceDeps(local bool, e *editor.Module, p *panel.Module, l *live.Module, m *modes.Module) voice.Deps {
+func voiceDeps(local bool, dir string, p *panel.Module, l *live.Module, m *modes.Module, n *notices.Module) voice.Deps {
 	return voice.Deps{
 		Local: local,
-		Whisper: func(model string) (voice.Files, bool) {
-			dir, cli, file, vad, ok := e.VoiceFiles(model)
-			return voice.Files{Dir: dir, CLI: cli, Model: file, VAD: vad}, ok
-		},
-		Install: e.InstallVoice,
+		Dir:   dir,
 		// Les noms que l'on risque de dire : scènes d'OBS, puis programmes ouverts.
 		Names: func(ctx context.Context) []string {
 			var out []string
@@ -40,10 +37,13 @@ func voiceDeps(local bool, e *editor.Module, p *panel.Module, l *live.Module, m 
 			}
 			return out
 		},
-		ShowPanel: func() {
-			if err := p.ShowVoice(); err != nil {
+		ShowPanel: func() error {
+			err := p.ShowVoice()
+			if err != nil {
 				log.Printf("panneau : %v", err)
+				n.Desktop(context.Background(), i18n.T("Je ne peux pas te répondre ici"), i18n.T("Le panneau ne s’affiche pas. Ouvre la page Assistant de Hune pour me parler."))
 			}
+			return err
 		},
 	}
 }

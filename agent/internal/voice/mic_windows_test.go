@@ -4,8 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/hoyezkillian/hune/agent/internal/editor"
 )
 
 // Un vrai Windows, avec ou sans micro (la CI n'en a pas) : jamais de plantage, et un message clair.
@@ -32,27 +30,20 @@ func TestRealMic(t *testing.T) {
 	}
 }
 
-// Le Whisper que Hune télécharge, dans un dossier avec un accent, sur une vraie phrase avec des accents :
-// HUNE_TEST_TOOLS=dossier go test ./internal/voice -run RealInstall
+// Ce que Hune télécharge, dans un dossier avec un accent, sur une vraie phrase :
+// HUNE_TEST_TOOLS=dossier go test ./internal/voice -run RealInstall -v
 func TestRealInstall(t *testing.T) {
 	dir := os.Getenv("HUNE_TEST_TOOLS")
 	if dir == "" {
 		t.Skip("HUNE_TEST_TOOLS absent")
 	}
-	e := editor.New(filepath.Join(dir, "Rémi", "editor.json"), nil)
-	files := func(model string) (Files, bool) {
-		d, cli, m, vad, ok := e.VoiceFiles(model)
-		return Files{Dir: d, CLI: cli, Model: m, VAD: vad}, ok
-	}
-	if err := e.InstallVoice(t.Context(), "fast", func(s string, _ float64) {
-		if s != "" {
-			t.Log(s)
-		}
-	}); err != nil {
+	dir = filepath.Join(dir, "Rémi")
+	last := 0.0
+	if err := Install(t.Context(), dir, func(p float64) { last = p }); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := files("fast"); !ok {
-		t.Fatal("il manque un fichier")
+	if !Installed(dir) || last < 0.9 || last > 1 {
+		t.Fatalf("installé : %v, avancée %.2f", Installed(dir), last)
 	}
-	checkRealWhisper(t, files)
+	checkReal(t, dir)
 }

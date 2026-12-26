@@ -2,12 +2,15 @@ package voice
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"math"
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -33,42 +36,38 @@ func join(parts ...[]int16) (out []int16) {
 	return out
 }
 
-func run(e *ear, s []int16) (stopped int) {
+func run(e *ear, s []int16) {
 	for i := 0; i+frameSize <= len(s); i += frameSize {
-		if e.hear(s[i : i+frameSize]) {
-			return i * 1000 / rate
-		}
+		e.hear(s[i : i+frameSize])
 	}
-	return -1
 }
 
 func TestEar(t *testing.T) {
 	quiet := 0.002
 	var e ear
-	if at := run(&e, join(hum(600, quiet), hum(1500, 0.1), hum(3000, quiet))); at < 3300 || at > 3800 || e.verdict(false) != nil {
-		t.Errorf("phrase simple : arrêt à %d ms, %v", at, e.verdict(false))
+	run(&e, join(hum(600, quiet), hum(1500, 0.1), hum(500, quiet)))
+	if e.voiced < 28 || e.voiced > 32 || e.quiet < 9 || e.speaking() || e.verdict(false) != nil {
+		t.Errorf("phrase simple : %+v, %v", e, e.verdict(false))
 	}
-	// Une hésitation d'une seconde ne coupe pas la phrase.
+	// Le jeu qui s'entend dans le micro ne passe pas pour une voix.
 	e = ear{}
-	if at := run(&e, join(hum(600, quiet), hum(800, 0.1), hum(1000, quiet), hum(800, 0.1), hum(3000, quiet))); at < 4400 {
-		t.Errorf("coupé pendant une hésitation : %d ms", at)
-	}
-	// Le jeu qui s'entend dans le micro ne passe pas pour une voix, et n'empêche pas la fin.
-	e = ear{}
-	if at := run(&e, join(hum(1000, 0.02), hum(1500, 0.2), hum(3000, 0.02))); at < 3600 || at > 4300 {
-		t.Errorf("avec du bruit : arrêt à %d ms", at)
+	run(&e, join(hum(1000, 0.02), hum(1500, 0.2), hum(1000, 0.02)))
+	if e.voiced < 28 || e.voiced > 32 || e.quiet < 18 {
+		t.Errorf("avec du bruit : %+v", e)
 	}
 	e = ear{}
-	if at := run(&e, hum(12000, quiet)); at < 7000 || at > 9000 || e.verdict(false) == nil {
-		t.Errorf("personne ne parle : arrêt à %d ms", at)
+	run(&e, hum(9000, quiet))
+	if e.voiced != 0 || e.verdict(false) == nil {
+		t.Errorf("personne ne parle : %+v", e)
 	}
 	if e.verdict(true) != nil {
-		t.Error("une voix faible doit être donnée à Whisper quand la personne dit que c’est fini")
+		t.Error("une voix faible doit être écrite quand la personne dit que c’est fini")
 	}
 	// Un clic de souris n'est pas un mot.
 	e = ear{}
-	if run(&e, join(hum(1000, quiet), hum(100, 0.3), hum(2500, quiet))) != -1 {
-		t.Error("arrêté sur un clic")
+	run(&e, join(hum(1000, quiet), hum(100, 0.3), hum(2500, quiet)))
+	if e.verdict(false) == nil {
+		t.Error("un clic pris pour un mot")
 	}
 	e = ear{}
 	run(&e, make([]int16, rate*2))
@@ -80,10 +79,9 @@ func TestEar(t *testing.T) {
 func TestClean(t *testing.T) {
 	for in, want := range map[string]string{
 		"\n Ouvre Spotify\n et ferme Chrome.\n": "Ouvre Spotify et ferme Chrome.",
-		" [Musique] ":                           "",
 		" ... ":                                 "",
-		"Sous-titres réalisés par la communauté d'Amara.org": "",
-		"(rires) Coupe mon micro.":                           "Coupe mon micro.",
+		"Без потфеля.":                          "", // rien compris : il change parfois de langue
+		"Mets « Été » à 30%":                    "Mets « Été » à 30%",
 	} {
 		if got := clean(in); got != want {
 			t.Errorf("%q : %q, attendu %q", in, got, want)
@@ -91,24 +89,36 @@ func TestClean(t *testing.T) {
 	}
 }
 
-func TestPrompt(t *testing.T) {
-	p := prompt(i18n.French, []string{"Écran de\nfin", "x", strings.Repeat("a", 50), "Discord"})
-	if !strings.HasPrefix(p, "Écran de fin, Discord. Hune,") || strings.Contains(p, "\n") {
-		t.Errorf("%q", p)
+func TestGoesOn(t *testing.T) {
+	for text, want := range map[string]bool{
+		"Ouvre Spotify et": true, "Prépare mon live avec le titre": true, "Rappelle-moi": true, "Coupe mon micro,": true, "Mets le": true,
+		"Range tout.": false, "Il me reste combien de place ?": false, "Oui": false, "Mets Discord à 30%.": false, "": false,
+	} {
+		if goesOn(text, i18n.French) != want {
+			t.Errorf("%q : %v", text, !want)
+		}
 	}
-	if len([]rune(prompt(i18n.English, make([]string, 0)))) == 0 || len([]rune(prompt(i18n.French, strings.Fields(strings.Repeat("Programme ", 200))))) > maxNames+400 {
-		t.Error("trop long pour Whisper")
+	if !goesOn("Open Spotify and", i18n.English) || goesOn("Tidy everything up.", i18n.English) {
+		t.Error("anglais")
+	}
+}
+
+func TestHotWords(t *testing.T) {
+	got := hotWords(i18n.French, []string{"Écran de\nfin", "x", strings.Repeat("a", 50), "Discord", "Jeu / caméra : 2 #1 @3", "日本"})
+	if !strings.HasSuffix(got, "/Pause/Écran de fin/Jeu caméra 2 1 3") {
+		t.Errorf("%q", got)
 	}
 }
 
 // fakeMic lit un son préparé, plus vite que dans la vraie vie.
 type fakeMic struct {
 	left   []int16
+	pace   time.Duration
 	closed *atomic.Bool
 }
 
 func (f *fakeMic) Read() ([]int16, error) {
-	time.Sleep(200 * time.Microsecond)
+	time.Sleep(f.pace)
 	if len(f.left) < frameSize {
 		return make([]int16, frameSize), nil
 	}
@@ -122,17 +132,19 @@ func module(t *testing.T, sound []int16) (*Module, *atomic.Bool) {
 	t.Helper()
 	i18n.Set(i18n.French)
 	closed := new(atomic.Bool)
-	installed := false
-	m := New(filepath.Join(t.TempDir(), "voice.json"), Deps{Local: true,
-		Whisper: func(string) (Files, bool) { return Files{}, installed },
-		Install: func(_ context.Context, _ string, step func(string, float64)) error {
-			step("x", 0.5)
-			installed = true
-			return nil
-		},
-	})
-	m.open = func(string) (mic, error) { return &fakeMic{left: sound, closed: closed}, nil }
-	m.write = func(context.Context, []int16, string) (string, error) { return "Range tout.", nil }
+	installed := new(atomic.Bool)
+	m := New(filepath.Join(t.TempDir(), "voice.json"), Deps{Local: true})
+	m.open = func(string) (mic, error) {
+		return &fakeMic{left: sound, pace: 200 * time.Microsecond, closed: closed}, nil
+	}
+	m.eng.command = func() (*exec.Cmd, error) { return nil, errors.New("pas pendant les essais") }
+	m.write = func([]int16, string) (string, error) { return "Range tout.", nil }
+	m.installed = installed.Load
+	m.install = func(_ context.Context, progress func(float64)) error {
+		progress(0.5)
+		installed.Store(true)
+		return nil
+	}
 	return m, closed
 }
 
@@ -153,11 +165,11 @@ func TestSession(t *testing.T) {
 	if _, err := m.Toggle("p1"); err == nil {
 		t.Fatal("écoute sans avoir été activé")
 	}
-	if err := m.Install("precise"); err != nil {
+	if err := m.Activate(); err != nil {
 		t.Fatal(err)
 	}
 	until(t, m, "installation", func(s State) bool { return s.Phase == idle && s.On })
-	if s := New(m.path, m.deps).s; !s.On || s.Model != "precise" {
+	if s := New(m.path, m.deps).s; !s.On {
 		t.Fatalf("pas gardé : %+v", s)
 	}
 
@@ -181,10 +193,10 @@ func TestSession(t *testing.T) {
 
 func TestStopAndCancel(t *testing.T) {
 	m, closed := module(t, hum(1e6, 0.1)) // quelqu'un qui parle sans fin
-	_ = m.Install("fast")
+	_ = m.Activate()
 	until(t, m, "installation", func(s State) bool { return s.On })
 	shown := make(chan bool, 1)
-	m.deps.ShowPanel = func() { shown <- true }
+	m.deps.ShowPanel = func() error { shown <- true; return nil }
 
 	if _, err := m.Shortcut(); err != nil {
 		t.Fatal(err)
@@ -210,7 +222,7 @@ func TestStopAndCancel(t *testing.T) {
 		t.Fatalf("annulé, mais : %+v, micro fermé %v", st, closed.Load())
 	}
 
-	m.write = func(context.Context, []int16, string) (string, error) { return "", errors.New("raté") }
+	m.write = func([]int16, string) (string, error) { return "", errors.New("raté") }
 	_, _ = m.Shortcut()
 	time.Sleep(40 * time.Millisecond)
 	_, _ = m.Shortcut()
@@ -222,7 +234,7 @@ func TestStopAndCancel(t *testing.T) {
 // La page Assistant que l'on regarde reçoit la phrase ; cachée ou fermée, c'est le panneau.
 func TestTarget(t *testing.T) {
 	m, _ := module(t, hum(1e6, 0.1))
-	_ = m.Install("fast")
+	_ = m.Activate()
 	until(t, m, "installation", func(s State) bool { return s.On })
 	ctx, leave := context.WithCancel(context.Background())
 	gone := make(chan bool)
@@ -250,7 +262,7 @@ func TestNeverFromAfar(t *testing.T) {
 	m.deps.Local = false
 	mux := http.NewServeMux()
 	m.Routes(func(p string, h http.HandlerFunc) { mux.HandleFunc(p, h) })
-	for path, body := range map[string]string{"/api/voice/toggle": `{"client":"x"}`, "/api/voice/install": `{"model":"fast"}`} {
+	for path, body := range map[string]string{"/api/voice/toggle": `{"client":"x"}`, "/api/voice/install": `{}`} {
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest("POST", path, strings.NewReader(body)))
 		if w.Code != http.StatusConflict {
@@ -259,40 +271,114 @@ func TestNeverFromAfar(t *testing.T) {
 	}
 }
 
-// Avec le vrai Whisper : HUNE_TEST_WHISPER=dossier contenant whisper-cli et les modèles.
-func TestRealWhisper(t *testing.T) {
-	dir := os.Getenv("HUNE_TEST_WHISPER")
-	if dir == "" {
-		t.Skip("HUNE_TEST_WHISPER absent")
+// listenTo joue un son et dit quand l'écoute s'est arrêtée, en millisecondes de son.
+func listenTo(t *testing.T, sound []int16, write func(ms int) string) (int, heard, error) {
+	t.Helper()
+	m, _ := module(t, nil)
+	m.write = func(s []int16, _ string) (string, error) { return write(len(s) * 1000 / rate), nil }
+	m.open = func(string) (mic, error) {
+		return &fakeMic{left: sound, pace: 100 * time.Microsecond, closed: new(atomic.Bool)}, nil
 	}
-	checkRealWhisper(t, func(string) (Files, bool) {
-		return Files{Dir: dir, CLI: filepath.Join(dir, "whisper-cli"), Model: "ggml-base.bin", VAD: "silero-v6.2.0.bin"}, true
-	})
+	h, err := m.listen(t.Context(), 0, make(chan struct{}), "", func() string { return "" }, func() {})
+	return len(h.samples) * 1000 / rate, h, err
 }
 
-func checkRealWhisper(t *testing.T, files func(string) (Files, bool)) {
-	i18n.Set(i18n.French)
-	m := New(filepath.Join(t.TempDir(), "voice.json"), Deps{Whisper: files, Names: func(context.Context) []string { return []string{"Écran de fin"} }})
-	b, err := os.ReadFile(filepath.Join("testdata", "fond-bleu.wav"))
-	if err != nil {
+func TestEndOfPhrase(t *testing.T) {
+	quiet := 0.002
+	say := func(text string) func(int) string { return func(int) string { return text } }
+	at, h, err := listenTo(t, join(hum(600, quiet), hum(1500, 0.1), hum(4000, quiet)), say("Range tout."))
+	if err != nil || !h.written || h.text != "Range tout." || at < 2700 || at > 3100 {
+		t.Errorf("phrase finie : arrêt à %d ms, %v, %+v", at, err, h.text)
+	}
+	// La phrase attend une suite : on laisse le temps de réfléchir.
+	parts := join(hum(600, quiet), hum(800, 0.1), hum(1300, quiet), hum(800, 0.1), hum(4000, quiet))
+	at, h, _ = listenTo(t, parts, func(ms int) string {
+		if ms < 3000 {
+			return "Ouvre Spotify et"
+		}
+		return "Ouvre Spotify et ferme Chrome."
+	})
+	if h.text != "Ouvre Spotify et ferme Chrome." || at < 4000 || at > 4600 {
+		t.Errorf("coupé pendant une hésitation : %d ms, %q", at, h.text)
+	}
+	// Le jeu dans les enceintes : pas un silence, mais la phrase ne change plus.
+	if at, h, _ = listenTo(t, hum(20000, 0.1), say("Coupe mon micro.")); h.text != "Coupe mon micro." || !h.written || at > 6000 {
+		t.Errorf("avec le son du jeu : %d ms, %q", at, h.text)
+	}
+	// Du bruit et pas un mot : ne pas écouter 25 secondes.
+	if at, h, _ = listenTo(t, hum(20000, 0.1), say("")); h.text != "" || at > 10000 {
+		t.Errorf("du bruit : %d ms", at)
+	}
+	if at, _, err = listenTo(t, hum(20000, quiet), say("")); err == nil || at > 9000 {
+		t.Errorf("personne : %d ms, %v", at, err)
+	}
+}
+
+// Le panneau ne s'ouvre pas : Hune n'écoute pas dans le vide.
+func TestNoPanel(t *testing.T) {
+	m, closed := module(t, hum(1e6, 0.1))
+	_ = m.Activate()
+	until(t, m, "installation", func(s State) bool { return s.On })
+	m.deps.ShowPanel = func() error { return errors.New("carré noir") }
+	_, _ = m.Shortcut()
+	until(t, m, "arrêt", func(s State) bool { return s.Phase == idle })
+	for end := time.Now().Add(time.Second); !closed.Load(); time.Sleep(time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("le micro est resté ouvert")
+		}
+	}
+}
+
+// L'essai des Réglages : on peut se réécouter, puis le son disparaît à l'écoute suivante.
+func TestTrial(t *testing.T) {
+	m, _ := module(t, join(hum(500, 0.002), hum(1000, 0.1), hum(3000, 0.002)))
+	_ = m.Activate()
+	until(t, m, "installation", func(s State) bool { return s.On })
+	mux := http.NewServeMux()
+	m.Routes(func(p string, h http.HandlerFunc) { mux.HandleFunc(p, h) })
+	sound := func() *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", "/api/voice/trial", nil))
+		return w
+	}
+	_, _ = m.Toggle("trial-1")
+	st := until(t, m, "phrase", func(s State) bool { return s.Ready })
+	if st.Peak < 0.5 || st.Partial != "" {
+		t.Errorf("%+v", st)
+	}
+	if w := sound(); w.Code != 200 || !strings.HasPrefix(w.Body.String(), "RIFF") {
+		t.Errorf("%d", w.Code)
+	}
+	_, _ = m.Toggle("p1")
+	until(t, m, "phrase", func(s State) bool { return s.Ready })
+	if w := sound(); w.Code != http.StatusNotFound {
+		t.Error("la voix d’une vraie demande est restée en mémoire")
+	}
+}
+
+func TestDownload(t *testing.T) {
+	const all = "bonjour tout le monde"
+	sha := "%x"
+	var ranges []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ranges = append(ranges, r.Header.Get("Range"))
+		http.ServeContent(w, r, "x", time.Time{}, strings.NewReader(all))
+	}))
+	defer srv.Close()
+	sha = fmt.Sprintf(sha, sha256.Sum256([]byte(all)))
+	dest := filepath.Join(t.TempDir(), "x")
+	_ = os.WriteFile(dest+".part", []byte(all[:7]), 0o600) // coupé la dernière fois
+	if err := download(t.Context(), srv.URL, dest, file{"x", sha, int64(len(all))}, func(int64) {}); err != nil {
 		t.Fatal(err)
 	}
-	b = b[len(b)-(len(b)-78)/2*2:] // l'en-tête écrit par ffmpeg
-	samples := make([]int16, len(b)/2)
-	for i := range samples {
-		samples[i] = int16(uint16(b[2*i]) | uint16(b[2*i+1])<<8)
+	if b, _ := os.ReadFile(dest); string(b) != all || ranges[0] != "bytes=7-" {
+		t.Errorf("%q %q", b, ranges)
 	}
-	start := time.Now()
-	text, err := m.transcribe(context.Background(), samples, "fast")
-	t.Logf("%q en %v", text, time.Since(start))
-	if err != nil || !strings.Contains(text, "fond bleu et violet") {
-		t.Fatalf("%q %v", text, err)
+	bad := dest + "2"
+	if err := download(t.Context(), srv.URL, bad, file{"x", strings.Repeat("0", 64), int64(len(all))}, func(int64) {}); err == nil {
+		t.Error("fichier différent accepté")
 	}
-	if text, err := m.transcribe(context.Background(), hum(4000, 0.05), "fast"); err != nil || text != "" {
-		t.Errorf("un bruit a donné %q, %v", text, err)
-	}
-	f, _ := files("fast")
-	if left, _ := filepath.Glob(filepath.Join(f.Dir, "voice-*")); len(left) > 0 {
-		t.Errorf("la voix est restée sur le disque : %v", left)
+	if left, _ := filepath.Glob(bad + "*"); len(left) > 0 {
+		t.Errorf("laissé : %q", left)
 	}
 }

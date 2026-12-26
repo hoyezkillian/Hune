@@ -1,8 +1,8 @@
 // Package voice : parler à l'Assistant au lieu d'écrire.
 //
 // Hune ouvre le micro quand on clique sur le bouton de la page ou qu'on appuie sur le raccourci
-// clavier, jamais tout seul. Il écoute une phrase, s'arrête au silence (ear.go), puis Whisper
-// l'écrit sur ce PC (write.go) : la voix ne part pas sur Internet et n'est gardée nulle part.
+// clavier, jamais tout seul. Il écoute une phrase et l'écrit en même temps sur ce PC (listen.go,
+// engine.go), jusqu'au silence : la voix ne part pas sur Internet et n'est pas gardée.
 // La page à qui la phrase est destinée vient la chercher et la traite comme si on l'avait tapée.
 package voice
 
@@ -13,12 +13,13 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/hoyezkillian/hune/agent/internal/httpx"
+	"github.com/hoyezkillian/hune/agent/internal/i18n"
 	"github.com/hoyezkillian/hune/agent/internal/safefile"
 )
 
@@ -26,15 +27,11 @@ import (
 type Settings struct {
 	// On : le micro peut servir. Coupé tant que la personne ne l'a pas activé.
 	On bool `json:"on"`
-	// Model : "precise" (466 Mo, conseillé) ou "fast" (142 Mo, pour un PC modeste).
-	Model string `json:"model"`
 	// Device : le nom du micro, "" pour celui choisi dans Windows.
 	Device string `json:"device"`
 	// Sound : un petit son quand le raccourci allume et coupe le micro.
 	Sound bool `json:"sound"`
 }
-
-var models = []string{"precise", "fast"}
 
 // Phases de l'écoute.
 const (
@@ -47,19 +44,26 @@ const (
 // Panel : la phrase est pour le panneau par-dessus le jeu, et non pour une page de Hune.
 const Panel = "panel"
 
+// trial : début du nom de la page quand on essaie son micro dans les Réglages. La phrase n'y est que
+// montrée, et le son reste une minute en mémoire pour s'écouter.
+const trial = "trial-"
+
 // State : ce que la page suit en direct.
 type State struct {
-	V         int64  `json:"v"`         // change à chaque nouveauté
-	Available bool   `json:"available"` // Windows, sur ce PC
-	On        bool   `json:"on"`        // activé et installé : prêt à écouter
-	Phase     string `json:"phase"`
-	// Step, Progress : où en est l'installation.
-	Step     string  `json:"step"`
-	Progress float64 `json:"progress"`
-	Level    float64 `json:"level"` // force de la voix, de 0 à 1
-	ID       int64   `json:"id"`    // numéro de l'écoute
+	V         int64 `json:"v"`         // change à chaque nouveauté
+	Available bool  `json:"available"` // Windows, sur ce PC
+	On        bool  `json:"on"`        // activé et installé : prêt à écouter
+	// Missing : activé, mais il manque ce qu'il faut pour écrire (dossier vidé, réglages venus d'un autre PC).
+	Missing  bool    `json:"missing"`
+	Phase    string  `json:"phase"`
+	Progress float64 `json:"progress"` // de l'installation, de 0 à 1
+	Level    float64 `json:"level"`    // force de la voix, de 0 à 1
+	ID       int64   `json:"id"`       // numéro de l'écoute
 	Target   string  `json:"target"`
-	Ready    bool    `json:"ready"` // une phrase attend sa page
+	Ready    bool    `json:"ready"`   // une phrase attend sa page
+	Partial  string  `json:"partial"` // ce qui est déjà écrit pendant qu'on parle
+	Peak     float64 `json:"peak"`    // la voix la plus forte de cette écoute, de 0 à 1
+	Took     int64   `json:"took"`    // millisecondes entre le dernier mot et la phrase écrite
 	Error    string  `json:"error"`
 }
 
@@ -71,14 +75,13 @@ type Overview struct {
 
 // Deps : ce que Hune prête à ce module.
 type Deps struct {
-	Local bool // la page est forcément sur ce PC : jamais de micro allumé à distance
-	// Whisper donne les fichiers installés pour ce modèle ; Install télécharge ceux qui manquent.
-	Whisper func(model string) (Files, bool)
-	Install func(ctx context.Context, model string, step func(text string, progress float64)) error
+	Local bool   // la page est forcément sur ce PC : jamais de micro allumé à distance
+	Dir   string // où ranger ce qui est téléchargé
 	// Names : applis ouvertes, scènes… que la personne risque de citer. Reste sur ce PC.
 	Names func(ctx context.Context) []string
-	// ShowPanel affiche le panneau par-dessus le jeu, sans prendre la main.
-	ShowPanel func()
+	// ShowPanel affiche le panneau par-dessus le jeu, sans prendre la main. En cas d'échec, Hune
+	// arrête d'écouter : personne ne verrait la réponse.
+	ShowPanel func() error
 }
 
 // mic donne le son par petits morceaux de 50 ms, en 16 kHz mono.
@@ -97,8 +100,11 @@ type Module struct {
 	path string
 	deps Deps
 	open func(device string) (mic, error) // nil : pas de micro possible sur ce système
-	// write écrit ce qui est dit. Les tests le remplacent.
-	write func(ctx context.Context, samples []int16, model string) (string, error)
+	eng  *engine
+	// Les tests remplacent ces trois-là.
+	write     func(samples []int16, hot string) (string, error)
+	installed func() bool
+	install   func(ctx context.Context, progress func(float64)) error
 
 	mu      sync.Mutex
 	s       Settings
@@ -108,6 +114,7 @@ type Module struct {
 	cancel  context.CancelFunc // tout oublier
 	changed chan struct{}      // fermé à chaque nouveauté
 	pages   map[string]*page
+	clip    []int16 // le dernier essai des Réglages, pour se réécouter
 }
 
 // page : une page Assistant qui suit l'écoute.
@@ -118,14 +125,14 @@ type page struct {
 
 func New(path string, d Deps) *Module {
 	m := &Module{path: path, deps: d, open: openMic, changed: make(chan struct{}), pages: map[string]*page{},
-		s: Settings{Model: models[0], Sound: true}, st: State{V: time.Now().UnixMilli(), Phase: idle}}
-	m.write = m.transcribe
+		s: Settings{Sound: true}, st: State{V: time.Now().UnixMilli(), Phase: idle}}
+	m.eng = newEngine(func() string { return d.Dir })
+	m.write = m.eng.write
+	m.installed = func() bool { return Installed(d.Dir) }
+	m.install = func(ctx context.Context, progress func(float64)) error { return Install(ctx, d.Dir, progress) }
 	if b, err := os.ReadFile(path); err == nil {
 		if err := json.Unmarshal(b, &m.s); err != nil {
 			log.Printf("voice.json : %v", err)
-		}
-		if !slices.Contains(models, m.s.Model) {
-			m.s.Model = models[0]
 		}
 	}
 	return m
@@ -134,16 +141,13 @@ func New(path string, d Deps) *Module {
 func (m *Module) available() bool { return m.open != nil && m.deps.Local }
 
 func (m *Module) usableLocked() bool {
-	if !m.available() || !m.s.On {
-		return false
-	}
-	_, ok := m.deps.Whisper(m.s.Model)
-	return ok
+	return m.available() && m.s.On && m.installed()
 }
 
 func (m *Module) stateLocked() State {
 	st := m.st
 	st.Available, st.On, st.Ready = m.available(), m.usableLocked(), m.text != ""
+	st.Missing = st.Available && m.s.On && !st.On
 	return st
 }
 
@@ -202,12 +206,21 @@ func (m *Module) toggle(target string, fromKey bool) (string, error) {
 		return "", errors.New("active d’abord le micro dans Réglages, Intelligence artificielle")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	m.stop, m.cancel, m.text = make(chan struct{}), cancel, ""
+	m.stop, m.cancel, m.text, m.clip = make(chan struct{}), cancel, "", nil
 	m.st = State{V: m.st.V, Phase: listening, ID: m.st.ID + 1, Target: target}
 	m.bumpLocked()
 	go m.session(ctx, m.st.ID, m.stop, m.s, fromKey)
 	if target == Panel && m.deps.ShowPanel != nil {
-		go m.deps.ShowPanel()
+		go func(id int64) {
+			if err := m.deps.ShowPanel(); err != nil {
+				m.mu.Lock()
+				mine := m.st.ID == id
+				m.mu.Unlock()
+				if mine {
+					m.Cancel()
+				}
+			}
+		}(m.st.ID)
 	}
 	return "Hune t’écoute", nil
 }
@@ -233,32 +246,40 @@ func (m *Module) session(ctx context.Context, id int64, stop <-chan struct{}, s 
 			playTone(on)
 		}
 	}
-	samples, err := m.listen(ctx, id, stop, s.Device, func() { beep(true) })
+	go m.eng.warm()
+	hot := sync.OnceValue(func() string { return m.hotWords(ctx) })
+	go hot()
+	h, err := m.listen(ctx, id, stop, s.Device, hot, func() { beep(true) })
 	if ctx.Err() != nil {
 		return // annulé
 	}
 	beep(false)
-	text := ""
-	if err == nil {
+	if err == nil && !h.written {
 		m.set(id, func() { m.st.Phase, m.st.Level = writing, 0 })
-		if text, err = m.write(ctx, samples, s.Model); err == nil && text == "" {
-			err = errors.New("Je n’ai pas compris. Réessaie, un peu plus près du micro.")
-		}
+		h.text, err = m.transcribe(h.samples, hot(), h.short)
 		if ctx.Err() != nil {
 			return
 		}
 	}
+	if err == nil && h.text == "" {
+		err = errors.New("Je n’ai pas compris. Réessaie, un peu plus près du micro.")
+	}
 	m.set(id, func() {
-		m.st.Phase, m.st.Level, m.text = idle, 0, text
+		m.st.Phase, m.st.Level, m.st.Partial, m.st.Peak = idle, 0, "", loudness(h.peak)
+		if strings.HasPrefix(m.st.Target, trial) {
+			m.clip = h.samples
+		}
 		if err != nil {
 			m.st.Error = err.Error()
+			return
 		}
+		m.text, m.st.Took = h.text, time.Since(h.voiceAt).Milliseconds()
 	})
 	time.AfterFunc(keepText, func() {
 		m.mu.Lock()
 		defer m.mu.Unlock()
 		if m.st.ID == id {
-			m.text = ""
+			m.text, m.clip = "", nil
 		}
 	})
 }
@@ -274,42 +295,14 @@ func (m *Module) set(id int64, f func()) {
 	m.bumpLocked()
 }
 
-// listen enregistre jusqu'au silence, au deuxième appui ou à la limite.
-func (m *Module) listen(ctx context.Context, id int64, stop <-chan struct{}, device string, started func()) ([]int16, error) {
-	in, err := m.open(device)
-	if err != nil {
-		return nil, err
+func (m *Module) hotWords(ctx context.Context) string {
+	var names []string
+	if m.deps.Names != nil {
+		ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		defer cancel()
+		names = m.deps.Names(ctx)
 	}
-	defer in.Close()
-	started()
-	var e ear
-	var out []int16
-	peak := 0.0
-	for n := 0; len(out) < int(maxListen.Seconds())*rate; n++ {
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-stop:
-			return out, e.verdict(true)
-		default:
-		}
-		part, err := in.Read()
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, part...)
-		over := e.hear(part)
-		peak = max(peak, e.level)
-		if n%4 == 3 { // cinq fois par seconde suffisent pour l'œil
-			level := loudness(peak)
-			peak = 0
-			m.set(id, func() { m.st.Level = level })
-		}
-		if over {
-			return out, e.verdict(false)
-		}
-	}
-	return out, e.verdict(false)
+	return hotWords(i18n.Lang(), names)
 }
 
 // Take donne la phrase à sa page, une seule fois.
@@ -325,11 +318,8 @@ func (m *Module) Take(id int64, target string) (string, bool) {
 	return text, true
 }
 
-// Install télécharge ce qu'il faut, puis active le micro.
-func (m *Module) Install(model string) error {
-	if !slices.Contains(models, model) {
-		return errors.New("modèle inconnu")
-	}
+// Activate télécharge ce qu'il faut, puis active le micro.
+func (m *Module) Activate() error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if !m.available() {
@@ -342,27 +332,18 @@ func (m *Module) Install(model string) error {
 	id := m.st.ID
 	m.bumpLocked()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
 		defer cancel()
-		err := m.deps.Install(ctx, model, func(text string, progress float64) {
-			m.set(id, func() {
-				if text != "" {
-					m.st.Step = text
-				}
-				if progress >= 0 {
-					m.st.Progress = min(progress, 1)
-				}
-			})
-		})
+		err := m.install(ctx, func(progress float64) { m.set(id, func() { m.st.Progress = min(progress, 1) }) })
 		m.set(id, func() {
-			m.st.Phase, m.st.Step = idle, ""
+			m.st.Phase = idle
 			if err == nil {
 				next := m.s
-				next.On, next.Model = true, model
+				next.On = true
 				err = m.saveLocked(next)
 			}
 			if err != nil {
-				m.st.Error = "Le micro n’a pas pu s’installer. Regarde ta connexion Internet, puis réessaie."
+				m.st.Error = "Le micro n’a pas pu s’installer. Regarde ta connexion Internet et la place libre, puis réessaie : le téléchargement reprend où il en était."
 				log.Printf("micro : %v", err)
 			}
 		})
@@ -396,6 +377,7 @@ func (m *Module) Update(c Change) error {
 	m.mu.Unlock()
 	if err == nil && !next.On {
 		m.Cancel()
+		go m.eng.stop()
 	}
 	return err
 }
@@ -480,14 +462,8 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
-	add("POST /api/voice/install", func(w http.ResponseWriter, r *http.Request) {
-		var in struct {
-			Model string `json:"model"`
-		}
-		if !httpx.Decode(w, r, 256, &in) {
-			return
-		}
-		if err := m.Install(in.Model); err != nil {
+	add("POST /api/voice/install", func(w http.ResponseWriter, _ *http.Request) {
+		if err := m.Activate(); err != nil {
 			httpx.Error(w, http.StatusConflict, err.Error())
 			return
 		}
@@ -513,6 +489,18 @@ func (m *Module) Routes(add func(string, http.HandlerFunc)) {
 	add("POST /api/voice/cancel", func(w http.ResponseWriter, _ *http.Request) {
 		m.Cancel()
 		w.WriteHeader(http.StatusNoContent)
+	})
+	add("GET /api/voice/trial", func(w http.ResponseWriter, _ *http.Request) {
+		m.mu.Lock()
+		clip := m.clip
+		m.mu.Unlock()
+		if clip == nil {
+			httpx.Error(w, http.StatusNotFound, "ta voix a déjà été effacée")
+			return
+		}
+		w.Header().Set("Content-Type", "audio/wav")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(wav(clip))
 	})
 	add("POST /api/voice/take", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {

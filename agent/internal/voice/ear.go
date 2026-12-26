@@ -6,12 +6,11 @@ import (
 )
 
 const (
-	rate      = 16000 // Hz : ce qu'attend Whisper
+	rate      = 16000 // Hz : ce qu'attend le modèle
 	frameSize = rate / 20
 
 	skipFrames  = 5   // 250 ms : le petit son de départ n'est pas une voix
-	needFrames  = 5   // 250 ms de voix en tout, pour ne pas prendre un clic de souris pour un mot
-	quietFrames = 28  // 1,4 s de silence : la phrase est finie
+	needFrames  = 3   // 150 ms de voix en tout : « no » est très court, un clic de souris encore plus
 	emptyFrames = 160 // 8 s sans un mot : on arrête d'écouter
 
 	minVoice = 0.006 // en dessous, même un micro très sensible n'entend que son souffle
@@ -19,15 +18,15 @@ const (
 )
 
 // ear repère le début et la fin d'une phrase d'après la force du son. Il s'adapte au bruit de
-// fond (ventilateur, son du jeu). Whisper vérifie ensuite qu'il s'agit bien d'une voix.
+// fond (ventilateur, son du jeu). La fin exacte se décide avec ce qui est écrit (listen.go).
 type ear struct {
 	frames, voiced, quiet int
 	floor, level          float64
 	heardAnything         bool // autre chose qu'un silence parfait
 }
 
-// hear écoute 50 ms de plus et dit si la phrase est finie.
-func (e *ear) hear(part []int16) (over bool) {
+// hear écoute 50 ms de plus.
+func (e *ear) hear(part []int16) {
 	sum := 0.0
 	for _, v := range part {
 		if v > 1 || v < -1 {
@@ -39,7 +38,7 @@ func (e *ear) hear(part []int16) (over bool) {
 	e.level = math.Sqrt(sum / float64(max(1, len(part))))
 	e.frames++
 	if e.frames <= skipFrames {
-		return false
+		return
 	}
 	switch {
 	case e.floor == 0:
@@ -55,14 +54,13 @@ func (e *ear) hear(part []int16) (over bool) {
 	} else {
 		e.quiet++
 	}
-	if e.voiced < needFrames {
-		return e.frames >= emptyFrames
-	}
-	return e.quiet >= quietFrames
 }
 
+// speaking : on entend une voix en ce moment.
+func (e *ear) speaking() bool { return e.voiced > 0 && e.quiet == 0 }
+
 // verdict : y a-t-il quelque chose à écrire ? Quand la personne dit elle-même que c'est fini,
-// une voix trop faible pour l'oreille est quand même donnée à Whisper.
+// une voix trop faible pour l'oreille est quand même écrite.
 func (e *ear) verdict(asked bool) error {
 	switch {
 	case !e.heardAnything && e.frames > skipFrames:

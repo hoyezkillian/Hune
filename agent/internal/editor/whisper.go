@@ -139,8 +139,7 @@ func extract(f *zip.File, dest string) error {
 }
 
 // whisperModel renvoie le chemin du modèle, et le télécharge la première fois.
-// step reçoit ce qui se passe, et la part déjà téléchargée (de 0 à 1).
-func (m *Module) whisperModel(ctx context.Context, id string, step func(text string, progress float64)) (string, error) {
+func (m *Module) whisperModel(ctx context.Context, j *Job, id string) (string, error) {
 	wm, ok := whisperModels[id]
 	if !ok {
 		return "", errors.New("modèle inconnu")
@@ -154,7 +153,7 @@ func (m *Module) whisperModel(ctx context.Context, id string, step func(text str
 	if st, err := os.Stat(dest); err == nil && st.Size() > 0 {
 		return dest, nil
 	}
-	step(fmt.Sprintf("téléchargement du modèle d'IA (%d Mo, une seule fois)…", wm.MB), 0)
+	m.update(j, fmt.Sprintf("téléchargement du modèle d'IA (%d Mo, une seule fois)…", wm.MB), 0)
 	if err := os.MkdirAll(filepath.Dir(dest), 0o700); err != nil {
 		return "", err
 	}
@@ -179,7 +178,7 @@ func (m *Module) whisperModel(ctx context.Context, id string, step func(text str
 	h := sha1.New()
 	size := int64(wm.MB) << 20
 	_, err = io.Copy(io.MultiWriter(f, h, &progressWriter{on: func(n int64) {
-		step("", float64(n)/float64(size))
+		m.update(j, "", float64(n)/float64(size)*0.3)
 	}}), io.LimitReader(res.Body, size+size/5))
 	if cerr := f.Close(); err == nil {
 		err = cerr
@@ -192,57 +191,6 @@ func (m *Module) whisperModel(ctx context.Context, id string, step func(text str
 		return "", err
 	}
 	return dest, os.Rename(tmp, dest)
-}
-
-// Le modèle qui distingue une voix d'un bruit (Silero, licence MIT, moins de 1 Mo), publié par
-// l'équipe de whisper.cpp. Son empreinte a été relevée au téléchargement, le 26 déc. 2026.
-const (
-	speechModel    = "ggml-silero-v6.2.0.bin"
-	speechModelURL = "https://huggingface.co/ggml-org/whisper-vad/resolve/main/" + speechModel
-	speechModelSHA = "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987"
-)
-
-// VoiceFiles : ce qu'il faut pour écrire une phrase dite au micro (package voice). Les modèles
-// sont donnés depuis dir. ok est faux s'il manque quelque chose.
-func (m *Module) VoiceFiles(id string) (dir, cli, model, vad string, ok bool) {
-	wm := whisperModels[id]
-	cli = whisperCLI(m.toolsDir)
-	model, vad = filepath.Join("whisper-models", wm.File), filepath.Join("whisper-models", speechModel)
-	ok = cli != "" && wm.File != ""
-	for _, f := range []string{model, vad} {
-		st, err := os.Stat(filepath.Join(m.toolsDir, f))
-		ok = ok && err == nil && st.Size() > 0
-	}
-	return m.toolsDir, cli, model, vad, ok
-}
-
-// InstallVoice télécharge ce qui manque à VoiceFiles. Les sous-titres de l'éditeur s'en servent aussi.
-func (m *Module) InstallVoice(ctx context.Context, id string, step func(text string, progress float64)) error {
-	if err := m.whisperProgram(ctx, step); err != nil {
-		return err
-	}
-	vad := filepath.Join(m.toolsDir, "whisper-models", speechModel)
-	if _, err := os.Stat(vad); err != nil {
-		if err := fetch(ctx, httpClient, speechModelURL, vad, speechModelSHA, 4<<20); err != nil {
-			return err
-		}
-	}
-	_, err := m.whisperModel(ctx, id, step)
-	return err
-}
-
-// whisperProgram installe whisper-cli s'il n'est pas là.
-func (m *Module) whisperProgram(ctx context.Context, step func(text string, progress float64)) error {
-	m.install.Lock()
-	defer m.install.Unlock()
-	if whisperCLI(m.toolsDir) != "" {
-		return nil
-	}
-	step("installation de Whisper (une seule fois)…", -1)
-	if _, err := installWhisper(ctx, m.toolsDir); err != nil {
-		return fmt.Errorf("Whisper : %w", err)
-	}
-	return nil
 }
 
 // progressWriter compte les octets écrits et annonce le total.

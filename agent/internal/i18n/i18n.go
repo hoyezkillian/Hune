@@ -290,7 +290,7 @@ func sameCase(from, to string) string {
 
 // yours : ce que l'utilisateur a écrit ou choisi, ou un nom. Jamais traduit.
 var yours = map[string]bool{"name": true, "game": true, "content": true, "aiText": true, "url": true, "path": true, "question": true, "user": true,
-	"login": true, "notes": true, "tags": true, "channel": true, "id": true, "author": true, "model": true, "folder": true, "files": true, "announceText": true, "description": true, "favorites": true}
+	"login": true, "notes": true, "tags": true, "channel": true, "id": true, "author": true, "model": true, "folder": true, "files": true, "announceText": true, "description": true, "favorites": true, "partial": true}
 
 // sentences : les champs où Hune écrit plusieurs phrases à la suite. Ailleurs, seul un texte connu en entier est traduit.
 var sentences = map[string]bool{"message": true, "text": true, "reason": true, "detail": true, "verdict": true, "headline": true, "warnings": true}

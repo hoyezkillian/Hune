@@ -306,13 +306,17 @@ func (m *Module) captions(in CaptionInput) (*Job, error) {
 		if err != nil {
 			return err
 		}
-		// Le téléchargement du modèle prend le premier tiers de la barre.
-		step := func(text string, p float64) { m.update(j, text, p*0.3) }
-		if err := m.whisperProgram(ctx, step); err != nil {
-			return err
-		}
 		cli := whisperCLI(m.toolsDir)
-		model, err := m.whisperModel(ctx, in.Model, step)
+		if cli == "" {
+			m.install.Lock()
+			m.update(j, "installation de Whisper (une seule fois)…", -1)
+			cli, err = installWhisper(ctx, m.toolsDir)
+			m.install.Unlock()
+			if err != nil {
+				return fmt.Errorf("Whisper : %w", err)
+			}
+		}
+		model, err := m.whisperModel(ctx, j, in.Model)
 		if err != nil {
 			return err
 		}
